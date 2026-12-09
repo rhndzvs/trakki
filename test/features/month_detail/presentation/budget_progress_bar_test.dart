@@ -69,7 +69,7 @@ void main() {
     );
     expect(bar.color, AppColors.error);
     expect(bar.value, 1.0);
-    expect(find.byIcon(Icons.error), findsOneWidget);
+    expect(find.byIcon(Icons.error_rounded), findsOneWidget);
     expect(find.text('₱320.00 over'), findsOneWidget);
   });
 
@@ -81,7 +81,7 @@ void main() {
       500000,
       BudgetStatus.goalReached,
     );
-    expect(find.byIcon(Icons.check_circle), findsOneWidget);
+    expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
     expect(find.text('Goal reached · ₱880.00 extra'), findsOneWidget);
   });
 

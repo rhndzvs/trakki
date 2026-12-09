@@ -8,6 +8,11 @@ import 'chart_axis.dart';
 
 /// Shared chart styling: faint gridlines, compact peso y-axis, no border.
 abstract final class ChartParts {
+  /// Axis labels stop growing at this text scale: any larger and the month
+  /// names overlap. The same figures are in the tooltips and in each
+  /// chart's spoken description, which follow the full system text size.
+  static const maxTextScale = 1.3;
+
   static FlGridData grid(ChartAxis axis) => FlGridData(
     drawVerticalLine: false,
     horizontalInterval: axis.interval,
@@ -19,8 +24,11 @@ abstract final class ChartParts {
 
   /// Compact peso labels on the left, nothing on top or right, and
   /// [bottom] labels for each x value.
+  /// [scaler] is the text scale the labels are drawn at, so the space kept
+  /// for them grows with it.
   static FlTitlesData titles(
     ChartAxis axis, {
+    required TextScaler scaler,
     required String Function(int x) bottom,
     double bottomSize = 28,
   }) => FlTitlesData(
@@ -29,7 +37,7 @@ abstract final class ChartParts {
     leftTitles: AxisTitles(
       sideTitles: SideTitles(
         showTitles: true,
-        reservedSize: 44,
+        reservedSize: scaler.scale(44),
         interval: axis.interval,
         getTitlesWidget: (value, meta) => SideTitleWidget(
           meta: meta,
@@ -43,7 +51,7 @@ abstract final class ChartParts {
     bottomTitles: AxisTitles(
       sideTitles: SideTitles(
         showTitles: true,
-        reservedSize: bottomSize,
+        reservedSize: scaler.scale(bottomSize),
         interval: 1,
         minIncluded: false,
         maxIncluded: false,
@@ -65,7 +73,7 @@ abstract final class ChartParts {
 
   static const tooltipStyle = TextStyle(
     fontFamily: AppTextStyles.fontFamily,
-    color: Colors.white,
+    color: AppColors.surface,
     fontSize: 12,
     fontWeight: FontWeight.w600,
     fontFeatures: [FontFeature.tabularFigures()],

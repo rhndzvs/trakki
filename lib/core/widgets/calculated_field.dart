@@ -41,7 +41,14 @@ class CalculatedField extends StatelessWidget {
           children: [
             Row(
               children: [
-                Flexible(child: Text(label, style: AppTextStyles.label)),
+                Flexible(
+                  child: Text(
+                    label,
+                    style: AppTextStyles.label.copyWith(
+                      color: AppColors.mutedOnTint,
+                    ),
+                  ),
+                ),
                 const SizedBox(width: AppSpacing.sm),
                 const _AutoChip(),
               ],
@@ -52,8 +59,13 @@ class CalculatedField extends StatelessWidget {
               style: AppTextStyles.money.copyWith(fontWeight: FontWeight.w600),
             ),
             if (detail != null) ...[
-              const SizedBox(height: 2),
-              Text(detail!, style: AppTextStyles.caption),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                detail!,
+                style: AppTextStyles.caption.copyWith(
+                  color: AppColors.mutedOnTint,
+                ),
+              ),
             ],
           ],
         ),
@@ -68,12 +80,15 @@ class _AutoChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
       decoration: BoxDecoration(
         border: Border.all(color: AppColors.outline),
         borderRadius: BorderRadius.circular(AppSpacing.sm),
       ),
-      child: const Text('auto', style: AppTextStyles.caption),
+      child: Text(
+        'auto',
+        style: AppTextStyles.caption.copyWith(color: AppColors.mutedOnTint),
+      ),
     );
   }
 }

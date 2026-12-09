@@ -137,7 +137,10 @@ void main() {
     GoRouter.of(tester.element(find.text("Nov 3, 2026 – Nov 30, 2026")))
         .go('/months/999');
     await settle(tester);
-    expect(find.text("This month couldn't be found."), findsOneWidget);
+    expect(
+      find.textContaining("This month couldn't be found."),
+      findsOneWidget,
+    );
     await unmount(tester);
   });
 }

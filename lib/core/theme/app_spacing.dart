@@ -6,6 +6,7 @@ abstract final class AppSpacing {
   static const double lg = 16;
   static const double xl = 24;
   static const double xxl = 32;
+  static const double xxxl = 48;
 
   static const double screenPadding = 16;
   static const double cardPadding = 16;
@@ -13,4 +14,10 @@ abstract final class AppSpacing {
   static const double cardRadius = 16;
   static const double inputRadius = 12;
   static const double minTapTarget = 48;
+
+  /// Widest the content column gets on tablets and desktop browsers.
+  static const double maxContentWidth = 600;
+
+  /// Fully rounded ends for pills.
+  static const double pillRadius = 999;
 }

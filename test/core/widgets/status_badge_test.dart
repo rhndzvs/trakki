@@ -5,10 +5,10 @@ import 'package:trakki/core/widgets/status_badge.dart';
 void main() {
   testWidgets('pairs each tone with an icon and text', (tester) async {
     for (final (tone, icon) in [
-      (BadgeTone.success, Icons.check_circle),
+      (BadgeTone.success, Icons.check_circle_rounded),
       (BadgeTone.warning, Icons.warning_amber_rounded),
-      (BadgeTone.error, Icons.error),
-      (BadgeTone.neutral, Icons.info_outline),
+      (BadgeTone.error, Icons.error_rounded),
+      (BadgeTone.neutral, Icons.info_outline_rounded),
     ]) {
       await tester.pumpWidget(
         MaterialApp(

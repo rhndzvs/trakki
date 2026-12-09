@@ -26,6 +26,7 @@ class ExpensesChart extends StatelessWidget {
         borderData: ChartParts.noBorder,
         titlesData: ChartParts.titles(
           axis,
+          scaler: MediaQuery.textScalerOf(context),
           bottom: (x) => Formatters.shortMonth(months[x].month),
         ),
         barTouchData: BarTouchData(

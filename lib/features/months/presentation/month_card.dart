@@ -71,8 +71,8 @@ class MonthCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Icon(
-                      Icons.info_outline,
-                      size: 18,
+                      Icons.info_outline_rounded,
+                      size: 20,
                       color: AppColors.mutedText,
                     ),
                     SizedBox(width: AppSpacing.sm),
@@ -107,7 +107,7 @@ class _Stat extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(label, style: AppTextStyles.caption),
-        const SizedBox(height: 2),
+        const SizedBox(height: AppSpacing.xs),
         Text(
           value,
           style: AppTextStyles.money.copyWith(fontWeight: FontWeight.w600),

@@ -21,7 +21,7 @@ flutter run -d chrome                                     # or: flutter run (And
 
 ## Database
 
-Data is stored on the device with [Drift](https://drift.simonbinder.eu/), opened through `drift_flutter`. Generated code (`lib/data/app_database.g.dart`) is committed. Run `build_runner` again after changing `lib/data/tables.dart` or `lib/data/app_database.dart`.
+Data is stored on the device with [Drift](https://drift.simonbinder.eu/), opened through `drift_flutter`. Generated code (`lib/data/app_database.g.dart`) is committed. Run `build_runner` again after changing `lib/data/tables/` or `lib/data/app_database.dart`.
 
 ### Web files
 
@@ -42,6 +42,15 @@ On web, Drift needs two files in `web/` that must match the installed package ve
 4. Overwrite the files in `web/`, update the table above, and run `flutter run -d chrome` to check that the app still opens its data.
 
 In Chrome, Drift stores data in IndexedDB. The faster OPFS storage needs special server headers (COOP/COEP) that `flutter run` does not send. That is fine for development.
+
+## Backup and reset
+
+Settings has **Export backup**, **Import backup** and **Reset all data**.
+
+- A backup is one JSON file (`trakki-backup-YYYY-MM-DD.json`) with the settings, every month and every entry. Money is in integer centavos and dates are `YYYY-MM-DD`, as in the database. The file has `"format": "trakki-backup"` and a `version` number (currently 1); see `lib/data/backup/backup_codec.dart`.
+- Files are saved and opened with `file_picker`: a save dialog on Android, a download and a file picker on web. Nothing is uploaded anywhere.
+- Importing checks every value first. An invalid file changes nothing, and a valid one replaces all data only after the user confirms.
+- Reset deletes everything after a confirmation and returns to setup.
 
 ## Checks
 

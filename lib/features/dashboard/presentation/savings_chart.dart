@@ -38,6 +38,7 @@ class SavingsChart extends StatelessWidget {
         borderData: ChartParts.noBorder,
         titlesData: ChartParts.titles(
           axis,
+          scaler: MediaQuery.textScalerOf(context),
           bottom: (x) => x >= 0 && x < months.length
               ? Formatters.shortMonth(months[x].month)
               : '',

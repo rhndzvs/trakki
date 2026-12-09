@@ -2,12 +2,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/content_width.dart';
 import '../../../core/formatters/formatters.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/theme/category_icons.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/large_text.dart';
 import '../../../data/providers/settings_provider.dart';
 import '../../../domain/domain.dart';
 import '../providers/dashboard_summary_provider.dart';
@@ -31,11 +34,14 @@ class DashboardScreen extends ConsumerWidget {
     final settings = ref.watch(settingsProvider).value;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Dashboard')),
+      appBar: AppBar(
+        title: const Text('Dashboard'),
+        titleSpacing: ContentWidth.titleSpacing(context),
+      ),
       body: switch (summary) {
         AsyncData(:final value) => _Content(summary: value, settings: settings),
         AsyncError() => const EmptyState(
-          icon: Icons.error_outline,
+          icon: Icons.error_rounded,
           message: "Your totals couldn't be loaded. Close the app and open it again.",
         ),
         _ => const Center(child: CircularProgressIndicator()),
@@ -56,7 +62,7 @@ class _Content extends StatelessWidget {
     void toMonths() => context.go(AppRoutes.months);
 
     return ListView(
-      padding: const EdgeInsets.all(AppSpacing.screenPadding),
+      padding: ContentWidth.padding(context),
       children: [
         if (settings != null)
           Text(
@@ -68,7 +74,7 @@ class _Content extends StatelessWidget {
         KpiCard(
           label: 'Total Internship Allowance',
           centavos: s.totalAllowance,
-          icon: Icons.account_balance_wallet_outlined,
+          icon: Icons.account_balance_wallet_rounded,
           color: AppColors.primary,
         ),
         const SizedBox(height: AppSpacing.md),
@@ -76,13 +82,13 @@ class _Content extends StatelessWidget {
           left: KpiCard(
             label: 'Total Commute Expenses',
             centavos: s.totalCommute,
-            icon: Icons.directions_bus_outlined,
+            icon: BudgetCategory.commute.icon,
             color: AppColors.commute,
           ),
           right: KpiCard(
             label: 'Total Savings',
             centavos: s.totalSavings,
-            icon: Icons.savings_outlined,
+            icon: BudgetCategory.savings.icon,
             color: AppColors.savings,
           ),
         ),
@@ -91,13 +97,13 @@ class _Content extends StatelessWidget {
           left: KpiCard(
             label: 'Total Wants Expenses',
             centavos: s.totalWants,
-            icon: Icons.shopping_bag_outlined,
+            icon: BudgetCategory.wants.icon,
             color: AppColors.wants,
           ),
           right: KpiCard(
             label: 'Total Family Support',
             centavos: s.totalFamily,
-            icon: Icons.family_restroom_outlined,
+            icon: BudgetCategory.familySupport.icon,
             color: AppColors.familySupport,
           ),
         ),
@@ -123,8 +129,10 @@ class _Content extends StatelessWidget {
           ],
           hasData: s.hasExpenses,
           emptyMessage:
-              'No spending yet. Onsite days and entries you add will show '
-              'here, month by month.',
+              'No spending yet. Open a month to add onsite days or entries, '
+              'and they will show here.',
+          emptyActionLabel: 'Go to Months',
+          onEmptyAction: toMonths,
           semanticLabel: () => ChartDescriptions.expenses(s),
           chart: () => ExpensesChart(summary: s),
         ),
@@ -137,8 +145,10 @@ class _Content extends StatelessWidget {
           ],
           hasData: s.hasSavingsProgress,
           emptyMessage:
-              'Once your months have an allowance, your savings goal and '
-              'progress will show here.',
+              'No savings goal yet. Add a daily rate to your months to set '
+              'one, then record what you save.',
+          emptyActionLabel: 'Go to Months',
+          onEmptyAction: toMonths,
           semanticLabel: () => ChartDescriptions.savings(s),
           chart: () => SavingsChart(summary: s),
         ),
@@ -155,7 +165,11 @@ class _Content extends StatelessWidget {
             const LegendItem('Actual (solid)', AppColors.mutedText),
           ],
           hasData: s.hasBudgets,
-          emptyMessage: 'Budgets appear once your months have an allowance.',
+          emptyMessage:
+              'No budgets yet. Add a daily rate to your months to see '
+              'budgets next to what you spend.',
+          emptyActionLabel: 'Go to Months',
+          onEmptyAction: toMonths,
           semanticLabel: () => ChartDescriptions.budgetVsActual(s),
           chart: () => BudgetVsActualChart(summary: s),
         ),
@@ -166,6 +180,8 @@ class _Content extends StatelessWidget {
 }
 
 /// Two KPI cards side by side, matching heights.
+/// Two KPI cards side by side with matching heights. With large system text
+/// they stack instead, so labels are not broken mid-word in half-width cards.
 class _KpiRow extends StatelessWidget {
   const _KpiRow({required this.left, required this.right});
 
@@ -174,6 +190,16 @@ class _KpiRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (isLargeText(context)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          left,
+          const SizedBox(height: AppSpacing.md),
+          right,
+        ],
+      );
+    }
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,

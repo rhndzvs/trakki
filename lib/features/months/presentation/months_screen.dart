@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/content_width.dart';
 import '../../../core/formatters/formatters.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -21,16 +22,19 @@ class MonthsScreen extends ConsumerWidget {
     final settings = ref.watch(settingsProvider).value;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Months')),
+      appBar: AppBar(
+        title: const Text('Months'),
+        titleSpacing: ContentWidth.titleSpacing(context),
+      ),
       body: switch (views) {
         AsyncData(:final value) when value.isEmpty => EmptyState(
-          icon: Icons.calendar_month_outlined,
+          icon: Icons.calendar_month_rounded,
           message: 'No months yet. Check your internship dates in Settings.',
           actionLabel: 'Open Settings',
           onAction: () => context.go(AppRoutes.settings),
         ),
         AsyncData(:final value) => ListView.separated(
-          padding: const EdgeInsets.all(AppSpacing.screenPadding),
+          padding: ContentWidth.padding(context),
           itemCount: value.length + 1,
           separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
           itemBuilder: (context, i) {
@@ -52,7 +56,7 @@ class MonthsScreen extends ConsumerWidget {
           },
         ),
         AsyncError() => const EmptyState(
-          icon: Icons.error_outline,
+          icon: Icons.error_rounded,
           message:
               "Your months couldn't be loaded. Close the app and open it "
               'again.',

@@ -5,6 +5,7 @@ import '../../../core/messages/issue_messages.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/category_colors.dart';
+import '../../../core/theme/category_icons.dart';
 import '../../../core/widgets/warning_banner.dart';
 import '../../../domain/domain.dart';
 import 'budget_progress_bar.dart';
@@ -44,21 +45,16 @@ class CategorySection extends StatelessWidget {
             Row(
               children: [
                 ExcludeSemantics(
-                  child: Container(
-                    width: 12,
-                    height: 12,
-                    decoration: BoxDecoration(
-                      color: category.color,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
+                  child: Icon(category.icon, size: 24, color: category.color),
                 ),
                 const SizedBox(width: AppSpacing.sm),
-                Semantics(
-                  header: true,
-                  child: Text(
-                    category.label,
-                    style: AppTextStyles.sectionTitle,
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      category.label,
+                      style: AppTextStyles.sectionTitle,
+                    ),
                   ),
                 ),
               ],
@@ -97,7 +93,7 @@ class CategorySection extends StatelessWidget {
               alignment: Alignment.centerLeft,
               child: OutlinedButton.icon(
                 onPressed: onAdd,
-                icon: const Icon(Icons.add),
+                icon: const Icon(Icons.add_rounded),
                 label: Text('Add ${category.label}'),
               ),
             ),

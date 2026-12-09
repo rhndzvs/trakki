@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../formatters/formatters.dart';
+import '../theme/app_spacing.dart';
 
 /// Editable date. Looks like a text field; tapping opens a date picker.
 class DateField extends StatelessWidget {
@@ -42,13 +43,13 @@ class DateField extends StatelessWidget {
       excludeSemantics: true,
       child: InkWell(
         onTap: () => _pick(context),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppSpacing.inputRadius),
         child: InputDecorator(
           decoration: InputDecoration(
             labelText: label,
             errorText: errorText,
             errorMaxLines: 3,
-            suffixIcon: const Icon(Icons.calendar_today_outlined),
+            suffixIcon: const Icon(Icons.calendar_today_rounded),
           ),
           child: Text(Formatters.date(value)),
         ),

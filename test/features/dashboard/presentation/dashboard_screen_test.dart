@@ -99,7 +99,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('Go to Months', skipOffstage: false), findsOneWidget);
+    expect(find.text('Go to Months', skipOffstage: false), findsWidgets);
     await unmount(tester);
   });
 

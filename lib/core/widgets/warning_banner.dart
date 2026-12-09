@@ -17,8 +17,8 @@ class WarningBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final (color, icon) = switch (tone) {
       BannerTone.warning => (AppColors.warning, Icons.warning_amber_rounded),
-      BannerTone.error => (AppColors.error, Icons.error),
-      BannerTone.info => (AppColors.primary, Icons.info_outline),
+      BannerTone.error => (AppColors.error, Icons.error_rounded),
+      BannerTone.info => (AppColors.primary, Icons.info_outline_rounded),
     };
     return Container(
       width: double.infinity,

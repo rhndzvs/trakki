@@ -22,7 +22,7 @@ Run `flutter analyze` and `flutter test` before saying any task is done.
 
 ## Stack
 
-Flutter (stable) with Dart 3, `flutter_riverpod` (state), `go_router` (navigation), `drift` with `drift_flutter` (local DB on Android and web; SQLite comes bundled with `sqlite3` 3.x), `fl_chart` (charts), `intl` (formatting).
+Flutter (stable) with Dart 3, `flutter_riverpod` (state), `go_router` (navigation), `drift` with `drift_flutter` (local DB on Android and web; SQLite comes bundled with `sqlite3` 3.x), `fl_chart` (charts), `intl` (formatting), `file_picker` (saving and opening backup files on Android and web).
 
 ## Architecture
 

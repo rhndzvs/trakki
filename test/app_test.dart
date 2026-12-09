@@ -108,4 +108,28 @@ void main() {
     expect(find.text('November 2026'), findsOneWidget);
     await unmount(tester);
   });
+
+  testWidgets('editing a month updates the dashboard', (tester) async {
+    await tester.runAsync(
+      () => SettingsRepository(
+        db,
+      ).save(BudgetSettings.defaults().copyWith(defaultDailyRate: () => 50000)),
+    );
+    await pumpApp(tester, db);
+    // 8 onsite days × ₱220. Nothing on the dashboard shows it yet.
+    final commuteTotal = find.text('₱1,760.00');
+    expect(commuteTotal, findsNothing);
+
+    await goToTab(tester, 'Months');
+    await tester.tap(find.text('November 2026'));
+    await settle(tester);
+    final onsite = find.widgetWithText(TextFormField, 'Onsite days');
+    await tester.ensureVisible(onsite);
+    await tester.enterText(onsite, '8');
+    await settle(tester);
+
+    await goToTab(tester, 'Dashboard');
+    expect(commuteTotal, findsOneWidget);
+    await unmount(tester);
+  });
 }

@@ -75,13 +75,28 @@ class _SettingsFormState extends State<SettingsForm> {
   String? _optionalMoney(String? text) =>
       (text ?? '').trim().isEmpty ? null : _requiredMoney(text);
 
+  void _showFixFields() {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Some details need fixing. Check the messages under the '
+            'fields, then try again.',
+          ),
+        ),
+      );
+  }
+
   Future<void> _submit() async {
     final fieldsOk = _formKey.currentState!.validate();
     final pct = [_savings, _wants, _family].map((c) => parsePercent(c.text));
-    if (!fieldsOk || !_datesValid || pct.any((r) => !r.isOk)) return;
+    if (!fieldsOk || !_datesValid || pct.any((r) => !r.isOk)) {
+      return _showFixFields();
+    }
 
     final [savings, wants, family] = pct.map((r) => r.value!).toList();
-    if (isOverAllocated(savings, wants, family)) return;
+    if (isOverAllocated(savings, wants, family)) return _showFixFields();
 
     final rateText = _dailyRate.text.trim();
     final settings = BudgetSettings(
@@ -94,7 +109,7 @@ class _SettingsFormState extends State<SettingsForm> {
       defaultWantsPct: wants,
       defaultFamilyPct: family,
     );
-    if (settings.validate().isNotEmpty) return;
+    if (settings.validate().isNotEmpty) return _showFixFields();
 
     setState(() => _saving = true);
     try {
@@ -103,7 +118,9 @@ class _SettingsFormState extends State<SettingsForm> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text("Couldn't save your settings. Try again."),
+            content: Text(
+              "Couldn't save your settings. Nothing was changed. Try again.",
+            ),
           ),
         );
       }

@@ -15,7 +15,7 @@ class LoadingScreen extends ConsumerWidget {
       body: SafeArea(
         child: failed
             ? EmptyState(
-                icon: Icons.error_outline,
+                icon: Icons.error_rounded,
                 message:
                     "Trakki couldn't open your saved data. Close the app and "
                     'open it again.',

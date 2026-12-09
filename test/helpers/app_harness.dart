@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trakki/app.dart';
@@ -16,13 +17,32 @@ Future<void> settle(WidgetTester tester) async {
 }
 
 /// Pumps the whole app on a phone-sized screen, backed by [db].
-Future<void> pumpApp(WidgetTester tester, AppDatabase db) async {
-  tester.view.physicalSize = const Size(1080, 2400);
-  tester.view.devicePixelRatio = 2.625;
+///
+/// [textScale] simulates a larger system font size; [width] and [height]
+/// change the screen size, in logical pixels.
+Future<void> pumpApp(
+  WidgetTester tester,
+  AppDatabase db, {
+  List<Override> overrides = const [],
+  double textScale = 1,
+  double? width,
+  double? height,
+}) async {
+  const dpr = 2.625;
+  tester.view.physicalSize = Size(
+    (width ?? 1080 / dpr) * dpr,
+    height == null ? 2400 : height * dpr,
+  );
+  tester.view.devicePixelRatio = dpr;
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
   addTearDown(tester.view.reset);
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  // Unmount before the test's tearDown closes the database, even when the
+  // test fails part way; otherwise closing waits on live queries.
+  addTearDown(() => tester.pumpWidget(const SizedBox()));
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [databaseProvider.overrideWith((ref) => db)],
+      overrides: [databaseProvider.overrideWith((ref) => db), ...overrides],
       child: const TrakkiApp(),
     ),
   );

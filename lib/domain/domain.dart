@@ -1,6 +1,7 @@
 /// Pure Dart models and the budget engine. No Flutter imports here.
 library;
 
+export 'backup_snapshot.dart';
 export 'budget_calculator.dart';
 export 'budget_category.dart';
 export 'budget_issue.dart';

@@ -30,6 +30,7 @@ class BudgetVsActualChart extends StatelessWidget {
         borderData: ChartParts.noBorder,
         titlesData: ChartParts.titles(
           axis,
+          scaler: MediaQuery.textScalerOf(context),
           bottomSize: 44,
           // Two lines so "Family Support" keeps its full name.
           bottom: (x) => cats[x].category.label.replaceFirst(' ', '\n'),

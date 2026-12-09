@@ -4,6 +4,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import 'chart_legend.dart';
+import 'chart_parts.dart';
 
 /// A titled chart with its legend, or a friendly message when there is
 /// nothing to show yet. The chart is read out as [semanticLabel].
@@ -50,7 +51,10 @@ class ChartCard extends StatelessWidget {
               Semantics(
                 label: semanticLabel(),
                 excludeSemantics: true,
-                child: SizedBox(height: 220, child: chart()),
+                child: MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: ChartParts.maxTextScale,
+                  child: SizedBox(height: 220, child: chart()),
+                ),
               ),
             ] else
               _Empty(
@@ -83,8 +87,8 @@ class _Empty extends StatelessWidget {
       child: Column(
         children: [
           const Icon(
-            Icons.bar_chart_outlined,
-            size: 40,
+            Icons.bar_chart_rounded,
+            size: AppSpacing.xxxl,
             color: AppColors.mutedText,
           ),
           const SizedBox(height: AppSpacing.sm),

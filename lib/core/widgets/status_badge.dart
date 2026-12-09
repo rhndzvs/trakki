@@ -18,10 +18,10 @@ class StatusBadge extends StatelessWidget {
   final String label;
 
   (Color, IconData) get _style => switch (tone) {
-    BadgeTone.success => (AppColors.success, Icons.check_circle),
+    BadgeTone.success => (AppColors.success, Icons.check_circle_rounded),
     BadgeTone.warning => (AppColors.warning, Icons.warning_amber_rounded),
-    BadgeTone.error => (AppColors.error, Icons.error),
-    BadgeTone.neutral => (AppColors.mutedText, Icons.info_outline),
+    BadgeTone.error => (AppColors.error, Icons.error_rounded),
+    BadgeTone.neutral => (AppColors.mutedText, Icons.info_outline_rounded),
   };
 
   @override
@@ -32,17 +32,17 @@ class StatusBadge extends StatelessWidget {
       excludeSemantics: true,
       child: Container(
         padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.sm + 2,
+          horizontal: AppSpacing.md,
           vertical: AppSpacing.xs,
         ),
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(999),
+          borderRadius: BorderRadius.circular(AppSpacing.pillRadius),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 16, color: color),
+            Icon(icon, size: 20, color: color),
             const SizedBox(width: AppSpacing.xs),
             Flexible(
               child: Text(

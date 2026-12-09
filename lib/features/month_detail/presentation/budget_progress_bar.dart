@@ -21,7 +21,7 @@ class BudgetProgressBar extends StatelessWidget {
     final (Color color, IconData? icon, String text) = switch (data.status) {
       BudgetStatus.overBudget => (
         AppColors.error,
-        Icons.error,
+        Icons.error_rounded,
         '$remaining over',
       ),
       BudgetStatus.nearLimit => (
@@ -32,7 +32,7 @@ class BudgetProgressBar extends StatelessWidget {
       BudgetStatus.onTrack => (data.category.color, null, '$remaining left'),
       BudgetStatus.goalReached => (
         AppColors.success,
-        Icons.check_circle,
+        Icons.check_circle_rounded,
         data.remaining < 0 ? 'Goal reached · $remaining extra' : 'Goal reached',
       ),
       BudgetStatus.belowGoal => (data.category.color, null, '$remaining to go'),
@@ -62,7 +62,7 @@ class BudgetProgressBar extends StatelessWidget {
           Row(
             children: [
               if (icon != null) ...[
-                Icon(icon, size: 16, color: color),
+                Icon(icon, size: 20, color: color),
                 const SizedBox(width: AppSpacing.xs),
               ],
               Expanded(
