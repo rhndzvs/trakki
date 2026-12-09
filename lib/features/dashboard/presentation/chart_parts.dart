@@ -64,6 +64,7 @@ abstract final class ChartParts {
   );
 
   static const tooltipStyle = TextStyle(
+    fontFamily: AppTextStyles.fontFamily,
     color: Colors.white,
     fontSize: 12,
     fontWeight: FontWeight.w600,

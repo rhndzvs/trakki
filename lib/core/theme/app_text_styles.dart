@@ -5,30 +5,50 @@ import 'app_colors.dart';
 /// Type scale from DESIGN.md. Numeric styles use tabular figures so digits
 /// line up in columns.
 abstract final class AppTextStyles {
+  /// The only font family in the app (DESIGN.md), bundled in
+  /// assets/fonts and registered in pubspec.yaml.
+  static const fontFamily = 'PlusJakartaSans';
+
   static const _tabular = [FontFeature.tabularFigures()];
 
   static const screenTitle = TextStyle(
+    fontFamily: fontFamily,
     fontSize: 24,
     fontWeight: FontWeight.w600,
     color: AppColors.text,
   );
   static const sectionTitle = TextStyle(
+    fontFamily: fontFamily,
     fontSize: 18,
     fontWeight: FontWeight.w600,
     color: AppColors.text,
   );
   static const kpiValue = TextStyle(
+    fontFamily: fontFamily,
     fontSize: 28,
     fontWeight: FontWeight.w700,
     color: AppColors.text,
     fontFeatures: _tabular,
   );
-  static const body = TextStyle(fontSize: 16, color: AppColors.text);
+  static const body = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 16,
+    color: AppColors.text,
+  );
   static const money = TextStyle(
+    fontFamily: fontFamily,
     fontSize: 16,
     color: AppColors.text,
     fontFeatures: _tabular,
   );
-  static const label = TextStyle(fontSize: 14, color: AppColors.mutedText);
-  static const caption = TextStyle(fontSize: 12, color: AppColors.mutedText);
+  static const label = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 14,
+    color: AppColors.mutedText,
+  );
+  static const caption = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 12,
+    color: AppColors.mutedText,
+  );
 }
