@@ -1,0 +1,183 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:trakki/core/messages/validation_messages.dart';
+import 'package:trakki/data/app_database.dart';
+import 'package:trakki/data/repositories/app_state_repository.dart';
+import 'package:trakki/data/repositories/settings_repository.dart';
+
+import '../../../helpers/app_harness.dart';
+import '../../../helpers/test_database.dart';
+
+void main() {
+  late AppDatabase db;
+
+  setUp(() => db = testDatabase());
+  tearDown(() => db.close());
+
+  /// Opens the app on the first setup step.
+  Future<void> openSetup(WidgetTester tester) async {
+    await tester.runAsync(() => AppStateRepository(db).setIntroSeen());
+    await pumpApp(tester, db);
+    expect(find.text('When is your internship?'), findsOneWidget);
+  }
+
+  Finder field(String label) => find.widgetWithText(TextFormField, label);
+
+  testWidgets('one question per step, with progress', (tester) async {
+    await openSetup(tester);
+    expect(find.text('Step 1 of 5'), findsOneWidget);
+    expect(find.text('Start date'), findsOneWidget);
+    expect(find.text('Nov 3, 2026'), findsOneWidget);
+    // Months and weekdays are worked out live, as in Settings.
+    expect(find.text('130'), findsOneWidget);
+    // Nothing to go back to on the first step.
+    expect(find.text('Back'), findsNothing);
+
+    await tapText(tester, 'Next');
+    expect(find.text('Step 2 of 5'), findsOneWidget);
+    expect(find.text("What's your daily rate?"), findsOneWidget);
+    expect(field('Daily rate (optional)'), findsOneWidget);
+    expect(find.text('Start date'), findsNothing);
+
+    await tapText(tester, 'Next');
+    expect(find.text('Step 3 of 5'), findsOneWidget);
+    expect(field('Cost per onsite day'), findsOneWidget);
+    expect(field('Monthly commute limit'), findsOneWidget);
+
+    await tapText(tester, 'Next');
+    expect(find.text('Step 4 of 5'), findsOneWidget);
+    expect(field('Savings'), findsOneWidget);
+    expect(find.text('The other 20% goes to Savings.'), findsOneWidget);
+
+    await tapText(tester, 'Next');
+    expect(find.text('Step 5 of 5'), findsOneWidget);
+    expect(find.text('Check your plan'), findsOneWidget);
+    expect(find.text('Start planning'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('a bad daily rate keeps you on its step', (tester) async {
+    await openSetup(tester);
+    await tapText(tester, 'Next');
+    await tester.enterText(field('Daily rate (optional)'), '500.123');
+    await tapText(tester, 'Next');
+
+    expect(find.text('Use at most 2 decimal places.'), findsOneWidget);
+    expect(find.text(ValidationMessages.fixFields), findsOneWidget);
+    expect(find.text('Step 2 of 5'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('a missing commute cost keeps you on its step', (tester) async {
+    await openSetup(tester);
+    await tapText(tester, 'Next');
+    await tapText(tester, 'Next');
+    await tester.enterText(field('Cost per onsite day'), '');
+    await tapText(tester, 'Next');
+
+    expect(find.text('Enter an amount.'), findsOneWidget);
+    expect(find.text('Step 3 of 5'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('a split over 100% shows the error and blocks Next', (
+    tester,
+  ) async {
+    await openSetup(tester);
+    for (var i = 0; i < 3; i++) {
+      await tapText(tester, 'Next');
+    }
+    await tester.enterText(field('Savings'), '50');
+    await tester.enterText(field('Wants'), '30');
+    await tester.pump();
+    expect(find.text(ValidationMessages.overAllocated(11000)), findsOneWidget);
+
+    await tapText(tester, 'Next');
+    expect(find.text('Step 4 of 5'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('Back keeps what was typed', (tester) async {
+    await openSetup(tester);
+    await tapText(tester, 'Next');
+    await tester.enterText(field('Daily rate (optional)'), '650');
+    await tapText(tester, 'Next');
+    await tapText(tester, 'Back');
+    expect(find.text('Step 2 of 5'), findsOneWidget);
+    expect(find.text('650'), findsOneWidget);
+
+    // System back does the same.
+    await tapText(tester, 'Next');
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(find.text('Step 2 of 5'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('review sums up every answer and Edit jumps to that step', (
+    tester,
+  ) async {
+    await openSetup(tester);
+    await tapText(tester, 'Next');
+    await tester.enterText(field('Daily rate (optional)'), '500');
+    for (var i = 0; i < 3; i++) {
+      await tapText(tester, 'Next');
+    }
+
+    expect(find.text('Nov 3, 2026 – May 3, 2027'), findsOneWidget);
+    expect(find.text('7 months · 130 weekdays'), findsOneWidget);
+    expect(find.text('₱500.00'), findsOneWidget);
+    expect(find.text('₱220.00 per onsite day'), findsOneWidget);
+    expect(find.text('Up to ₱1,760.00 a month'), findsOneWidget);
+    expect(
+      find.text('Savings 30% · Wants 20% · Family Support 30%'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.bySemanticsLabel('Edit commute'));
+    await settle(tester);
+    expect(find.text('Step 3 of 5'), findsOneWidget);
+    await tester.enterText(field('Cost per onsite day'), '250');
+    await tapText(tester, 'Next');
+    await tapText(tester, 'Next');
+    expect(find.text('₱250.00 per onsite day'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('without a daily rate, review says it is not set yet', (
+    tester,
+  ) async {
+    await openSetup(tester);
+    for (var i = 0; i < 4; i++) {
+      await tapText(tester, 'Next');
+    }
+    expect(find.text('Not set yet'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('Start planning saves, welcomes, then opens the Dashboard', (
+    tester,
+  ) async {
+    await openSetup(tester);
+    await tapText(tester, 'Next');
+    await tester.enterText(field('Daily rate (optional)'), '500');
+    for (var i = 0; i < 3; i++) {
+      await tapText(tester, 'Next');
+    }
+    await tapText(tester, 'Start planning');
+
+    expect(find.text("You're all set!"), findsOneWidget);
+    expect(
+      find.text('Trakki made 7 monthly budgets for Nov 3, 2026 – May 3, 2027.'),
+      findsOneWidget,
+    );
+    final saved = await tester.runAsync(() => SettingsRepository(db).get());
+    expect(saved!.defaultDailyRate, 50000);
+
+    await tapText(tester, 'Go to Dashboard');
+    expect(find.text('Total Internship Allowance'), findsOneWidget);
+    // 130 weekdays × ₱500.
+    expect(find.text('₱65,000.00'), findsOneWidget);
+    await unmount(tester);
+  });
+}

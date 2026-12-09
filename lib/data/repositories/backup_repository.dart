@@ -4,6 +4,7 @@ import '../../domain/domain.dart';
 import '../app_database.dart';
 import '../mappers.dart';
 import '../validation.dart';
+import 'app_state_repository.dart';
 
 /// Reads everything for a backup, restores a backup, and deletes all data.
 class BackupRepository {
@@ -83,8 +84,13 @@ class BackupRepository {
     });
   }
 
-  /// Deletes settings, months and entries. The app returns to setup.
-  Future<void> deleteAll() => _db.transaction(_deleteAll);
+  /// Deletes settings, months and entries. The app returns to setup, not to
+  /// the intro: someone resetting already knows the app, so the intro is
+  /// marked as seen (it can still be replayed from Settings).
+  Future<void> deleteAll() => _db.transaction(() async {
+    await _deleteAll();
+    await AppStateRepository(_db).setIntroSeen();
+  });
 
   Future<void> _deleteAll() async {
     await _db.delete(_db.entriesTable).go();

@@ -3,21 +3,28 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/budget_settings.dart';
 import 'app_routes.dart';
 
-/// Where to send the user, given the saved settings and the current path.
-/// Returns null to stay put.
+/// Where to send the user, given the saved settings, whether the intro has
+/// been seen, and the current path. Returns null to stay put.
 ///
-/// - While settings load (or fail to load): the loading screen.
-/// - Before setup: always Setup.
-/// - After setup: anywhere except Setup and the loading screen.
-String? appRedirect(AsyncValue<BudgetSettings?> settings, String path) {
-  if (!settings.hasValue) {
+/// - While either loads (or fails to load): the loading screen.
+/// - Before setup: the intro until it is seen or skipped, then Setup.
+/// - Once setup is done the intro is never forced, so people who already
+///   have data skip it. It can still be opened again from Settings.
+/// - Finishing setup saves the settings while Setup is on screen, which
+///   moves on to the welcome screen.
+String? appRedirect(
+  AsyncValue<BudgetSettings?> settings,
+  AsyncValue<bool> introSeen,
+  String path,
+) {
+  if (!settings.hasValue || !introSeen.hasValue) {
     return path == AppRoutes.loading ? null : AppRoutes.loading;
   }
   if (settings.requireValue == null) {
-    return path == AppRoutes.setup ? null : AppRoutes.setup;
+    final target = introSeen.requireValue ? AppRoutes.setup : AppRoutes.intro;
+    return path == target ? null : target;
   }
-  if (path == AppRoutes.setup || path == AppRoutes.loading) {
-    return AppRoutes.home;
-  }
+  if (path == AppRoutes.setup) return AppRoutes.welcome;
+  if (path == AppRoutes.loading) return AppRoutes.home;
   return null;
 }

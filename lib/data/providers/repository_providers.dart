@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../repositories/app_state_repository.dart';
 import '../repositories/entry_repository.dart';
 import '../repositories/month_repository.dart';
 import '../repositories/settings_repository.dart';
@@ -13,4 +14,7 @@ final monthRepositoryProvider = Provider(
 );
 final entryRepositoryProvider = Provider(
   (ref) => EntryRepository(ref.watch(databaseProvider)),
+);
+final appStateRepositoryProvider = Provider(
+  (ref) => AppStateRepository(ref.watch(databaseProvider)),
 );

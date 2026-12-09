@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/providers/intro_seen_provider.dart';
 import '../../data/providers/settings_provider.dart';
 import '../widgets/empty_state.dart';
 
@@ -10,7 +11,9 @@ class LoadingScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final failed = ref.watch(settingsProvider).hasError;
+    final failed =
+        ref.watch(settingsProvider).hasError ||
+        ref.watch(introSeenProvider).hasError;
     return Scaffold(
       body: SafeArea(
         child: failed
@@ -20,7 +23,9 @@ class LoadingScreen extends ConsumerWidget {
                     "Trakki couldn't open your saved data. Close the app and "
                     'open it again.',
                 actionLabel: 'Try again',
-                onAction: () => ref.invalidate(settingsProvider),
+                onAction: () => ref
+                  ..invalidate(settingsProvider)
+                  ..invalidate(introSeenProvider),
               )
             : const Center(
                 child: CircularProgressIndicator(

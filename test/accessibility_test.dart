@@ -60,9 +60,23 @@ void main() {
   group('at twice the normal text size, nothing overflows', () {
     const scale = 2.0;
 
-    testWidgets('setup', (tester) async {
+    testWidgets('intro slides', (tester) async {
       await pumpApp(tester, db, textScale: scale);
-      expect(find.text('Welcome to Trakki'), findsOneWidget);
+      for (var i = 0; i < 3; i++) {
+        await scrollThrough(tester);
+        if (i < 2) await tapText(tester, 'Next');
+      }
+      expect(find.text('Get started'), findsOneWidget);
+    });
+
+    testWidgets('every setup step and the welcome screen', (tester) async {
+      await pumpApp(tester, db, textScale: scale);
+      await skipIntro(tester);
+      for (var step = 1; step <= 5; step++) {
+        await scrollThrough(tester);
+        await tapText(tester, step < 5 ? 'Next' : 'Start planning');
+      }
+      expect(find.text("You're all set!"), findsOneWidget);
       await scrollThrough(tester);
     });
 
@@ -139,9 +153,15 @@ void main() {
       await expectLater(tester, meetsGuideline(textContrastGuideline));
     }
 
-    testWidgets('setup', (tester) async {
+    testWidgets('intro, each setup step, and welcome', (tester) async {
       final semantics = tester.ensureSemantics();
-      await pumpApp(tester, db);
+      await pumpApp(tester, db, height: 4000);
+      await checkGuidelines(tester);
+      await skipIntro(tester);
+      for (var step = 1; step <= 5; step++) {
+        await checkGuidelines(tester);
+        await tapText(tester, step < 5 ? 'Next' : 'Start planning');
+      }
       await checkGuidelines(tester);
       semantics.dispose();
     });

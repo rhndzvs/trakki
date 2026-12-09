@@ -31,6 +31,13 @@ abstract final class ValidationMessages {
     InputError.outOfRange || InputError.zero => 'Use a number from 0 to $max.',
   };
 
+  static const fixFields =
+      'Some details need fixing. Check the messages under the fields, then '
+      'try again.';
+
+  static const settingsNotSaved =
+      "Couldn't save your settings. Nothing was changed. Try again.";
+
   static const endBeforeStart =
       'The end date must be on or after the start date.';
 

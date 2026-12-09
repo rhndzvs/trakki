@@ -114,6 +114,11 @@ Work in phases and stop after each one for review:
 4. Month detail: inputs, live calculations, warnings, itemized entries
 5. Dashboard: 5 KPI cards and 4 charts, all reactive
 6. Polish: validation messages, empty states, accessibility, JSON backup, widget tests
+7. UX refresh (see "Visual direction" and "Onboarding" in `DESIGN.md`):
+   - 7a. Onboarding and step-by-step setup
+   - 7b. Dashboard refresh: donut chart of the budget split, dismissible alert banner, larger hero numbers
+   - 7c. Center "Add entry" button with a quick-add sheet
+   - 7d. Month detail and settings polish
 
 After each phase, run analyze and tests, summarize what changed, and suggest a commit message. Be honest about anything you could not verify.
 

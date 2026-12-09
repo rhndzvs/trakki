@@ -7,6 +7,7 @@ import '../../../core/widgets/settings_form.dart';
 import '../../../data/providers/repository_providers.dart';
 import '../../../data/providers/settings_provider.dart';
 import 'backup_section.dart';
+import 'intro_section.dart';
 import 'reset_section.dart';
 
 /// Edit the internship dates, commute costs and defaults for new months;
@@ -47,6 +48,8 @@ class SettingsScreen extends ConsumerWidget {
                     },
                   ),
                   const SizedBox(height: AppSpacing.xxl),
+                  const IntroSection(),
+                  const SizedBox(height: AppSpacing.lg),
                   const BackupSection(),
                   const SizedBox(height: AppSpacing.lg),
                   const ResetSection(),

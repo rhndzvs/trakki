@@ -1,0 +1,67 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../domain/domain.dart';
+import '../messages/validation_messages.dart';
+import '../theme/app_spacing.dart';
+import 'calculated_field.dart';
+import 'date_field.dart';
+import 'section_card.dart';
+
+/// Start and end date, with the months and weekdays they cover.
+class InternshipDatesSection extends StatelessWidget {
+  const InternshipDatesSection({
+    super.key,
+    required this.start,
+    required this.end,
+    required this.onStartChanged,
+    required this.onEndChanged,
+    this.title = 'Internship dates',
+    this.isEditing = false,
+  });
+
+  final DateTime start;
+  final DateTime end;
+  final ValueChanged<DateTime> onStartChanged;
+  final ValueChanged<DateTime> onEndChanged;
+
+  /// Null leaves the title out, when the screen already asks the question.
+  final String? title;
+
+  /// Shows a note about how changes affect months that already exist.
+  final bool isEditing;
+
+  @override
+  Widget build(BuildContext context) {
+    final valid = !end.isBefore(start);
+    final months = valid ? generateMonths(start, end).length : 0;
+    final weekdays = valid ? countWeekdays(start, end) : 0;
+
+    return SectionCard(
+      title: title,
+      subtitle: isEditing
+          ? 'Changing dates never deletes a month. Months outside the new '
+                'dates stay in your list.'
+          : null,
+      children: [
+        DateField(label: 'Start date', value: start, onChanged: onStartChanged),
+        DateField(
+          label: 'End date',
+          value: end,
+          onChanged: onEndChanged,
+          errorText: valid ? null : ValidationMessages.endBeforeStart,
+        ),
+        Row(
+          children: [
+            Expanded(
+              child: CalculatedField(label: 'Months', value: '$months'),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: CalculatedField(label: 'Weekdays', value: '$weekdays'),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}

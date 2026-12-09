@@ -60,3 +60,31 @@ Future<void> goToTab(WidgetTester tester, String label) async {
   );
   await settle(tester);
 }
+
+/// Taps a button by its text, scrolling it into view first.
+Future<void> tapText(WidgetTester tester, String text) async {
+  await tester.ensureVisible(find.text(text));
+  await tester.tap(find.text(text));
+  await settle(tester);
+}
+
+/// From the first intro slide: skips the intro, so Setup opens.
+Future<void> skipIntro(WidgetTester tester) => tapText(tester, 'Skip');
+
+/// From the first setup step: keeps the default answers (typing
+/// [dailyRate] if given), saves, and continues from the welcome screen to
+/// the Dashboard.
+Future<void> completeSetup(WidgetTester tester, {String? dailyRate}) async {
+  await tapText(tester, 'Next'); // dates
+  if (dailyRate != null) {
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Daily rate (optional)'),
+      dailyRate,
+    );
+  }
+  await tapText(tester, 'Next'); // daily rate
+  await tapText(tester, 'Next'); // commute
+  await tapText(tester, 'Next'); // split
+  await tapText(tester, 'Start planning');
+  await tapText(tester, 'Go to Dashboard');
+}

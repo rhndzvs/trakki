@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trakki/data/app_database.dart';
+import 'package:trakki/data/repositories/app_state_repository.dart';
 import 'package:trakki/data/repositories/backup_repository.dart';
 import 'package:trakki/data/repositories/entry_repository.dart';
 import 'package:trakki/data/repositories/month_repository.dart';
@@ -99,5 +100,12 @@ void main() {
     expect(await count('months'), 0);
     expect(await count('entries'), 0);
     expect(await backups.read(), isNull);
+  });
+
+  test('deleteAll marks the intro as seen, so setup opens next', () async {
+    final appState = AppStateRepository(db);
+    expect(await appState.watchIntroSeen().first, isFalse);
+    await backups.deleteAll();
+    expect(await appState.watchIntroSeen().first, isTrue);
   });
 }

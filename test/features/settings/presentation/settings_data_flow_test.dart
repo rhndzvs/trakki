@@ -148,7 +148,7 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('reset asks first, then deletes everything and opens setup', (
+  testWidgets('reset asks first, deletes everything, and opens setup', (
     tester,
   ) async {
     await openSettings(tester);
@@ -163,7 +163,9 @@ void main() {
     await tapButton(tester, 'Reset all data');
     await tester.tap(find.text('Delete everything'));
     await settle(tester);
-    expect(find.text('Welcome to Trakki'), findsOneWidget);
+    // Straight to setup: the intro is not shown again after a reset.
+    expect(find.text('When is your internship?'), findsOneWidget);
+    expect(find.text('Skip'), findsNothing);
     expect(await tester.runAsync(() => BackupRepository(db).read()), isNull);
     await unmount(tester);
   });

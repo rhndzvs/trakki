@@ -13,21 +13,15 @@ void main() {
   setUp(() => db = testDatabase());
   tearDown(() => db.close());
 
-  testWidgets('first launch: setup creates the months and opens Dashboard', (
+  testWidgets('first launch: intro, setup, welcome, then the Dashboard', (
     tester,
   ) async {
     await pumpApp(tester, db);
-    expect(find.text('Welcome to Trakki'), findsOneWidget);
+    expect(find.text('Plan your internship allowance'), findsOneWidget);
 
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Daily rate (optional)'),
-      '500',
-    );
-    await tester.ensureVisible(find.text('Start planning'));
-    await tester.tap(find.text('Start planning'));
-    await settle(tester);
+    await skipIntro(tester);
+    await completeSetup(tester, dailyRate: '500');
 
-    expect(find.text('Welcome to Trakki'), findsNothing);
     expect(find.text('Total Internship Allowance'), findsOneWidget);
     // 130 weekdays × ₱500.
     expect(find.text('₱65,000.00'), findsOneWidget);
@@ -48,7 +42,7 @@ void main() {
       () => SettingsRepository(db).save(BudgetSettings.defaults()),
     );
     await pumpApp(tester, db);
-    expect(find.text('Welcome to Trakki'), findsNothing);
+    expect(find.text('Plan your internship allowance'), findsNothing);
     expect(find.text('Total Internship Allowance'), findsOneWidget);
     await unmount(tester);
   });

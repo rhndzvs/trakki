@@ -10,22 +10,62 @@ void main() {
   final setUp = AsyncValue<BudgetSettings?>.data(BudgetSettings.defaults());
   final failed = AsyncValue<BudgetSettings?>.error('x', StackTrace.empty);
 
-  test('shows the loading screen while settings load or fail', () {
-    expect(appRedirect(loading, AppRoutes.months), AppRoutes.loading);
-    expect(appRedirect(loading, AppRoutes.loading), isNull);
-    expect(appRedirect(failed, AppRoutes.settings), AppRoutes.loading);
+  const introLoading = AsyncValue<bool>.loading();
+  const introNew = AsyncValue<bool>.data(false);
+  const introSeen = AsyncValue<bool>.data(true);
+
+  test('shows the loading screen while either value loads or fails', () {
+    expect(
+      appRedirect(loading, introSeen, AppRoutes.months),
+      AppRoutes.loading,
+    );
+    expect(appRedirect(loading, introSeen, AppRoutes.loading), isNull);
+    expect(
+      appRedirect(failed, introSeen, AppRoutes.settings),
+      AppRoutes.loading,
+    );
+    expect(appRedirect(setUp, introLoading, AppRoutes.home), AppRoutes.loading);
+    expect(
+      appRedirect(setUp, AsyncValue.error('x', StackTrace.empty), '/'),
+      AppRoutes.loading,
+    );
   });
 
-  test('sends everyone to Setup before setup is done', () {
-    expect(appRedirect(notSetUp, AppRoutes.months), AppRoutes.setup);
-    expect(appRedirect(notSetUp, AppRoutes.loading), AppRoutes.setup);
-    expect(appRedirect(notSetUp, AppRoutes.setup), isNull);
+  test('first launch: the intro comes before everything else', () {
+    expect(appRedirect(notSetUp, introNew, AppRoutes.loading), AppRoutes.intro);
+    expect(appRedirect(notSetUp, introNew, AppRoutes.setup), AppRoutes.intro);
+    expect(appRedirect(notSetUp, introNew, AppRoutes.months), AppRoutes.intro);
+    expect(appRedirect(notSetUp, introNew, AppRoutes.intro), isNull);
   });
 
-  test('after setup, leaves Setup and loading for home', () {
-    expect(appRedirect(setUp, AppRoutes.setup), AppRoutes.home);
-    expect(appRedirect(setUp, AppRoutes.loading), AppRoutes.home);
-    expect(appRedirect(setUp, AppRoutes.settings), isNull);
-    expect(appRedirect(setUp, AppRoutes.dashboard), isNull);
+  test('after the intro, Setup until it is done', () {
+    expect(appRedirect(notSetUp, introSeen, AppRoutes.intro), AppRoutes.setup);
+    expect(appRedirect(notSetUp, introSeen, AppRoutes.months), AppRoutes.setup);
+    expect(
+      appRedirect(notSetUp, introSeen, AppRoutes.welcome),
+      AppRoutes.setup,
+    );
+    expect(appRedirect(notSetUp, introSeen, AppRoutes.setup), isNull);
+  });
+
+  test('finishing setup moves from Setup to the welcome screen', () {
+    expect(appRedirect(setUp, introSeen, AppRoutes.setup), AppRoutes.welcome);
+    expect(appRedirect(setUp, introSeen, AppRoutes.welcome), isNull);
+  });
+
+  test('after setup, loading leads home and the app is open', () {
+    expect(appRedirect(setUp, introSeen, AppRoutes.loading), AppRoutes.home);
+    expect(appRedirect(setUp, introSeen, AppRoutes.settings), isNull);
+    expect(appRedirect(setUp, introSeen, AppRoutes.dashboard), isNull);
+  });
+
+  test('people who already have data never get the intro forced on them', () {
+    expect(appRedirect(setUp, introNew, AppRoutes.loading), AppRoutes.home);
+    expect(appRedirect(setUp, introNew, AppRoutes.dashboard), isNull);
+  });
+
+  test('the intro can be replayed after setup', () {
+    expect(appRedirect(setUp, introSeen, AppRoutes.intro), isNull);
+    expect(appRedirect(setUp, introNew, AppRoutes.intro), isNull);
   });
 }

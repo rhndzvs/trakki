@@ -12,7 +12,9 @@ class SectionCard extends StatelessWidget {
     this.subtitle,
   });
 
-  final String title;
+  /// Null leaves the title out, for screens whose heading already names the
+  /// content (such as a setup step).
+  final String? title;
   final String? subtitle;
   final List<Widget> children;
 
@@ -24,15 +26,17 @@ class SectionCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Semantics(
-              header: true,
-              child: Text(title, style: AppTextStyles.sectionTitle),
-            ),
+            if (title != null)
+              Semantics(
+                header: true,
+                child: Text(title!, style: AppTextStyles.sectionTitle),
+              ),
             if (subtitle != null) ...[
-              const SizedBox(height: AppSpacing.xs),
+              if (title != null) const SizedBox(height: AppSpacing.xs),
               Text(subtitle!, style: AppTextStyles.label),
             ],
-            const SizedBox(height: AppSpacing.lg),
+            if (title != null || subtitle != null)
+              const SizedBox(height: AppSpacing.lg),
             for (var i = 0; i < children.length; i++) ...[
               if (i > 0) const SizedBox(height: AppSpacing.lg),
               children[i],
