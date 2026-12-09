@@ -7,20 +7,21 @@ import 'app_text_styles.dart';
 /// Light Material 3 theme built from the DESIGN.md tokens.
 abstract final class AppTheme {
   static ThemeData light() {
-    final scheme = ColorScheme.fromSeed(
-      seedColor: AppColors.primary,
-      brightness: Brightness.light,
-    ).copyWith(
-      primary: AppColors.primary,
-      onPrimary: Colors.white,
-      surface: AppColors.surface,
-      onSurface: AppColors.text,
-      onSurfaceVariant: AppColors.mutedText,
-      outline: AppColors.outline,
-      outlineVariant: AppColors.outline,
-      error: AppColors.error,
-      onError: Colors.white,
-    );
+    final scheme =
+        ColorScheme.fromSeed(
+          seedColor: AppColors.primary,
+          brightness: Brightness.light,
+        ).copyWith(
+          primary: AppColors.primary,
+          onPrimary: Colors.white,
+          surface: AppColors.surface,
+          onSurface: AppColors.text,
+          onSurfaceVariant: AppColors.mutedText,
+          outline: AppColors.outline,
+          outlineVariant: AppColors.outline,
+          error: AppColors.error,
+          onError: Colors.white,
+        );
 
     final inputRadius = BorderRadius.circular(AppSpacing.inputRadius);
     const minTap = Size(AppSpacing.minTapTarget, AppSpacing.minTapTarget);

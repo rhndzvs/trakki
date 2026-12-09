@@ -22,7 +22,7 @@ Run `flutter analyze` and `flutter test` before saying any task is done.
 
 ## Stack
 
-Flutter (stable) with Dart 3, `flutter_riverpod` (state), `go_router` (navigation), `drift` with `sqlite3_flutter_libs` (local DB), `fl_chart` (charts), `intl` (formatting).
+Flutter (stable) with Dart 3, `flutter_riverpod` (state), `go_router` (navigation), `drift` with `drift_flutter` (local DB on Android and web; SQLite comes bundled with `sqlite3` 3.x), `fl_chart` (charts), `intl` (formatting).
 
 ## Architecture
 
@@ -81,7 +81,7 @@ remaining(cat)   = budget(cat) − actual(cat)
 
 ## Conventions
 
-- Money: stored and calculated as **integer centavos** (`int`, ₱1.00 = 100). Convert to pesos only when formatting for display (`Formatters.currency`). Parse user input straight to centavos. Percentage splits round to the nearest centavo, and any rounding remainder falls into `unallocated` (so it goes to savings).
+- Money: stored and calculated as **integer centavos** (`int`, ₱1.00 = 100). Convert to pesos only when formatting for display (`Formatters.currency`). Parse user input straight to centavos. Percentages allow up to 2 decimals and are converted to integer hundredths for math. Percentage splits round down to a whole centavo, so the splits never exceed `distributable` and any remainder falls into `unallocated` (so it goes to savings).
 - Currency formatting is `₱1,760.00` (thousands separators, 2 decimals). Percentages show with `%`. Dates use one format everywhere (`Nov 3, 2026`).
 - Editable fields and calculated fields must look different (see `DESIGN.md`).
 - Add unit tests for every domain rule. Add widget tests for key flows.
@@ -107,15 +107,7 @@ After each phase, run analyze and tests, summarize what changed, and suggest a c
 Format: `<type>: <description>`
 
 - `<type>` is one of: `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `chore`.
-- `<description>` is lowercase, in the imperative mood ("add", not "added"), with no trailing period, and 72 characters or fewer.
-- One logical change per commit. If a phase covers several, suggest several commits.
+- `<description>` is lowercase, imperative ("add", not "added"), with no trailing period, and 72 characters or fewer.
+- Suggest exactly one commit message per phase or update, using the type that best describes the main change.
 
-Examples:
-
-```
-chore: scaffold flutter project and add dependencies
-feat: add monthly budget calculation engine
-test: cover over-allocation and commute warning cases
-docs: add readme with setup instructions
-fix: handle zero allowance on dashboard charts
-```
+Example: `feat: add monthly budget calculation engine`
