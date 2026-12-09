@@ -20,8 +20,11 @@ Material 3, light theme first. Define these as constants in `lib/core/theme`.
 | Surface / cards | `#FFFFFF` |
 | Text | `#0F172A` |
 | Muted text | `#64748B` |
+| Muted text on tint | `#475569` |
 | Divider / outline | `#CBD5E1` |
 | Calculated-field tint | `#F1F5F9` |
+
+Use "Muted text on tint" instead of plain Muted text whenever text sits on the calculated-field tint. Plain Muted is just under WCAG AA there.
 
 **Category colors** (fixed everywhere: charts, badges, progress bars):
 
@@ -57,6 +60,7 @@ Keep text contrast at WCAG AA or better (4.5:1 for body text).
 - Size 20 or 24, color inherited from the text or status color. Icon-only buttons need a semantic label and a 48 × 48 tap target.
 - Each category has one icon, used everywhere: Commute (`directions_bus_rounded`), Savings (`savings_rounded`), Wants (`shopping_bag_rounded`), Family Support (`favorite_rounded`).
 - Status icons: success `check_circle_rounded`, warning `warning_amber_rounded`, error `error_rounded`.
+- Exception: empty-state icons may be 48, since they act as illustrations.
 
 ## Spacing scale
 
