@@ -1,12 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trakki/data/app_database.dart';
-import 'package:trakki/data/converters.dart';
 import 'package:trakki/data/repositories/entry_repository.dart';
 import 'package:trakki/data/repositories/month_repository.dart';
 import 'package:trakki/data/repositories/settings_repository.dart';
 import 'package:trakki/domain/domain.dart';
 
-import '../helpers/test_database.dart';
+import '../../helpers/test_database.dart';
 
 void main() {
   late AppDatabase db;
@@ -122,113 +121,6 @@ void main() {
       expect(months.map((m) => m.key).last, '2027-06');
       expect(months, hasLength(8));
       expect(months.first.inputs.onsiteDays, 5);
-    });
-  });
-
-  group('MonthRepository', () {
-    test('updates one month only', () async {
-      await settingsRepo.save(defaults);
-      final months = await monthRepo.watchAll().first;
-      final updated = months[1].inputs.copyWith(
-        dailyRate: () => 60000,
-        internshipDays: 18,
-        onsiteDays: 9,
-        savingsPct: 40,
-        wantsPct: 15.5,
-        familyPct: 25,
-      );
-      await monthRepo.updateInputs(months[1].id, updated);
-      final after = await monthRepo.watchAll().first;
-      expect(after[1].inputs, updated);
-      expect(after[0].inputs, months[0].inputs);
-    });
-
-    test('rejects negative values and out-of-range percentages', () async {
-      await settingsRepo.save(defaults);
-      final m = (await monthRepo.watchAll().first).first;
-      expect(
-        () => monthRepo.updateInputs(m.id, m.inputs.copyWith(onsiteDays: -1)),
-        throwsArgumentError,
-      );
-      expect(
-        () => monthRepo.updateInputs(m.id, m.inputs.copyWith(wantsPct: 101)),
-        throwsArgumentError,
-      );
-    });
-
-    test('deleting a month also deletes its entries', () async {
-      await settingsRepo.save(defaults);
-      final m = (await monthRepo.watchAll().first).first;
-      await entryRepo.add(m.id, entry(BudgetCategory.savings, 500));
-      await monthRepo.delete(m.id);
-      expect(await db.select(db.entriesTable).get(), isEmpty);
-    });
-  });
-
-  group('EntryRepository', () {
-    late List<MonthRecord> months;
-
-    setUp(() async {
-      await settingsRepo.save(defaults);
-      months = await monthRepo.watchAll().first;
-    });
-
-    test('adds, groups by month, updates and deletes entries', () async {
-      final a = await entryRepo.add(
-        months[0].id,
-        entry(BudgetCategory.wants, 1000),
-      );
-      await entryRepo.add(
-        months[0].id,
-        entry(BudgetCategory.familySupport, 2000),
-      );
-      await entryRepo.add(months[1].id, entry(BudgetCategory.savings, 3000));
-
-      var byMonth = await entryRepo.watchByMonth().first;
-      expect(byMonth[months[0].id], hasLength(2));
-      expect(byMonth[months[1].id]!.single.amount, 3000);
-
-      await entryRepo.update(
-        Entry(
-          id: a,
-          category: BudgetCategory.wants,
-          date: DateTime(2026, 11, 12),
-          note: 'Movie',
-          amount: 1500,
-        ),
-      );
-      byMonth = await entryRepo.watchByMonth().first;
-      final updated = byMonth[months[0].id]!.firstWhere((e) => e.id == a);
-      expect(updated.note, 'Movie');
-      expect(updated.amount, 1500);
-      expect(updated.date, DateTime.utc(2026, 11, 12));
-
-      await entryRepo.delete(a);
-      byMonth = await entryRepo.watchByMonth().first;
-      expect(byMonth[months[0].id], hasLength(1));
-    });
-
-    test('rejects negative amounts', () async {
-      expect(
-        () => entryRepo.add(months[0].id, entry(BudgetCategory.wants, -1)),
-        throwsArgumentError,
-      );
-    });
-
-    test('update needs an id', () async {
-      expect(
-        () => entryRepo.update(entry(BudgetCategory.wants, 1)),
-        throwsArgumentError,
-      );
-    });
-  });
-
-  group('DateOnlyConverter', () {
-    const c = DateOnlyConverter();
-
-    test('round-trips as yyyy-MM-dd with no time zone shift', () {
-      expect(c.toSql(DateTime(2027, 5, 3, 23, 30)), '2027-05-03');
-      expect(c.fromSql('2027-05-03'), DateTime.utc(2027, 5, 3));
     });
   });
 }

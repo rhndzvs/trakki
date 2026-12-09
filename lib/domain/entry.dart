@@ -1,5 +1,5 @@
 import 'calendar.dart';
-import 'category.dart';
+import 'budget_category.dart';
 
 /// One itemized Savings, Wants or Family Support record.
 class Entry {

@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:trakki/data/providers.dart';
+import 'package:trakki/data/providers/database_provider.dart';
+import 'package:trakki/data/providers/month_views_provider.dart';
+import 'package:trakki/data/providers/repository_providers.dart';
 import 'package:trakki/domain/domain.dart';
 
-import '../helpers/test_database.dart';
+import '../../helpers/test_database.dart';
 
 /// Waits until [provider] produces a value that matches [test].
 Future<T> waitFor<T>(

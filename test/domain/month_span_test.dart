@@ -2,32 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:trakki/domain/domain.dart';
 
 void main() {
-  group('countWeekdays', () {
-    test('counts Monday to Friday, both ends inclusive', () {
-      // Mon Nov 2 to Sun Nov 8, 2026.
-      expect(countWeekdays(DateTime(2026, 11, 2), DateTime(2026, 11, 8)), 5);
-    });
-
-    test('single weekday and single weekend day', () {
-      expect(countWeekdays(DateTime(2027, 5, 3), DateTime(2027, 5, 3)), 1);
-      expect(countWeekdays(DateTime(2027, 5, 1), DateTime(2027, 5, 1)), 0);
-    });
-
-    test('end before start gives 0', () {
-      expect(countWeekdays(DateTime(2026, 11, 5), DateTime(2026, 11, 3)), 0);
-    });
-
-    test('ignores the time of day', () {
-      expect(
-        countWeekdays(
-          DateTime(2026, 11, 2, 23, 59),
-          DateTime(2026, 11, 3, 0, 1),
-        ),
-        2,
-      );
-    });
-  });
-
   group(
     'generateMonths for the default period (Nov 3, 2026 – May 3, 2027)',
     () {
@@ -94,42 +68,6 @@ void main() {
     test('leap-year February ends on the 29th', () {
       final months = generateMonths(DateTime(2028, 2, 1), DateTime(2028, 3, 1));
       expect(months.first.end, DateTime.utc(2028, 2, 29));
-    });
-  });
-
-  group('reconcileMonths keeps user data when dates change', () {
-    final existing = generateMonths(
-      DateTime(2026, 11, 3),
-      DateTime(2027, 5, 3),
-    ).map((m) => m.key);
-
-    test('extending the period only creates the new months', () {
-      final r = reconcileMonths(
-        existingKeys: existing,
-        start: DateTime(2026, 10, 15),
-        end: DateTime(2027, 6, 30),
-      );
-      expect(r.toCreate.map((m) => m.key), ['2026-10', '2027-06']);
-      expect(r.outsideRange, isEmpty);
-    });
-
-    test('shortening the period reports, but does not delete, old months', () {
-      final r = reconcileMonths(
-        existingKeys: existing,
-        start: DateTime(2026, 12, 1),
-        end: DateTime(2027, 3, 31),
-      );
-      expect(r.toCreate, isEmpty);
-      expect(r.outsideRange, ['2026-11', '2027-04', '2027-05']);
-    });
-
-    test('no stored months creates them all', () {
-      final r = reconcileMonths(
-        existingKeys: const [],
-        start: DateTime(2026, 11, 3),
-        end: DateTime(2027, 5, 3),
-      );
-      expect(r.toCreate, hasLength(7));
     });
   });
 

@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trakki/app.dart';
-import 'package:trakki/data/providers.dart';
+import 'package:trakki/data/providers/database_provider.dart';
 import 'package:material_ui/material_ui.dart' show SizedBox;
 
 import 'helpers/test_database.dart';

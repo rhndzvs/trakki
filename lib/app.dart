@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'core/theme/app_spacing.dart';
 import 'core/theme/app_text_styles.dart';
 import 'core/theme/app_theme.dart';
-import 'data/providers.dart';
+import 'data/providers/settings_provider.dart';
 
 class TrakkiApp extends StatelessWidget {
   const TrakkiApp({super.key});

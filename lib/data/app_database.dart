@@ -2,9 +2,11 @@ import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
 
-import '../domain/category.dart';
-import 'converters.dart';
-import 'tables.dart';
+import '../domain/budget_category.dart';
+import 'converters/date_only_converter.dart';
+import 'tables/entries_table.dart';
+import 'tables/months_table.dart';
+import 'tables/settings_table.dart';
 
 part 'app_database.g.dart';
 
