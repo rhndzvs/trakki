@@ -6,6 +6,9 @@ abstract final class AppRoutes {
   static const months = '/months';
   static const settings = '/settings';
 
+  /// One month, by its stored id.
+  static String month(int id) => '$months/$id';
+
   /// Where the app opens once setup is done.
   static const home = months;
 }

@@ -7,15 +7,24 @@ import '../theme/app_text_styles.dart';
 /// A value the app works out. Tinted, no border, not focusable, and marked
 /// with an "auto" chip so it is never mistaken for an input.
 class CalculatedField extends StatelessWidget {
-  const CalculatedField({super.key, required this.label, required this.value});
+  const CalculatedField({
+    super.key,
+    required this.label,
+    required this.value,
+    this.detail,
+  });
 
   final String label;
   final String value;
 
+  /// Optional line explaining how the value was worked out.
+  final String? detail;
+
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: '$label, calculated automatically: $value',
+      label:
+          '$label, calculated automatically: $value${detail == null ? '' : ', $detail'}',
       excludeSemantics: true,
       child: Container(
         width: double.infinity,
@@ -42,6 +51,10 @@ class CalculatedField extends StatelessWidget {
               value,
               style: AppTextStyles.money.copyWith(fontWeight: FontWeight.w600),
             ),
+            if (detail != null) ...[
+              const SizedBox(height: 2),
+              Text(detail!, style: AppTextStyles.caption),
+            ],
           ],
         ),
       ),

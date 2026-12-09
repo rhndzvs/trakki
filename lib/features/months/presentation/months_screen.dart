@@ -44,7 +44,11 @@ class MonthsScreen extends ConsumerWidget {
                 style: AppTextStyles.label,
               );
             }
-            return MonthCard(view: value[i - 1]);
+            final view = value[i - 1];
+            return MonthCard(
+              view: view,
+              onTap: () => context.go(AppRoutes.month(view.record.id)),
+            );
           },
         ),
         AsyncError() => const EmptyState(

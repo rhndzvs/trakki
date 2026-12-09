@@ -10,6 +10,7 @@ abstract final class ValidationMessages {
     InputError.negative => "This amount can't be negative.",
     InputError.tooManyDecimals => 'Use at most 2 decimal places.',
     InputError.outOfRange => 'This amount is too large.',
+    InputError.zero => 'Enter an amount above ₱0.00.',
   };
 
   static String percent(InputError error) => switch (error) {
@@ -18,6 +19,16 @@ abstract final class ValidationMessages {
     InputError.negative => "A percentage can't be negative.",
     InputError.tooManyDecimals => 'Use at most 2 decimal places.',
     InputError.outOfRange => 'Use a value from 0 to 100.',
+    InputError.zero => 'Enter a value above 0.',
+  };
+
+  /// [max] is the largest number of days allowed.
+  static String days(InputError error, int max) => switch (error) {
+    InputError.empty => 'Enter a number of days.',
+    InputError.notANumber ||
+    InputError.tooManyDecimals => 'Use a whole number of days, like 20.',
+    InputError.negative => "Days can't be negative.",
+    InputError.outOfRange || InputError.zero => 'Use a number from 0 to $max.',
   };
 
   static const endBeforeStart =

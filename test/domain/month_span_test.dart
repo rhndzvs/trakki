@@ -117,4 +117,11 @@ void main() {
       expect(inPeriod(2027, 6), isFalse);
     });
   });
+
+  test('dayCount counts calendar days, weekends included', () {
+    final months = generateMonths(DateTime(2026, 11, 3), DateTime(2027, 5, 3));
+    expect(months.first.dayCount, 28); // Nov 3–30
+    expect(months[3].dayCount, 28); // February 2027
+    expect(months.last.dayCount, 3); // May 1–3
+  });
 }

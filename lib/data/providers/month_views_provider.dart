@@ -29,15 +29,3 @@ final monthViewsProvider = Provider<AsyncValue<List<MonthView>>>((ref) {
       buildMonthView(record, s, entries.requireValue[record.id] ?? const []),
   ]);
 });
-
-/// One month's view by id; null when the month does not exist.
-final monthViewProvider = Provider.family<AsyncValue<MonthView?>, int>((
-  ref,
-  monthId,
-) {
-  return ref
-      .watch(monthViewsProvider)
-      .whenData(
-        (views) => views.where((v) => v.record.id == monthId).firstOrNull,
-      );
-});

@@ -1,12 +1,10 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:trakki/app.dart';
 import 'package:trakki/data/app_database.dart';
-import 'package:trakki/data/providers/database_provider.dart';
 import 'package:trakki/data/repositories/settings_repository.dart';
 import 'package:trakki/domain/domain.dart';
 
+import 'helpers/app_harness.dart';
 import 'helpers/test_database.dart';
 
 void main() {
@@ -15,37 +13,10 @@ void main() {
   setUp(() => db = testDatabase());
   tearDown(() => db.close());
 
-  /// Lets real database work finish, then settles the UI.
-  Future<void> settle(WidgetTester tester) async {
-    for (var i = 0; i < 3; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 50)),
-      );
-      await tester.pumpAndSettle();
-    }
-  }
-
-  Future<void> pumpApp(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(1080, 2400);
-    tester.view.devicePixelRatio = 2.625;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [databaseProvider.overrideWith((ref) => db)],
-        child: const TrakkiApp(),
-      ),
-    );
-    await settle(tester);
-  }
-
-  /// Removes the app (and its providers) before the database closes.
-  Future<void> unmount(WidgetTester tester) =>
-      tester.pumpWidget(const SizedBox());
-
   testWidgets('first launch: setup creates the months and opens Months', (
     tester,
   ) async {
-    await pumpApp(tester);
+    await pumpApp(tester, db);
     expect(find.text('Welcome to Trakki'), findsOneWidget);
 
     await tester.enterText(
@@ -72,7 +43,7 @@ void main() {
     await tester.runAsync(
       () => SettingsRepository(db).save(BudgetSettings.defaults()),
     );
-    await pumpApp(tester);
+    await pumpApp(tester, db);
     expect(find.text('Welcome to Trakki'), findsNothing);
     expect(find.text('Add daily rate'), findsWidgets);
     await unmount(tester);
@@ -84,7 +55,7 @@ void main() {
     await tester.runAsync(
       () => SettingsRepository(db).save(BudgetSettings.defaults()),
     );
-    await pumpApp(tester);
+    await pumpApp(tester, db);
 
     await tester.tap(find.text('Dashboard'));
     await settle(tester);
@@ -100,7 +71,7 @@ void main() {
     await tester.runAsync(
       () => SettingsRepository(db).save(BudgetSettings.defaults()),
     );
-    await pumpApp(tester);
+    await pumpApp(tester, db);
     await tester.tap(find.text('Settings'));
     await settle(tester);
 
@@ -115,6 +86,23 @@ void main() {
 
     final saved = await tester.runAsync(() => SettingsRepository(db).get());
     expect(saved!.commuteRatePerDay, 25000);
+    await unmount(tester);
+  });
+
+  testWidgets('tapping a month card opens that month', (tester) async {
+    await tester.runAsync(
+      () => SettingsRepository(db).save(BudgetSettings.defaults()),
+    );
+    await pumpApp(tester, db);
+    await tester.tap(find.text('December 2026'));
+    await settle(tester);
+    expect(find.text('Dec 1, 2026 – Dec 31, 2026'), findsOneWidget);
+    expect(find.text('Allowance'), findsOneWidget);
+
+    // Back returns to the list.
+    await tester.pageBack();
+    await settle(tester);
+    expect(find.text('November 2026'), findsOneWidget);
     await unmount(tester);
   });
 }

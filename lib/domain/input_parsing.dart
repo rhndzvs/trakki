@@ -2,7 +2,16 @@
 /// the returned error under the field.
 library;
 
-enum InputError { empty, notANumber, negative, tooManyDecimals, outOfRange }
+enum InputError {
+  empty,
+  notANumber,
+  negative,
+  tooManyDecimals,
+  outOfRange,
+
+  /// Zero where only a positive value makes sense, such as an entry amount.
+  zero,
+}
 
 /// Either a parsed value or an error.
 class ParseResult<T> {
@@ -71,4 +80,12 @@ ParseResult<int> parseDays(String text, {int? max}) {
     return const ParseResult.fail(InputError.outOfRange);
   }
   return ParseResult.ok(value);
+}
+
+/// Parses an itemized entry amount: like [parseMoney], but it must be more
+/// than zero, since an entry of ₱0.00 records nothing.
+ParseResult<int> parseEntryAmount(String text) {
+  final r = parseMoney(text);
+  if (r.isOk && r.value == 0) return const ParseResult.fail(InputError.zero);
+  return r;
 }

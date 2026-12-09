@@ -26,6 +26,9 @@ class MonthSpan {
   /// Weekdays inside this span. The default number of internship days.
   int get defaultInternshipDays => countWeekdays(start, end);
 
+  /// Calendar days in this span, weekends included.
+  int get dayCount => end.difference(start).inDays + 1;
+
   @override
   bool operator ==(Object other) =>
       other is MonthSpan &&

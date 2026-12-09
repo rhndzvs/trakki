@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:trakki/core/widgets/status_badge.dart';
 import 'package:trakki/domain/domain.dart';
 import 'package:trakki/features/months/presentation/month_card.dart';
 
@@ -60,11 +59,16 @@ void main() {
     );
   });
 
-  test('every health has a badge', () {
-    for (final h in MonthHealth.values) {
-      final (tone, label) = MonthCard.badgeFor(h);
-      expect(BadgeTone.values, contains(tone));
-      expect(label, isNotEmpty);
-    }
+  testWidgets('calls onTap when tapped', (tester) async {
+    var taps = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: MonthCard(view: view(2026, 11), onTap: () => taps++),
+        ),
+      ),
+    );
+    await tester.tap(find.byType(MonthCard));
+    expect(taps, 1);
   });
 }

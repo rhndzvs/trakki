@@ -52,4 +52,18 @@ void main() {
       expect(parseDays('32', max: 31).error, InputError.outOfRange);
     });
   });
+
+  group('parseEntryAmount', () {
+    test('accepts amounts above zero', () {
+      expect(parseEntryAmount('150.25').value, 15025);
+      expect(parseEntryAmount('0.01').value, 1);
+    });
+
+    test('rejects zero and anything parseMoney rejects', () {
+      expect(parseEntryAmount('0').error, InputError.zero);
+      expect(parseEntryAmount('0.00').error, InputError.zero);
+      expect(parseEntryAmount('-5').error, InputError.negative);
+      expect(parseEntryAmount('').error, InputError.empty);
+    });
+  });
 }

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/providers/settings_provider.dart';
 import '../../domain/budget_settings.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
+import '../../features/month_detail/presentation/month_detail_screen.dart';
 import '../../features/months/presentation/months_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/setup/presentation/setup_screen.dart';
@@ -54,6 +55,15 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: AppRoutes.months,
                 builder: (context, state) => const MonthsScreen(),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    builder: (context, state) => MonthDetailScreen(
+                      // An id that isn't a number shows "not found".
+                      monthId: int.tryParse(state.pathParameters['id']!) ?? -1,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
