@@ -101,3 +101,18 @@ MonthSpan monthSpanFor({
   }
   return MonthSpan(year: year, month: month, start: start, end: end);
 }
+
+/// True when the calendar month overlaps the internship period.
+bool isMonthInPeriod({
+  required int year,
+  required int month,
+  required DateTime internshipStart,
+  required DateTime internshipEnd,
+}) {
+  final index = year * 12 + month;
+  final first = dateOnly(internshipStart);
+  final last = dateOnly(internshipEnd);
+  return !last.isBefore(first) &&
+      index >= first.year * 12 + first.month &&
+      index <= last.year * 12 + last.month;
+}

@@ -60,6 +60,8 @@ abstract final class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.surface,
+        // No grey hover fill: it would look like a calculated field.
+        hoverColor: Colors.transparent,
         border: OutlineInputBorder(
           borderRadius: inputRadius,
           borderSide: const BorderSide(color: AppColors.outline),

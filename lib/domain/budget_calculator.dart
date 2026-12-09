@@ -49,10 +49,11 @@ MonthBudget calculateMonth({
       ),
   };
 
-  final pctTotal =
-      percentToBasisPoints(inputs.savingsPct) +
-      percentToBasisPoints(inputs.wantsPct) +
-      percentToBasisPoints(inputs.familyPct);
+  final pctTotal = allocationBasisPoints(
+    inputs.savingsPct,
+    inputs.wantsPct,
+    inputs.familyPct,
+  );
 
   final issues = <BudgetIssue>[
     if (pctTotal > 10000)

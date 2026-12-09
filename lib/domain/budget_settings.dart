@@ -72,10 +72,7 @@ class BudgetSettings {
       defaultFamilyPct,
     ].any((p) => p < 0 || p > 100))
       SettingsError.percentOutOfRange,
-    if (percentToBasisPoints(defaultSavingsPct) +
-            percentToBasisPoints(defaultWantsPct) +
-            percentToBasisPoints(defaultFamilyPct) >
-        10000)
+    if (isOverAllocated(defaultSavingsPct, defaultWantsPct, defaultFamilyPct))
       SettingsError.overAllocated,
   ];
 }

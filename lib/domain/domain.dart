@@ -12,6 +12,7 @@ export 'entry.dart';
 export 'input_parsing.dart';
 export 'money.dart';
 export 'month_budget.dart';
+export 'month_health.dart';
 export 'month_inputs.dart';
 export 'month_reconciliation.dart';
 export 'month_record.dart';

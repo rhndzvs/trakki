@@ -1,0 +1,60 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/formatters/formatters.dart';
+import '../../../core/router/app_routes.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/empty_state.dart';
+import '../../../data/providers/month_views_provider.dart';
+import '../../../data/providers/settings_provider.dart';
+import 'month_card.dart';
+
+/// Every month of the internship, oldest first.
+class MonthsScreen extends ConsumerWidget {
+  const MonthsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final views = ref.watch(monthViewsProvider);
+    final settings = ref.watch(settingsProvider).value;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Months')),
+      body: switch (views) {
+        AsyncData(:final value) when value.isEmpty => EmptyState(
+          icon: Icons.calendar_month_outlined,
+          message: 'No months yet. Check your internship dates in Settings.',
+          actionLabel: 'Open Settings',
+          onAction: () => context.go(AppRoutes.settings),
+        ),
+        AsyncData(:final value) => ListView.separated(
+          padding: const EdgeInsets.all(AppSpacing.screenPadding),
+          itemCount: value.length + 1,
+          separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
+          itemBuilder: (context, i) {
+            if (i == 0) {
+              final insideCount = value.where((v) => v.insideInternship).length;
+              return Text(
+                settings == null
+                    ? ''
+                    : '${Formatters.dateRange(settings.internshipStart, settings.internshipEnd)}'
+                          ' · $insideCount ${insideCount == 1 ? 'month' : 'months'}',
+                style: AppTextStyles.label,
+              );
+            }
+            return MonthCard(view: value[i - 1]);
+          },
+        ),
+        AsyncError() => const EmptyState(
+          icon: Icons.error_outline,
+          message:
+              "Your months couldn't be loaded. Close the app and open it "
+              'again.',
+        ),
+        _ => const Center(child: CircularProgressIndicator()),
+      },
+    );
+  }
+}

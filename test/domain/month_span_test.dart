@@ -97,4 +97,24 @@ void main() {
       expect(s.end, DateTime.utc(2027, 6, 30));
     });
   });
+
+  group('isMonthInPeriod', () {
+    bool inPeriod(int y, int m) => isMonthInPeriod(
+      year: y,
+      month: m,
+      internshipStart: DateTime(2026, 11, 3),
+      internshipEnd: DateTime(2027, 5, 3),
+    );
+
+    test('partial first and last months count', () {
+      expect(inPeriod(2026, 11), isTrue);
+      expect(inPeriod(2027, 5), isTrue);
+      expect(inPeriod(2027, 1), isTrue);
+    });
+
+    test('months before or after do not', () {
+      expect(inPeriod(2026, 10), isFalse);
+      expect(inPeriod(2027, 6), isFalse);
+    });
+  });
 }

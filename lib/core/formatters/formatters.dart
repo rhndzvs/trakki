@@ -25,8 +25,20 @@ abstract final class Formatters {
     return '$sign₱${abs.round()}';
   }
 
-  /// `30` → `30%`, `12.5` → `12.5%`.
-  static String percent(num value) => '${_trim(value.toDouble())}%';
+  /// `30` → `30%`, `12.5` → `12.5%`, `12.25` → `12.25%`. Percentages allow
+  /// up to 2 decimals.
+  static String percent(num value) => '${_trimDecimals(value.toDouble(), 2)}%';
+
+  /// A percentage for an input field, without the sign: `30`, `12.5`.
+  static String editablePercent(double value) => _trimDecimals(value, 2);
+
+  /// Centavos for an input field, without symbol or separators:
+  /// `22000` → `220`, `22050` → `220.50`.
+  static String editableAmount(int centavos) {
+    final pesos = centavos ~/ 100;
+    final cents = centavos.abs() % 100;
+    return cents == 0 ? '$pesos' : '$pesos.${cents.toString().padLeft(2, '0')}';
+  }
 
   /// `Nov 3, 2026`. The one date format used everywhere.
   static String date(DateTime date) => _date.format(date);
@@ -37,9 +49,18 @@ abstract final class Formatters {
   /// `November 2026`. For month titles.
   static String monthYear(DateTime date) => _monthYear.format(date);
 
+  /// `Nov 3, 2026 – Nov 30, 2026`.
+  static String dateRange(DateTime start, DateTime end) =>
+      '${date(start)} – ${date(end)}';
+
   /// One decimal at most, with a trailing `.0` dropped.
-  static String _trim(double v) {
-    final s = v.toStringAsFixed(1);
-    return s.endsWith('.0') ? s.substring(0, s.length - 2) : s;
+  static String _trim(double v) => _trimDecimals(v, 1);
+
+  /// At most [places] decimals, with trailing zeros dropped.
+  static String _trimDecimals(double v, int places) {
+    var s = v.toStringAsFixed(places);
+    if (!s.contains('.')) return s;
+    s = s.replaceFirst(RegExp(r'0+$'), '');
+    return s.endsWith('.') ? s.substring(0, s.length - 1) : s;
   }
 }

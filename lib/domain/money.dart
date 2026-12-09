@@ -11,3 +11,14 @@ int percentToBasisPoints(double percent) => (percent * 100).round();
 /// centavos left over end up in `unallocated`, which goes to Savings.
 int percentOf(int amountCentavos, double percent) =>
     amountCentavos * percentToBasisPoints(percent) ~/ 10000;
+
+/// Savings + Wants + Family percentages in hundredths of a percent.
+/// `30, 20, 30` → `8000`.
+int allocationBasisPoints(double savings, double wants, double family) =>
+    percentToBasisPoints(savings) +
+    percentToBasisPoints(wants) +
+    percentToBasisPoints(family);
+
+/// True when the three percentages add up to more than 100.
+bool isOverAllocated(double savings, double wants, double family) =>
+    allocationBasisPoints(savings, wants, family) > 10000;
