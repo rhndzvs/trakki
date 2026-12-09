@@ -39,6 +39,21 @@ test/
 - Providers expose domain results, so every screen (including the dashboard) updates live when any input changes.
 - Prefer small files and clear names. Comment only where the logic is not obvious.
 
+### File conventions
+
+- Each feature folder uses this layout:
+  ```
+  features/<feature>/
+    presentation/   screens and widgets
+    providers/      Riverpod providers for that feature
+  ```
+- Files use `snake_case.dart`, and each file holds one main class or concern, named after it (for example `month_detail_screen.dart`).
+- Screens end in `_screen.dart` and shared widgets in `_card.dart`, `_field.dart` and so on. Reusable widgets used by more than one feature go in `core/widgets/`.
+- Tests mirror the `lib/` structure (for example, `lib/domain/budget_calculator.dart` is tested in `test/domain/budget_calculator_test.dart`).
+- Keep files under about 300 lines. Split them if they grow larger.
+- Don't put business logic in `presentation/`, and don't import Flutter in `domain/`.
+- Providers used by more than one feature live in `data/providers/`. Providers used by a single feature live in that feature's `providers/` folder.
+
 ## Domain rules (source of truth)
 
 Defaults live in a settings model. Never hardcode them in UI code.
