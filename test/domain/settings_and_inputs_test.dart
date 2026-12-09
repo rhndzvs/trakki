@@ -95,7 +95,7 @@ void main() {
   test('Entry cannot be commute', () {
     expect(
       () => Entry(
-        category: Category.commute,
+        category: BudgetCategory.commute,
         date: DateTime(2026),
         note: '',
         amount: 1,
@@ -105,7 +105,7 @@ void main() {
   });
 
   test('category labels match DESIGN.md', () {
-    expect(Category.values.map((c) => c.label), [
+    expect(BudgetCategory.values.map((c) => c.label), [
       'Commute',
       'Savings',
       'Wants',

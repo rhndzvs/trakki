@@ -39,7 +39,7 @@ class BudgetIssue {
   const BudgetIssue(this.type, {this.category, this.amount});
 
   final IssueType type;
-  final Category? category;
+  final BudgetCategory? category;
 
   /// Context for the message, in centavos: the amount over budget, or for
   /// [IssueType.overAllocated] the total in hundredths of a percent.
@@ -72,7 +72,7 @@ class CategoryBudget {
     required this.status,
   });
 
-  final Category category;
+  final BudgetCategory category;
   final int budget;
   final int actual;
   final BudgetStatus status;
@@ -107,10 +107,10 @@ class MonthBudget {
   /// over-allocated. Any positive amount is added to Savings.
   final int unallocated;
 
-  final Map<Category, CategoryBudget> categories;
+  final Map<BudgetCategory, CategoryBudget> categories;
   final List<BudgetIssue> issues;
 
-  CategoryBudget operator [](Category c) => categories[c]!;
+  CategoryBudget operator [](BudgetCategory c) => categories[c]!;
 
   bool get hasErrors => issues.any((i) => i.severity == IssueSeverity.error);
 }

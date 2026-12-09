@@ -9,12 +9,12 @@ class Entry {
     required DateTime date,
     required this.note,
     required this.amount,
-  }) : assert(category != Category.commute, 'Commute is never itemized'),
+  }) : assert(category != BudgetCategory.commute, 'Commute is never itemized'),
        date = dateOnly(date);
 
   /// Null until stored.
   final int? id;
-  final Category category;
+  final BudgetCategory category;
   final DateTime date;
   final String note;
 
@@ -23,6 +23,6 @@ class Entry {
 }
 
 /// Sum of entry amounts for [category].
-int sumEntries(Iterable<Entry> entries, Category category) => entries
+int sumEntries(Iterable<Entry> entries, BudgetCategory category) => entries
     .where((e) => e.category == category)
     .fold(0, (sum, e) => sum + e.amount);

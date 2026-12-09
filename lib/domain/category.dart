@@ -1,11 +1,11 @@
 /// The four budget categories. Names match DESIGN.md exactly.
-enum Category {
+enum BudgetCategory {
   commute('Commute'),
   savings('Savings'),
   wants('Wants'),
   familySupport('Family Support');
 
-  const Category(this.label);
+  const BudgetCategory(this.label);
 
   final String label;
 

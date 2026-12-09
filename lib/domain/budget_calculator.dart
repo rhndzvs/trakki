@@ -26,18 +26,18 @@ MonthBudget calculateMonth({
   final savingsBudget = savingsBase + (unallocated > 0 ? unallocated : 0);
 
   final budgets = {
-    Category.commute: commuteBudget,
-    Category.savings: savingsBudget,
-    Category.wants: wantsBudget,
-    Category.familySupport: familyBudget,
+    BudgetCategory.commute: commuteBudget,
+    BudgetCategory.savings: savingsBudget,
+    BudgetCategory.wants: wantsBudget,
+    BudgetCategory.familySupport: familyBudget,
   };
   final actuals = {
-    Category.commute: actualCommute,
-    for (final c in Category.itemized) c: sumEntries(entries, c),
+    BudgetCategory.commute: actualCommute,
+    for (final c in BudgetCategory.itemized) c: sumEntries(entries, c),
   };
 
   final categories = {
-    for (final c in Category.values)
+    for (final c in BudgetCategory.values)
       c: CategoryBudget(
         category: c,
         budget: budgets[c]!,
@@ -57,10 +57,10 @@ MonthBudget calculateMonth({
     if (actualCommute > commuteBudget)
       BudgetIssue(
         IssueType.commuteOverBudget,
-        category: Category.commute,
+        category: BudgetCategory.commute,
         amount: actualCommute - commuteBudget,
       ),
-    for (final c in [Category.wants, Category.familySupport])
+    for (final c in [BudgetCategory.wants, BudgetCategory.familySupport])
       if (categories[c]!.status == BudgetStatus.overBudget)
         BudgetIssue(
           IssueType.overBudget,
@@ -82,13 +82,13 @@ MonthBudget calculateMonth({
   );
 }
 
-BudgetStatus _status(Category category, int budget, int actual) {
-  if (category == Category.savings) {
+BudgetStatus _status(BudgetCategory category, int budget, int actual) {
+  if (category == BudgetCategory.savings) {
     return actual >= budget ? BudgetStatus.goalReached : BudgetStatus.belowGoal;
   }
   if (actual > budget) return BudgetStatus.overBudget;
   // "Above 90%" of budget, compared in integers: actual / budget > 0.9.
-  if (category != Category.commute && actual * 10 > budget * 9) {
+  if (category != BudgetCategory.commute && actual * 10 > budget * 9) {
     return BudgetStatus.nearLimit;
   }
   return BudgetStatus.onTrack;

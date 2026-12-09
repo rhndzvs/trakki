@@ -19,6 +19,30 @@ dart run build_runner build --delete-conflicting-outputs   # generate Drift data
 flutter run -d chrome                                     # or: flutter run (Android device)
 ```
 
+## Database
+
+Data is stored on the device with [Drift](https://drift.simonbinder.eu/), opened through `drift_flutter`. Generated code (`lib/data/app_database.g.dart`) is committed. Run `build_runner` again after changing `lib/data/tables.dart` or `lib/data/app_database.dart`.
+
+### Web files
+
+On web, Drift needs two files in `web/` that must match the installed package versions:
+
+| File | Matches package | Currently |
+|---|---|---|
+| `web/sqlite3.wasm` | `sqlite3` | 3.9.3 |
+| `web/drift_worker.js` | `drift` | 2.35.4 |
+
+**After upgrading `drift` or `sqlite3`**, replace both files:
+
+1. Find the resolved versions in `pubspec.lock` (`drift:` and `sqlite3:` entries).
+2. Download `sqlite3.wasm` from the sqlite3 release with that version:
+   `https://github.com/simolus3/sqlite3.dart/releases/download/sqlite3-<version>/sqlite3.wasm`
+3. Download `drift_worker.js` from the drift release with that version:
+   `https://github.com/simolus3/drift/releases/download/drift-<version>/drift_worker.js`
+4. Overwrite the files in `web/`, update the table above, and run `flutter run -d chrome` to check that the app still opens its data.
+
+In Chrome, Drift stores data in IndexedDB. The faster OPFS storage needs special server headers (COOP/COEP) that `flutter run` does not send. That is fine for development.
+
 ## Checks
 
 ```bash

@@ -132,4 +132,31 @@ void main() {
       expect(r.toCreate, hasLength(7));
     });
   });
+
+  group('monthSpanFor', () {
+    final start = DateTime(2026, 11, 3);
+    final end = DateTime(2027, 5, 3);
+
+    test('clips months inside the internship', () {
+      final s = monthSpanFor(
+        year: 2026,
+        month: 11,
+        internshipStart: start,
+        internshipEnd: end,
+      );
+      expect(s.start, DateTime.utc(2026, 11, 3));
+      expect(s.end, DateTime.utc(2026, 11, 30));
+    });
+
+    test('gives the full month when outside the internship', () {
+      final s = monthSpanFor(
+        year: 2027,
+        month: 6,
+        internshipStart: start,
+        internshipEnd: end,
+      );
+      expect(s.start, DateTime.utc(2027, 6, 1));
+      expect(s.end, DateTime.utc(2027, 6, 30));
+    });
+  });
 }

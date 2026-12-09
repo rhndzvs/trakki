@@ -19,7 +19,7 @@ MonthBudget calc(MonthInputs inputs, {List<Entry> entries = const []}) =>
       entries: entries,
     );
 
-Entry entry(Category c, int amount) => Entry(
+Entry entry(BudgetCategory c, int amount) => Entry(
   category: c,
   date: DateTime(2026, 11, 5),
   note: 'test',
@@ -38,18 +38,18 @@ void main() {
 
     test('percentage budgets and unallocated', () {
       expect(b.savingsBase, 247200); // ₱2,472
-      expect(b[Category.wants].budget, 164800); // ₱1,648
-      expect(b[Category.familySupport].budget, 247200); // ₱2,472
+      expect(b[BudgetCategory.wants].budget, 164800); // ₱1,648
+      expect(b[BudgetCategory.familySupport].budget, 247200); // ₱2,472
       expect(b.unallocated, 164800); // ₱1,648
     });
 
     test('leftover goes to savings', () {
-      expect(b[Category.savings].budget, 412000); // ₱4,120
+      expect(b[BudgetCategory.savings].budget, 412000); // ₱4,120
     });
 
     test('8 onsite days fit the commute budget exactly, no issues', () {
-      expect(b[Category.commute].actual, 176000);
-      expect(b[Category.commute].status, BudgetStatus.onTrack);
+      expect(b[BudgetCategory.commute].actual, 176000);
+      expect(b[BudgetCategory.commute].status, BudgetStatus.onTrack);
       expect(b.issues, isEmpty);
     });
   });
@@ -57,13 +57,13 @@ void main() {
   group('commute', () {
     test('9 onsite days cost ₱1,980 and fire the commute warning', () {
       final b = calc(example.copyWith(onsiteDays: 9));
-      expect(b[Category.commute].actual, 198000);
-      expect(b[Category.commute].status, BudgetStatus.overBudget);
-      expect(b[Category.commute].remaining, -22000);
+      expect(b[BudgetCategory.commute].actual, 198000);
+      expect(b[BudgetCategory.commute].status, BudgetStatus.overBudget);
+      expect(b[BudgetCategory.commute].remaining, -22000);
       expect(b.issues, [
         const BudgetIssue(
           IssueType.commuteOverBudget,
-          category: Category.commute,
+          category: BudgetCategory.commute,
           amount: 22000,
         ),
       ]);
@@ -77,15 +77,15 @@ void main() {
       expect(b.monthlyAllowance, 50000);
       expect(b.commuteBudget, 50000);
       expect(b.distributable, 0);
-      expect(b[Category.savings].budget, 0);
-      expect(b[Category.wants].budget, 0);
-      expect(b[Category.familySupport].budget, 0);
+      expect(b[BudgetCategory.savings].budget, 0);
+      expect(b[BudgetCategory.wants].budget, 0);
+      expect(b[BudgetCategory.familySupport].budget, 0);
     });
 
     test('commute is never near-limit, only on track or over', () {
       final b = calc(example.copyWith(onsiteDays: 8));
-      expect(b[Category.commute].actual, b.commuteBudget);
-      expect(b[Category.commute].status, BudgetStatus.onTrack);
+      expect(b[BudgetCategory.commute].actual, b.commuteBudget);
+      expect(b[BudgetCategory.commute].status, BudgetStatus.onTrack);
     });
   });
 
@@ -101,7 +101,7 @@ void main() {
       );
       expect(b.issues.first.severity, IssueSeverity.error);
       expect(b.unallocated, -82400);
-      expect(b[Category.savings].budget, b.savingsBase);
+      expect(b[BudgetCategory.savings].budget, b.savingsBase);
     });
 
     test('exactly 100% is allowed', () {
@@ -135,14 +135,14 @@ void main() {
       );
       expect(b.distributable, 10001);
       expect(b.savingsBase, 3333);
-      expect(b[Category.wants].budget, 3333);
-      expect(b[Category.familySupport].budget, 3334);
+      expect(b[BudgetCategory.wants].budget, 3333);
+      expect(b[BudgetCategory.familySupport].budget, 3334);
       expect(b.unallocated, 1);
-      expect(b[Category.savings].budget, 3334);
+      expect(b[BudgetCategory.savings].budget, 3334);
       final total =
-          b[Category.savings].budget +
-          b[Category.wants].budget +
-          b[Category.familySupport].budget;
+          b[BudgetCategory.savings].budget +
+          b[BudgetCategory.wants].budget +
+          b[BudgetCategory.familySupport].budget;
       expect(total, b.distributable);
     });
   });
@@ -152,21 +152,21 @@ void main() {
       final b = calc(
         example,
         entries: [
-          entry(Category.wants, 50000),
-          entry(Category.wants, 25050),
-          entry(Category.familySupport, 100000),
-          entry(Category.savings, 200000),
+          entry(BudgetCategory.wants, 50000),
+          entry(BudgetCategory.wants, 25050),
+          entry(BudgetCategory.familySupport, 100000),
+          entry(BudgetCategory.savings, 200000),
         ],
       );
-      expect(b[Category.wants].actual, 75050);
-      expect(b[Category.familySupport].actual, 100000);
-      expect(b[Category.savings].actual, 200000);
-      expect(b[Category.wants].remaining, 164800 - 75050);
+      expect(b[BudgetCategory.wants].actual, 75050);
+      expect(b[BudgetCategory.familySupport].actual, 100000);
+      expect(b[BudgetCategory.savings].actual, 200000);
+      expect(b[BudgetCategory.wants].remaining, 164800 - 75050);
     });
 
     test('no entries means zero actuals', () {
       final b = calc(example);
-      for (final c in Category.itemized) {
+      for (final c in BudgetCategory.itemized) {
         expect(b[c].actual, 0);
       }
     });
@@ -175,8 +175,8 @@ void main() {
   group('wants and family status (budget ₱1,648 for wants)', () {
     BudgetStatus wantsStatus(int actual) => calc(
       example,
-      entries: [entry(Category.wants, actual)],
-    )[Category.wants].status;
+      entries: [entry(BudgetCategory.wants, actual)],
+    )[BudgetCategory.wants].status;
 
     test('at exactly 90% is on track', () {
       expect(wantsStatus(148320), BudgetStatus.onTrack);
@@ -185,20 +185,23 @@ void main() {
     test('above 90% is near limit (amber warning)', () {
       expect(wantsStatus(148321), BudgetStatus.nearLimit);
       expect(wantsStatus(164800), BudgetStatus.nearLimit);
-      final b = calc(example, entries: [entry(Category.wants, 150000)]);
+      final b = calc(example, entries: [entry(BudgetCategory.wants, 150000)]);
       expect(b.issues, [
-        const BudgetIssue(IssueType.nearLimit, category: Category.wants),
+        const BudgetIssue(IssueType.nearLimit, category: BudgetCategory.wants),
       ]);
     });
 
     test('above budget is over budget (red warning) with the amount over', () {
       expect(wantsStatus(164801), BudgetStatus.overBudget);
-      final b = calc(example, entries: [entry(Category.familySupport, 279200)]);
-      expect(b[Category.familySupport].status, BudgetStatus.overBudget);
+      final b = calc(
+        example,
+        entries: [entry(BudgetCategory.familySupport, 279200)],
+      );
+      expect(b[BudgetCategory.familySupport].status, BudgetStatus.overBudget);
       expect(b.issues, [
         const BudgetIssue(
           IssueType.overBudget,
-          category: Category.familySupport,
+          category: BudgetCategory.familySupport,
           amount: 32000,
         ),
       ]);
@@ -206,20 +209,20 @@ void main() {
 
     test('zero budget with zero spending is on track', () {
       final b = calc(example.copyWith(wantsPct: 0));
-      expect(b[Category.wants].status, BudgetStatus.onTrack);
+      expect(b[BudgetCategory.wants].status, BudgetStatus.onTrack);
     });
   });
 
   group('savings is a goal', () {
     test('reaching or passing the goal is good, with no warning', () {
-      final b = calc(example, entries: [entry(Category.savings, 500000)]);
-      expect(b[Category.savings].status, BudgetStatus.goalReached);
+      final b = calc(example, entries: [entry(BudgetCategory.savings, 500000)]);
+      expect(b[BudgetCategory.savings].status, BudgetStatus.goalReached);
       expect(b.issues, isEmpty);
     });
 
     test('falling short is neutral, with no warning', () {
-      final b = calc(example, entries: [entry(Category.savings, 1000)]);
-      expect(b[Category.savings].status, BudgetStatus.belowGoal);
+      final b = calc(example, entries: [entry(BudgetCategory.savings, 1000)]);
+      expect(b[BudgetCategory.savings].status, BudgetStatus.belowGoal);
       expect(b.issues, isEmpty);
     });
   });

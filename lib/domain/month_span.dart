@@ -104,3 +104,29 @@ MonthReconciliation reconcileMonths({
     outsideRange: existing.where((k) => !newKeys.contains(k)).toList()..sort(),
   );
 }
+
+/// The span for a stored month. Inside the internship it is clipped to the
+/// internship dates; a month left outside the period (after the dates were
+/// changed) gets its full calendar month.
+MonthSpan monthSpanFor({
+  required int year,
+  required int month,
+  required DateTime internshipStart,
+  required DateTime internshipEnd,
+}) {
+  final monthStart = DateTime.utc(year, month);
+  final monthEnd = lastDayOfMonth(year, month);
+  final first = dateOnly(internshipStart);
+  final last = dateOnly(internshipEnd);
+  final start = monthStart.isBefore(first) ? first : monthStart;
+  final end = monthEnd.isAfter(last) ? last : monthEnd;
+  if (end.isBefore(start)) {
+    return MonthSpan(
+      year: year,
+      month: month,
+      start: monthStart,
+      end: monthEnd,
+    );
+  }
+  return MonthSpan(year: year, month: month, start: start, end: end);
+}
