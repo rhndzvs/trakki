@@ -1,0 +1,34 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'app_colors.dart';
+
+/// Type scale from DESIGN.md. Numeric styles use tabular figures so digits
+/// line up in columns.
+abstract final class AppTextStyles {
+  static const _tabular = [FontFeature.tabularFigures()];
+
+  static const screenTitle = TextStyle(
+    fontSize: 24,
+    fontWeight: FontWeight.w600,
+    color: AppColors.text,
+  );
+  static const sectionTitle = TextStyle(
+    fontSize: 18,
+    fontWeight: FontWeight.w600,
+    color: AppColors.text,
+  );
+  static const kpiValue = TextStyle(
+    fontSize: 28,
+    fontWeight: FontWeight.w700,
+    color: AppColors.text,
+    fontFeatures: _tabular,
+  );
+  static const body = TextStyle(fontSize: 16, color: AppColors.text);
+  static const money = TextStyle(
+    fontSize: 16,
+    color: AppColors.text,
+    fontFeatures: _tabular,
+  );
+  static const label = TextStyle(fontSize: 14, color: AppColors.mutedText);
+  static const caption = TextStyle(fontSize: 12, color: AppColors.mutedText);
+}

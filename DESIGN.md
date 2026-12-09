@@ -1,0 +1,91 @@
+# DESIGN.md
+
+Visual and interaction guidelines for Trakki. The goal: **clean, modern, minimalist, and beginner-friendly.** A first-time user should understand every screen without instructions.
+
+## Principles
+
+1. **Calm, not clinical.** Plenty of whitespace, soft surfaces, one accent color. Money apps feel stressful, so Trakki should feel friendly.
+2. **Inputs vs. results must be obvious.** What you can type into and what the app calculates must never be confused.
+3. **Color never works alone.** Every status (ok, warning, error) pairs its color with an icon and a text label.
+4. **Numbers are the hero.** Important figures are large, bold and clearly labeled.
+
+## Color
+
+Material 3, light theme first. Define these as constants in `lib/core/theme`.
+
+| Role | Hex |
+|---|---|
+| Primary (indigo) | `#4F46E5` |
+| Background | `#F8FAFC` |
+| Surface / cards | `#FFFFFF` |
+| Text | `#0F172A` |
+| Muted text | `#64748B` |
+| Divider / outline | `#CBD5E1` |
+| Calculated-field tint | `#F1F5F9` |
+
+**Category colors** (fixed everywhere: charts, badges, progress bars):
+
+| Category | Hex |
+|---|---|
+| Commute | `#0284C7` (sky) |
+| Savings | `#059669` (emerald) |
+| Wants | `#D97706` (amber) |
+| Family Support | `#DB2777` (pink) |
+
+**Status colors:** Success `#059669`, Warning `#EA580C` (orange), Error `#DC2626` (red). Each is paired with an icon (check, warning triangle, error circle) and text.
+
+Keep text contrast at WCAG AA or better (4.5:1 for body text).
+
+## Typography
+
+- Use the default Material font; no extra font packages.
+- Money and numeric figures use tabular figures (`FontFeature.tabularFigures()`) so digits line up.
+- Scale: screen title 24 / semi-bold; section title 18 / semi-bold; KPI value 28 / bold; body 16; label and caption 12–14 / muted.
+
+## Layout and shape
+
+- 8-pt spacing grid (4, 8, 12, 16, 24, 32). Screen padding 16.
+- Cards: radius 16, white, very soft shadow or 1px outline, padding 16.
+- Inputs and buttons: radius 12. Minimum tap target 48 × 48.
+- One-column layout, scrollable. Group content into titled sections.
+
+## Fields: editable vs. calculated
+
+| | Editable | Calculated |
+|---|---|---|
+| Background | White | Tint `#F1F5F9` |
+| Border | 1px outline, primary on focus | None |
+| Label | Above or floating | Same label style, plus a small "auto" chip |
+| Cursor and keyboard | Yes, numeric keyboard | No, not focusable |
+
+Prefix amounts with `₱`, and show `%` as a suffix on percentage inputs. Show validation messages directly under the field.
+
+## Components
+
+- **KPI card:** small label (muted), large value, optional category-colored icon or dot. Two per row on phones.
+- **Status badge:** pill with icon + text: "On track", "Near limit", "Over budget".
+- **Budget progress bar:** category color fill. Turns Warning at 90% and Error above 100%, with a text line such as "₱320.00 over".
+- **Warning banner:** full-width, tinted background, icon, plain-language message and a hint on how to fix it (for example, "Allocations total 110%. Reduce one category to 100% or less.").
+- **Entry list item:** note, date (muted), amount right-aligned, delete action (swipe or icon button).
+- **Empty state:** simple illustration or icon, one sentence, one clear action button.
+- **Bottom navigation:** Dashboard, Months, Settings.
+
+## Charts (`fl_chart`)
+
+- Use the fixed category colors. Always show a legend.
+- Dashboard charts: monthly allowance (bar), monthly expenses by category (stacked bar), cumulative savings (line with soft area), budget vs actual by category (grouped bar).
+- Label axes with compact peso values (for example, ₱2k). Keep gridlines faint.
+- Handle all-zero data gracefully with an empty-state message instead of a broken chart.
+- Short month labels on the x-axis (Nov, Dec, Jan, ...).
+
+## Content and tone
+
+- Plain, encouraging language. No finance jargon: "Left to spend", not "residual balance".
+- Warnings explain what happened and what to do, never just "Error".
+- Use the exact category names: **Commute, Savings, Wants, Family Support**.
+
+## Accessibility
+
+- Tap targets of at least 48 dp, with visible focus states.
+- Respect system font scaling; layouts must not clip at larger text sizes.
+- Provide semantic labels for charts and icons.

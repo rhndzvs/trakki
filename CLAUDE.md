@@ -1,0 +1,121 @@
+# CLAUDE.md
+
+Guidance for AI coding assistants working in this repository. Read this file and `DESIGN.md` before making changes.
+
+## Project
+
+**Trakki** is a mobile app (Flutter, Android first) that helps interns plan their allowance, split it into budgets, record actual spending and savings, and review overall financial performance across an internship. It was first built for a six-month internship (Nov 3, 2026 to May 3, 2027), but must work for anyone: nothing about a specific user is hardcoded.
+
+All data is stored on the device only. No backend, no login.
+
+## Commands
+
+```bash
+flutter pub get                                   # install dependencies
+dart run build_runner build --delete-conflicting-outputs   # generate Drift code
+flutter analyze                                   # must pass with no issues
+flutter test                                      # must pass
+flutter run                                       # run on a connected device or emulator
+```
+
+Run `flutter analyze` and `flutter test` before saying any task is done.
+
+## Stack
+
+Flutter (stable) with Dart 3, `flutter_riverpod` (state), `go_router` (navigation), `drift` with `sqlite3_flutter_libs` (local DB), `fl_chart` (charts), `intl` (formatting).
+
+## Architecture
+
+```
+lib/
+  core/       theme, formatters, constants, shared widgets
+  domain/     pure Dart models + calculation engine (NO Flutter imports)
+  data/       Drift database, repositories
+  features/   setup, dashboard, months, month_detail, settings
+test/
+```
+
+- All money and budget math lives in `lib/domain`. Widgets only display results and send user input back. Never calculate budgets inside a widget.
+- Providers expose domain results, so every screen (including the dashboard) updates live when any input changes.
+- Prefer small files and clear names. Comment only where the logic is not obvious.
+
+## Domain rules (source of truth)
+
+Defaults live in a settings model. Never hardcode them in UI code.
+
+| Setting | Default |
+|---|---|
+| Internship start / end | Nov 3, 2026 / May 3, 2027 |
+| Commute rate per onsite day | ₱220 |
+| Max monthly commute budget | ₱1,760 |
+| Default daily rate | empty until the user sets it |
+| Default Savings / Wants / Family % | 30 / 20 / 30 |
+
+**Months** are calendar months, with partial first and last months (Nov 3, 2026 to May 3, 2027 is 7 records). Default internship days = weekdays (Mon–Fri) inside the internship period for that month. If dates change, keep existing records; never silently delete user data.
+
+**Per-month inputs (editable):** daily rate, internship days, onsite days, Savings %, Wants %, Family %. Percentages are adjustable independently for each month.
+
+```
+monthlyAllowance = dailyRate × internshipDays
+commuteBudget    = min(maxCommuteBudget, monthlyAllowance)
+actualCommute    = onsiteDays × commuteRatePerDay
+distributable    = monthlyAllowance − commuteBudget      # commute is excluded from the % base
+savingsBase      = distributable × savingsPct / 100
+wantsBudget      = distributable × wantsPct / 100
+familyBudget     = distributable × familyPct / 100
+unallocated      = distributable − (savingsBase + wantsBudget + familyBudget)
+savingsBudget    = savingsBase + max(0, unallocated)     # leftover goes to savings
+remaining(cat)   = budget(cat) − actual(cat)
+```
+
+**Actuals:** Savings, Wants and Family Support are itemized entries (date, note, amount); a category's actual is the sum of its entries. Commute actual is always computed, never typed.
+
+**Validation and warnings:**
+- ERROR: `savingsPct + wantsPct + familyPct > 100`.
+- WARNING: `actualCommute > commuteBudget` (includes more than 8 onsite days with the defaults).
+- WARNING: Wants or Family actual above budget (red); above 90% of budget (amber).
+- Savings is a goal. Exceeding its budget is good (green), falling short is shown neutrally.
+- Reject negative or non-numeric input. Percentages must be 0 to 100.
+
+**Worked example (use in tests):** rate 500 × 20 days = 10,000 allowance; commute budget 1,760; distributable 8,240; Savings base 2,472, Wants 1,648, Family 2,472; unallocated 1,648, so savings budget 4,120. Onsite days 9 gives commute 1,980 and fires the warning. Percentages 50/30/30 fire the over-allocation error. Rate 50 × 10 days = 500 gives commute budget 500.
+
+## Conventions
+
+- Money: stored and calculated as **integer centavos** (`int`, ₱1.00 = 100). Convert to pesos only when formatting for display (`Formatters.currency`). Parse user input straight to centavos. Percentage splits round to the nearest centavo, and any rounding remainder falls into `unallocated` (so it goes to savings).
+- Currency formatting is `₱1,760.00` (thousands separators, 2 decimals). Percentages show with `%`. Dates use one format everywhere (`Nov 3, 2026`).
+- Editable fields and calculated fields must look different (see `DESIGN.md`).
+- Add unit tests for every domain rule. Add widget tests for key flows.
+- Do not add dependencies or features outside the current phase without asking.
+- If a package API behaves unexpectedly, check its current documentation instead of guessing.
+
+## Workflow
+
+Work in phases and stop after each one for review:
+
+0. Setup: scaffold, README, `.gitignore`, dependencies, theme, formatters
+1. Domain engine with unit tests
+2. Data layer: Drift schema, repositories, providers
+3. Setup and Months screens
+4. Month detail: inputs, live calculations, warnings, itemized entries
+5. Dashboard: 5 KPI cards and 4 charts, all reactive
+6. Polish: validation messages, empty states, accessibility, JSON backup, widget tests
+
+After each phase, run analyze and tests, summarize what changed, and suggest a commit message. Be honest about anything you could not verify.
+
+## Commit messages
+
+Format: `<type>: <description>`
+
+- `<type>` is one of: `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `chore`.
+- `<description>` is lowercase, in the imperative mood ("add", not "added"), with no trailing period, and 72 characters or fewer.
+- One logical change per commit. If a phase covers several, suggest several commits.
+
+Examples:
+
+```
+chore: scaffold flutter project and add dependencies
+feat: add monthly budget calculation engine
+test: cover over-allocation and commute warning cases
+docs: add readme with setup instructions
+fix: handle zero allowance on dashboard charts
+```
