@@ -8,6 +8,7 @@ export 'budget_settings.dart';
 export 'budget_status.dart';
 export 'calendar.dart';
 export 'category_budget.dart';
+export 'dashboard_summary.dart';
 export 'entry.dart';
 export 'input_parsing.dart';
 export 'money.dart';

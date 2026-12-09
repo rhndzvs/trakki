@@ -23,6 +23,7 @@ void main() {
       ).save(BudgetSettings.defaults().copyWith(defaultDailyRate: () => 50000)),
     );
     await pumpApp(tester, db);
+    await goToTab(tester, 'Months');
     await tester.tap(find.text('November 2026'));
     await settle(tester);
   }

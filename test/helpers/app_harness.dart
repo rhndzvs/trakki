@@ -32,3 +32,11 @@ Future<void> pumpApp(WidgetTester tester, AppDatabase db) async {
 /// Removes the app (and its providers) before the database closes.
 Future<void> unmount(WidgetTester tester) =>
     tester.pumpWidget(const SizedBox());
+
+/// Taps a bottom navigation tab: Dashboard, Months or Settings.
+Future<void> goToTab(WidgetTester tester, String label) async {
+  await tester.tap(
+    find.descendant(of: find.byType(NavigationBar), matching: find.text(label)),
+  );
+  await settle(tester);
+}

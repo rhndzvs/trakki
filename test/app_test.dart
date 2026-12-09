@@ -13,7 +13,7 @@ void main() {
   setUp(() => db = testDatabase());
   tearDown(() => db.close());
 
-  testWidgets('first launch: setup creates the months and opens Months', (
+  testWidgets('first launch: setup creates the months and opens Dashboard', (
     tester,
   ) async {
     await pumpApp(tester, db);
@@ -28,7 +28,11 @@ void main() {
     await settle(tester);
 
     expect(find.text('Welcome to Trakki'), findsNothing);
-    expect(find.text('Months'), findsWidgets);
+    expect(find.text('Total Internship Allowance'), findsOneWidget);
+    // 130 weekdays × ₱500.
+    expect(find.text('₱65,000.00'), findsOneWidget);
+
+    await goToTab(tester, 'Months');
     expect(find.text('Nov 3, 2026 – May 3, 2027 · 7 months'), findsOneWidget);
     expect(find.text('November 2026'), findsOneWidget);
     // ₱500 × 20 weekdays in November.
@@ -39,31 +43,30 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('returning user goes straight to Months', (tester) async {
+  testWidgets('returning user goes straight to Dashboard', (tester) async {
     await tester.runAsync(
       () => SettingsRepository(db).save(BudgetSettings.defaults()),
     );
     await pumpApp(tester, db);
     expect(find.text('Welcome to Trakki'), findsNothing);
-    expect(find.text('Add daily rate'), findsWidgets);
+    expect(find.text('Total Internship Allowance'), findsOneWidget);
     await unmount(tester);
   });
 
-  testWidgets('bottom navigation reaches Dashboard and Settings', (
-    tester,
-  ) async {
+  testWidgets('bottom navigation reaches Months and Settings', (tester) async {
     await tester.runAsync(
       () => SettingsRepository(db).save(BudgetSettings.defaults()),
     );
     await pumpApp(tester, db);
 
-    await tester.tap(find.text('Dashboard'));
-    await settle(tester);
-    expect(find.textContaining('Totals and charts'), findsOneWidget);
+    await goToTab(tester, 'Months');
+    expect(find.text('Add daily rate'), findsWidgets);
 
-    await tester.tap(find.text('Settings'));
-    await settle(tester);
+    await goToTab(tester, 'Settings');
     expect(find.text('Save changes'), findsOneWidget);
+
+    await goToTab(tester, 'Dashboard');
+    expect(find.text('Total Internship Allowance'), findsOneWidget);
     await unmount(tester);
   });
 
@@ -72,8 +75,7 @@ void main() {
       () => SettingsRepository(db).save(BudgetSettings.defaults()),
     );
     await pumpApp(tester, db);
-    await tester.tap(find.text('Settings'));
-    await settle(tester);
+    await goToTab(tester, 'Settings');
 
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Cost per onsite day'),
@@ -94,6 +96,7 @@ void main() {
       () => SettingsRepository(db).save(BudgetSettings.defaults()),
     );
     await pumpApp(tester, db);
+    await goToTab(tester, 'Months');
     await tester.tap(find.text('December 2026'));
     await settle(tester);
     expect(find.text('Dec 1, 2026 – Dec 31, 2026'), findsOneWidget);

@@ -10,5 +10,5 @@ abstract final class AppRoutes {
   static String month(int id) => '$months/$id';
 
   /// Where the app opens once setup is done.
-  static const home = months;
+  static const home = dashboard;
 }
