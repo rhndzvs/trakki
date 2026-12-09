@@ -38,9 +38,11 @@ Keep text contrast at WCAG AA or better (4.5:1 for body text).
 
 ## Typography
 
-- Use the default Material font; no extra font packages.
-- Money and numeric figures use tabular figures (`FontFeature.tabularFigures()`) so digits line up.
-- Scale: screen title 24 / semi-bold; section title 18 / semi-bold; KPI value 28 / bold; body 16; label and caption 12–14 / muted.
+- Font: Plus Jakarta Sans, bundled as an asset (not downloaded at runtime). Weights: 400, 500, 600, 700.
+- Before adopting a font, verify that it contains the peso sign (U+20B1) and tabular figures. If either is missing, tell me and propose an alternative (DM Sans or Manrope) instead of using fallbacks.
+- Money and numeric figures use tabular figures (`FontFeature.tabularFigures()`).
+- Scale: screen title 24 / semi-bold; section title 18 / semi-bold; KPI value 28 / bold; body 16; label and caption 12 to 14 / muted.
+- Never use more than one font family.
 
 ## Layout and shape
 
@@ -48,6 +50,32 @@ Keep text contrast at WCAG AA or better (4.5:1 for body text).
 - Cards: radius 16, white, very soft shadow or 1px outline, padding 16.
 - Inputs and buttons: radius 12. Minimum tap target 48 × 48.
 - One-column layout, scrollable. Group content into titled sections.
+
+## Icons
+
+- Use Flutter's built-in Material Icons (`Icons.*`), rounded variants only (`_rounded`). No icon packages and no emoji.
+- Size 20 or 24, color inherited from the text or status color. Icon-only buttons need a semantic label and a 48 × 48 tap target.
+- Each category has one icon, used everywhere: Commute (`directions_bus_rounded`), Savings (`savings_rounded`), Wants (`shopping_bag_rounded`), Family Support (`favorite_rounded`).
+- Status icons: success `check_circle_rounded`, warning `warning_amber_rounded`, error `error_rounded`.
+
+## Spacing scale
+
+Use only 4, 8, 12, 16, 24, 32, 48. Don't invent off-scale values. Put them in named constants in `lib/core/theme`.
+
+## Wide screens
+
+- Design for phones first (360 to 412 dp wide).
+- On wider screens (Chrome, tablets), center content in a column with a maximum width of 600 and keep the same single-column layout. Don't stretch cards across the whole window.
+
+## Dark mode
+
+Not in scope yet. Don't hardcode colors in widgets, so a dark theme can be added later through the theme only.
+
+## Motion
+
+- Subtle only: 150 to 200 ms for state changes (progress bars, badges, expanding sections), ease-out.
+- Charts may animate once on first load.
+- No looping, bouncing or decorative animation. Respect the system "reduce motion" setting.
 
 ## Fields: editable vs. calculated
 
@@ -89,3 +117,12 @@ Prefix amounts with `₱`, and show `%` as a suffix on percentage inputs. Show v
 - Tap targets of at least 48 dp, with visible focus states.
 - Respect system font scaling; layouts must not clip at larger text sizes.
 - Provide semantic labels for charts and icons.
+
+## Things to avoid
+
+- Gradients, glows, glassmorphism, colored shadows
+- Emoji as decoration
+- Rows of identical cards with no hierarchy
+- Red used for anything that isn't actually over budget or an error
+- Jargon in labels and messages
+- Color as the only signal for a status
