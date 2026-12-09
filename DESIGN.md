@@ -130,3 +130,22 @@ Prefix amounts with `₱`, and show `%` as a suffix on percentage inputs. Show v
 - Red used for anything that isn't actually over budget or an error
 - Jargon in labels and messages
 - Color as the only signal for a status
+
+## Visual direction
+
+- Feel: friendly, modern, simple. Soft cards on a light background, generous whitespace, one strong accent (indigo), large rounded numbers.
+- Each screen has one hero element: the Dashboard has the total allowance and a donut of the budget split; a month has "left to spend".
+- Card radius is 20. No heavy shadows.
+- The primary action lives in the thumb zone: a center "Add entry" button in the bottom bar.
+- Use a dismissible alert banner at the top of a screen when a category is near or over its budget.
+- Celebrate good moments briefly (goal reached, month finished under budget) with a short message and one soft animation. No looping.
+- Colors: mostly neutral surfaces, with the indigo accent for about 10% of any screen.
+- The reference screenshot in `docs/inspiration/` is for inspiration only. Match our colors, font and rules, and do not copy it.
+
+## Onboarding
+
+- Shown on first launch only, before setup. Settings has a "Replay intro" option.
+- Three slides with a Skip button and progress dots: what Trakki does, how the budget split works, and that all data stays on the phone.
+- Then a step-by-step setup, one question per step with a progress indicator: internship dates, daily rate, commute, budget split, review.
+- Finish with a short welcome message and land on the Dashboard.
+- Respect the system "reduce motion" setting.
