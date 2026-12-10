@@ -59,7 +59,7 @@ class SettingsRow extends StatelessWidget {
                             color: destructive ? AppColors.error : null,
                           ),
                         ),
-                        const SizedBox(height: 2),
+                        const SizedBox(height: AppSpacing.xs),
                         Text(subtitle, style: AppTextStyles.label),
                       ],
                     ),

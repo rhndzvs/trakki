@@ -22,7 +22,7 @@ Run `flutter analyze` and `flutter test` before saying any task is done.
 
 ## Stack
 
-Flutter (stable) with Dart 3, `flutter_riverpod` (state), `go_router` (navigation), `drift` with `drift_flutter` (local DB on Android and web; SQLite comes bundled with `sqlite3` 3.x), `fl_chart` (charts), `intl` (formatting), `file_picker` (saving and opening backup files on Android and web).
+Flutter (stable) with Dart 3, `material_ui` (Material widgets; import `package:material_ui/material_ui.dart` instead of `package:flutter/material.dart`), `flutter_riverpod` (state), `go_router` (navigation), `drift` with `drift_flutter` (local DB on Android and web; SQLite comes bundled with `sqlite3` 3.x), `fl_chart` (charts), `intl` (formatting), `file_picker` (saving and opening backup files on Android and web).
 
 ## Architecture
 
@@ -31,7 +31,7 @@ lib/
   core/       theme, formatters, constants, shared widgets
   domain/     pure Dart models + calculation engine (NO Flutter imports)
   data/       Drift database, repositories
-  features/   setup, dashboard, months, month_detail, settings
+  features/   onboarding, setup, dashboard, months, month_detail, settings
 test/
 ```
 
@@ -81,6 +81,7 @@ familyBudget     = distributable × familyPct / 100
 unallocated      = distributable − (savingsBase + wantsBudget + familyBudget)
 savingsBudget    = savingsBase + max(0, unallocated)     # leftover goes to savings
 remaining(cat)   = budget(cat) − actual(cat)
+leftToSpend      = remaining(Wants) + remaining(Family)  # the month hero; Savings and commute never count
 ```
 
 **Actuals:** Savings, Wants and Family Support are itemized entries (date, note, amount); a category's actual is the sum of its entries. Commute actual is always computed, never typed.
@@ -91,6 +92,11 @@ remaining(cat)   = budget(cat) − actual(cat)
 - WARNING: Wants or Family actual above budget (red); above 90% of budget (amber).
 - Savings is a goal. Exceeding its budget is good (green), falling short is shown neutrally.
 - Reject negative or non-numeric input. Percentages must be 0 to 100.
+
+**Months, alerts and quick-add:**
+- Default month (Dashboard donut, quick-add): the current calendar month if it is inside the internship, otherwise the nearest internship month (the earlier one on a tie).
+- Dashboard alert: over-allocation counts in any month; spending warnings only in the current month and later. Most urgent first: over-allocation, over budget, commute over budget, near limit; then the nearest month, with a later month before an earlier one at the same distance. A dismissal is saved on the device for that issue only and ends when its numbers change. Reset clears dismissals.
+- Quick-add starts on the month on screen (a month detail page), otherwise the default month.
 
 **Worked example (use in tests):** rate 500 × 20 days = 10,000 allowance; commute budget 1,760; distributable 8,240; Savings base 2,472, Wants 1,648, Family 2,472; unallocated 1,648, so savings budget 4,120. Onsite days 9 gives commute 1,980 and fires the warning. Percentages 50/30/30 fire the over-allocation error. Rate 50 × 10 days = 500 gives commute budget 500.
 
@@ -119,6 +125,8 @@ Work in phases and stop after each one for review:
    - 7b. Dashboard refresh: donut chart of the budget split, dismissible alert banner, larger hero numbers
    - 7c. Center "Add entry" button with a quick-add sheet
    - 7d. Month detail and settings polish
+
+All phases (0 to 7d) are done. New work is maintenance unless a new phase is added here.
 
 After each phase, run analyze and tests, summarize what changed, and suggest a commit message. Be honest about anything you could not verify.
 

@@ -33,10 +33,11 @@ String _clean(String text) => text.replaceAll(RegExp(r'[₱,\s]'), '');
 ParseResult<int> parseMoney(String text) {
   final t = _clean(text);
   if (t.isEmpty) return const ParseResult.fail(InputError.empty);
+  // Checked first, so a lone "-" already says why it is not allowed.
+  if (t.startsWith('-')) return const ParseResult.fail(InputError.negative);
   if (!_decimal.hasMatch(t)) {
     return const ParseResult.fail(InputError.notANumber);
   }
-  if (t.startsWith('-')) return const ParseResult.fail(InputError.negative);
   final parts = t.split('.');
   final fraction = parts.length > 1 ? parts[1] : '';
   if (fraction.length > 2) {

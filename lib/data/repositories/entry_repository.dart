@@ -41,20 +41,6 @@ class EntryRepository {
         );
   }
 
-  Future<void> update(Entry entry) async {
-    final id = entry.id;
-    if (id == null) throw ArgumentError('Entry has no id');
-    checkEntry(entry);
-    await (_db.update(_db.entriesTable)..where((e) => e.id.equals(id))).write(
-      EntriesTableCompanion(
-        category: Value(entry.category),
-        date: Value(entry.date),
-        note: Value(entry.note),
-        amount: Value(entry.amount),
-      ),
-    );
-  }
-
   Future<void> delete(int entryId) =>
       (_db.delete(_db.entriesTable)..where((e) => e.id.equals(entryId))).go();
 }

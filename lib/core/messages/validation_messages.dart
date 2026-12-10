@@ -7,7 +7,7 @@ abstract final class ValidationMessages {
   static String money(InputError error) => switch (error) {
     InputError.empty => 'Enter an amount.',
     InputError.notANumber => 'Use numbers only, like 1500 or 1500.50.',
-    InputError.negative => "This amount can't be negative.",
+    InputError.negative => "Amounts can't be negative.",
     InputError.tooManyDecimals => 'Use at most 2 decimal places.',
     InputError.outOfRange => 'This amount is too large.',
     InputError.zero => 'Enter an amount above ₱0.00.',

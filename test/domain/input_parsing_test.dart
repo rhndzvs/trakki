@@ -17,6 +17,10 @@ void main() {
       expect(parseMoney('12a').error, InputError.notANumber);
       expect(parseMoney('1.2.3').error, InputError.notANumber);
       expect(parseMoney('-5').error, InputError.negative);
+      // Anything starting with a minus says why, even before it is a number.
+      expect(parseMoney('-').error, InputError.negative);
+      expect(parseMoney('-abc').error, InputError.negative);
+      expect(parseMoney('5-').error, InputError.notANumber);
       expect(parseMoney('1.234').error, InputError.tooManyDecimals);
     });
   });

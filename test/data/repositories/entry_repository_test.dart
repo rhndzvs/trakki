@@ -40,7 +40,7 @@ void main() {
       months = await monthRepo.watchAll().first;
     });
 
-    test('adds, groups by month, updates and deletes entries', () async {
+    test('adds, groups by month and deletes entries', () async {
       final a = await entryRepo.add(
         months[0].id,
         entry(BudgetCategory.wants, 1000),
@@ -55,21 +55,6 @@ void main() {
       expect(byMonth[months[0].id], hasLength(2));
       expect(byMonth[months[1].id]!.single.amount, 3000);
 
-      await entryRepo.update(
-        Entry(
-          id: a,
-          category: BudgetCategory.wants,
-          date: DateTime(2026, 11, 12),
-          note: 'Movie',
-          amount: 1500,
-        ),
-      );
-      byMonth = await entryRepo.watchByMonth().first;
-      final updated = byMonth[months[0].id]!.firstWhere((e) => e.id == a);
-      expect(updated.note, 'Movie');
-      expect(updated.amount, 1500);
-      expect(updated.date, DateTime.utc(2026, 11, 12));
-
       await entryRepo.delete(a);
       byMonth = await entryRepo.watchByMonth().first;
       expect(byMonth[months[0].id], hasLength(1));
@@ -78,13 +63,6 @@ void main() {
     test('rejects negative amounts', () async {
       expect(
         () => entryRepo.add(months[0].id, entry(BudgetCategory.wants, -1)),
-        throwsArgumentError,
-      );
-    });
-
-    test('update needs an id', () async {
-      expect(
-        () => entryRepo.update(entry(BudgetCategory.wants, 1)),
         throwsArgumentError,
       );
     });

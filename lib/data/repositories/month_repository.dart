@@ -25,8 +25,4 @@ class MonthRepository {
       _db.monthsTable,
     )..where((m) => m.id.equals(monthId))).write(inputsToCompanion(inputs));
   }
-
-  /// Deletes a month and its entries. Only for an explicit user action.
-  Future<void> delete(int monthId) =>
-      (_db.delete(_db.monthsTable)..where((m) => m.id.equals(monthId))).go();
 }

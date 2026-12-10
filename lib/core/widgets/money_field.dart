@@ -2,6 +2,9 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Editable peso amount: `₱` prefix, numeric keyboard.
+///
+/// A minus sign is let through on purpose, so the validator can say
+/// "Amounts can't be negative." instead of the sign silently vanishing.
 class MoneyField extends StatelessWidget {
   const MoneyField({
     super.key,
@@ -32,7 +35,7 @@ class MoneyField extends StatelessWidget {
         errorMaxLines: 3,
       ),
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
+      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[-0-9.,]'))],
       autovalidateMode: AutovalidateMode.onUserInteraction,
       validator: validator,
       onChanged: onChanged,

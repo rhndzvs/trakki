@@ -50,7 +50,7 @@ Keep text contrast at WCAG AA or better (4.5:1 for body text).
 ## Layout and shape
 
 - 8-pt spacing grid (4, 8, 12, 16, 24, 32). Screen padding 16.
-- Cards: radius 20, white, very soft shadow or 1px outline, padding 16.
+- Cards: radius 20, white, very soft shadow or 1px outline, padding 16 (hero cards 24).
 - Inputs and buttons: radius 12. Minimum tap target 48 × 48.
 - One-column layout, scrollable. Group content into titled sections.
 
@@ -95,17 +95,21 @@ Prefix amounts with `₱`, and show `%` as a suffix on percentage inputs. Show v
 ## Components
 
 - **KPI card:** small label (muted), large value, optional category-colored icon or dot. Two per row on phones.
-- **Status badge:** pill with icon + text: "On track", "Near limit", "Over budget".
+- **Hero card:** the one big figure on a screen (hero value style), a small label above it and a short caption under it. Dashboard: total allowance. Month: "Left to spend", or "Over budget by" in red with an error icon.
+- **Status badge:** pill with icon + text: "On track", "Near limit", "Over budget", "Over 100%", "Add daily rate".
 - **Budget progress bar:** category color fill. Turns Warning at 90% and Error above 100%, with a text line such as "₱320.00 over".
-- **Warning banner:** full-width, tinted background, icon, plain-language message and a hint on how to fix it (for example, "Allocations total 110%. Reduce one category to 100% or less.").
+- **Warning banner:** full-width, tinted background, icon, plain-language message and a hint on how to fix it (for example, "Allocations total 110%. Reduce one category to 100% or less."). Where it fits, two lines: what happened (semi-bold), then the next step (muted). The Dashboard banner also has an "Open <month>" action and a close button.
 - **Entry list item:** note, date (muted), amount right-aligned, delete action (swipe or icon button).
 - **Empty state:** simple illustration or icon, one sentence, one clear action button.
+- **Icon badge:** a category or section icon (24) on a 40 × 40 tint of its own color, radius 12. Used in card headers and Settings rows.
+- **Quick-add sheet:** opened by the center button. Category chips (Savings, Wants, Family Support; the picked one shows a check mark), a ‹ month › switcher, amount, note and date. A month's own "Add Wants" style buttons open the same sheet with the category and month fixed.
+- **Settings rows:** labeled groups (Internship, Data, App) of rows with an icon badge, title, current value and chevron. Internship rows open a full-screen editor for that part. Destructive rows are red in text as well as color.
 - **Bottom navigation:** Dashboard, a center "Add entry" button, Months. Settings opens from a gear in the app bar of Dashboard and Months.
 
 ## Charts (`fl_chart`)
 
 - Use the fixed category colors. Always show a legend.
-- Dashboard charts: monthly allowance (bar), monthly expenses by category (stacked bar), cumulative savings (line with soft area), budget vs actual by category (grouped bar).
+- Dashboard charts: monthly allowance (bar), monthly expenses by category (stacked bar), cumulative savings (line with soft area), budget vs actual by category (grouped bar). Above them, a donut of one month's budget split with the allowance in the center and a ‹ month › switcher.
 - Label axes with compact peso values (for example, ₱2k). Keep gridlines faint.
 - Handle all-zero data gracefully with an empty-state message instead of a broken chart.
 - Short month labels on the x-axis (Nov, Dec, Jan, ...).

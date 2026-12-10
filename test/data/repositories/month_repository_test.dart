@@ -63,11 +63,13 @@ void main() {
       );
     });
 
+    // A database rule: removing a month row (as restore and reset do)
+    // never leaves its entries behind.
     test('deleting a month also deletes its entries', () async {
       await settingsRepo.save(defaults);
       final m = (await monthRepo.watchAll().first).first;
       await entryRepo.add(m.id, entry(BudgetCategory.savings, 500));
-      await monthRepo.delete(m.id);
+      await (db.delete(db.monthsTable)..where((t) => t.id.equals(m.id))).go();
       expect(await db.select(db.entriesTable).get(), isEmpty);
     });
   });
