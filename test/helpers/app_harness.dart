@@ -5,6 +5,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:trakki/app.dart';
 import 'package:trakki/data/app_database.dart';
 import 'package:trakki/data/providers/database_provider.dart';
+import 'package:trakki/features/dashboard/providers/today_provider.dart';
+
+/// "Today" in app tests unless a test passes its own: mid-November 2026, the
+/// first month of the default internship.
+final testToday = DateTime(2026, 11, 15);
 
 /// Lets real database work finish, then settles the UI.
 Future<void> settle(WidgetTester tester) async {
@@ -24,6 +29,7 @@ Future<void> pumpApp(
   WidgetTester tester,
   AppDatabase db, {
   List<Override> overrides = const [],
+  DateTime? today,
   double textScale = 1,
   double? width,
   double? height,
@@ -42,7 +48,11 @@ Future<void> pumpApp(
   addTearDown(() => tester.pumpWidget(const SizedBox()));
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [databaseProvider.overrideWith((ref) => db), ...overrides],
+      overrides: [
+        databaseProvider.overrideWith((ref) => db),
+        todayProvider.overrideWithValue(today ?? testToday),
+        ...overrides,
+      ],
       child: const TrakkiApp(),
     ),
   );

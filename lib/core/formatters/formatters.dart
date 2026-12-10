@@ -11,6 +11,7 @@ abstract final class Formatters {
   static final _date = DateFormat('MMM d, y', 'en_US');
   static final _shortMonth = DateFormat('MMM', 'en_US');
   static final _monthYear = DateFormat('MMMM y', 'en_US');
+  static final _monthName = DateFormat('MMMM', 'en_US');
 
   /// `123456` → `₱1,234.56`. Negative values render as `-₱1,234.56`.
   static String currency(int centavos) => _currency.format(centavos / 100);
@@ -48,6 +49,9 @@ abstract final class Formatters {
 
   /// `November 2026`. For month titles.
   static String monthYear(DateTime date) => _monthYear.format(date);
+
+  /// `November`. For sentences about a month of the internship.
+  static String monthName(DateTime date) => _monthName.format(date);
 
   /// `Nov 3, 2026 – Nov 30, 2026`.
   static String dateRange(DateTime start, DateTime end) =>

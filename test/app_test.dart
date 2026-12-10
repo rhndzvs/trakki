@@ -110,8 +110,8 @@ void main() {
       ).save(BudgetSettings.defaults().copyWith(defaultDailyRate: () => 50000)),
     );
     await pumpApp(tester, db);
-    // 8 onsite days × ₱220. Nothing on the dashboard shows it yet.
-    final commuteTotal = find.text('₱1,760.00');
+    // 5 onsite days × ₱220. Nothing on the dashboard shows it yet.
+    final commuteTotal = find.text('₱1,100.00');
     expect(commuteTotal, findsNothing);
 
     await goToTab(tester, 'Months');
@@ -119,7 +119,7 @@ void main() {
     await settle(tester);
     final onsite = find.widgetWithText(TextFormField, 'Onsite days');
     await tester.ensureVisible(onsite);
-    await tester.enterText(onsite, '8');
+    await tester.enterText(onsite, '5');
     await settle(tester);
 
     await goToTab(tester, 'Dashboard');

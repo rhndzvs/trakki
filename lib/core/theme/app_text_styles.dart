@@ -23,6 +23,17 @@ abstract final class AppTextStyles {
     fontWeight: FontWeight.w600,
     color: AppColors.text,
   );
+
+  /// The one figure a screen is about, such as the Dashboard's total
+  /// allowance (DESIGN.md "Visual direction": large rounded numbers).
+  static const heroValue = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 40,
+    fontWeight: FontWeight.w700,
+    color: AppColors.text,
+    height: 1.1,
+    fontFeatures: _tabular,
+  );
   static const kpiValue = TextStyle(
     fontFamily: fontFamily,
     fontSize: 28,

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:trakki/core/theme/app_text_styles.dart';
 import 'package:trakki/core/theme/app_theme.dart';
 
@@ -29,4 +30,26 @@ void main() {
     }
     expect(File('assets/fonts/plus_jakarta_sans/OFL.txt').existsSync(), isTrue);
   });
+
+  test('cards have radius 20 and a 1px outline, no shadow', () {
+    final card = AppTheme.light().cardTheme;
+    final shape = card.shape! as RoundedRectangleBorder;
+    expect(shape.borderRadius, BorderRadius.circular(20));
+    expect(shape.side.width, 1);
+    expect(card.elevation, 0);
+  });
+
+  test(
+    'the hero figure is larger than KPI figures and uses tabular digits',
+    () {
+      expect(
+        AppTextStyles.heroValue.fontSize,
+        greaterThan(AppTextStyles.kpiValue.fontSize!),
+      );
+      expect(
+        AppTextStyles.heroValue.fontFeatures,
+        contains(const FontFeature.tabularFigures()),
+      );
+    },
+  );
 }

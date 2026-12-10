@@ -44,13 +44,13 @@ Keep text contrast at WCAG AA or better (4.5:1 for body text).
 - Font: Plus Jakarta Sans, bundled as an asset (not downloaded at runtime). Weights: 400, 500, 600, 700.
 - Before adopting a font, verify that it contains the peso sign (U+20B1) and tabular figures. If either is missing, tell me and propose an alternative (DM Sans or Manrope) instead of using fallbacks.
 - Money and numeric figures use tabular figures (`FontFeature.tabularFigures()`).
-- Scale: screen title 24 / semi-bold; section title 18 / semi-bold; KPI value 28 / bold; body 16; label and caption 12 to 14 / muted.
+- Scale: hero value 40 / bold (one per screen); screen title 24 / semi-bold; section title 18 / semi-bold; KPI value 28 / bold; body 16; label and caption 12 to 14 / muted.
 - Never use more than one font family.
 
 ## Layout and shape
 
 - 8-pt spacing grid (4, 8, 12, 16, 24, 32). Screen padding 16.
-- Cards: radius 16, white, very soft shadow or 1px outline, padding 16.
+- Cards: radius 20, white, very soft shadow or 1px outline, padding 16.
 - Inputs and buttons: radius 12. Minimum tap target 48 × 48.
 - One-column layout, scrollable. Group content into titled sections.
 

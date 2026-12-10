@@ -24,6 +24,13 @@ abstract final class ChartDescriptions {
         '${s.months.map((m) => '${_month(m)}: ${_peso(m.cumulativeSavings)}').join('. ')}.';
   }
 
+  static String split(MonthView month, BudgetSplit split) =>
+      'Donut chart of the budget split for '
+      '${Formatters.monthYear(month.span.start)}. Allowance '
+      '${_peso(split.allowance)}. '
+      '${split.slices.map((s) => '${s.category.label}: ${_peso(s.amount)}, '
+          '${Formatters.percent(s.shareBasisPoints / 100)}').join('. ')}.';
+
   static String budgetVsActual(DashboardSummary s) =>
       'Grouped bar chart of budget versus actual for each category. '
       '${s.categories.map((c) => '${c.category.label}: budget ${_peso(c.budget)}, '

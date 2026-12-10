@@ -83,7 +83,9 @@ void main() {
     testWidgets('dashboard with data', (tester) async {
       await seed(tester);
       await pumpApp(tester, db, textScale: scale);
-      // The KPI cards stack, so their labels get the full width.
+      // The KPI cards stack, so their labels get the full width. The alert
+      // banner is above them, so scroll them into view first.
+      await tester.scrollUntilVisible(find.text('Total Savings'), 200);
       final commute = tester.getRect(find.text('Total Commute Expenses'));
       final savings = tester.getRect(find.text('Total Savings'));
       expect(savings.top, greaterThan(commute.bottom));

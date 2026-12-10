@@ -11,7 +11,7 @@ abstract final class AppSpacing {
   static const double screenPadding = 16;
   static const double cardPadding = 16;
 
-  static const double cardRadius = 16;
+  static const double cardRadius = 20;
   static const double inputRadius = 12;
   static const double minTapTarget = 48;
 

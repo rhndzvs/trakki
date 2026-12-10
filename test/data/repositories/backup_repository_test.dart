@@ -102,10 +102,13 @@ void main() {
     expect(await backups.read(), isNull);
   });
 
-  test('deleteAll marks the intro as seen, so setup opens next', () async {
+  test('deleteAll marks the intro seen and forgets dismissed alerts', () async {
     final appState = AppStateRepository(db);
+    await appState.setDismissedAlerts({'x'});
     expect(await appState.watchIntroSeen().first, isFalse);
     await backups.deleteAll();
     expect(await appState.watchIntroSeen().first, isTrue);
+    // A fresh start hides no alerts.
+    expect(await appState.watchDismissedAlerts().first, isEmpty);
   });
 }

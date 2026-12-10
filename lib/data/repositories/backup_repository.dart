@@ -86,10 +86,13 @@ class BackupRepository {
 
   /// Deletes settings, months and entries. The app returns to setup, not to
   /// the intro: someone resetting already knows the app, so the intro is
-  /// marked as seen (it can still be replayed from Settings).
+  /// marked as seen (it can still be replayed from Settings). Dismissed
+  /// dashboard alerts are forgotten, so a fresh start hides nothing.
   Future<void> deleteAll() => _db.transaction(() async {
     await _deleteAll();
-    await AppStateRepository(_db).setIntroSeen();
+    final appState = AppStateRepository(_db);
+    await appState.setIntroSeen();
+    await appState.clearDismissedAlerts();
   });
 
   Future<void> _deleteAll() async {

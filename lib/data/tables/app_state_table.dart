@@ -18,4 +18,5 @@ class AppStateTable extends Table {
 /// Keys used in [AppStateTable].
 abstract final class AppStateKeys {
   static const introSeen = 'intro_seen';
+  static const dismissedAlerts = 'dismissed_alerts';
 }

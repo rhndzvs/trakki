@@ -19,6 +19,28 @@ void main() {
     await repo.setIntroSeen();
     expect(await repo.watchIntroSeen().first, isTrue);
   });
+  test('dismissed alerts are saved as a set and read back', () async {
+    final db = testDatabase();
+    addTearDown(db.close);
+    final repo = AppStateRepository(db);
+
+    expect(await repo.watchDismissedAlerts().first, isEmpty);
+    await repo.setDismissedAlerts({'b', 'a|x'});
+    expect(await repo.watchDismissedAlerts().first, {'a|x', 'b'});
+    await repo.setDismissedAlerts({'c'});
+    expect(await repo.watchDismissedAlerts().first, {'c'});
+    await repo.clearDismissedAlerts();
+    expect(await repo.watchDismissedAlerts().first, isEmpty);
+  });
+
+  test('an unreadable saved value counts as nothing dismissed', () async {
+    final db = testDatabase();
+    addTearDown(db.close);
+    await db.customStatement(
+      "INSERT INTO app_state (key, value) VALUES ('dismissed_alerts', '{oops')",
+    );
+    expect(await AppStateRepository(db).watchDismissedAlerts().first, isEmpty);
+  });
 
   test('a version 1 database gains app_state and keeps its data', () async {
     // The version 1 schema with one saved settings row, as an install from

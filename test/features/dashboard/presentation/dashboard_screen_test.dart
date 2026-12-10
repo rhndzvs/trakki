@@ -1,5 +1,7 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:trakki/core/theme/app_text_styles.dart';
 import 'package:trakki/data/app_database.dart';
 import 'package:trakki/data/repositories/entry_repository.dart';
 import 'package:trakki/data/repositories/month_repository.dart';
@@ -115,6 +117,22 @@ void main() {
     });
     await settle(tester);
     expect(find.text('₱2,200.00'), findsOneWidget); // 10 × ₱220
+    await unmount(tester);
+  });
+
+  testWidgets('hero first, then the donut, then the whole-internship charts', (
+    tester,
+  ) async {
+    await seed(tester);
+    await pumpApp(tester, db, height: 4000);
+    double top(String text) => tester.getTopLeft(find.text(text)).dy;
+
+    final hero = find.text('₱65,000.00');
+    expect(tester.widget<Text>(hero).style, AppTextStyles.heroValue);
+    expect(top('Total Internship Allowance'), lessThan(top('Budget split')));
+    expect(top('Budget split'), lessThan(top('Whole internship')));
+    expect(top('Whole internship'), lessThan(top('Monthly allowance')));
+    expect(top('Monthly allowance'), lessThan(top('Budget vs actual')));
     await unmount(tester);
   });
 }
