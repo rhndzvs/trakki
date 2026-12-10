@@ -34,23 +34,23 @@ void main() {
     expect(find.byTooltip('Back'), findsOneWidget);
     expect(find.widgetWithText(OutlinedButton, 'Back'), findsNothing);
 
-    await tapText(tester, 'Next');
+    await tapSetupNext(tester);
     expect(find.text('Step 2 of 5'), findsOneWidget);
     expect(find.text("What's your daily rate?"), findsOneWidget);
     expect(field('Daily rate (optional)'), findsOneWidget);
     expect(find.text('Start date'), findsNothing);
 
-    await tapText(tester, 'Next');
+    await tapSetupNext(tester);
     expect(find.text('Step 3 of 5'), findsOneWidget);
     expect(field('Cost per onsite day'), findsOneWidget);
     expect(field('Monthly commute limit'), findsOneWidget);
 
-    await tapText(tester, 'Next');
+    await tapSetupNext(tester);
     expect(find.text('Step 4 of 5'), findsOneWidget);
     expect(field('Savings'), findsOneWidget);
     expect(find.text('The other 20% goes to Savings.'), findsOneWidget);
 
-    await tapText(tester, 'Next');
+    await tapSetupNext(tester);
     expect(find.text('Step 5 of 5'), findsOneWidget);
     expect(find.text('Check your plan'), findsOneWidget);
     expect(find.text('Start planning'), findsOneWidget);
@@ -59,9 +59,9 @@ void main() {
 
   testWidgets('a bad daily rate keeps you on its step', (tester) async {
     await openSetup(tester);
-    await tapText(tester, 'Next');
+    await tapSetupNext(tester);
     await tester.enterText(field('Daily rate (optional)'), '500.123');
-    await tapText(tester, 'Next');
+    await tapSetupNext(tester);
 
     expect(find.text('Use at most 2 decimal places.'), findsOneWidget);
     expect(find.text(ValidationMessages.fixFields), findsOneWidget);
@@ -71,10 +71,10 @@ void main() {
 
   testWidgets('a missing commute cost keeps you on its step', (tester) async {
     await openSetup(tester);
-    await tapText(tester, 'Next');
-    await tapText(tester, 'Next');
+    await tapSetupNext(tester);
+    await tapSetupNext(tester);
     await tester.enterText(field('Cost per onsite day'), '');
-    await tapText(tester, 'Next');
+    await tapSetupNext(tester);
 
     expect(find.text('Enter an amount.'), findsOneWidget);
     expect(find.text('Step 3 of 5'), findsOneWidget);
@@ -86,30 +86,30 @@ void main() {
   ) async {
     await openSetup(tester);
     for (var i = 0; i < 3; i++) {
-      await tapText(tester, 'Next');
+      await tapSetupNext(tester);
     }
     await tester.enterText(field('Savings'), '50');
     await tester.enterText(field('Wants'), '30');
     await tester.pump();
     expect(find.text(ValidationMessages.overAllocated(11000)), findsOneWidget);
 
-    await tapText(tester, 'Next');
+    await tapSetupNext(tester);
     expect(find.text('Step 4 of 5'), findsOneWidget);
     await unmount(tester);
   });
 
   testWidgets('Back keeps what was typed', (tester) async {
     await openSetup(tester);
-    await tapText(tester, 'Next');
+    await tapSetupNext(tester);
     await tester.enterText(field('Daily rate (optional)'), '650');
-    await tapText(tester, 'Next');
+    await tapSetupNext(tester);
     await tester.tap(find.byTooltip('Back'));
     await settle(tester);
     expect(find.text('Step 2 of 5'), findsOneWidget);
     expect(find.text('650'), findsOneWidget);
 
     // System back does the same.
-    await tapText(tester, 'Next');
+    await tapSetupNext(tester);
     await tester.binding.handlePopRoute();
     await settle(tester);
     expect(find.text('Step 2 of 5'), findsOneWidget);
@@ -120,10 +120,10 @@ void main() {
     tester,
   ) async {
     await openSetup(tester);
-    await tapText(tester, 'Next');
+    await tapSetupNext(tester);
     await tester.enterText(field('Daily rate (optional)'), '500');
     for (var i = 0; i < 3; i++) {
-      await tapText(tester, 'Next');
+      await tapSetupNext(tester);
     }
 
     expect(find.text('Nov 3, 2026 – May 3, 2027'), findsOneWidget);
@@ -140,20 +140,58 @@ void main() {
     await settle(tester);
     expect(find.text('Step 3 of 5'), findsOneWidget);
     await tester.enterText(field('Cost per onsite day'), '250');
-    await tapText(tester, 'Next');
-    await tapText(tester, 'Next');
+    await tapSetupNext(tester);
+    await tapSetupNext(tester);
     expect(find.text('₱250.00 per onsite day'), findsOneWidget);
     await unmount(tester);
   });
 
-  testWidgets('without a daily rate, review says it is not set yet', (
+  testWidgets('an empty daily rate offers Skip for now, which goes on', (
     tester,
   ) async {
     await openSetup(tester);
-    for (var i = 0; i < 4; i++) {
-      await tapText(tester, 'Next');
-    }
+    await tapText(tester, 'Next');
+    expect(find.text('Skip for now'), findsOneWidget);
+    expect(find.text('Next'), findsNothing);
+
+    await tapText(tester, 'Skip for now');
+    expect(find.text('Step 3 of 5'), findsOneWidget);
+    await tapText(tester, 'Next');
+    await tapText(tester, 'Next');
+    // Skipped, so the review says so.
     expect(find.text('Not set yet'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('typing a rate turns Skip for now into Next, and back', (
+    tester,
+  ) async {
+    await openSetup(tester);
+    await tapText(tester, 'Next');
+
+    await tester.enterText(field('Daily rate (optional)'), '5');
+    await tester.pump();
+    expect(find.text('Next'), findsOneWidget);
+    expect(find.text('Skip for now'), findsNothing);
+
+    await tester.enterText(field('Daily rate (optional)'), '');
+    await tester.pump();
+    expect(find.text('Skip for now'), findsOneWidget);
+    expect(find.text('Next'), findsNothing);
+
+    // Only spaces counts as empty, as it does when saved.
+    await tester.enterText(field('Daily rate (optional)'), '  ');
+    await tester.pump();
+    expect(find.text('Skip for now'), findsOneWidget);
+
+    // Other steps always say Next, and a typed rate stays Next on return.
+    await tester.enterText(field('Daily rate (optional)'), '500');
+    await tester.pump();
+    await tapText(tester, 'Next');
+    expect(find.text('Next'), findsOneWidget);
+    await tester.tap(find.byTooltip('Back'));
+    await settle(tester);
+    expect(find.text('Next'), findsOneWidget);
     await unmount(tester);
   });
 
@@ -161,10 +199,10 @@ void main() {
     tester,
   ) async {
     await openSetup(tester);
-    await tapText(tester, 'Next');
+    await tapSetupNext(tester);
     await tester.enterText(field('Daily rate (optional)'), '500');
     for (var i = 0; i < 3; i++) {
-      await tapText(tester, 'Next');
+      await tapSetupNext(tester);
     }
     await tapText(tester, 'Start planning');
 

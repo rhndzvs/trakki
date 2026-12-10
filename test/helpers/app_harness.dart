@@ -84,6 +84,13 @@ Future<void> tapText(WidgetTester tester, String text) async {
   await settle(tester);
 }
 
+/// Moves on from a setup step: taps "Skip for now" on an empty daily rate
+/// step, otherwise "Next".
+Future<void> tapSetupNext(WidgetTester tester) async {
+  final skip = find.text('Skip for now');
+  await tapText(tester, skip.evaluate().isEmpty ? 'Next' : 'Skip for now');
+}
+
 /// From the first intro slide: skips the intro, so Setup opens.
 Future<void> skipIntro(WidgetTester tester) => tapText(tester, 'Skip');
 
@@ -98,7 +105,7 @@ Future<void> completeSetup(WidgetTester tester, {String? dailyRate}) async {
       dailyRate,
     );
   }
-  await tapText(tester, 'Next'); // daily rate
+  await tapSetupNext(tester); // daily rate
   await tapText(tester, 'Next'); // commute
   await tapText(tester, 'Next'); // split
   await tapText(tester, 'Start planning');

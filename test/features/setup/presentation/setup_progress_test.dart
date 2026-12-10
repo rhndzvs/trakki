@@ -54,7 +54,7 @@ void main() {
     tester,
   ) async {
     await openSetup(tester);
-    await tapText(tester, 'Next');
+    await tapSetupNext(tester);
     await tester.enterText(field('Daily rate (optional)'), '650');
     await tester.tap(find.byTooltip('Back'));
     await settle(tester);
@@ -64,7 +64,7 @@ void main() {
 
     await tapText(tester, 'Skip');
     expect(find.text('Step 1 of 5'), findsOneWidget);
-    await tapText(tester, 'Next');
+    await tapSetupNext(tester);
     expect(find.text('650'), findsOneWidget);
     await unmount(tester);
   });
@@ -117,7 +117,7 @@ void main() {
     await openSetup(tester);
     for (var i = 0; i < 4; i++) {
       expect(find.byType(Card), findsNothing, reason: 'step ${i + 1}');
-      await tapText(tester, 'Next');
+      await tapSetupNext(tester);
     }
     // The review is a list of answers, so it keeps its one card.
     expect(find.byType(Card), findsOneWidget);
@@ -128,7 +128,7 @@ void main() {
     tester,
   ) async {
     await openSetup(tester);
-    await tapText(tester, 'Next');
+    await tapSetupNext(tester);
     final input = tester.widget<EditableText>(
       find.descendant(
         of: field('Daily rate (optional)'),
@@ -154,8 +154,8 @@ void main() {
         tester.view.physicalSize.height / tester.view.devicePixelRatio;
 
     for (var i = 0; i < 5; i++) {
-      final label = i == 4 ? 'Start planning' : 'Next';
-      final button = find.widgetWithText(FilledButton, label);
+      // Next, Skip for now, or Start planning: the step's one main button.
+      final button = find.byType(FilledButton);
       expect(
         tester.getBottomLeft(button).dy,
         lessThanOrEqualTo(screen - keyboard),

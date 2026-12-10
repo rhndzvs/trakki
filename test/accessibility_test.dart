@@ -74,7 +74,9 @@ void main() {
       await skipIntro(tester);
       for (var step = 1; step <= 5; step++) {
         await scrollThrough(tester);
-        await tapText(tester, step < 5 ? 'Next' : 'Start planning');
+        await (step < 5
+            ? tapSetupNext(tester)
+            : tapText(tester, 'Start planning'));
       }
       expect(find.text("You're all set!"), findsOneWidget);
       await scrollThrough(tester);
@@ -162,7 +164,9 @@ void main() {
       await skipIntro(tester);
       for (var step = 1; step <= 5; step++) {
         await checkGuidelines(tester);
-        await tapText(tester, step < 5 ? 'Next' : 'Start planning');
+        await (step < 5
+            ? tapSetupNext(tester)
+            : tapText(tester, 'Start planning'));
       }
       await checkGuidelines(tester);
       semantics.dispose();

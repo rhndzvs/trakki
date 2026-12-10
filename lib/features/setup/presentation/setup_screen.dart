@@ -39,8 +39,32 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
   /// Which way the last step change went, for the slide direction.
   bool _forward = true;
 
+  /// Whether the optional daily rate is still empty (spaces count as empty,
+  /// as when it is saved). The button then reads "Skip for now".
+  bool _rateEmpty = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _rateEmpty = _fields.dailyRate.text.trim().isEmpty;
+    _fields.dailyRate.addListener(_onRateChanged);
+  }
+
+  void _onRateChanged() {
+    final empty = _fields.dailyRate.text.trim().isEmpty;
+    if (empty != _rateEmpty) setState(() => _rateEmpty = empty);
+  }
+
+  /// The main button's label for [step].
+  String _nextLabel(SetupStep step) {
+    if (step.isLast) return 'Start planning';
+    if (step == SetupStep.dailyRate && _rateEmpty) return 'Skip for now';
+    return 'Next';
+  }
+
   @override
   void dispose() {
+    _fields.dailyRate.removeListener(_onRateChanged);
     _fields.dispose();
     super.dispose();
   }
@@ -223,7 +247,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                             dimension: 20,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : Text(step.isLast ? 'Start planning' : 'Next'),
+                        : Text(_nextLabel(step)),
                   ),
                 ),
               ],
