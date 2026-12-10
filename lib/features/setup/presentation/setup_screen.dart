@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/messages/validation_messages.dart';
+import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -34,6 +36,9 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
   SetupStep _step = SetupStep.values.first;
   bool _saving = false;
 
+  /// Which way the last step change went, for the slide direction.
+  bool _forward = true;
+
   @override
   void dispose() {
     _fields.dispose();
@@ -60,10 +65,21 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
 
   void _goTo(SetupStep step) {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    setState(() => _step = step);
+    setState(() {
+      _forward = step.index > _step.index;
+      _step = step;
+    });
   }
 
-  void _back() => _goTo(SetupStep.values[_step.index - 1]);
+  /// The previous step; on the first step, the intro slides again. They
+  /// open on top of setup, so what was typed here is still here after.
+  void _back() {
+    if (_step.isFirst) {
+      context.push(AppRoutes.setupIntro);
+    } else {
+      _goTo(SetupStep.values[_step.index - 1]);
+    }
+  }
 
   void _next() {
     // Shows the messages under this step's fields.
@@ -94,6 +110,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
   Widget _content() => switch (_step) {
     SetupStep.dates => InternshipDatesSection(
       title: null,
+      framed: false,
       start: _fields.start,
       end: _fields.end,
       onStartChanged: (d) => setState(() => _fields.start = d),
@@ -101,15 +118,19 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
     ),
     SetupStep.dailyRate => DailyRateSection(
       title: null,
+      framed: false,
       controller: _fields.dailyRate,
+      prominent: true,
     ),
     SetupStep.commute => CommuteSettingsSection(
       title: null,
+      framed: false,
       commuteRate: _fields.commuteRate,
       maxCommute: _fields.maxCommute,
     ),
     SetupStep.split => AllocationSection(
       title: null,
+      framed: false,
       savings: _fields.savings,
       wants: _fields.wants,
       family: _fields.family,
@@ -121,9 +142,24 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
     ),
   };
 
+  /// Slides the new step in from the right going forward and from the left
+  /// going back; the old step leaves the other way.
+  Widget _slide(Widget child, Animation<double> animation) {
+    final incoming = child.key == ValueKey(_step);
+    final from = (_forward == incoming) ? 1.0 : -1.0;
+    return SlideTransition(
+      position: Tween(
+        begin: Offset(from, 0),
+        end: Offset.zero,
+      ).animate(CurvedAnimation(parent: animation, curve: AppMotion.curve)),
+      child: child,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final step = _step;
+    final padding = ContentWidth.padding(context);
     return PopScope(
       // System back goes to the previous step.
       canPop: step.isFirst,
@@ -131,61 +167,55 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
         if (!didPop) _back();
       },
       child: Scaffold(
+        // The body (and so the Next button at its foot) shrinks to sit above
+        // the keyboard.
+        resizeToAvoidBottomInset: true,
         body: SafeArea(
           child: Form(
             key: _formKey,
-            child: AnimatedSwitcher(
-              duration: AppMotion.of(context),
-              switchInCurve: AppMotion.curve,
-              child: SingleChildScrollView(
-                key: ValueKey(step),
-                padding: ContentWidth.padding(context),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const SizedBox(height: AppSpacing.sm),
-                    SetupProgress(
-                      step: step.index,
-                      count: SetupStep.values.length,
-                    ),
-                    const SizedBox(height: AppSpacing.xl),
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        step.question,
-                        style: AppTextStyles.screenTitle,
-                      ),
-                    ),
-                    if (step.description != null) ...[
-                      const SizedBox(height: AppSpacing.sm),
-                      Text(
-                        step.description!,
-                        style: AppTextStyles.body.copyWith(
-                          color: AppColors.mutedText,
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: AppSpacing.xl),
-                    _content(),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-        bottomNavigationBar: SafeArea(
-          child: Padding(
-            padding: ContentWidth.padding(context),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (!step.isFirst) ...[
-                  OutlinedButton(
-                    onPressed: _saving ? null : _back,
-                    child: const Text('Back'),
+                Padding(
+                  // The arrow's own 12 px inset lines its icon up with the
+                  // content edge.
+                  padding: EdgeInsets.fromLTRB(
+                    padding.left - AppSpacing.md,
+                    AppSpacing.sm,
+                    padding.right,
+                    0,
                   ),
-                  const SizedBox(width: AppSpacing.md),
-                ],
+                  child: SetupProgress(
+                    step: step.index,
+                    count: SetupStep.values.length,
+                    onBack: _saving ? null : _back,
+                  ),
+                ),
                 Expanded(
+                  child: ClipRect(
+                    child: AnimatedSwitcher(
+                      duration: AppMotion.of(context, AppMotion.step),
+                      // A new closure each build, so the step on its way out is rebuilt
+                      // with the current direction.
+                      transitionBuilder: (child, animation) =>
+                          _slide(child, animation),
+                      layoutBuilder: (current, previous) => Stack(
+                        alignment: Alignment.topCenter,
+                        children: [...previous, ?current],
+                      ),
+                      child: SingleChildScrollView(
+                        key: ValueKey(step),
+                        padding: padding.copyWith(
+                          top: AppSpacing.xl,
+                          bottom: AppSpacing.xl,
+                        ),
+                        child: _page(step),
+                      ),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: padding.copyWith(top: AppSpacing.sm),
                   child: FilledButton(
                     onPressed: _saving ? null : (step.isLast ? _finish : _next),
                     child: _saving
@@ -203,4 +233,23 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
       ),
     );
   }
+
+  Widget _page(SetupStep step) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Semantics(
+        header: true,
+        child: Text(step.question, style: AppTextStyles.screenTitle),
+      ),
+      if (step.description != null) ...[
+        const SizedBox(height: AppSpacing.sm),
+        Text(
+          step.description!,
+          style: AppTextStyles.body.copyWith(color: AppColors.mutedText),
+        ),
+      ],
+      const SizedBox(height: AppSpacing.xl),
+      _content(),
+    ],
+  );
 }

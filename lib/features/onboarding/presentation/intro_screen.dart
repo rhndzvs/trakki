@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../data/providers/intro_seen_provider.dart';
 import '../../../data/providers/repository_providers.dart';
 import '../../../data/providers/settings_provider.dart';
 import 'intro_slide.dart';
@@ -77,6 +78,11 @@ class _IntroScreenState extends ConsumerState<IntroScreen> {
   Future<void> _finish() async {
     if (_isReplay) {
       context.canPop() ? context.pop() : context.go(AppRoutes.home);
+      return;
+    }
+    // Opened again from setup's first step: return to it as it was.
+    if (ref.read(introSeenProvider).value ?? false) {
+      context.canPop() ? context.pop() : context.go(AppRoutes.setup);
       return;
     }
     setState(() => _finishing = true);

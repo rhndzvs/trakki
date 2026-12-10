@@ -46,6 +46,12 @@ void main() {
       AppRoutes.setup,
     );
     expect(appRedirect(notSetUp, introSeen, AppRoutes.setup), isNull);
+    // Setup can reopen the intro on top of itself.
+    expect(appRedirect(notSetUp, introSeen, AppRoutes.setupIntro), isNull);
+    expect(
+      appRedirect(notSetUp, introNew, AppRoutes.setupIntro),
+      AppRoutes.intro,
+    );
   });
 
   test('finishing setup moves from Setup to the welcome screen', () {

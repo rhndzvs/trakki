@@ -5,6 +5,9 @@ import 'package:material_ui/material_ui.dart';
 abstract final class AppMotion {
   static const short = Duration(milliseconds: 200);
 
+  /// Setup step changes: the horizontal slide and the progress bar fill.
+  static const step = Duration(milliseconds: 250);
+
   /// For the one soft animation that celebrates a good moment.
   static const celebrate = Duration(milliseconds: 400);
 

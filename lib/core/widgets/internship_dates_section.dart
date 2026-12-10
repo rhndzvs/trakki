@@ -16,6 +16,7 @@ class InternshipDatesSection extends StatelessWidget {
     required this.onStartChanged,
     required this.onEndChanged,
     this.title = 'Internship dates',
+    this.framed = true,
     this.isEditing = false,
   });
 
@@ -26,6 +27,9 @@ class InternshipDatesSection extends StatelessWidget {
 
   /// Null leaves the title out, when the screen already asks the question.
   final String? title;
+
+  /// False shows the fields without a card around them.
+  final bool framed;
 
   /// Shows a note about how changes affect months that already exist.
   final bool isEditing;
@@ -38,6 +42,7 @@ class InternshipDatesSection extends StatelessWidget {
 
     return SectionCard(
       title: title,
+      framed: framed,
       subtitle: isEditing
           ? 'Changing dates never deletes a month. Months outside the new '
                 'dates stay in your list.'

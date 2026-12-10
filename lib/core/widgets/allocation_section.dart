@@ -17,6 +17,7 @@ class AllocationSection extends StatefulWidget {
     required this.wants,
     required this.family,
     this.title = 'Budget split',
+    this.framed = true,
     this.isEditing = false,
   });
 
@@ -26,6 +27,9 @@ class AllocationSection extends StatefulWidget {
 
   /// Null leaves the title out, when the screen already asks the question.
   final String? title;
+
+  /// False shows the fields without a card around them.
+  final bool framed;
   final bool isEditing;
 
   @override
@@ -58,6 +62,7 @@ class _AllocationSectionState extends State<AllocationSection> {
 
     return SectionCard(
       title: widget.title,
+      framed: widget.framed,
       subtitle:
           'How the allowance left after commute is shared. '
           '${widget.isEditing ? 'Used for months added later; each month keeps its own split.' : 'You can change it for each month later.'}',

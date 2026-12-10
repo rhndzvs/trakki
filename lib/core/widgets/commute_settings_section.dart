@@ -11,6 +11,7 @@ class CommuteSettingsSection extends StatelessWidget {
     required this.commuteRate,
     required this.maxCommute,
     this.title = 'Commute',
+    this.framed = true,
   });
 
   final TextEditingController commuteRate;
@@ -19,10 +20,14 @@ class CommuteSettingsSection extends StatelessWidget {
   /// Null leaves the title out, when the screen already asks the question.
   final String? title;
 
+  /// False shows the fields without a card around them.
+  final bool framed;
+
   @override
   Widget build(BuildContext context) {
     return SectionCard(
       title: title,
+      framed: framed,
       children: [
         MoneyField(
           controller: commuteRate,

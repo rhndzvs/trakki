@@ -3,6 +3,9 @@ abstract final class AppRoutes {
   static const loading = '/loading';
   static const intro = '/intro';
   static const setup = '/setup';
+
+  /// The intro slides opened again from setup's first step, on top of it.
+  static const setupIntro = '$setup/intro';
   static const welcome = '/welcome';
   static const dashboard = '/dashboard';
   static const months = '/months';

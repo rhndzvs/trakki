@@ -54,6 +54,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.setup,
         builder: (context, state) => const SetupScreen(),
+        routes: [
+          // Opened from setup's first step; closing it returns to setup as
+          // it was left.
+          GoRoute(
+            path: 'intro',
+            builder: (context, state) => const IntroScreen(),
+          ),
+        ],
       ),
       GoRoute(
         path: AppRoutes.welcome,

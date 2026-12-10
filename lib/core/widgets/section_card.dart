@@ -14,6 +14,7 @@ class SectionCard extends StatelessWidget {
     this.subtitle,
     this.icon,
     this.iconColor,
+    this.framed = true,
   });
 
   /// Null leaves the title out, for screens whose heading already names the
@@ -24,6 +25,11 @@ class SectionCard extends StatelessWidget {
   final IconData? icon;
   final Color? iconColor;
 
+  /// False drops the card, so the fields stand alone on a screen that
+  /// already frames them (such as a setup step) instead of drawing a border
+  /// inside a border.
+  final bool framed;
+
   @override
   Widget build(BuildContext context) {
     final heading = title == null
@@ -32,32 +38,34 @@ class SectionCard extends StatelessWidget {
             header: true,
             child: Text(title!, style: AppTextStyles.sectionTitle),
           );
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (heading != null)
+          icon == null
+              ? heading
+              : CardHeading(
+                  icon: icon!,
+                  color: iconColor ?? Theme.of(context).colorScheme.primary,
+                  child: heading,
+                ),
+        if (subtitle != null) ...[
+          if (title != null) const SizedBox(height: AppSpacing.sm),
+          Text(subtitle!, style: AppTextStyles.label),
+        ],
+        if (title != null || subtitle != null)
+          const SizedBox(height: AppSpacing.lg),
+        for (var i = 0; i < children.length; i++) ...[
+          if (i > 0) const SizedBox(height: AppSpacing.lg),
+          children[i],
+        ],
+      ],
+    );
+    if (!framed) return content;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.cardPadding),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (heading != null)
-              icon == null
-                  ? heading
-                  : CardHeading(
-                      icon: icon!,
-                      color: iconColor ?? Theme.of(context).colorScheme.primary,
-                      child: heading,
-                    ),
-            if (subtitle != null) ...[
-              if (title != null) const SizedBox(height: AppSpacing.sm),
-              Text(subtitle!, style: AppTextStyles.label),
-            ],
-            if (title != null || subtitle != null)
-              const SizedBox(height: AppSpacing.lg),
-            for (var i = 0; i < children.length; i++) ...[
-              if (i > 0) const SizedBox(height: AppSpacing.lg),
-              children[i],
-            ],
-          ],
-        ),
+        child: content,
       ),
     );
   }

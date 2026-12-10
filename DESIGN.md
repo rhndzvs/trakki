@@ -80,6 +80,7 @@ Not in scope yet. Don't hardcode colors in widgets, so a dark theme can be added
 - Subtle only: 150 to 200 ms for state changes (progress bars, badges, expanding sections), ease-out.
 - Charts may animate once on first load.
 - No looping, bouncing or decorative animation. Respect the system "reduce motion" setting.
+- Step transitions in the setup flow may use a 250 ms horizontal slide, and the progress bar animates over 250 ms. Both are instant when reduce motion is on.
 
 ## Fields: editable vs. calculated
 

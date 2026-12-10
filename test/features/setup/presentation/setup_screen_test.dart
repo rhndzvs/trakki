@@ -30,8 +30,9 @@ void main() {
     expect(find.text('Nov 3, 2026'), findsOneWidget);
     // Months and weekdays are worked out live, as in Settings.
     expect(find.text('130'), findsOneWidget);
-    // Nothing to go back to on the first step.
-    expect(find.text('Back'), findsNothing);
+    // Back is an arrow beside the progress bar, not a button at the foot.
+    expect(find.byTooltip('Back'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, 'Back'), findsNothing);
 
     await tapText(tester, 'Next');
     expect(find.text('Step 2 of 5'), findsOneWidget);
@@ -102,7 +103,8 @@ void main() {
     await tapText(tester, 'Next');
     await tester.enterText(field('Daily rate (optional)'), '650');
     await tapText(tester, 'Next');
-    await tapText(tester, 'Back');
+    await tester.tap(find.byTooltip('Back'));
+    await settle(tester);
     expect(find.text('Step 2 of 5'), findsOneWidget);
     expect(find.text('650'), findsOneWidget);
 
