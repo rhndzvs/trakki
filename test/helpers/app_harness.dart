@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:trakki/app.dart';
 import 'package:trakki/data/app_database.dart';
 import 'package:trakki/data/providers/database_provider.dart';
-import 'package:trakki/features/dashboard/providers/today_provider.dart';
+import 'package:trakki/data/providers/today_provider.dart';
 
 /// "Today" in app tests unless a test passes its own: mid-November 2026, the
 /// first month of the default internship.
@@ -63,11 +63,17 @@ Future<void> pumpApp(
 Future<void> unmount(WidgetTester tester) =>
     tester.pumpWidget(const SizedBox());
 
-/// Taps a bottom navigation tab: Dashboard, Months or Settings.
+/// Taps a bottom navigation tab: Dashboard or Months.
 Future<void> goToTab(WidgetTester tester, String label) async {
   await tester.tap(
     find.descendant(of: find.byType(NavigationBar), matching: find.text(label)),
   );
+  await settle(tester);
+}
+
+/// Opens Settings from the gear in the app bar.
+Future<void> openSettings(WidgetTester tester) async {
+  await tester.tap(find.byTooltip('Settings'));
   await settle(tester);
 }
 

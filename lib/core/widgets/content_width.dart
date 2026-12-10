@@ -13,7 +13,8 @@ abstract final class ContentWidth {
   static EdgeInsets padding(
     BuildContext context, {
     double top = AppSpacing.screenPadding,
-    double bottom = AppSpacing.screenPadding,
+    // Room under the last item, so the center Add button never covers it.
+    double bottom = AppSpacing.screenPadding + AppSpacing.xxl,
   }) {
     final width = MediaQuery.sizeOf(context).width;
     final extra = math.max(0.0, (width - AppSpacing.maxContentWidth) / 2);

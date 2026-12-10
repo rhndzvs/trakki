@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../data/providers/month_views_provider.dart';
 import '../../../data/providers/repository_providers.dart';
 import '../../../domain/domain.dart';
-import 'today_provider.dart';
+import '../../../data/providers/today_provider.dart';
 
 /// Keys of alerts the user closed. Saved on the device.
 final dismissedAlertsProvider = StreamProvider<Set<String>>(

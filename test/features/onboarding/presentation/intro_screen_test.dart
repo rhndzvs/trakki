@@ -120,7 +120,7 @@ void main() {
       () => SettingsRepository(db).save(BudgetSettings.defaults()),
     );
     await pumpApp(tester, db);
-    await goToTab(tester, 'Settings');
+    await openSettings(tester);
 
     await tapText(tester, 'Replay intro');
     expect(find.text(slide1), findsOneWidget);

@@ -37,7 +37,7 @@ void main() {
         );
       });
 
-  Future<void> openSettings(WidgetTester tester) async {
+  Future<void> openSettingsWithData(WidgetTester tester) async {
     await tester.runAsync(
       () => SettingsRepository(
         db,
@@ -49,7 +49,7 @@ void main() {
       db,
       overrides: [backupFilesProvider.overrideWithValue(files)],
     );
-    await goToTab(tester, 'Settings');
+    await openSettings(tester);
   }
 
   Future<void> tapButton(WidgetTester tester, String label) async {
@@ -69,7 +69,7 @@ void main() {
   }
 
   testWidgets('export, then import restores the exported data', (tester) async {
-    await openSettings(tester);
+    await openSettingsWithData(tester);
 
     await tapButton(tester, 'Export backup');
     expect(files.savedName, startsWith('trakki-backup-'));
@@ -100,8 +100,9 @@ void main() {
     );
     expect(await storedNotes(tester), ['Movies']);
 
-    // The dashboard shows the restored totals.
-    await goToTab(tester, 'Dashboard');
+    // Back on the dashboard, it shows the restored totals.
+    await tester.tap(find.byTooltip('Back'));
+    await settle(tester);
     expect(find.text('₱1,200.00'), findsOneWidget);
     await unmount(tester);
   });
@@ -109,7 +110,7 @@ void main() {
   testWidgets('cancelling the import confirmation keeps current data', (
     tester,
   ) async {
-    await openSettings(tester);
+    await openSettingsWithData(tester);
     await tapButton(tester, 'Export backup');
     await addEntry(tester, 50000, 'Concert');
 
@@ -125,7 +126,7 @@ void main() {
   testWidgets('an invalid file explains the problem and changes nothing', (
     tester,
   ) async {
-    await openSettings(tester);
+    await openSettingsWithData(tester);
     files.toPick = utf8.encode('{"format": "trakki-backup", "version": 1}');
     await tapButton(tester, 'Import backup');
 
@@ -139,7 +140,7 @@ void main() {
   });
 
   testWidgets('a file that is not a backup says so', (tester) async {
-    await openSettings(tester);
+    await openSettingsWithData(tester);
     files.toPick = utf8.encode('hello');
     await tapButton(tester, 'Import backup');
     expect(find.textContaining("This file isn't a Trakki backup."), findsOne);
@@ -151,7 +152,7 @@ void main() {
   testWidgets('reset asks first, deletes everything, and opens setup', (
     tester,
   ) async {
-    await openSettings(tester);
+    await openSettingsWithData(tester);
 
     await tapButton(tester, 'Reset all data');
     expect(find.text('Delete all data?'), findsOneWidget);

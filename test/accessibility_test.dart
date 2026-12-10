@@ -138,7 +138,7 @@ void main() {
     testWidgets('settings, backup and reset', (tester) async {
       await seed(tester);
       await pumpApp(tester, db, textScale: scale);
-      await goToTab(tester, 'Settings');
+      await openSettings(tester);
       await scrollThrough(tester);
       final reset = find.text('Reset all data');
       await tester.ensureVisible(reset);
@@ -200,7 +200,7 @@ void main() {
       final semantics = tester.ensureSemantics();
       await seed(tester);
       await pumpApp(tester, db, height: 4000);
-      await goToTab(tester, 'Settings');
+      await openSettings(tester);
       await checkGuidelines(tester);
       semantics.dispose();
     });

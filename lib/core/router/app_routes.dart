@@ -11,6 +11,12 @@ abstract final class AppRoutes {
   /// One month, by its stored id.
   static String month(int id) => '$months/$id';
 
+  /// The id of the month on screen when [path] is a month's detail page.
+  static int? monthIdIn(String path) {
+    final match = RegExp(r'^/months/(\d+)$').firstMatch(path);
+    return match == null ? null : int.parse(match.group(1)!);
+  }
+
   /// Where the app opens once setup is done.
   static const home = dashboard;
 }

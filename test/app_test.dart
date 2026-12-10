@@ -47,29 +47,37 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('bottom navigation reaches Months and Settings', (tester) async {
-    await tester.runAsync(
-      () => SettingsRepository(db).save(BudgetSettings.defaults()),
-    );
-    await pumpApp(tester, db);
+  testWidgets(
+    'bottom bar has Dashboard, Add and Months; the gear opens Settings',
+    (tester) async {
+      await tester.runAsync(
+        () => SettingsRepository(db).save(BudgetSettings.defaults()),
+      );
+      await pumpApp(tester, db);
 
-    await goToTab(tester, 'Months');
-    expect(find.text('Add daily rate'), findsWidgets);
+      await goToTab(tester, 'Months');
+      expect(find.text('Add daily rate'), findsWidgets);
 
-    await goToTab(tester, 'Settings');
-    expect(find.text('Save changes'), findsOneWidget);
+      await openSettings(tester);
+      expect(find.text('Save changes'), findsOneWidget);
+      expect(find.byType(NavigationBar), findsNothing);
 
-    await goToTab(tester, 'Dashboard');
-    expect(find.text('Total Internship Allowance'), findsOneWidget);
-    await unmount(tester);
-  });
+      await tester.tap(find.byTooltip('Back'));
+      await settle(tester);
+      expect(find.text('Add daily rate'), findsWidgets);
+
+      await goToTab(tester, 'Dashboard');
+      expect(find.text('Total Internship Allowance'), findsOneWidget);
+      await unmount(tester);
+    },
+  );
 
   testWidgets('Settings saves changes and keeps months', (tester) async {
     await tester.runAsync(
       () => SettingsRepository(db).save(BudgetSettings.defaults()),
     );
     await pumpApp(tester, db);
-    await goToTab(tester, 'Settings');
+    await openSettings(tester);
 
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Cost per onsite day'),

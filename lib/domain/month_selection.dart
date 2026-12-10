@@ -82,3 +82,18 @@ MonthChoice? chooseMonth(
     index: selectedMonthIndex(months, today, pickedOrdinal),
   );
 }
+
+/// Which of [months] (oldest first) a new entry starts on: the month on
+/// screen ([openMonthId]) when there is one, otherwise the default month for
+/// [today]. Returns -1 for an empty list.
+int quickAddMonthIndex(
+  List<MonthView> months,
+  DateTime today, {
+  int? openMonthId,
+}) {
+  if (openMonthId != null) {
+    final i = months.indexWhere((m) => m.record.id == openMonthId);
+    if (i >= 0) return i;
+  }
+  return defaultMonthIndex(months, today);
+}

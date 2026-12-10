@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trakki/core/theme/app_text_styles.dart';
+import 'package:trakki/core/theme/app_colors.dart';
 import 'package:trakki/core/theme/app_theme.dart';
 
 void main() {
@@ -52,4 +53,10 @@ void main() {
       );
     },
   );
+
+  test('sheets use the white surface, so muted text keeps its contrast', () {
+    final sheet = AppTheme.light().bottomSheetTheme;
+    expect(sheet.backgroundColor, AppColors.surface);
+    expect(sheet.modalBackgroundColor, AppColors.surface);
+  });
 }

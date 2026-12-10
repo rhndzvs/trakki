@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/providers/month_views_provider.dart';
 import '../../../domain/domain.dart';
-import 'today_provider.dart';
+import '../../../data/providers/today_provider.dart';
 
 /// The month the user switched the donut to, as a [monthOrdinal]. Null until
 /// they switch, which means "the default month". Kept while the app is open.

@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/theme/app_text_styles.dart';
+import '../theme/app_text_styles.dart';
 
 /// ‹ December 2026 › : steps to the previous or next month. An arrow is
 /// disabled when there is no month that way.

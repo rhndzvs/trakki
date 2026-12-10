@@ -100,7 +100,7 @@ Prefix amounts with `₱`, and show `%` as a suffix on percentage inputs. Show v
 - **Warning banner:** full-width, tinted background, icon, plain-language message and a hint on how to fix it (for example, "Allocations total 110%. Reduce one category to 100% or less.").
 - **Entry list item:** note, date (muted), amount right-aligned, delete action (swipe or icon button).
 - **Empty state:** simple illustration or icon, one sentence, one clear action button.
-- **Bottom navigation:** Dashboard, Months, Settings.
+- **Bottom navigation:** Dashboard, a center "Add entry" button, Months. Settings opens from a gear in the app bar of Dashboard and Months.
 
 ## Charts (`fl_chart`)
 

@@ -79,4 +79,26 @@ void main() {
       expect(c.split.allowance, c.month.budget.monthlyAllowance);
     });
   });
+
+  group('quick-add month', () {
+    String start(DateTime today, {int? open}) =>
+        nameOf(months[quickAddMonthIndex(months, today, openMonthId: open)]);
+
+    test('the month on screen when one is open', () {
+      expect(start(DateTime(2026, 12, 10), open: 202702), '2027-2');
+    });
+
+    test('otherwise the default month for today', () {
+      expect(start(DateTime(2026, 12, 10)), '2026-12');
+      expect(start(DateTime(2027, 9, 1)), '2027-5');
+    });
+
+    test('an unknown open month falls back to the default', () {
+      expect(start(DateTime(2026, 12, 10), open: 999), '2026-12');
+    });
+
+    test('-1 when there are no months', () {
+      expect(quickAddMonthIndex(const [], DateTime(2026, 12, 10)), -1);
+    });
+  });
 }

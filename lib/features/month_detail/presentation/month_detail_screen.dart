@@ -13,7 +13,7 @@ import '../../../data/providers/repository_providers.dart';
 import '../../../data/providers/settings_provider.dart';
 import '../../../domain/domain.dart';
 import '../providers/month_view_provider.dart';
-import 'add_entry_sheet.dart';
+import '../../../core/widgets/add_entry_flow.dart';
 import 'allowance_section.dart';
 import 'category_section.dart';
 import 'commute_section.dart';
@@ -75,21 +75,13 @@ class MonthDetailScreen extends ConsumerWidget {
       }
     }
 
-    Future<void> add(BudgetCategory category) async {
-      final entry = await showAddEntrySheet(
-        context,
-        category: category,
-        span: v.span,
-      );
-      if (entry == null) return;
-      try {
-        await ref.read(entryRepositoryProvider).add(monthId, entry);
-      } catch (_) {
-        if (context.mounted) {
-          _showError(context, "Couldn't add that entry. Try adding it again.");
-        }
-      }
-    }
+    Future<void> add(BudgetCategory category) => addEntryFlow(
+      context,
+      ref,
+      category: category,
+      openMonthId: monthId,
+      onlyThatMonth: true,
+    );
 
     Future<void> delete(Entry entry) async {
       final repo = ref.read(entryRepositoryProvider);

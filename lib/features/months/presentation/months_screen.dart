@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/widgets/content_width.dart';
+import '../../../core/widgets/settings_button.dart';
 import '../../../core/formatters/formatters.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -25,13 +26,14 @@ class MonthsScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Months'),
         titleSpacing: ContentWidth.titleSpacing(context),
+        actions: const [SettingsButton()],
       ),
       body: switch (views) {
         AsyncData(:final value) when value.isEmpty => EmptyState(
           icon: Icons.calendar_month_rounded,
           message: 'No months yet. Check your internship dates in Settings.',
           actionLabel: 'Open Settings',
-          onAction: () => context.go(AppRoutes.settings),
+          onAction: () => context.push(AppRoutes.settings),
         ),
         AsyncData(:final value) => ListView.separated(
           padding: ContentWidth.padding(context),

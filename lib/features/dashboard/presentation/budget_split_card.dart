@@ -8,7 +8,7 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/warning_banner.dart';
 import '../../../domain/domain.dart';
 import 'chart_descriptions.dart';
-import 'month_switcher.dart';
+import '../../../core/widgets/month_switcher.dart';
 import 'split_donut.dart';
 import 'split_legend.dart';
 

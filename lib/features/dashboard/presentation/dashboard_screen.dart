@@ -9,6 +9,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/category_icons.dart';
 import '../../../core/widgets/content_width.dart';
+import '../../../core/widgets/settings_button.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../data/providers/settings_provider.dart';
 import '../../../domain/domain.dart';
@@ -36,6 +37,7 @@ class DashboardScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Dashboard'),
         titleSpacing: ContentWidth.titleSpacing(context),
+        actions: const [SettingsButton()],
       ),
       body: switch (summary) {
         AsyncData(:final value) => _Content(summary: value, settings: settings),

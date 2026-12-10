@@ -103,6 +103,12 @@ abstract final class AppTheme {
           shape: RoundedRectangleBorder(borderRadius: inputRadius),
         ),
       ),
+      // The app's white surface, not Material's tinted default, so muted
+      // labels in sheets keep their contrast.
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: AppColors.surface,
+        modalBackgroundColor: AppColors.surface,
+      ),
       navigationBarTheme: const NavigationBarThemeData(
         backgroundColor: AppColors.surface,
         indicatorColor: AppColors.calculatedTint,

@@ -57,8 +57,15 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.welcome,
         builder: (context, state) => const WelcomeScreen(),
       ),
+      // Outside the tab shell: opened from the gear in the app bar, with a
+      // back arrow, so the bottom bar keeps only Dashboard, Add and Months.
+      GoRoute(
+        path: AppRoutes.settings,
+        builder: (context, state) => const SettingsScreen(),
+      ),
       StatefulShellRoute.indexedStack(
-        builder: (context, state, shell) => AppShell(shell: shell),
+        builder: (context, state, shell) =>
+            AppShell(shell: shell, path: state.uri.path),
         branches: [
           StatefulShellBranch(
             routes: [
@@ -82,14 +89,6 @@ final routerProvider = Provider<GoRouter>((ref) {
                     ),
                   ),
                 ],
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: AppRoutes.settings,
-                builder: (context, state) => const SettingsScreen(),
               ),
             ],
           ),

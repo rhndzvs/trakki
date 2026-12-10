@@ -38,6 +38,8 @@ abstract final class ValidationMessages {
   static const settingsNotSaved =
       "Couldn't save your settings. Nothing was changed. Try again.";
 
+  static const chooseCategory = 'Choose Savings, Wants or Family Support.';
+
   static const endBeforeStart =
       'The end date must be on or after the start date.';
 

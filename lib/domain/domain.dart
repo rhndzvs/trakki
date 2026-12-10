@@ -13,6 +13,7 @@ export 'category_budget.dart';
 export 'dashboard_alert.dart';
 export 'dashboard_summary.dart';
 export 'entry.dart';
+export 'entry_dates.dart';
 export 'input_parsing.dart';
 export 'money.dart';
 export 'month_budget.dart';
