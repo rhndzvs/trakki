@@ -1,13 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/formatters/formatters.dart';
-import '../../../core/messages/issue_messages.dart';
 import '../../../core/messages/validation_messages.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/calculated_field.dart';
 import '../../../core/widgets/percent_field.dart';
 import '../../../core/widgets/section_card.dart';
-import '../../../core/widgets/warning_banner.dart';
+import '../../../core/widgets/issue_banner.dart';
 import '../../../domain/domain.dart';
 
 /// This month's Savings / Wants / Family Support percentages.
@@ -67,6 +67,8 @@ class _MonthSplitSectionState extends State<MonthSplitSection> {
 
     return SectionCard(
       title: 'Budget split',
+      icon: Icons.donut_large_rounded,
+      iconColor: AppColors.primary,
       subtitle: 'How the allowance left after commute is shared this month.',
       children: [
         CalculatedField(
@@ -94,10 +96,7 @@ class _MonthSplitSectionState extends State<MonthSplitSection> {
         ),
         CalculatedField(label: 'Total', value: Formatters.percent(total / 100)),
         if (error != null)
-          WarningBanner(
-            tone: BannerTone.error,
-            message: IssueMessages.of(error),
-          )
+          IssueBanner(issue: error)
         else if (total < 10000)
           Text(
             'The other ${Formatters.percent((10000 - total) / 100)} '

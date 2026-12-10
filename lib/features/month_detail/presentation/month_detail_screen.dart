@@ -14,10 +14,10 @@ import '../../../data/providers/settings_provider.dart';
 import '../../../domain/domain.dart';
 import '../providers/month_view_provider.dart';
 import '../../../core/widgets/add_entry_flow.dart';
-import 'allowance_section.dart';
 import 'category_section.dart';
 import 'commute_section.dart';
 import 'month_split_section.dart';
+import 'month_hero_card.dart';
 
 /// One month: inputs, live calculations, warnings and entries.
 class MonthDetailScreen extends ConsumerWidget {
@@ -148,7 +148,7 @@ class MonthDetailScreen extends ConsumerWidget {
             ),
           ],
           const SizedBox(height: AppSpacing.lg),
-          AllowanceSection(key: key('allowance'), view: v, onChanged: save),
+          MonthHeroCard(key: key('allowance'), view: v, onChanged: save),
           const SizedBox(height: AppSpacing.lg),
           CommuteSection(
             key: key('commute'),

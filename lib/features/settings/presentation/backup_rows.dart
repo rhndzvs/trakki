@@ -3,22 +3,22 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/widgets/section_card.dart';
 import '../../../data/backup/backup_codec.dart';
 import '../../../domain/domain.dart';
 import '../providers/backup_providers.dart';
 import 'backup_messages.dart';
 import 'confirm_dialog.dart';
+import 'settings_row.dart';
 
-/// Export all data to a JSON file, or restore it from one.
-class BackupSection extends ConsumerStatefulWidget {
-  const BackupSection({super.key});
+/// Settings rows to export all data to a JSON file, or restore it from one.
+class BackupRows extends ConsumerStatefulWidget {
+  const BackupRows({super.key});
 
   @override
-  ConsumerState<BackupSection> createState() => _BackupSectionState();
+  ConsumerState<BackupRows> createState() => _BackupRowsState();
 }
 
-class _BackupSectionState extends ConsumerState<BackupSection> {
+class _BackupRowsState extends ConsumerState<BackupRows> {
   bool _busy = false;
 
   void _tell(String message) {
@@ -107,21 +107,20 @@ class _BackupSectionState extends ConsumerState<BackupSection> {
 
   @override
   Widget build(BuildContext context) {
-    return SectionCard(
-      title: 'Backup',
-      subtitle:
-          'Save a copy of all your data to a file, or restore one. The file '
-          'stays where you save it; Trakki never uploads it.',
+    return Column(
       children: [
-        OutlinedButton.icon(
-          onPressed: _busy ? null : _export,
-          icon: const Icon(Icons.download_rounded),
-          label: const Text('Export backup'),
+        SettingsRow(
+          icon: Icons.download_rounded,
+          title: 'Export backup',
+          subtitle: 'Save all your data to a file',
+          onTap: _busy ? null : _export,
         ),
-        OutlinedButton.icon(
-          onPressed: _busy ? null : _import,
-          icon: const Icon(Icons.upload_rounded),
-          label: const Text('Import backup'),
+        const SettingsDivider(),
+        SettingsRow(
+          icon: Icons.upload_rounded,
+          title: 'Import backup',
+          subtitle: 'Replace your data with a backup file',
+          onTap: _busy ? null : _import,
         ),
       ],
     );

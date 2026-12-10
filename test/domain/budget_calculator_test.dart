@@ -236,4 +236,44 @@ void main() {
       expect(b.issues, isEmpty);
     });
   });
+
+  group('left to spend (Wants + Family Support budgets minus spending)', () {
+    test('worked example with nothing spent: 1,648 + 2,472', () {
+      expect(calc(example).leftToSpend, 412000); // ₱4,120
+    });
+
+    test('savings and commute never count as spendable', () {
+      final b = calc(
+        example.copyWith(onsiteDays: 9),
+        entries: [entry(BudgetCategory.savings, 300000)],
+      );
+      expect(b.leftToSpend, 412000);
+    });
+
+    test('goes down with Wants and Family spending', () {
+      final b = calc(
+        example,
+        entries: [
+          entry(BudgetCategory.wants, 100000),
+          entry(BudgetCategory.familySupport, 50000),
+        ],
+      );
+      expect(b.leftToSpend, 412000 - 150000);
+    });
+
+    test('is negative when spending is over both budgets in total', () {
+      final b = calc(
+        example,
+        entries: [
+          entry(BudgetCategory.wants, 164800),
+          entry(BudgetCategory.familySupport, 300000),
+        ],
+      );
+      expect(b.leftToSpend, 247200 - 300000); // ₱528 over
+    });
+
+    test('is zero without a daily rate', () {
+      expect(calc(example.copyWith(dailyRate: () => null)).leftToSpend, 0);
+    });
+  });
 }

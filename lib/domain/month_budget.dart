@@ -33,4 +33,11 @@ class MonthBudget {
   CategoryBudget operator [](BudgetCategory c) => categories[c]!;
 
   bool get hasErrors => issues.any((i) => i.severity == IssueSeverity.error);
+
+  /// What is still unspent in the two spending budgets, Wants and Family
+  /// Support. Savings and commute are planned money, so they never count as
+  /// spendable. Negative when spending is over those budgets in total.
+  int get leftToSpend =>
+      this[BudgetCategory.wants].remaining +
+      this[BudgetCategory.familySupport].remaining;
 }

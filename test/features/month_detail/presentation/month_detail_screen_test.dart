@@ -47,7 +47,9 @@ void main() {
       find.text('The other 20% (₱1,648.00) goes to Savings.'),
       findsOneWidget,
     );
-    expect(find.text('₱4,120.00'), findsOneWidget); // savings goal
+    // Savings goal, and left to spend (Wants ₱1,648 + Family ₱2,472): the
+    // worked example happens to make them equal.
+    expect(find.text('₱4,120.00'), findsNWidgets(2));
     expect(find.text('₱1,648.00'), findsOneWidget); // wants budget
     await unmount(tester);
   });

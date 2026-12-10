@@ -1,12 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/formatters/formatters.dart';
-import '../../../core/messages/issue_messages.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/category_colors.dart';
 import '../../../core/theme/category_icons.dart';
-import '../../../core/widgets/warning_banner.dart';
+import '../../../core/widgets/issue_banner.dart';
+import '../../../core/widgets/section_card.dart';
 import '../../../domain/domain.dart';
 import 'budget_progress_bar.dart';
 import 'entry_tile.dart';
@@ -42,22 +42,13 @@ class CategorySection extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                ExcludeSemantics(
-                  child: Icon(category.icon, size: 24, color: category.color),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      category.label,
-                      style: AppTextStyles.sectionTitle,
-                    ),
-                  ),
-                ),
-              ],
+            CardHeading(
+              icon: category.icon,
+              color: category.color,
+              child: Semantics(
+                header: true,
+                child: Text(category.label, style: AppTextStyles.sectionTitle),
+              ),
             ),
             const SizedBox(height: AppSpacing.lg),
             Wrap(
@@ -72,12 +63,7 @@ class CategorySection extends StatelessWidget {
             BudgetProgressBar(data: data),
             if (issue != null) ...[
               const SizedBox(height: AppSpacing.md),
-              WarningBanner(
-                tone: issue.type == IssueType.nearLimit
-                    ? BannerTone.warning
-                    : BannerTone.error,
-                message: IssueMessages.of(issue),
-              ),
+              IssueBanner(issue: issue),
             ],
             const SizedBox(height: AppSpacing.lg),
             if (entries.isEmpty)

@@ -1,11 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/formatters/formatters.dart';
-import '../../../core/messages/issue_messages.dart';
 import '../../../core/widgets/calculated_field.dart';
 import '../../../core/widgets/section_card.dart';
-import '../../../core/widgets/warning_banner.dart';
+import '../../../core/widgets/issue_banner.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/category_colors.dart';
+import '../../../core/theme/category_icons.dart';
 import '../../../domain/domain.dart';
 import 'budget_progress_bar.dart';
 import 'days_field.dart';
@@ -48,6 +49,8 @@ class _CommuteSectionState extends State<CommuteSection> {
 
     return SectionCard(
       title: 'Commute',
+      icon: BudgetCategory.commute.icon,
+      iconColor: BudgetCategory.commute.color,
       subtitle: 'Worked out from your onsite days. Set aside before the split.',
       children: [
         DaysField(
@@ -79,11 +82,7 @@ class _CommuteSectionState extends State<CommuteSection> {
           ],
         ),
         BudgetProgressBar(data: commute),
-        if (issue != null)
-          WarningBanner(
-            tone: BannerTone.error,
-            message: IssueMessages.of(issue),
-          ),
+        if (issue != null) IssueBanner(issue: issue),
       ],
     );
   }

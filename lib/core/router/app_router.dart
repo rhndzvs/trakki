@@ -9,7 +9,9 @@ import '../../features/dashboard/presentation/dashboard_screen.dart';
 import '../../features/month_detail/presentation/month_detail_screen.dart';
 import '../../features/months/presentation/months_screen.dart';
 import '../../features/onboarding/presentation/intro_screen.dart';
+import '../../features/settings/presentation/settings_editor_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
+import '../widgets/settings_topic.dart';
 import '../../features/setup/presentation/setup_screen.dart';
 import '../../features/setup/presentation/welcome_screen.dart';
 import 'app_redirect.dart';
@@ -62,6 +64,19 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.settings,
         builder: (context, state) => const SettingsScreen(),
+        routes: [
+          GoRoute(
+            path: ':topic',
+            builder: (context, state) {
+              final topic = SettingsTopic.values
+                  .asNameMap()[state.pathParameters['topic']];
+              // An unknown part falls back to the Settings list.
+              return topic == null
+                  ? const SettingsScreen()
+                  : SettingsEditorScreen(topic: topic);
+            },
+          ),
+        ],
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) =>

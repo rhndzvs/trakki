@@ -8,9 +8,12 @@ import 'commute_settings_section.dart';
 import 'daily_rate_section.dart';
 import 'internship_dates_section.dart';
 import 'settings_controllers.dart';
+import 'settings_topic.dart';
 
-/// Edits [BudgetSettings] on one page. Used by Settings; first-run setup
-/// asks the same questions one step at a time with the same sections.
+/// Edits [BudgetSettings], or only one [topic] of it on a page whose app bar
+/// names it. First-run setup asks the same questions one step at a time with the
+/// same sections. Saving always checks the whole settings, so the rules live
+/// in one place; the other topics keep their [initial] values.
 class SettingsForm extends StatefulWidget {
   const SettingsForm({
     super.key,
@@ -18,7 +21,11 @@ class SettingsForm extends StatefulWidget {
     required this.submitLabel,
     required this.onSubmit,
     this.isEditing = false,
+    this.topic,
   });
+
+  /// The one part to edit, or null for every part, each under its own title.
+  final SettingsTopic? topic;
 
   final BudgetSettings initial;
   final String submitLabel;
@@ -67,36 +74,44 @@ class _SettingsFormState extends State<SettingsForm> {
 
   @override
   Widget build(BuildContext context) {
+    final single = widget.topic != null;
+    final topics = single ? [widget.topic!] : SettingsTopic.values;
     return Form(
       key: _formKey,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          InternshipDatesSection(
-            start: _fields.start,
-            end: _fields.end,
-            onStartChanged: (d) => setState(() => _fields.start = d),
-            onEndChanged: (d) => setState(() => _fields.end = d),
-            isEditing: widget.isEditing,
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          DailyRateSection(
-            controller: _fields.dailyRate,
-            isEditing: widget.isEditing,
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          CommuteSettingsSection(
-            commuteRate: _fields.commuteRate,
-            maxCommute: _fields.maxCommute,
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          AllocationSection(
-            savings: _fields.savings,
-            wants: _fields.wants,
-            family: _fields.family,
-            isEditing: widget.isEditing,
-          ),
-          const SizedBox(height: AppSpacing.xl),
+          for (final topic in topics) ...[
+            switch (topic) {
+              SettingsTopic.dates => InternshipDatesSection(
+                title: single ? null : SettingsTopic.dates.sectionTitle,
+                start: _fields.start,
+                end: _fields.end,
+                onStartChanged: (d) => setState(() => _fields.start = d),
+                onEndChanged: (d) => setState(() => _fields.end = d),
+                isEditing: widget.isEditing,
+              ),
+              SettingsTopic.dailyRate => DailyRateSection(
+                title: single ? null : SettingsTopic.dailyRate.sectionTitle,
+                controller: _fields.dailyRate,
+                isEditing: widget.isEditing,
+              ),
+              SettingsTopic.commute => CommuteSettingsSection(
+                title: single ? null : SettingsTopic.commute.sectionTitle,
+                commuteRate: _fields.commuteRate,
+                maxCommute: _fields.maxCommute,
+              ),
+              SettingsTopic.split => AllocationSection(
+                title: single ? null : SettingsTopic.split.sectionTitle,
+                savings: _fields.savings,
+                wants: _fields.wants,
+                family: _fields.family,
+                isEditing: widget.isEditing,
+              ),
+            },
+            const SizedBox(height: AppSpacing.lg),
+          ],
+          const SizedBox(height: AppSpacing.sm),
           FilledButton(
             onPressed: _saving ? null : _submit,
             child: _saving

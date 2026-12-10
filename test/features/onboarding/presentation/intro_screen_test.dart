@@ -125,7 +125,7 @@ void main() {
     await tapText(tester, 'Replay intro');
     expect(find.text(slide1), findsOneWidget);
     await tapText(tester, 'Skip');
-    expect(find.text('Save changes'), findsOneWidget);
+    expect(find.text('Replay intro'), findsOneWidget); // back on Settings
 
     // Going all the way through ends with Done instead of Get started.
     await tapText(tester, 'Replay intro');
@@ -133,7 +133,7 @@ void main() {
     await tapText(tester, 'Next');
     expect(find.text('Get started'), findsNothing);
     await tapText(tester, 'Done');
-    expect(find.text('Save changes'), findsOneWidget);
+    expect(find.text('Replay intro'), findsOneWidget); // back on Settings
     await unmount(tester);
   });
 

@@ -1,15 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/widgets/section_card.dart';
 import '../../../domain/domain.dart';
 import '../providers/backup_providers.dart';
 import 'backup_messages.dart';
 import 'confirm_dialog.dart';
+import 'settings_row.dart';
 
-/// Deletes everything after a confirmation. The router then opens Setup.
-class ResetSection extends ConsumerWidget {
-  const ResetSection({super.key});
+/// A settings row that deletes everything after a confirmation. The router then opens Setup.
+class ResetRow extends ConsumerWidget {
+  const ResetRow({super.key});
 
   Future<void> _reset(BuildContext context, WidgetRef ref) async {
     // Read fresh from the database: providers for screens that are not on
@@ -44,18 +44,12 @@ class ResetSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return SectionCard(
-      title: 'Start over',
-      subtitle:
-          'Delete your settings, months and entries from this device and go '
-          'back to setup.',
-      children: [
-        OutlinedButton.icon(
-          onPressed: () => _reset(context, ref),
-          icon: const Icon(Icons.delete_forever_rounded),
-          label: const Text('Reset all data'),
-        ),
-      ],
+    return SettingsRow(
+      icon: Icons.delete_forever_rounded,
+      title: 'Reset all data',
+      subtitle: 'Delete everything and start setup again',
+      destructive: true,
+      onTap: () => _reset(context, ref),
     );
   }
 }

@@ -2,14 +2,18 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_spacing.dart';
 import '../theme/app_text_styles.dart';
+import 'icon_badge.dart';
 
-/// A titled group of content inside a card.
+/// A titled group of content inside a card, optionally with an [icon] badge
+/// next to the title.
 class SectionCard extends StatelessWidget {
   const SectionCard({
     super.key,
     required this.title,
     required this.children,
     this.subtitle,
+    this.icon,
+    this.iconColor,
   });
 
   /// Null leaves the title out, for screens whose heading already names the
@@ -17,22 +21,33 @@ class SectionCard extends StatelessWidget {
   final String? title;
   final String? subtitle;
   final List<Widget> children;
+  final IconData? icon;
+  final Color? iconColor;
 
   @override
   Widget build(BuildContext context) {
+    final heading = title == null
+        ? null
+        : Semantics(
+            header: true,
+            child: Text(title!, style: AppTextStyles.sectionTitle),
+          );
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.cardPadding),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (title != null)
-              Semantics(
-                header: true,
-                child: Text(title!, style: AppTextStyles.sectionTitle),
-              ),
+            if (heading != null)
+              icon == null
+                  ? heading
+                  : CardHeading(
+                      icon: icon!,
+                      color: iconColor ?? Theme.of(context).colorScheme.primary,
+                      child: heading,
+                    ),
             if (subtitle != null) ...[
-              if (title != null) const SizedBox(height: AppSpacing.xs),
+              if (title != null) const SizedBox(height: AppSpacing.sm),
               Text(subtitle!, style: AppTextStyles.label),
             ],
             if (title != null || subtitle != null)
@@ -44,6 +59,31 @@ class SectionCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// An icon badge followed by a card's title.
+class CardHeading extends StatelessWidget {
+  const CardHeading({
+    super.key,
+    required this.icon,
+    required this.color,
+    required this.child,
+  });
+
+  final IconData icon;
+  final Color color;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        IconBadge(icon: icon, color: color),
+        const SizedBox(width: AppSpacing.md),
+        Expanded(child: child),
+      ],
     );
   }
 }

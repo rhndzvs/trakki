@@ -59,7 +59,7 @@ void main() {
       expect(find.text('Add daily rate'), findsWidgets);
 
       await openSettings(tester);
-      expect(find.text('Save changes'), findsOneWidget);
+      expect(find.text('Internship dates'), findsOneWidget);
       expect(find.byType(NavigationBar), findsNothing);
 
       await tester.tap(find.byTooltip('Back'));
@@ -78,6 +78,7 @@ void main() {
     );
     await pumpApp(tester, db);
     await openSettings(tester);
+    await tapText(tester, 'Commute');
 
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Cost per onsite day'),
