@@ -75,7 +75,12 @@ class SetupReview extends StatelessWidget {
         child: Column(
           children: [
             for (var i = 0; i < rows.length; i++) ...[
-              if (i > 0) const Divider(height: 1),
+              if (i > 0)
+                const Divider(
+                  height: 1,
+                  indent: AppSpacing.cardPadding,
+                  endIndent: AppSpacing.cardPadding,
+                ),
               rows[i],
             ],
           ],

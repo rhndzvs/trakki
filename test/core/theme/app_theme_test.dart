@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:trakki/core/theme/app_text_styles.dart';
 import 'package:trakki/core/theme/app_colors.dart';
 import 'package:trakki/core/theme/app_theme.dart';
+import 'package:trakki/core/widgets/section_card.dart';
+import 'package:trakki/features/onboarding/presentation/split_preview.dart';
 
 void main() {
   test('every theme text style uses Plus Jakarta Sans', () {
@@ -32,12 +34,53 @@ void main() {
     expect(File('assets/fonts/plus_jakarta_sans/OFL.txt').existsSync(), isTrue);
   });
 
-  test('cards have radius 20 and a 1px outline, no shadow', () {
+  group('cards are borderless', () {
     final card = AppTheme.light().cardTheme;
-    final shape = card.shape! as RoundedRectangleBorder;
-    expect(shape.borderRadius, BorderRadius.circular(20));
-    expect(shape.side.width, 1);
-    expect(card.elevation, 0);
+
+    test('radius 20 and no border', () {
+      final shape = card.shape! as RoundedRectangleBorder;
+      expect(shape.borderRadius, BorderRadius.circular(20));
+      expect(shape.side, BorderSide.none);
+    });
+
+    test('a very soft, neutral shadow with no tint', () {
+      expect(card.elevation, inInclusiveRange(0.5, 1));
+      final shadow = card.shadowColor!;
+      // Neutral slate: blue only slightly above red and green, never a hue
+      // of its own, and well under full strength.
+      expect(shadow, AppColors.cardShadow);
+      expect(shadow.a, lessThanOrEqualTo(0.5));
+      expect(shadow.b - shadow.r, lessThan(0.25));
+      expect(card.surfaceTintColor, Colors.transparent);
+    });
+  });
+
+  // Outlines are for editable fields and focus rings only, and those come
+  // from the input theme. Any other hardcoded border would show up here.
+  test('no widget outside the theme draws its own border', () {
+    final offenders = <String>[];
+    final pattern = RegExp(r'Border\.all\(|BorderSide\(|side:\s');
+    for (final file in Directory('lib').listSync(recursive: true)) {
+      if (file is! File || !file.path.endsWith('.dart')) continue;
+      final path = file.path.replaceAll(r'\', '/');
+      if (path.endsWith('.g.dart') || path == 'lib/core/theme/app_theme.dart') {
+        continue;
+      }
+      final lines = file.readAsLinesSync();
+      for (var i = 0; i < lines.length; i++) {
+        if (pattern.hasMatch(lines[i])) offenders.add('$path:${i + 1}');
+      }
+    }
+    expect(offenders, isEmpty);
+  });
+
+  test('in the theme, borders belong to input fields only', () {
+    final source = File('lib/core/theme/app_theme.dart').readAsStringSync();
+    final start = source.indexOf('inputDecorationTheme');
+    final end = source.indexOf('filledButtonTheme');
+    expect(start, greaterThan(-1));
+    final outside = source.substring(0, start) + source.substring(end);
+    expect(outside, isNot(contains('BorderSide(')));
   });
 
   test(
@@ -58,5 +101,41 @@ void main() {
     final sheet = AppTheme.light().bottomSheetTheme;
     expect(sheet.backgroundColor, AppColors.surface);
     expect(sheet.modalBackgroundColor, AppColors.surface);
+  });
+
+  testWidgets('shared cards paint no border and a soft neutral shadow', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: const Scaffold(
+          body: SingleChildScrollView(
+            child: Column(
+              children: [
+                SectionCard(title: 'Section', children: [Text('Body')]),
+                SplitPreview(),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    final cards = find.byType(Card);
+    expect(cards, findsNWidgets(2));
+    for (final element in cards.evaluate()) {
+      final material = tester.widget<Material>(
+        find
+            .descendant(
+              of: find.byWidget(element.widget),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      final shape = material.shape! as RoundedRectangleBorder;
+      expect(shape.side, BorderSide.none);
+      expect(material.shadowColor, AppColors.cardShadow);
+      expect(material.elevation, AppTheme.light().cardTheme.elevation);
+    }
   });
 }

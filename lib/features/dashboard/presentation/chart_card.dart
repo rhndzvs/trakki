@@ -78,12 +78,9 @@ class _Empty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.xl),
-      decoration: BoxDecoration(
-        color: AppColors.calculatedTint,
-        borderRadius: BorderRadius.circular(AppSpacing.inputRadius),
-      ),
+    // Spacing, not a box inside the card, sets it apart.
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
       child: Column(
         children: [
           const Icon(

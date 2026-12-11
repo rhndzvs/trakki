@@ -82,7 +82,9 @@ class _AutoChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
       decoration: BoxDecoration(
-        border: Border.all(color: AppColors.outline),
+        // A white pill on the tint: no outline (outlines mark editable
+        // fields only).
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppSpacing.sm),
       ),
       child: Text(

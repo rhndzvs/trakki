@@ -70,7 +70,9 @@ Rules:
 ## Layout and shape
 
 - 8-pt spacing grid (4, 8, 12, 16, 24, 32, 48). Screen padding 16.
-- Cards: radius 20, white, very soft shadow or 1px outline, padding 16 (hero cards 24, on the primary tint).
+- Cards: radius 20, white, padding 16 (hero cards 24, on the primary tint). **No border.** A very soft neutral shadow (Material elevation 1, shadow color `#0F172A` at 40%, no surface tint) and spacing separate cards from the background and from each other. Set it once in the card theme; screens never style a card themselves.
+- Inside a card, separate content with spacing (16 between groups) or an inset hairline divider (`#CBD5E1`, 1px, starting at the content's left edge), never with a box or outline inside the card. A calculated field keeps its tint, and a banner keeps its tinted fill.
+- Outlines (1px `#CBD5E1`, primary on focus) are only for editable input fields and focus rings.
 - Inputs and buttons: radius 12. Minimum tap target 48 × 48.
 - One-column layout, scrollable. Group content into titled sections.
 
@@ -124,7 +126,7 @@ Not in scope yet. Don't hardcode colors in widgets, so a dark theme can be added
 |---|---|---|
 | Background | White | Tint `#F1F5F9` |
 | Border | 1px outline, primary on focus | None |
-| Label | Above or floating | Same label style, plus a small "auto" chip |
+| Label | Above or floating | Same label style, plus a small white "auto" chip (no outline) |
 | Cursor and keyboard | Yes, numeric keyboard | No, not focusable |
 
 Prefix amounts with `₱`, and show `%` as a suffix on percentage inputs. Show validation messages directly under the field.
@@ -135,7 +137,7 @@ Prefix amounts with `₱`, and show `%` as a suffix on percentage inputs. Show v
 - **Hero card:** the one big figure on a screen (hero value style) on the primary tint (on a month, the tint covers the top band with the figure; the inputs below stay on white), a small label above it and a short caption under it. Dashboard: total income for the dashboard range, with the range in the label (for example "Total income · Nov 3, 2026 – May 3, 2027" or "Total income · last 6 months"). Month: "Left to spend", or "Over budget by" in red with an error icon.
 - **Status badge:** pill with icon + text: "On track", "Near limit", "Over budget", "Over 100%", "Fixed costs too high", "Add income", "Set a monthly cap".
 - **Budget progress bar:** category color fill. Turns Warning at 90% and Error above 100%, with a text line such as "₱320.00 over". Savings uses its own color and turns Success when the goal is reached; it is never red or orange. Fixed-amount categories skip the 90% warning (paying rent exactly is normal).
-- **Warning banner:** full-width, tinted background, icon, plain-language message and a hint on how to fix it (for example, "Allocations total 110%. Reduce one category to 100% or less."). Where it fits, two lines: what happened (semi-bold), then the next step (muted). The Dashboard banner also has an "Open <month>" action and a close button.
+- **Warning banner:** full-width, tinted background with no outline, icon, plain-language message and a hint on how to fix it (for example, "Allocations total 110%. Reduce one category to 100% or less."). Where it fits, two lines: what happened (semi-bold), then the next step (muted). The Dashboard banner also has an "Open <month>" action and a close button.
 - **Entry list item:** note, date (muted), amount right-aligned, delete action (swipe or icon button).
 - **Empty state:** simple illustration or icon, one sentence, one clear action button.
 - **Icon badge:** a category or section icon (24) on a 40 × 40 tint of its own color, radius 12. Used in card headers, Settings rows and the By category list.
@@ -184,6 +186,8 @@ From top to bottom:
 ## Things to avoid
 
 - Gradients, glows, glassmorphism, colored shadows
+- Borders or outlines around cards, and boxes or outlines nested inside cards (outlines are for editable fields and focus rings only)
+- Heavy shadows or high elevation: a card's shadow should be barely noticeable
 - Emoji as decoration
 - Rows of identical cards with no hierarchy
 - Red used for anything that isn't actually over budget or an error

@@ -51,13 +51,16 @@ abstract final class AppTheme {
         scrolledUnderElevation: 0,
         titleTextStyle: AppTextStyles.screenTitle,
       ),
+      // Cards have no border: a very soft neutral shadow and spacing
+      // separate them. No surface tint, so elevation never turns them pink.
       cardTheme: CardThemeData(
         color: AppColors.surface,
-        elevation: 0,
+        elevation: AppSpacing.cardElevation,
+        shadowColor: AppColors.cardShadow,
+        surfaceTintColor: Colors.transparent,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
-          side: const BorderSide(color: AppColors.outline),
         ),
       ),
       // Editable fields: white fill, 1px outline, primary border on focus.

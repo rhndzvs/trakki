@@ -12,6 +12,9 @@ abstract final class AppSpacing {
   static const double cardPadding = 16;
 
   static const double cardRadius = 20;
+
+  /// Material elevation of a card: just enough for a soft shadow.
+  static const double cardElevation = 1;
   static const double inputRadius = 12;
   static const double minTapTarget = 48;
 

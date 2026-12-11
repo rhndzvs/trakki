@@ -16,6 +16,10 @@ abstract final class AppColors {
   static const outline = Color(0xFFCBD5E1);
   static const calculatedTint = Color(0xFFF1F5F9);
 
+  /// Card shadow: the text slate at 40%, so the shadow stays neutral (never
+  /// colored) and very soft at elevation 1.
+  static const cardShadow = Color(0x660F172A);
+
   /// Muted text on the calculated tint or the primary tint. [mutedText] is
   /// 4.34:1 and 4.36:1 there, just under WCAG AA; this darker slate keeps the
   /// same feel at about 7:1.
