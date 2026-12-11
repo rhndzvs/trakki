@@ -2,6 +2,12 @@
 
 Guidance for AI coding assistants working in this repository. Read this file and `DESIGN.md` before making changes.
 
+## Read first
+
+- `PRD.md`: what Trakki is, who it's for, scope and non-goals
+- `DESIGN.md`: visual and interaction rules
+- `ARCHITECTURE.md`: how the code is structured (once it exists)
+
 ## Project
 
 **Trakki** is a mobile app (Flutter, Android first) that helps interns plan their allowance, split it into budgets, record actual spending and savings, and review overall financial performance across an internship. It was first built for a six-month internship (Nov 3, 2026 to May 3, 2027), but must work for anyone: nothing about a specific user is hardcoded.
