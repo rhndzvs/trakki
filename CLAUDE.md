@@ -73,7 +73,7 @@ See `ARCHITECTURE.md` for the data model and how the layers fit together.
 
 ### Plan
 
-A plan has a name, a start date, an optional end date, an income mode and default income values. There is one active plan. Defaults for new plans come from the presets in `lib/domain/presets.dart` (contents in `PRD.md`). Never hardcode defaults in UI code. Presets that use "today" get it from the injected clock.
+A plan has a name (1 to 40 characters, trimmed), a start date, an optional end date, an income mode and default income values. There is one active plan. Defaults for new plans come from the presets in `lib/domain/plan/presets.dart` (contents in `PRD.md`). Never hardcode defaults in UI code. Presets that use "today" get it from the injected clock.
 
 **Income modes:**
 
@@ -105,9 +105,9 @@ Each category has a name, a color token, an icon token, a position and one **kin
 - Colors are unique among active categories. Colors and icons come from the sets in `DESIGN.md` and are stored as tokens.
 - The kind can't change after creation. Savings can't be removed.
 - Rename, color and icon changes apply to every month.
-- A `perDay` category's rate and cap belong to the category and apply to every month (as the original commute settings did). A `perDay` category must have a cap: setup and the category editor ask "Set a monthly cap" and never save it as ₱0 silently. A `fixedAmount` category must have an amount ("Enter an amount").
+- A `perDay` category's rate and cap belong to the category and apply to every month (as the original commute settings did). A `perDay` category must have both a daily rate and a monthly cap: setup and the category editor ask "Set a daily rate" and "Set a monthly cap" and never save either as ₱0 silently. A `fixedAmount` category must have an amount ("Enter an amount"). A saved category is never missing these.
 - **Adding** a category adds it from the current month onward. Past months don't get it, so their history doesn't change.
-- **Removing** a category that has entries archives it from the current month onward: past months keep showing it. A category with no entries is soft-deleted.
+- **Removing** a category that has entries archives it from the current month onward: past months keep showing it. If the current month or a later one already has entries in it, it is archived from the month after the last such month instead, so no entry disappears from its month. It counts toward the 8-category limit until the month it leaves. A category with no entries is soft-deleted.
 
 ### Per-month inputs (editable)
 
@@ -154,7 +154,7 @@ Savings, `fixedAmount` and `perDay` never count toward `leftToSpend`.
 - **Default month** (Dashboard donut, quick-add): the current calendar month if it is inside the plan, otherwise the nearest plan month (the earlier one on a tie).
 - **Dashboard alert:** errors count in any month; spending warnings only in the current month and later. Most urgent first: over-allocated and fixed costs too high, then over budget, cap exceeded, near limit; then the nearest month, with a later month before an earlier one at the same distance. A dismissal is saved on the device for that issue only (keyed by month, issue, category id and its numbers) and ends when its numbers change. Reset clears dismissals.
 - **Quick-add** starts on the month on screen (a month detail page), otherwise the default month, and on the last used category.
-- **Dashboard range:** the whole plan when it has an end date, otherwise the last 6 months up to the current month. The range is always labeled. Totals and the By category list include categories archived during the range.
+- **Dashboard range:** the whole plan when it has an end date, otherwise the last 6 months up to the current month (up to the start month while the plan has not started yet). "The whole plan" includes months kept outside the dates after a date change, so the totals match the Months screen. The range is always labeled. Totals and the By category list include categories archived during the range.
 
 ### Worked examples (use in tests)
 

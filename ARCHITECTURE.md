@@ -20,7 +20,7 @@ core/      theme, formatters, messages, router, shared widgets
 ```
 
 - **Dependencies point down.** `features` uses `data` and `domain`; `data` uses `domain`; `domain` uses nothing but Dart. `core` is shared UI and may use `domain`.
-- **`domain`** holds every number Trakki shows. `calculateMonth` turns a month's inputs, the plan's categories and the month's entries into a `MonthBudget` (budgets, actuals, statuses, issues, `leftToSpend`). Summaries, alerts, the donut split and month health are built from `MonthBudget`s. Everything here is unit tested without Flutter.
+- **`domain`** holds every number Trakki shows. Until Phase 3b, the Stage 1 engine lives in `lib/domain/plan/` (barrel `plan_domain.dart`) next to the internship-only engine; its names don't clash with the old ones. `calculateMonth` turns a month's inputs, the plan's categories and the month's entries into a `MonthBudget` (budgets, actuals, statuses, issues, `leftToSpend`). Summaries, alerts, the donut split and month health are built from `MonthBudget`s. Everything here is unit tested without Flutter.
 - **`data`** is the only layer that knows about Drift. Repositories expose streams of domain models and methods that validate, stamp timestamps and write. Shared providers combine those streams into `MonthView`s (record + span + entries + budget), so every screen updates live.
 - **`features`** display domain results and send input back through repositories. They never calculate.
 
@@ -104,7 +104,7 @@ Each phase ends with `flutter analyze` and `flutter test` passing, a summary and
 |---|---|---|---|
 | 1 | Docs: CLAUDE.md rules and worked examples, DESIGN.md brand, palette, icons and Dashboard, PRD.md fresh start and presets, this file | `docs: define stage 1 plans, categories and pink brand` | Done |
 | 1b | Apply pink brand theme: theme constants (primary `#BE185D`, primary tint `#FDF2F8`), Family Support moves from pink to violet, remove indigo, contrast tests for brand and palette | `style: apply pink brand theme` | Done |
-| 2 | Domain engine next to the old one: plan, categories, kinds, calculator, issues, split, summary, alerts, health, presets, open-ended months, `IdGenerator`/`Clock` interfaces. Frozen legacy calculator and equivalence tests | `feat: add plan and custom category domain engine` | To do |
+| 2 | Domain engine next to the old one: plan, categories, kinds, calculator, issues, split, summary, alerts, health, presets, open-ended months, `IdGenerator`/`Clock` interfaces. Frozen legacy calculator and equivalence tests | `feat: add plan and custom category domain engine` | Done |
 | 3a | New Drift tables with sync fields (schema 3), repositories with soft deletes and timestamps, UUID generator with format and uniqueness tests, backup format 2 codec. Tested, not yet used by the app | `feat: add plan storage with stable ids and soft deletes` | To do |
 | 3b | Switch the app to the new model at Intern parity, schema 4 fresh start (drop old tables), backup 2 in Settings, refuse version 1 files, remove the old enum, settings and tables | `feat: switch app to plan storage and custom categories` | To do |
 | 4 | Fixed monthly income mode, per-month mode, ongoing months and backfill | `feat: support fixed monthly income and ongoing months` | To do |
