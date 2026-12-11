@@ -30,7 +30,7 @@ class AppShell extends ConsumerWidget {
         onPressed: () =>
             addEntryFlow(context, ref, openMonthId: AppRoutes.monthIdIn(path)),
         tooltip: 'Add entry',
-        // Solid indigo: the one primary action on every tab.
+        // Solid brand pink: the one primary action on every tab.
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
         shape: const CircleBorder(),

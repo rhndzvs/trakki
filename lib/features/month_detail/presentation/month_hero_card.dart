@@ -53,57 +53,73 @@ class _MonthHeroCardState extends State<MonthHeroCard> {
   Widget build(BuildContext context) {
     final rate = _inputs.dailyRate;
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.xl),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _LeftToSpend(
-              left: widget.view.budget.leftToSpend,
-              hasRate: rate != null,
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // The hero figure sits on the light pink tint; the inputs below
+          // stay on white, so editable fields keep their usual look.
+          ColoredBox(
+            color: AppColors.primaryTint,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.xl),
+              child: _LeftToSpend(
+                left: widget.view.budget.leftToSpend,
+                hasRate: rate != null,
+              ),
             ),
-            const SizedBox(height: AppSpacing.xl),
-            const Divider(height: 1),
-            const SizedBox(height: AppSpacing.lg),
-            Semantics(
-              header: true,
-              child: const Text('Allowance', style: AppTextStyles.sectionTitle),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.xl),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Semantics(
+                  header: true,
+                  child: const Text(
+                    'Allowance',
+                    style: AppTextStyles.sectionTitle,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                CalculatedField(
+                  label: 'Monthly allowance',
+                  value: Formatters.currency(
+                    widget.view.budget.monthlyAllowance,
+                  ),
+                  detail: rate == null
+                      ? 'Daily rate not set yet'
+                      : '${Formatters.currency(rate)} × ${_inputs.internshipDays} days',
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                MoneyField(
+                  controller: _rate,
+                  label: 'Daily rate',
+                  helper: rate == null
+                      ? 'Add your daily rate to plan this month.'
+                      : null,
+                  validator: (text) {
+                    if ((text ?? '').trim().isEmpty) return null;
+                    final r = parseMoney(text!);
+                    return r.isOk ? null : ValidationMessages.money(r.error!);
+                  },
+                  onChanged: _rateChanged,
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                DaysField(
+                  controller: _days,
+                  label: 'Internship days',
+                  max: widget.view.span.dayCount,
+                  helper:
+                      'Starts as the weekdays in this month. Change it for '
+                      'holidays or days off.',
+                  onValid: (d) =>
+                      widget.onChanged(_inputs.copyWith(internshipDays: d)),
+                ),
+              ],
             ),
-            const SizedBox(height: AppSpacing.md),
-            CalculatedField(
-              label: 'Monthly allowance',
-              value: Formatters.currency(widget.view.budget.monthlyAllowance),
-              detail: rate == null
-                  ? 'Daily rate not set yet'
-                  : '${Formatters.currency(rate)} × ${_inputs.internshipDays} days',
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            MoneyField(
-              controller: _rate,
-              label: 'Daily rate',
-              helper: rate == null
-                  ? 'Add your daily rate to plan this month.'
-                  : null,
-              validator: (text) {
-                if ((text ?? '').trim().isEmpty) return null;
-                final r = parseMoney(text!);
-                return r.isOk ? null : ValidationMessages.money(r.error!);
-              },
-              onChanged: _rateChanged,
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            DaysField(
-              controller: _days,
-              label: 'Internship days',
-              max: widget.view.span.dayCount,
-              helper:
-                  'Starts as the weekdays in this month. Change it for '
-                  'holidays or days off.',
-              onValid: (d) =>
-                  widget.onChanged(_inputs.copyWith(internshipDays: d)),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -115,6 +131,11 @@ class _LeftToSpend extends StatelessWidget {
 
   final int left;
   final bool hasRate;
+
+  /// Muted text that keeps AA contrast on the pink tint.
+  static final _onTint = AppTextStyles.label.copyWith(
+    color: AppColors.mutedOnTint,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -145,7 +166,7 @@ class _LeftToSpend extends StatelessWidget {
                 color: over ? AppColors.error : AppColors.primary,
               ),
               const SizedBox(width: AppSpacing.sm),
-              Expanded(child: Text(label, style: AppTextStyles.label)),
+              Expanded(child: Text(label, style: _onTint)),
             ],
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -161,7 +182,7 @@ class _LeftToSpend extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
-          Text(caption, style: AppTextStyles.label),
+          Text(caption, style: _onTint),
         ],
       ),
     );

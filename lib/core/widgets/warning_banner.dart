@@ -33,7 +33,8 @@ class WarningBanner extends StatelessWidget {
     final (color, icon) = switch (tone) {
       BannerTone.warning => (AppColors.warning, Icons.warning_amber_rounded),
       BannerTone.error => (AppColors.error, Icons.error_rounded),
-      BannerTone.info => (AppColors.primary, Icons.info_outline_rounded),
+      // Slate, not brand pink: pink is never a status color.
+      BannerTone.info => (AppColors.mutedOnTint, Icons.info_outline_rounded),
     };
     final hasAction = actionLabel != null && onAction != null;
     return Container(

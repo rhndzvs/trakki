@@ -43,7 +43,7 @@ Users pick a category's color from this fixed palette of eight. Store the **toke
 |---|---|---|---|---|
 | `sky` | `#0284C7` | 4.10:1 | 3.91:1 | Commute, Transport |
 | `emerald` | `#059669` | 3.77:1 | 3.60:1 | Savings |
-| `amber` | `#D97706` | 3.19:1 | 3.04:1 | Wants |
+| `amber` | `#A16207` | 4.92:1 | 4.71:1 | Wants |
 | `violet` | `#7C3AED` | 5.70:1 | 5.45:1 | Family Support, Family |
 | `teal` | `#0F766E` | 5.47:1 | 5.23:1 | School |
 | `lime` | `#4D7C0F` | 4.99:1 | 4.77:1 | Food |
@@ -62,14 +62,14 @@ Rules:
 ## Typography
 
 - Font: Plus Jakarta Sans, bundled as an asset (not downloaded at runtime). Weights: 400, 500, 600, 700.
-- Before adopting a font, verify that it contains the peso sign (U+20B1) and tabular figures. If either is missing, tell me and propose an alternative (DM Sans or Manrope) instead of using fallbacks.
+- Before adopting a font, verify that it contains the peso sign (U+20B1) and tabular figures. If either is missing, report it in your summary and propose an alternative (DM Sans or Manrope) instead of using fallbacks.
 - Money and numeric figures use tabular figures (`FontFeature.tabularFigures()`).
 - Scale: hero value 40 / bold (one per screen); screen title 24 / semi-bold; section title 18 / semi-bold; KPI value 28 / bold; body 16; label and caption 12 to 14 / muted.
 - Never use more than one font family.
 
 ## Layout and shape
 
-- 8-pt spacing grid (4, 8, 12, 16, 24, 32). Screen padding 16.
+- 8-pt spacing grid (4, 8, 12, 16, 24, 32, 48). Screen padding 16.
 - Cards: radius 20, white, very soft shadow or 1px outline, padding 16 (hero cards 24, on the primary tint).
 - Inputs and buttons: radius 12. Minimum tap target 48 × 48.
 - One-column layout, scrollable. Group content into titled sections.
@@ -132,7 +132,7 @@ Prefix amounts with `₱`, and show `%` as a suffix on percentage inputs. Show v
 ## Components
 
 - **KPI card:** small label (muted), large value, optional icon. Two per row on phones.
-- **Hero card:** the one big figure on a screen (hero value style) on the primary tint, a small label above it and a short caption under it. Dashboard: total income for the dashboard range, with the range in the label (for example "Total income · Nov 3, 2026 – May 3, 2027" or "Total income · last 6 months"). Month: "Left to spend", or "Over budget by" in red with an error icon.
+- **Hero card:** the one big figure on a screen (hero value style) on the primary tint (on a month, the tint covers the top band with the figure; the inputs below stay on white), a small label above it and a short caption under it. Dashboard: total income for the dashboard range, with the range in the label (for example "Total income · Nov 3, 2026 – May 3, 2027" or "Total income · last 6 months"). Month: "Left to spend", or "Over budget by" in red with an error icon.
 - **Status badge:** pill with icon + text: "On track", "Near limit", "Over budget", "Over 100%", "Fixed costs too high", "Add income", "Set a monthly cap".
 - **Budget progress bar:** category color fill. Turns Warning at 90% and Error above 100%, with a text line such as "₱320.00 over". Savings uses its own color and turns Success when the goal is reached; it is never red or orange. Fixed-amount categories skip the 90% warning (paying rent exactly is normal).
 - **Warning banner:** full-width, tinted background, icon, plain-language message and a hint on how to fix it (for example, "Allocations total 110%. Reduce one category to 100% or less."). Where it fits, two lines: what happened (semi-bold), then the next step (muted). The Dashboard banner also has an "Open <month>" action and a close button.

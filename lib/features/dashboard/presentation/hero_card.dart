@@ -6,6 +6,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 
 /// The Dashboard's one big figure: the total allowance for the internship.
+/// Sits on the light pink tint, so its muted text uses [AppColors.mutedOnTint].
 class HeroCard extends StatelessWidget {
   const HeroCard({
     super.key,
@@ -20,6 +21,10 @@ class HeroCard extends StatelessWidget {
   /// A muted line under the figure, such as the internship dates.
   final String? caption;
 
+  static final _onTint = AppTextStyles.label.copyWith(
+    color: AppColors.mutedOnTint,
+  );
+
   @override
   Widget build(BuildContext context) {
     final value = Formatters.currency(centavos);
@@ -27,6 +32,7 @@ class HeroCard extends StatelessWidget {
       label: '$label: $value${caption == null ? '' : '. $caption'}',
       excludeSemantics: true,
       child: Card(
+        color: AppColors.primaryTint,
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.xl),
           child: Column(
@@ -40,7 +46,7 @@ class HeroCard extends StatelessWidget {
                     color: AppColors.primary,
                   ),
                   const SizedBox(width: AppSpacing.sm),
-                  Expanded(child: Text(label, style: AppTextStyles.label)),
+                  Expanded(child: Text(label, style: _onTint)),
                 ],
               ),
               const SizedBox(height: AppSpacing.sm),
@@ -52,7 +58,7 @@ class HeroCard extends StatelessWidget {
               ),
               if (caption != null) ...[
                 const SizedBox(height: AppSpacing.sm),
-                Text(caption!, style: AppTextStyles.label),
+                Text(caption!, style: _onTint),
               ],
             ],
           ),

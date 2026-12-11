@@ -14,6 +14,10 @@ abstract final class AppTheme {
         ).copyWith(
           primary: AppColors.primary,
           onPrimary: Colors.white,
+          // Selected states (navigation indicator, chosen chips) use the
+          // light pink tint with dark text.
+          secondaryContainer: AppColors.primaryTint,
+          onSecondaryContainer: AppColors.text,
           surface: AppColors.surface,
           onSurface: AppColors.text,
           onSurfaceVariant: AppColors.mutedText,
@@ -111,7 +115,7 @@ abstract final class AppTheme {
       ),
       navigationBarTheme: const NavigationBarThemeData(
         backgroundColor: AppColors.surface,
-        indicatorColor: AppColors.calculatedTint,
+        indicatorColor: AppColors.primaryTint,
       ),
     );
   }
