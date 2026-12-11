@@ -138,6 +138,32 @@ typedef CategorySummary = ({String name, String colorKey, CategoryKind kind});
 
 extension CategorySummaryOf on Category {
   CategorySummary get summary => (name: name, colorKey: colorKey, kind: kind);
+
+  /// This category as a draft, so a stored category is checked by exactly
+  /// the same rules as a new one.
+  CategoryDraft toDraft() => CategoryDraft(
+    name: name,
+    kind: kind,
+    colorKey: colorKey,
+    iconKey: iconKey,
+    defaultPct: switch (rule) {
+      SavingsRule(:final defaultPct) ||
+      PercentRule(:final defaultPct) => defaultPct,
+      _ => null,
+    },
+    defaultAmount: switch (rule) {
+      FixedAmountRule(:final defaultAmount) => defaultAmount,
+      _ => null,
+    },
+    ratePerDay: switch (rule) {
+      PerDayRule(:final ratePerDay) => ratePerDay,
+      _ => null,
+    },
+    monthlyCap: switch (rule) {
+      PerDayRule(:final monthlyCap) => monthlyCap,
+      _ => null,
+    },
+  );
 }
 
 /// Checks a plan's active categories together: 2 to 8 of them, exactly one

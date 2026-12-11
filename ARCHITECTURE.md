@@ -21,7 +21,7 @@ core/      theme, formatters, messages, router, shared widgets
 
 - **Dependencies point down.** `features` uses `data` and `domain`; `data` uses `domain`; `domain` uses nothing but Dart. `core` is shared UI and may use `domain`.
 - **`domain`** holds every number Trakki shows. Until Phase 3b, the Stage 1 engine lives in `lib/domain/plan/` (barrel `plan_domain.dart`) next to the internship-only engine; its names don't clash with the old ones. `calculateMonth` turns a month's inputs, the plan's categories and the month's entries into a `MonthBudget` (budgets, actuals, statuses, issues, `leftToSpend`). Summaries, alerts, the donut split and month health are built from `MonthBudget`s. Everything here is unit tested without Flutter.
-- **`data`** is the only layer that knows about Drift. Repositories expose streams of domain models and methods that validate, stamp timestamps and write. Shared providers combine those streams into `MonthView`s (record + span + entries + budget), so every screen updates live.
+- **`data`** is the only layer that knows about Drift. Repositories expose streams of domain models and methods that validate, stamp timestamps and write. Shared providers combine those streams into `MonthView`s (record + span + entries + budget), so every screen updates live. Until Phase 3b, the Stage 1 storage lives in `lib/data/plan/` (tables, repositories, backup format 2) and `lib/data/ids/` (UUID generator, system clock), next to the old storage and not used by any screen.
 - **`features`** display domain results and send input back through repositories. They never calculate.
 
 ### Main features
@@ -42,16 +42,19 @@ All ids are UUID v4 strings. All timestamps are UTC epoch milliseconds. Money is
 
 **Sync fields on every table except `app_state`:** `id` (primary key), `created_at`, `updated_at`, `deleted_at` (null while live).
 
+Table names are permanent: `plan_months` and `plan_entries` keep the Stage 1 tables apart from the old `months` and `entries` until Phase 3b drops those.
+
 | Table | Columns (besides sync fields) | Notes |
 |---|---|---|
 | `plans` | `name`, `start_date`, `end_date?`, `income_mode`, `default_monthly_income?`, `default_daily_rate?` | One live row in Stage 1 |
 | `categories` | `plan_id`, `name`, `kind`, `color`, `icon`, `position`, `default_pct?`, `default_amount?`, `rate_per_day?`, `monthly_cap?`, `archived_from?` | `color` and `icon` are tokens; `archived_from` is a month key such as `2027-02` |
-| `months` | `plan_id`, `year`, `month`, `income_mode`, `monthly_income?`, `daily_rate?`, `workdays` | Unique (`plan_id`, `year`, `month`) |
+| `plan_months` | `plan_id`, `year`, `month`, `income_mode`, `monthly_income?`, `daily_rate?`, `workdays` | Unique (`plan_id`, `year`, `month`) |
 | `month_categories` | `month_id`, `category_id`, `pct?`, `amount?`, `days?` | One row per category in that month; unique (`month_id`, `category_id`) |
-| `entries` | `month_id`, `category_id`, `date`, `note`, `amount` | Never for `perDay` categories |
+| `plan_entries` | `month_id`, `category_id`, `date`, `note`, `amount` | Never for `perDay` categories |
 | `app_state` | `key`, `value` | Device-only: intro seen, dismissed alerts, last used category. Not backed up, not synced |
 
 - **A category is part of a month when that month has a live `month_categories` row for it.** That one rule covers adding a category from the current month on (only current and later months get rows), archiving (rows from `archived_from` on are soft-deleted) and history (past rows stay).
+- **Archive month** (rule in `CLAUDE.md`): removing a category that has entries archives it from the current month. If the current month already has entries in it, it is archived from next month instead; more generally, from the month after the last current-or-later month with entries, so no entry disappears from its month. A category with no entries is soft-deleted.
 - New months get a row for every live, non-archived category, with the category defaults.
 - Foreign keys have no cascades: rows are soft-deleted on their own. "Reset all data" is the one hard delete and clears tables child-first.
 
@@ -105,7 +108,7 @@ Each phase ends with `flutter analyze` and `flutter test` passing, a summary and
 | 1 | Docs: CLAUDE.md rules and worked examples, DESIGN.md brand, palette, icons and Dashboard, PRD.md fresh start and presets, this file | `docs: define stage 1 plans, categories and pink brand` | Done |
 | 1b | Apply pink brand theme: theme constants (primary `#BE185D`, primary tint `#FDF2F8`), Family Support moves from pink to violet, remove indigo, contrast tests for brand and palette | `style: apply pink brand theme` | Done |
 | 2 | Domain engine next to the old one: plan, categories, kinds, calculator, issues, split, summary, alerts, health, presets, open-ended months, `IdGenerator`/`Clock` interfaces. Frozen legacy calculator and equivalence tests | `feat: add plan and custom category domain engine` | Done |
-| 3a | New Drift tables with sync fields (schema 3), repositories with soft deletes and timestamps, UUID generator with format and uniqueness tests, backup format 2 codec. Tested, not yet used by the app | `feat: add plan storage with stable ids and soft deletes` | To do |
+| 3a | New Drift tables with sync fields (schema 3), repositories with soft deletes and timestamps, UUID generator with format and uniqueness tests, backup format 2 codec. Tested, not yet used by the app | `feat: add plan storage with stable ids and soft deletes` | Done |
 | 3b | Switch the app to the new model at Intern parity, schema 4 fresh start (drop old tables), backup 2 in Settings, refuse version 1 files, remove the old enum, settings and tables | `feat: switch app to plan storage and custom categories` | To do |
 | 4 | Fixed monthly income mode, per-month mode, ongoing months and backfill | `feat: support fixed monthly income and ongoing months` | To do |
 | 5 | Categories screen and editor: add, rename, color and icon pickers, reorder, archive | `feat: let users add, edit and archive categories` | To do |

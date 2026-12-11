@@ -30,6 +30,7 @@ export 'plan_month.dart';
 export 'plan_month_view.dart';
 export 'plan_months.dart';
 export 'plan_selection.dart';
+export 'plan_snapshot.dart';
 export 'plan_split.dart';
 export 'plan_summary.dart';
 export 'presets.dart';
