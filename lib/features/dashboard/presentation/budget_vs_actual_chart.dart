@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/formatters/formatters.dart';
 import '../../../core/theme/category_colors.dart';
-import '../../../domain/domain.dart';
+import '../../../domain/plan/plan_domain.dart';
 import 'chart_axis.dart';
 import 'chart_parts.dart';
 
@@ -12,7 +12,7 @@ import 'chart_parts.dart';
 class BudgetVsActualChart extends StatelessWidget {
   const BudgetVsActualChart({super.key, required this.summary});
 
-  final DashboardSummary summary;
+  final PlanSummary summary;
 
   /// Budget bars use the category color at this opacity.
   static const budgetAlpha = 0.35;
@@ -33,7 +33,7 @@ class BudgetVsActualChart extends StatelessWidget {
           scaler: MediaQuery.textScalerOf(context),
           bottomSize: 44,
           // Two lines so "Family Support" keeps its full name.
-          bottom: (x) => cats[x].category.label.replaceFirst(' ', '\n'),
+          bottom: (x) => cats[x].category.name.replaceFirst(' ', '\n'),
         ),
         barTouchData: BarTouchData(
           touchTooltipData: BarTouchTooltipData(
@@ -44,7 +44,7 @@ class BudgetVsActualChart extends StatelessWidget {
             getTooltipItem: (group, _, _, rodIndex) {
               final c = cats[group.x];
               return BarTooltipItem(
-                '${c.category.label}\n'
+                '${c.category.name}\n'
                 '${rodIndex == 0 ? 'Budget' : 'Actual'} '
                 '${Formatters.currency(rodIndex == 0 ? c.budget : c.actual)}',
                 ChartParts.tooltipStyle,

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:trakki/domain/domain.dart';
+import 'package:trakki/domain/plan/plan_domain.dart';
 
 void main() {
   group('parseMoney', () {

@@ -1,35 +1,37 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:trakki/domain/domain.dart';
+import 'package:trakki/domain/plan/plan_domain.dart';
 import 'package:trakki/features/months/presentation/month_card.dart';
 
+import '../../../helpers/plan_fixtures.dart';
+
 void main() {
-  final settings = BudgetSettings.defaults();
+  final intern = PlanFixture(internDraft());
 
-  MonthView view(int year, int month, {int? rate = 50000, int onsite = 0}) =>
-      buildMonthView(
-        MonthRecord(
-          id: 1,
-          year: year,
-          month: month,
-          inputs: MonthInputs(
-            dailyRate: rate,
-            internshipDays: 20,
-            onsiteDays: onsite,
-            savingsPct: 30,
-            wantsPct: 20,
-            familyPct: 30,
-          ),
-        ),
-        settings,
-        const [],
-      );
-
-  Future<void> pumpCard(WidgetTester tester, MonthView v) => tester.pumpWidget(
-    MaterialApp(
-      home: Scaffold(body: MonthCard(view: v)),
+  PlanMonthView view(
+    int year,
+    int month, {
+    int? rate = 50000,
+    int onsite = 0,
+  }) => buildPlanMonthView(
+    plan: intern.plan,
+    categories: intern.categories,
+    month: intern.month(
+      MonthRef(year, month),
+      income: rate,
+      clearIncome: rate == null,
+      workdays: 20,
+      values: {'Commute': onsite},
     ),
+    entries: const [],
   );
+
+  Future<void> pumpCard(WidgetTester tester, PlanMonthView v) =>
+      tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: MonthCard(view: v)),
+        ),
+      );
 
   testWidgets('shows month, dates, allowance, days and status', (tester) async {
     await pumpCard(tester, view(2026, 11));

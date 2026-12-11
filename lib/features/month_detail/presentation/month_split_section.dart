@@ -5,12 +5,13 @@ import '../../../core/messages/validation_messages.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/calculated_field.dart';
+import '../../../core/widgets/issue_banner.dart';
 import '../../../core/widgets/percent_field.dart';
 import '../../../core/widgets/section_card.dart';
-import '../../../core/widgets/issue_banner.dart';
-import '../../../domain/domain.dart';
+import '../../../domain/plan/plan_domain.dart';
 
-/// This month's Savings / Wants / Family Support percentages.
+/// This month's percentage for each savings and percentage category, in
+/// the plan's order.
 class MonthSplitSection extends StatefulWidget {
   const MonthSplitSection({
     super.key,
@@ -18,28 +19,34 @@ class MonthSplitSection extends StatefulWidget {
     required this.onChanged,
   });
 
-  final MonthView view;
-  final ValueChanged<MonthInputs> onChanged;
+  final PlanMonthView view;
+  final ValueChanged<PlanMonth> onChanged;
 
   @override
   State<MonthSplitSection> createState() => _MonthSplitSectionState();
 }
 
 class _MonthSplitSectionState extends State<MonthSplitSection> {
-  MonthInputs get _inputs => widget.view.record.inputs;
+  /// The month's percentage categories, fixed when the section is built.
+  late final _categories = [
+    for (final r in widget.view.result.categories)
+      if (r.category.kind.usesPercent) r.category,
+  ];
 
-  late final _savings = _controller(_inputs.savingsPct);
-  late final _wants = _controller(_inputs.wantsPct);
-  late final _family = _controller(_inputs.familyPct);
-
-  static TextEditingController _controller(double pct) =>
-      TextEditingController(text: Formatters.editablePercent(pct));
+  late final _controllers = {
+    for (final c in _categories)
+      c.id: TextEditingController(
+        text: Formatters.editablePercent(
+          (widget.view.month.inputFor(c.id)?.pct ?? 0) / 100,
+        ),
+      ),
+  };
 
   @override
   void dispose() {
-    _savings.dispose();
-    _wants.dispose();
-    _family.dispose();
+    for (final c in _controllers.values) {
+      c.dispose();
+    }
     super.dispose();
   }
 
@@ -48,21 +55,24 @@ class _MonthSplitSectionState extends State<MonthSplitSection> {
     return r.isOk ? null : ValidationMessages.percent(r.error!);
   }
 
-  void _changed(MonthInputs Function(double pct) apply, String text) {
-    final r = parsePercent(text);
-    if (r.isOk) widget.onChanged(apply(r.value!));
+  void _changed(Category category, String text) {
+    final r = parsePercentHundredths(text);
+    if (!r.isOk) return;
+    widget.onChanged(
+      widget.view.month.withInput(
+        category.id,
+        (i) => i.copyWith(pct: () => r.value),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final budget = widget.view.budget;
-    final total = allocationBasisPoints(
-      _inputs.savingsPct,
-      _inputs.wantsPct,
-      _inputs.familyPct,
-    );
-    final error = budget.issues
-        .where((i) => i.type == IssueType.overAllocated)
+    final result = widget.view.result;
+    final total = result.percentTotal;
+    final savings = result.savings?.category;
+    final error = result.issues
+        .where((i) => i.type == PlanIssueType.overAllocated)
         .firstOrNull;
 
     return SectionCard(
@@ -73,34 +83,24 @@ class _MonthSplitSectionState extends State<MonthSplitSection> {
       children: [
         CalculatedField(
           label: 'To split',
-          value: Formatters.currency(budget.distributable),
+          value: Formatters.currency(result.distributable),
           detail: 'Allowance minus the commute budget',
         ),
-        PercentField(
-          controller: _savings,
-          label: 'Savings',
-          validator: _validate,
-          onChanged: (t) => _changed((p) => _inputs.copyWith(savingsPct: p), t),
-        ),
-        PercentField(
-          controller: _wants,
-          label: 'Wants',
-          validator: _validate,
-          onChanged: (t) => _changed((p) => _inputs.copyWith(wantsPct: p), t),
-        ),
-        PercentField(
-          controller: _family,
-          label: 'Family Support',
-          validator: _validate,
-          onChanged: (t) => _changed((p) => _inputs.copyWith(familyPct: p), t),
-        ),
+        for (final c in _categories)
+          PercentField(
+            controller: _controllers[c.id]!,
+            label: c.name,
+            validator: _validate,
+            onChanged: (t) => _changed(c, t),
+          ),
         CalculatedField(label: 'Total', value: Formatters.percent(total / 100)),
         if (error != null)
-          IssueBanner(issue: error)
-        else if (total < 10000)
+          IssueBanner(issue: error, result: result)
+        else if (total < fullPercent && savings != null)
           Text(
-            'The other ${Formatters.percent((10000 - total) / 100)} '
-            '(${Formatters.currency(budget.unallocated)}) goes to Savings.',
+            'The other ${Formatters.percent((fullPercent - total) / 100)} '
+            '(${Formatters.currency(result.unallocated)}) goes to '
+            '${savings.name}.',
             style: AppTextStyles.label,
           ),
       ],

@@ -1,12 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trakki/data/app_database.dart';
-import 'package:trakki/data/repositories/entry_repository.dart';
-import 'package:trakki/data/repositories/month_repository.dart';
-import 'package:trakki/data/repositories/settings_repository.dart';
-import 'package:trakki/domain/domain.dart';
 
 import '../../../helpers/app_harness.dart';
+import '../../../helpers/plan_store.dart';
 import '../../../helpers/test_database.dart';
 
 void main() {
@@ -20,27 +17,12 @@ void main() {
   const familyOver = 'Family Support is ₱28.00 over budget this month.';
   const wantsNear = 'Wants spending is 91% of budget this month.';
 
-  Future<void> add(int monthId, BudgetCategory category, int amount) =>
-      EntryRepository(db).add(
-        monthId,
-        Entry(
-          category: category,
-          date: DateTime(2026, 11, 5),
-          note: '',
-          amount: amount,
-        ),
-      );
-
-  Future<int> seed(WidgetTester tester) async =>
-      (await tester.runAsync(() async {
-        await SettingsRepository(db).save(
-          BudgetSettings.defaults().copyWith(defaultDailyRate: () => 50000),
-        );
-        final nov = (await MonthRepository(db).watchAll().first).first;
-        await add(nov.id, BudgetCategory.wants, 150000);
-        await add(nov.id, BudgetCategory.familySupport, 250000);
-        return nov.id;
-      }))!;
+  Future<void> seed(WidgetTester tester) => tester.runAsync(() async {
+    final store = PlanStore(db: db);
+    await store.seedIntern();
+    await store.addEntry(2026, 11, 'Wants', 150000);
+    await store.addEntry(2026, 11, 'Family Support', 250000);
+  });
 
   Finder dismiss() => find.byTooltip('Dismiss');
 
@@ -100,14 +82,14 @@ void main() {
   testWidgets('a closed alert comes back when its numbers change', (
     tester,
   ) async {
-    final novId = await seed(tester);
+    await seed(tester);
     await pumpApp(tester, db);
     await tester.tap(dismiss());
     await settle(tester);
     expect(find.text(familyOver), findsNothing);
 
     await tester.runAsync(
-      () => add(novId, BudgetCategory.familySupport, 10000),
+      () => PlanStore(db: db).addEntry(2026, 11, 'Family Support', 10000),
     );
     await settle(tester);
     expect(
@@ -138,9 +120,7 @@ void main() {
   });
 
   testWidgets('no alert when nothing needs attention', (tester) async {
-    await tester.runAsync(
-      () => SettingsRepository(db).save(BudgetSettings.defaults()),
-    );
+    await tester.runAsync(() => PlanStore(db: db).seedIntern(dailyRate: null));
     await pumpApp(tester, db);
     expect(dismiss(), findsNothing);
     expect(find.byIcon(Icons.warning_amber_rounded), findsNothing);

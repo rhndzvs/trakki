@@ -4,12 +4,9 @@ import 'package:trakki/core/theme/app_colors.dart';
 import 'package:trakki/core/theme/app_text_styles.dart';
 import 'package:trakki/core/widgets/section_card.dart';
 import 'package:trakki/data/app_database.dart';
-import 'package:trakki/data/repositories/entry_repository.dart';
-import 'package:trakki/data/repositories/month_repository.dart';
-import 'package:trakki/data/repositories/settings_repository.dart';
-import 'package:trakki/domain/domain.dart';
 
 import '../../../helpers/app_harness.dart';
+import '../../../helpers/plan_store.dart';
 import '../../../helpers/test_database.dart';
 
 void main() {
@@ -20,30 +17,17 @@ void main() {
 
   /// Opens November 2026, the CLAUDE.md worked example when [rate] is set.
   Future<void> openNovember(WidgetTester tester, {int? rate = 50000}) async {
-    await tester.runAsync(
-      () => SettingsRepository(
-        db,
-      ).save(BudgetSettings.defaults().copyWith(defaultDailyRate: () => rate)),
-    );
+    await tester.runAsync(() => PlanStore(db: db).seedIntern(dailyRate: rate));
     await pumpApp(tester, db);
     await goToTab(tester, 'Months');
     await tester.tap(find.text('November 2026'));
     await settle(tester);
   }
 
-  Future<void> spend(WidgetTester tester, BudgetCategory c, int amount) async {
-    await tester.runAsync(() async {
-      final nov = (await MonthRepository(db).watchAll().first).first;
-      await EntryRepository(db).add(
-        nov.id,
-        Entry(
-          category: c,
-          date: DateTime(2026, 11, 10),
-          note: '',
-          amount: amount,
-        ),
-      );
-    });
+  Future<void> spend(WidgetTester tester, String category, int amount) async {
+    await tester.runAsync(
+      () => PlanStore(db: db).addEntry(2026, 11, category, amount, day: 10),
+    );
     await settle(tester);
   }
 
@@ -94,15 +78,15 @@ void main() {
   ) async {
     await openNovember(tester);
 
-    await spend(tester, BudgetCategory.wants, 50000);
+    await spend(tester, 'Wants', 50000);
     expect(heroText(tester).data, '₱3,620.00');
 
     // Saving does not change what is left to spend.
-    await spend(tester, BudgetCategory.savings, 100000);
+    await spend(tester, 'Savings', 100000);
     expect(heroText(tester).data, '₱3,620.00');
 
     // Family ₱4,000 of ₱2,472: ₱1,148 − ₱1,528 = ₱380 over.
-    await spend(tester, BudgetCategory.familySupport, 400000);
+    await spend(tester, 'Family Support', 400000);
     expect(find.text('Over budget by'), findsOneWidget);
     expect(heroText(tester).data, '₱380.00');
     expect(heroText(tester).style!.color, AppColors.error);
@@ -139,7 +123,7 @@ void main() {
       findsOneWidget,
     );
 
-    await spend(tester, BudgetCategory.wants, 150000); // 91% of ₱1,648
+    await spend(tester, 'Wants', 150000); // 91% of ₱1,648
     expect(find.text('Wants has used over 90% of its budget.'), findsOneWidget);
     expect(
       find.text('Spend carefully for the rest of the month.'),
@@ -152,7 +136,7 @@ void main() {
   ) async {
     final handle = tester.ensureSemantics();
     await openNovember(tester);
-    await spend(tester, BudgetCategory.wants, 150000);
+    await spend(tester, 'Wants', 150000);
     await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     await expectLater(tester, meetsGuideline(textContrastGuideline));

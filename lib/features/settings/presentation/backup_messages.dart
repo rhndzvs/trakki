@@ -1,6 +1,6 @@
-import '../../../data/backup/backup_codec.dart';
-import '../../../domain/domain.dart';
 import '../../../core/formatters/formatters.dart';
+import '../../../data/plan/backup/plan_backup_codec.dart';
+import '../../../domain/plan/plan_domain.dart';
 
 /// Plain-language text for backup, import and reset: what happened and what
 /// to do next.
@@ -18,17 +18,20 @@ abstract final class BackupMessages {
 
   static const importFailedTitle = "Can't import this file";
 
-  static String problem(BackupProblem problem) => switch (problem) {
-    BackupProblem.notJson || BackupProblem.notTrakki =>
+  static String problem(PlanBackupProblem problem) => switch (problem) {
+    PlanBackupProblem.notJson || PlanBackupProblem.notTrakki =>
       "This file isn't a Trakki backup. Choose a .json file that Trakki "
           'saved with "Export backup".',
-    BackupProblem.newerVersion =>
+    PlanBackupProblem.unsupportedOldVersion =>
+      "This backup is from an earlier test version of Trakki and can't be "
+          'imported.',
+    PlanBackupProblem.newerVersion =>
       'This backup was made by a newer version of Trakki. Update the app, '
           'then import it again.',
-    BackupProblem.invalidData =>
+    PlanBackupProblem.invalidData =>
       'This backup is damaged or was edited, so some values are missing or '
           "impossible. Choose another backup. Nothing was changed.",
-    BackupProblem.tooLarge =>
+    PlanBackupProblem.tooLarge =>
       "This file is too large to be a Trakki backup. Choose the .json file "
           'that Trakki saved.',
   };
@@ -39,15 +42,17 @@ abstract final class BackupMessages {
   static const importConfirmTitle = 'Replace all your data?';
 
   static String importConfirm({
-    required BackupSnapshot backup,
+    required PlanSnapshot backup,
     required int currentMonths,
     required int currentEntries,
   }) {
-    final s = backup.settings;
-    return 'This backup covers '
-        '${Formatters.dateRange(s.internshipStart, s.internshipEnd)} with '
+    final p = backup.plan;
+    final dates = p.endDate == null
+        ? 'from ${Formatters.date(p.startDate)}'
+        : Formatters.dateRange(p.startDate, p.endDate!);
+    return 'This backup covers $dates with '
         '${_count(backup.months.length, 'month')} and '
-        '${_count(backup.entryCount, 'entry', 'entries')}.\n\n'
+        '${_count(backup.entries.length, 'entry', 'entries')}.\n\n'
         'Importing replaces everything on this device, including your '
         '${_count(currentMonths, 'month')} and '
         '${_count(currentEntries, 'entry', 'entries')}. '

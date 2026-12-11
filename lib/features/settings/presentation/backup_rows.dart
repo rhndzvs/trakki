@@ -3,8 +3,10 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../data/backup/backup_codec.dart';
-import '../../../domain/domain.dart';
+import '../../../data/plan/backup/plan_backup_codec.dart';
+import '../../../data/providers/clock_provider.dart';
+import '../../../data/providers/repository_providers.dart';
+import '../../../domain/plan/plan_domain.dart';
 import '../providers/backup_providers.dart';
 import 'backup_messages.dart';
 import 'confirm_dialog.dart';
@@ -38,12 +40,12 @@ class _BackupRowsState extends ConsumerState<BackupRows> {
   }
 
   Future<void> _export() => _run(() async {
-    final now = DateTime.now();
+    final now = ref.read(clockProvider).now();
     final fileName = BackupMessages.fileName(now);
     try {
-      final snapshot = await ref.read(backupRepositoryProvider).read();
+      final snapshot = await ref.read(planBackupRepositoryProvider).read();
       if (snapshot == null) throw StateError('Nothing to back up');
-      final json = BackupCodec.encode(snapshot, exportedAt: now);
+      final json = PlanBackupCodec.encode(snapshot, exportedAt: now);
       final saved = await ref
           .read(backupFilesProvider)
           .save(fileName, utf8.encode(json));
@@ -64,10 +66,10 @@ class _BackupRowsState extends ConsumerState<BackupRows> {
     }
     if (bytes == null || !mounted) return; // Cancelled.
 
-    final BackupSnapshot backup;
+    final PlanSnapshot backup;
     try {
-      backup = BackupCodec.decodeBytes(bytes);
-    } on BackupException catch (e) {
+      backup = PlanBackupCodec.decodeBytes(bytes);
+    } on PlanBackupException catch (e) {
       if (!mounted) return;
       return showMessageDialog(
         context,
@@ -78,9 +80,9 @@ class _BackupRowsState extends ConsumerState<BackupRows> {
 
     // Read fresh from the database: providers for screens that are not on
     // show can be paused, so their counts may be out of date.
-    final BackupSnapshot? current;
+    final PlanSnapshot? current;
     try {
-      current = await ref.read(backupRepositoryProvider).read();
+      current = await ref.read(planBackupRepositoryProvider).read();
     } catch (_) {
       return _tell(BackupMessages.importSaveFailed);
     }
@@ -91,14 +93,14 @@ class _BackupRowsState extends ConsumerState<BackupRows> {
       message: BackupMessages.importConfirm(
         backup: backup,
         currentMonths: current?.months.length ?? 0,
-        currentEntries: current?.entryCount ?? 0,
+        currentEntries: current?.entries.length ?? 0,
       ),
       confirmLabel: BackupMessages.importConfirmAction,
     );
     if (!confirmed) return;
 
     try {
-      await ref.read(backupRepositoryProvider).replaceAll(backup);
+      await ref.read(planBackupRepositoryProvider).replaceAll(backup);
       _tell(BackupMessages.imported);
     } catch (_) {
       _tell(BackupMessages.importSaveFailed);

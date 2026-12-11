@@ -2,22 +2,25 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/formatters/formatters.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../domain/domain.dart';
+import '../../../core/theme/category_colors.dart';
+import '../../../domain/plan/plan_domain.dart';
 import 'chart_axis.dart';
+import 'chart_descriptions.dart';
 import 'chart_parts.dart';
 
-/// Monthly spending, stacked Commute / Wants / Family Support.
+/// Monthly spending, one stack per category except Savings, in the plan's
+/// order.
 class ExpensesChart extends StatelessWidget {
   const ExpensesChart({super.key, required this.summary});
 
-  final DashboardSummary summary;
+  final PlanSummary summary;
 
   @override
   Widget build(BuildContext context) {
     final months = summary.months;
+    final cats = ChartDescriptions.spendingCategories(summary);
     final axis = niceAxis(
-      months.map((m) => m.expenses).reduce((a, b) => a > b ? a : b),
+      months.map((m) => m.spent).reduce((a, b) => a > b ? a : b),
     );
     return BarChart(
       BarChartData(
@@ -27,7 +30,7 @@ class ExpensesChart extends StatelessWidget {
         titlesData: ChartParts.titles(
           axis,
           scaler: MediaQuery.textScalerOf(context),
-          bottom: (x) => Formatters.shortMonth(months[x].month),
+          bottom: (x) => Formatters.shortMonth(months[x].month.firstDay),
         ),
         barTouchData: BarTouchData(
           touchTooltipData: BarTouchTooltipData(
@@ -38,11 +41,9 @@ class ExpensesChart extends StatelessWidget {
             getTooltipItem: (group, _, _, _) {
               final m = months[group.x];
               return BarTooltipItem(
-                '${Formatters.shortMonth(m.month)}: '
-                '${Formatters.currency(m.expenses)}\n'
-                'Commute ${Formatters.currency(m.commute)}\n'
-                'Wants ${Formatters.currency(m.wants)}\n'
-                'Family Support ${Formatters.currency(m.family)}',
+                '${Formatters.shortMonth(m.month.firstDay)}: '
+                '${Formatters.currency(m.spent)}\n'
+                '${cats.map((c) => '${c.name} ${Formatters.currency(m.spentByCategory[c.id] ?? 0)}').join('\n')}',
                 ChartParts.tooltipStyle,
                 textAlign: TextAlign.left,
               );
@@ -50,29 +51,29 @@ class ExpensesChart extends StatelessWidget {
           ),
         ),
         barGroups: [
-          for (var i = 0; i < months.length; i++) _group(i, months[i]),
+          for (var i = 0; i < months.length; i++) _group(i, months[i], cats),
         ],
       ),
     );
   }
 
-  BarChartGroupData _group(int x, MonthTotals m) {
-    final commute = ChartParts.pesos(m.commute);
-    final wants = commute + ChartParts.pesos(m.wants);
-    final total = wants + ChartParts.pesos(m.family);
+  BarChartGroupData _group(int x, PlanMonthTotals m, List<Category> cats) {
+    final stack = <BarChartRodStackItem>[];
+    var top = 0.0;
+    for (final c in cats) {
+      final next = top + ChartParts.pesos(m.spentByCategory[c.id] ?? 0);
+      stack.add(BarChartRodStackItem(top, next, c.color));
+      top = next;
+    }
     return BarChartGroupData(
       x: x,
       barRods: [
         BarChartRodData(
-          toY: total,
+          toY: top,
           width: 18,
           color: Colors.transparent,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
-          rodStackItems: [
-            BarChartRodStackItem(0, commute, AppColors.commute),
-            BarChartRodStackItem(commute, wants, AppColors.wants),
-            BarChartRodStackItem(wants, total, AppColors.familySupport),
-          ],
+          rodStackItems: stack,
         ),
       ],
     );

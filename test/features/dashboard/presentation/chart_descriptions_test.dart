@@ -1,39 +1,31 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:trakki/domain/domain.dart';
+import 'package:trakki/domain/plan/plan_domain.dart';
 import 'package:trakki/features/dashboard/presentation/chart_descriptions.dart';
 
-void main() {
-  final settings = BudgetSettings.defaults();
-  MonthView view(int id, int month, int year, List<Entry> entries) =>
-      buildMonthView(
-        MonthRecord(
-          id: id,
-          year: year,
-          month: month,
-          inputs: const MonthInputs(
-            dailyRate: 50000,
-            internshipDays: 20,
-            onsiteDays: 2,
-            savingsPct: 30,
-            wantsPct: 20,
-            familyPct: 30,
-          ),
-        ),
-        settings,
-        entries,
-      );
+import '../../../helpers/plan_fixtures.dart';
 
-  final s = summarizeMonths([
-    view(1, 11, 2026, [
-      Entry(
-        category: BudgetCategory.savings,
-        date: DateTime(2026, 11, 5),
-        note: '',
-        amount: 100000,
+void main() {
+  final intern = PlanFixture(internDraft());
+  PlanMonthView view(MonthRef ref, List<PlanEntry> Function(PlanMonth) add) {
+    final m = intern.month(ref, workdays: 20, values: {'Commute': 2});
+    return buildPlanMonthView(
+      plan: intern.plan,
+      categories: intern.categories,
+      month: m,
+      entries: add(m),
+    );
+  }
+
+  final s = summarizePlan(
+    range: const DashboardRange.wholePlan(),
+    views: [
+      view(
+        const MonthRef(2026, 11),
+        (m) => [intern.entry(m, 'Savings', 100000)],
       ),
-    ]),
-    view(2, 12, 2026, const []),
-  ]);
+      view(const MonthRef(2026, 12), (_) => const []),
+    ],
+  );
 
   test('allowance lists each month', () {
     expect(
@@ -64,8 +56,8 @@ void main() {
 
   test('budget vs actual names every category', () {
     final text = ChartDescriptions.budgetVsActual(s);
-    for (final c in BudgetCategory.values) {
-      expect(text, contains('${c.label}: budget'));
+    for (final c in intern.categories) {
+      expect(text, contains('${c.name}: budget'));
     }
   });
 }

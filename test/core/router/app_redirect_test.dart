@@ -2,13 +2,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trakki/core/router/app_redirect.dart';
 import 'package:trakki/core/router/app_routes.dart';
-import 'package:trakki/domain/budget_settings.dart';
+import 'package:trakki/domain/plan/plan.dart';
+
+import '../../helpers/plan_fixtures.dart';
 
 void main() {
-  const loading = AsyncValue<BudgetSettings?>.loading();
-  const notSetUp = AsyncValue<BudgetSettings?>.data(null);
-  final setUp = AsyncValue<BudgetSettings?>.data(BudgetSettings.defaults());
-  final failed = AsyncValue<BudgetSettings?>.error('x', StackTrace.empty);
+  const loading = AsyncValue<Plan?>.loading();
+  const notSetUp = AsyncValue<Plan?>.data(null);
+  final setUp = AsyncValue<Plan?>.data(PlanFixture(internDraft()).plan);
+  final failed = AsyncValue<Plan?>.error('x', StackTrace.empty);
 
   const introLoading = AsyncValue<bool>.loading();
   const introNew = AsyncValue<bool>.data(false);

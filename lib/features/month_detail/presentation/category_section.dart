@@ -7,12 +7,12 @@ import '../../../core/theme/category_colors.dart';
 import '../../../core/theme/category_icons.dart';
 import '../../../core/widgets/issue_banner.dart';
 import '../../../core/widgets/section_card.dart';
-import '../../../domain/domain.dart';
+import '../../../domain/plan/plan_domain.dart';
 import 'budget_progress_bar.dart';
 import 'entry_tile.dart';
 
-/// Budget, progress and itemized entries for Savings, Wants or Family
-/// Support.
+/// Budget, progress and itemized entries for one category that takes
+/// entries (Savings, Wants, Family Support in the Intern preset).
 class CategorySection extends StatelessWidget {
   const CategorySection({
     super.key,
@@ -22,18 +22,20 @@ class CategorySection extends StatelessWidget {
     required this.onDelete,
   });
 
-  final BudgetCategory category;
-  final MonthView view;
+  final Category category;
+  final PlanMonthView view;
   final VoidCallback onAdd;
-  final ValueChanged<Entry> onDelete;
+  final ValueChanged<PlanEntry> onDelete;
 
   @override
   Widget build(BuildContext context) {
-    final data = view.budget[category];
-    final entries = view.entries.where((e) => e.category == category).toList();
-    final isSavings = category == BudgetCategory.savings;
-    final issue = view.budget.issues
-        .where((i) => i.category == category)
+    final data = view.result[category.id]!;
+    final entries = view.entries
+        .where((e) => e.categoryId == category.id)
+        .toList();
+    final isSavings = category.kind == CategoryKind.savings;
+    final issue = view.result.issues
+        .where((i) => i.categoryId == category.id)
         .firstOrNull;
 
     return Card(
@@ -47,7 +49,7 @@ class CategorySection extends StatelessWidget {
               color: category.color,
               child: Semantics(
                 header: true,
-                child: Text(category.label, style: AppTextStyles.sectionTitle),
+                child: Text(category.name, style: AppTextStyles.sectionTitle),
               ),
             ),
             const SizedBox(height: AppSpacing.lg),
@@ -63,7 +65,7 @@ class CategorySection extends StatelessWidget {
             BudgetProgressBar(data: data),
             if (issue != null) ...[
               const SizedBox(height: AppSpacing.md),
-              IssueBanner(issue: issue),
+              IssueBanner(issue: issue, result: view.result),
             ],
             const SizedBox(height: AppSpacing.lg),
             if (entries.isEmpty)
@@ -80,7 +82,7 @@ class CategorySection extends StatelessWidget {
               child: OutlinedButton.icon(
                 onPressed: onAdd,
                 icon: const Icon(Icons.add_rounded),
-                label: Text('Add ${category.label}'),
+                label: Text('Add ${category.name}'),
               ),
             ),
           ],

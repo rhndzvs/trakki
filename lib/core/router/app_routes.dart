@@ -12,16 +12,14 @@ abstract final class AppRoutes {
   static const settings = '/settings';
 
   /// One month, by its stored id.
-  static String month(int id) => '$months/$id';
+  static String month(String id) => '$months/$id';
 
   /// The editor for one part of the settings, by its name.
   static String settingsTopic(String name) => '$settings/$name';
 
   /// The id of the month on screen when [path] is a month's detail page.
-  static int? monthIdIn(String path) {
-    final match = RegExp(r'^/months/(\d+)$').firstMatch(path);
-    return match == null ? null : int.parse(match.group(1)!);
-  }
+  static String? monthIdIn(String path) =>
+      RegExp(r'^/months/([^/]+)$').firstMatch(path)?.group(1);
 
   /// Where the app opens once setup is done.
   static const home = dashboard;

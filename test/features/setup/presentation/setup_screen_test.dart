@@ -3,9 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:trakki/core/messages/validation_messages.dart';
 import 'package:trakki/data/app_database.dart';
 import 'package:trakki/data/repositories/app_state_repository.dart';
-import 'package:trakki/data/repositories/settings_repository.dart';
 
 import '../../../helpers/app_harness.dart';
+import '../../../helpers/plan_store.dart';
 import '../../../helpers/test_database.dart';
 
 void main() {
@@ -14,10 +14,11 @@ void main() {
   setUp(() => db = testDatabase());
   tearDown(() => db.close());
 
-  /// Opens the app on the first setup step.
+  /// Opens the app on the first setup step, on Nov 3, 2026: the Intern
+  /// preset starts today and ends 6 months later.
   Future<void> openSetup(WidgetTester tester) async {
     await tester.runAsync(() => AppStateRepository(db).setIntroSeen());
-    await pumpApp(tester, db);
+    await pumpApp(tester, db, today: DateTime(2026, 11, 3));
     expect(find.text('When is your internship?'), findsOneWidget);
   }
 
@@ -211,13 +212,63 @@ void main() {
       find.text('Trakki made 7 monthly budgets for Nov 3, 2026 – May 3, 2027.'),
       findsOneWidget,
     );
-    final saved = await tester.runAsync(() => SettingsRepository(db).get());
+    final saved = await tester.runAsync(() => PlanStore(db: db).activePlan);
     expect(saved!.defaultDailyRate, 50000);
+    expect(saved.name, 'Internship');
 
     await tapText(tester, 'Go to Dashboard');
     expect(find.text('Total Internship Allowance'), findsOneWidget);
     // 130 weekdays × ₱500.
     expect(find.text('₱65,000.00'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('a start date in the past makes every month up to today', (
+    tester,
+  ) async {
+    await tester.runAsync(() => AppStateRepository(db).setIntroSeen());
+    await pumpApp(tester, db, today: DateTime(2026, 12, 11));
+    expect(find.text('Dec 11, 2026'), findsOneWidget);
+
+    // Type Nov 3, 2026 into the picker's text mode.
+    await tester.tap(find.bySemanticsLabel(RegExp(r'^Start date, ')));
+    await settle(tester);
+    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await settle(tester);
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(Dialog),
+        matching: find.byType(TextField),
+      ),
+      '11/03/2026',
+    );
+    await tester.tap(find.text('OK'));
+    await settle(tester);
+    expect(find.text('Nov 3, 2026'), findsOneWidget);
+
+    await completeSetup(tester, dailyRate: '500');
+    await goToTab(tester, 'Months');
+    expect(find.text('November 2026'), findsOneWidget);
+    expect(find.text('December 2026'), findsOneWidget);
+    // ₱500 × 20 weekdays from Nov 3.
+    expect(find.text('₱10,000.00'), findsOneWidget);
+
+    // An entry can be logged in the past month.
+    await tester.tap(find.text('November 2026'));
+    await settle(tester);
+    await tester.ensureVisible(find.text('Add Wants'));
+    await tester.tap(find.text('Add Wants'));
+    await settle(tester);
+    await tester.enterText(field('Amount'), '450');
+    await tester.tap(find.widgetWithText(FilledButton, 'Add entry'));
+    await settle(tester);
+    expect(
+      find.text('Added ₱450.00 to Wants in November 2026.'),
+      findsOneWidget,
+    );
+    final stored = await tester.runAsync(() => PlanStore(db: db).backup.read());
+    // A past month starts on its first day, as before.
+    expect(stored!.entries.single.date, DateTime.utc(2026, 11, 1));
     await unmount(tester);
   });
 }

@@ -1,13 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../domain/domain.dart';
+import '../../domain/plan/plan_domain.dart';
 import '../messages/validation_messages.dart';
 import '../theme/app_spacing.dart';
 import 'calculated_field.dart';
 import 'date_field.dart';
 import 'section_card.dart';
 
-/// Start and end date, with the months and weekdays they cover.
+/// Start and end date, with the months and weekdays they cover. Any start
+/// date works, including one in the past.
 class InternshipDatesSection extends StatelessWidget {
   const InternshipDatesSection({
     super.key,
@@ -37,7 +38,9 @@ class InternshipDatesSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final valid = !end.isBefore(start);
-    final months = valid ? generateMonths(start, end).length : 0;
+    final months = valid
+        ? MonthRef.of(end).monthsAfter(MonthRef.of(start)) + 1
+        : 0;
     final weekdays = valid ? countWeekdays(start, end) : 0;
 
     return SectionCard(

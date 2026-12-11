@@ -3,12 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trakki/core/theme/app_text_styles.dart';
 import 'package:trakki/data/app_database.dart';
-import 'package:trakki/data/repositories/entry_repository.dart';
-import 'package:trakki/data/repositories/month_repository.dart';
-import 'package:trakki/data/repositories/settings_repository.dart';
-import 'package:trakki/domain/domain.dart';
 
 import '../../../helpers/app_harness.dart';
+import '../../../helpers/plan_store.dart';
 import '../../../helpers/test_database.dart';
 
 void main() {
@@ -17,26 +14,16 @@ void main() {
   setUp(() => db = testDatabase());
   tearDown(() => db.close());
 
-  Future<void> seed(
-    WidgetTester tester, {
-    int? rate = 50000,
-  }) => tester.runAsync(() async {
-    await SettingsRepository(db)
-        .save(BudgetSettings.defaults().copyWith(defaultDailyRate: () => rate));
-    if (rate == null) return;
-    final months = await MonthRepository(db).watchAll().first;
-    final nov = months.first;
-    await MonthRepository(db)
-        .updateInputs(nov.id, nov.inputs.copyWith(onsiteDays: 8));
-    final entries = EntryRepository(db);
-    Future<void> add(BudgetCategory c, int amount) => entries.add(
-      nov.id,
-      Entry(category: c, date: DateTime(2026, 11, 5), note: '', amount: amount),
-    );
-    await add(BudgetCategory.savings, 300000);
-    await add(BudgetCategory.wants, 120000);
-    await add(BudgetCategory.familySupport, 250000);
-  });
+  Future<void> seed(WidgetTester tester, {int? rate = 50000}) =>
+      tester.runAsync(() async {
+        final store = PlanStore(db: db);
+        await store.seedIntern(dailyRate: rate);
+        if (rate == null) return;
+        await store.setValue(2026, 11, 'Commute', 8);
+        await store.addEntry(2026, 11, 'Savings', 300000);
+        await store.addEntry(2026, 11, 'Wants', 120000);
+        await store.addEntry(2026, 11, 'Family Support', 250000);
+      });
 
   testWidgets('shows the five totals', (tester) async {
     await seed(tester);
@@ -110,11 +97,9 @@ void main() {
     await pumpApp(tester, db);
     expect(find.text('₱1,760.00'), findsOneWidget);
 
-    await tester.runAsync(() async {
-      final nov = (await MonthRepository(db).watchAll().first).first;
-      await MonthRepository(db)
-          .updateInputs(nov.id, nov.inputs.copyWith(onsiteDays: 10));
-    });
+    await tester.runAsync(
+      () => PlanStore(db: db).setValue(2026, 11, 'Commute', 10),
+    );
     await settle(tester);
     expect(find.text('₱2,200.00'), findsOneWidget); // 10 × ₱220
     await unmount(tester);

@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../domain/domain.dart';
+import '../../domain/plan/plan_domain.dart';
 import '../formatters/formatters.dart';
 import '../messages/validation_messages.dart';
 import '../theme/app_spacing.dart';
@@ -10,27 +10,37 @@ import 'date_field.dart';
 import 'money_field.dart';
 import 'month_switcher.dart';
 
-/// What the add-entry sheet returns: the entry and the month it belongs to.
+/// What the add-entry sheet returns: the entry's values and the month and
+/// category it belongs to. Money is centavos.
 class NewEntry {
-  const NewEntry({required this.month, required this.entry});
+  const NewEntry({
+    required this.month,
+    required this.category,
+    required this.date,
+    required this.note,
+    required this.amount,
+  });
 
-  final MonthView month;
-  final Entry entry;
+  final PlanMonthView month;
+  final Category category;
+  final DateTime date;
+  final String note;
+  final int amount;
 }
 
 /// Opens a sheet to record one itemized entry. Returns it, or null if
 /// cancelled. Saving is up to the caller (see `addEntryFlow`).
 ///
 /// - With a [category] the sheet is for that category only; without one the
-///   user picks Savings, Wants or Family Support.
+///   user picks one of the month's categories that take entries.
 /// - [months] (oldest first) are the months the entry may go in, starting
 ///   at [initialIndex]. With more than one, arrows switch month.
 Future<NewEntry?> showAddEntrySheet(
   BuildContext context, {
-  required List<MonthView> months,
+  required List<PlanMonthView> months,
   required int initialIndex,
   required DateTime today,
-  BudgetCategory? category,
+  Category? category,
 }) {
   return showModalBottomSheet<NewEntry>(
     context: context,
@@ -55,10 +65,10 @@ class _AddEntryForm extends StatefulWidget {
     required this.category,
   });
 
-  final List<MonthView> months;
+  final List<PlanMonthView> months;
   final int initialIndex;
   final DateTime today;
-  final BudgetCategory? category;
+  final Category? category;
 
   @override
   State<_AddEntryForm> createState() => _AddEntryFormState();
@@ -69,13 +79,13 @@ class _AddEntryFormState extends State<_AddEntryForm> {
   final _note = TextEditingController();
   final _amount = TextEditingController();
   late int _index = widget.initialIndex;
-  late BudgetCategory? _category = widget.category;
+  late Category? _category = widget.category;
   late DateTime _date = _defaultDateFor(_month);
 
-  MonthView get _month => widget.months[_index];
+  PlanMonthView get _month => widget.months[_index];
 
-  DateTime _defaultDateFor(MonthView m) =>
-      defaultEntryDate(m.record.year, m.record.month, widget.today);
+  DateTime _defaultDateFor(PlanMonthView m) =>
+      defaultEntryDate(m.ref.year, m.ref.month, widget.today);
 
   @override
   void dispose() {
@@ -86,7 +96,7 @@ class _AddEntryFormState extends State<_AddEntryForm> {
 
   void _moveTo(int index) => setState(() {
     _index = index;
-    final range = entryDateRange(_month.record.year, _month.record.month);
+    final range = entryDateRange(_month.ref.year, _month.ref.month);
     // Keep a date the user picked only if it fits the new month.
     if (_date.isBefore(range.first) || _date.isAfter(range.last)) {
       _date = _defaultDateFor(_month);
@@ -98,12 +108,10 @@ class _AddEntryFormState extends State<_AddEntryForm> {
     Navigator.of(context).pop(
       NewEntry(
         month: _month,
-        entry: Entry(
-          category: _category!,
-          date: _date,
-          note: _note.text.trim(),
-          amount: parseEntryAmount(_amount.text).value!,
-        ),
+        category: _category!,
+        date: _date,
+        note: _note.text.trim(),
+        amount: parseEntryAmount(_amount.text).value!,
       ),
     );
   }
@@ -111,13 +119,17 @@ class _AddEntryFormState extends State<_AddEntryForm> {
   String get _title {
     final c = widget.category;
     if (c == null) return 'Add entry';
-    return 'Add ${c.label} ${c == BudgetCategory.savings ? 'saving' : 'expense'}';
+    return 'Add ${c.name} ${c.kind == CategoryKind.savings ? 'saving' : 'expense'}';
   }
 
   @override
   Widget build(BuildContext context) {
-    final range = entryDateRange(_month.record.year, _month.record.month);
+    final range = entryDateRange(_month.ref.year, _month.ref.month);
     final canSwitch = widget.months.length > 1;
+    final itemized = [
+      for (final r in _month.result.categories)
+        if (r.category.kind.isItemized) r.category,
+    ];
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
@@ -140,9 +152,13 @@ class _AddEntryFormState extends State<_AddEntryForm> {
               const SizedBox(height: AppSpacing.lg),
               if (widget.category == null) ...[
                 CategoryChoiceField(
+                  categories: itemized,
                   onChanged: (c) => setState(() => _category = c),
-                  validator: (c) =>
-                      c == null ? ValidationMessages.chooseCategory : null,
+                  validator: (c) => c == null
+                      ? ValidationMessages.chooseCategory([
+                          for (final c in itemized) c.name,
+                        ])
+                      : null,
                 ),
                 const SizedBox(height: AppSpacing.lg),
               ],

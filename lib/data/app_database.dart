@@ -2,23 +2,16 @@ import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
 
-import '../domain/budget_category.dart';
 import '../domain/plan/category.dart';
 import '../domain/plan/income_mode.dart';
 import 'converters/date_only_converter.dart';
 import 'plan/tables/plan_tables.dart';
 import 'tables/app_state_table.dart';
-import 'tables/entries_table.dart';
-import 'tables/months_table.dart';
-import 'tables/settings_table.dart';
 
 part 'app_database.g.dart';
 
 @DriftDatabase(
   tables: [
-    SettingsTable,
-    MonthsTable,
-    EntriesTable,
     AppStateTable,
     PlansTable,
     CategoriesTable,
@@ -53,25 +46,26 @@ class AppDatabase extends _$AppDatabase {
       );
 
   /// 1: settings, months, entries. 2: adds app_state. 3: adds the Stage 1
-  /// tables (plans, categories, plan_months, month_categories,
-  /// plan_entries) next to the old ones, which stay as they are.
+  /// tables next to the old ones. 4: a fresh start with only app_state and
+  /// the Stage 1 tables (the internship-only data was development test
+  /// data, see PRD.md). From 4 on, each version's schema is saved in
+  /// drift_schemas/ so migrations can be tested.
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-    // Installs from before version 2 keep all their data and gain the table.
     onUpgrade: (m, from, to) async {
-      if (from < 2) await m.createTable(appStateTable);
-      if (from < 3) {
-        // Only adds tables: every existing row is left alone. One
-        // transaction, so a failure never leaves half of them behind.
+      if (from < 4) {
+        // Fresh start: drop every table versions 1 to 3 could hold,
+        // app_state included (so the intro shows again), then create the
+        // current schema. One transaction, so a failure leaves the old
+        // database as it was.
         await transaction(() async {
-          await m.createTable(plansTable);
-          await m.createTable(categoriesTable);
-          await m.createTable(planMonthsTable);
-          await m.createTable(monthCategoriesTable);
-          await m.createTable(planEntriesTable);
+          for (final table in _beforeVersion4) {
+            await customStatement('DROP TABLE IF EXISTS "$table"');
+          }
+          await m.createAll();
         });
       }
     },
@@ -80,3 +74,17 @@ class AppDatabase extends _$AppDatabase {
     },
   );
 }
+
+/// Every table a version 1 to 3 database can hold, children before the
+/// tables they refer to.
+const _beforeVersion4 = [
+  'plan_entries',
+  'month_categories',
+  'plan_months',
+  'categories',
+  'plans',
+  'entries',
+  'months',
+  'settings',
+  'app_state',
+];

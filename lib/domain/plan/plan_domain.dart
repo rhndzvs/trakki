@@ -1,12 +1,12 @@
 /// The Stage 1 engine: plans, custom categories and their calculations.
-/// Pure Dart, no Flutter imports.
-///
-/// It lives next to the internship-only engine (`../domain.dart`) until
-/// Phase 3b switches the app over and removes the old one. Its names don't
-/// clash with the old ones, so the two can be imported together.
+/// Pure Dart, no Flutter imports. Import this one file for the whole
+/// domain.
 library;
 
 export '../budget_status.dart';
+export '../calendar.dart';
+export '../entry_dates.dart';
+export '../input_parsing.dart';
 export '../month_span.dart' show MonthSpan;
 export 'category.dart';
 export 'category_changes.dart';
@@ -30,6 +30,7 @@ export 'plan_month.dart';
 export 'plan_month_view.dart';
 export 'plan_months.dart';
 export 'plan_selection.dart';
+export 'plan_settings_input.dart';
 export 'plan_snapshot.dart';
 export 'plan_split.dart';
 export 'plan_summary.dart';

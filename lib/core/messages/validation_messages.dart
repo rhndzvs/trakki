@@ -1,4 +1,5 @@
-import '../../domain/domain.dart';
+import '../../domain/plan/plan_domain.dart';
+import 'name_list.dart';
 import '../formatters/formatters.dart';
 
 /// Plain-language text for input and settings problems, shown under fields
@@ -38,7 +39,9 @@ abstract final class ValidationMessages {
   static const settingsNotSaved =
       "Couldn't save your settings. Nothing was changed. Try again.";
 
-  static const chooseCategory = 'Choose Savings, Wants or Family Support.';
+  /// [names] are the categories that take entries, in order.
+  static String chooseCategory(List<String> names) =>
+      'Choose ${nameList(names, joiner: 'or')}.';
 
   static const endBeforeStart =
       'The end date must be on or after the start date.';

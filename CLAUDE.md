@@ -18,7 +18,7 @@ This file holds the rules for the code: formulas, conventions and workflow.
 
 All data is stored on the device only. No backend, no login (accounts and sync are Stage 2, see `PRD.md`).
 
-**Current state:** Stage 1 is in progress (see the phase table in `ARCHITECTURE.md`). Until Phase 3b lands, the code still implements the internship-only model (a fixed four-category enum and one settings row). The rules below describe the Stage 1 target. If code and rules disagree outside the current phase, ask before changing the code.
+**Current state:** Stage 1 is in progress (see the phase table in `ARCHITECTURE.md`). Since Phase 3b, the app runs on the plan model, with the Intern preset's four categories; the preset picker, category editor and fixed monthly income come in later phases. The rules below describe the Stage 1 target. If code and rules disagree outside the current phase, ask before changing the code.
 
 ## Commands
 

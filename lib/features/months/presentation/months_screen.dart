@@ -9,8 +9,8 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/empty_state.dart';
-import '../../../data/providers/month_views_provider.dart';
-import '../../../data/providers/settings_provider.dart';
+import '../../../data/providers/plan_month_views_provider.dart';
+import '../../../data/providers/plan_providers.dart';
 import 'month_card.dart';
 
 /// Every month of the internship, oldest first.
@@ -19,8 +19,8 @@ class MonthsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final views = ref.watch(monthViewsProvider);
-    final settings = ref.watch(settingsProvider).value;
+    final views = ref.watch(planMonthViewsProvider);
+    final plan = ref.watch(planProvider).value;
 
     return Scaffold(
       appBar: AppBar(
@@ -41,11 +41,12 @@ class MonthsScreen extends ConsumerWidget {
           separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
           itemBuilder: (context, i) {
             if (i == 0) {
-              final insideCount = value.where((v) => v.insideInternship).length;
+              final insideCount = value.where((v) => v.insidePlan).length;
+              final end = plan?.endDate;
               return Text(
-                settings == null
+                plan == null
                     ? ''
-                    : '${Formatters.dateRange(settings.internshipStart, settings.internshipEnd)}'
+                    : '${end == null ? 'From ${Formatters.date(plan.startDate)}' : Formatters.dateRange(plan.startDate, end)}'
                           ' · $insideCount ${insideCount == 1 ? 'month' : 'months'}',
                 style: AppTextStyles.labelOnPage,
               );
@@ -53,7 +54,7 @@ class MonthsScreen extends ConsumerWidget {
             final view = value[i - 1];
             return MonthCard(
               view: view,
-              onTap: () => context.go(AppRoutes.month(view.record.id)),
+              onTap: () => context.go(AppRoutes.month(view.month.id)),
             );
           },
         ),

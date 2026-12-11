@@ -2,10 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trakki/core/theme/app_colors.dart';
 import 'package:trakki/data/app_database.dart';
-import 'package:trakki/data/repositories/settings_repository.dart';
-import 'package:trakki/domain/domain.dart';
 
 import '../../helpers/app_harness.dart';
+import '../../helpers/plan_store.dart';
 import '../../helpers/test_database.dart';
 
 void main() {
@@ -16,11 +15,7 @@ void main() {
 
   /// The app with a ₱500 rate, on Nov 15, 2026 unless [today] is given.
   Future<void> start(WidgetTester tester, {DateTime? today}) async {
-    await tester.runAsync(
-      () => SettingsRepository(
-        db,
-      ).save(BudgetSettings.defaults().copyWith(defaultDailyRate: () => 50000)),
-    );
+    await tester.runAsync(() => PlanStore(db: db).seedIntern());
     await pumpApp(tester, db, today: today);
   }
 

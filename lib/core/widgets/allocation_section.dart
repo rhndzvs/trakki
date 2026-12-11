@@ -1,29 +1,27 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../domain/domain.dart';
+import '../../domain/plan/plan_domain.dart';
 import '../formatters/formatters.dart';
 import '../messages/validation_messages.dart';
 import '../theme/app_text_styles.dart';
 import 'calculated_field.dart';
 import 'percent_field.dart';
 import 'section_card.dart';
+import 'settings_controllers.dart';
 import 'warning_banner.dart';
 
-/// Savings / Wants / Family Support percentage inputs with a live total.
+/// One percentage field per savings or percentage category, in the plan's
+/// order, with a live total.
 class AllocationSection extends StatefulWidget {
   const AllocationSection({
     super.key,
-    required this.savings,
-    required this.wants,
-    required this.family,
+    required this.fields,
     this.title = 'Budget split',
     this.framed = true,
     this.isEditing = false,
   });
 
-  final TextEditingController savings;
-  final TextEditingController wants;
-  final TextEditingController family;
+  final SettingsControllers fields;
 
   /// Null leaves the title out, when the screen already asks the question.
   final String? title;
@@ -46,19 +44,11 @@ class _AllocationSectionState extends State<AllocationSection> {
 
   @override
   Widget build(BuildContext context) {
-    final parsed = [
-      widget.savings,
-      widget.wants,
-      widget.family,
-    ].map((c) => parsePercent(c.text)).toList();
-    final allValid = parsed.every((r) => r.isOk);
-    final total = allValid
-        ? allocationBasisPoints(
-            parsed[0].value!,
-            parsed[1].value!,
-            parsed[2].value!,
-          )
-        : null;
+    final fields = widget.fields;
+    final total = fields.input.percentTotal;
+    final savings = fields.categories
+        .where((c) => c.kind == CategoryKind.savings)
+        .firstOrNull;
 
     return SectionCard(
       title: widget.title,
@@ -67,37 +57,26 @@ class _AllocationSectionState extends State<AllocationSection> {
           'How the allowance left after commute is shared. '
           '${widget.isEditing ? 'Used for months added later; each month keeps its own split.' : 'You can change it for each month later.'}',
       children: [
-        PercentField(
-          controller: widget.savings,
-          label: 'Savings',
-          validator: _validate,
-          onChanged: _changed,
-        ),
-        PercentField(
-          controller: widget.wants,
-          label: 'Wants',
-          validator: _validate,
-          onChanged: _changed,
-        ),
-        PercentField(
-          controller: widget.family,
-          label: 'Family Support',
-          validator: _validate,
-          onChanged: _changed,
-        ),
+        for (final e in fields.percents.entries)
+          PercentField(
+            controller: e.value,
+            label: fields.categories[e.key].name,
+            validator: _validate,
+            onChanged: _changed,
+          ),
         CalculatedField(
           label: 'Total',
           value: total == null ? '–' : Formatters.percent(total / 100),
         ),
-        if (total != null && total > 10000)
+        if (total != null && total > fullPercent)
           WarningBanner(
             tone: BannerTone.error,
             message: ValidationMessages.overAllocated(total),
           )
-        else if (total != null && total < 10000)
+        else if (total != null && total < fullPercent && savings != null)
           Text(
-            'The other ${Formatters.percent((10000 - total) / 100)} '
-            'goes to Savings.',
+            'The other ${Formatters.percent((fullPercent - total) / 100)} '
+            'goes to ${savings.name}.',
             style: widget.framed
                 ? AppTextStyles.label
                 : AppTextStyles.labelOnPage,

@@ -1,12 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/formatters/formatters.dart';
-import '../../../core/messages/validation_messages.dart';
+import '../../../core/messages/issue_messages.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/warning_banner.dart';
-import '../../../domain/domain.dart';
+import '../../../domain/plan/plan_domain.dart';
 import 'chart_descriptions.dart';
 import '../../../core/widgets/month_switcher.dart';
 import 'split_donut.dart';
@@ -21,9 +21,9 @@ class BudgetSplitCard extends StatelessWidget {
     required this.onOpenMonth,
   });
 
-  final MonthChoice choice;
-  final ValueChanged<MonthView> onPick;
-  final ValueChanged<MonthView> onOpenMonth;
+  final PlanMonthChoice choice;
+  final ValueChanged<PlanMonthView> onPick;
+  final ValueChanged<PlanMonthView> onOpenMonth;
 
   @override
   Widget build(BuildContext context) {
@@ -32,6 +32,7 @@ class BudgetSplitCard extends StatelessWidget {
     final prev = choice.previous;
     final next = choice.next;
     final monthName = Formatters.monthName(month.span.start);
+    final blocking = split.blockingIssue;
 
     return Card(
       child: Padding(
@@ -53,12 +54,11 @@ class BudgetSplitCard extends StatelessWidget {
               onNext: next == null ? null : () => onPick(next),
             ),
             const SizedBox(height: AppSpacing.lg),
-            if (split.isOverAllocated)
+            if (blocking != null)
               WarningBanner(
                 tone: BannerTone.error,
-                message: ValidationMessages.overAllocated(
-                  split.overAllocatedBasisPoints!,
-                ),
+                message: IssueMessages.headline(blocking, month.result),
+                detail: IssueMessages.nextStep(blocking, month.result),
                 actionLabel: 'Open $monthName',
                 onAction: () => onOpenMonth(month),
               )
@@ -73,11 +73,13 @@ class BudgetSplitCard extends StatelessWidget {
                   container: true,
                   label: ChartDescriptions.split(month, split),
                   excludeSemantics: true,
-                  child: SplitDonut(split: split),
+                  child: SplitDonut(month: month, split: split),
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),
-              ExcludeSemantics(child: SplitLegend(split: split)),
+              ExcludeSemantics(
+                child: SplitLegend(month: month, split: split),
+              ),
             ],
           ],
         ),

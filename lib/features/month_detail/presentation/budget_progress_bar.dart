@@ -5,7 +5,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/category_colors.dart';
-import '../../../domain/domain.dart';
+import '../../../domain/plan/plan_domain.dart';
 
 /// How much of a category's budget is used. Category color while fine,
 /// warning color near the limit, error color over it, with an icon and a
@@ -13,7 +13,7 @@ import '../../../domain/domain.dart';
 class BudgetProgressBar extends StatelessWidget {
   const BudgetProgressBar({super.key, required this.data});
 
-  final CategoryBudget data;
+  final CategoryResult data;
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +43,7 @@ class BudgetProgressBar extends StatelessWidget {
 
     return Semantics(
       label:
-          '${data.category.label}: ${Formatters.currency(data.actual)} of '
+          '${data.category.name}: ${Formatters.currency(data.actual)} of '
           '${Formatters.currency(data.budget)}. $text.',
       excludeSemantics: true,
       child: Column(

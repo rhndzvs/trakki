@@ -1,13 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trakki/data/app_database.dart';
-import 'package:trakki/data/repositories/entry_repository.dart';
-import 'package:trakki/data/repositories/month_repository.dart';
-import 'package:trakki/data/repositories/settings_repository.dart';
-import 'package:trakki/domain/domain.dart';
 import 'package:trakki/features/month_detail/presentation/entry_tile.dart';
 
 import 'helpers/app_harness.dart';
+import 'helpers/plan_store.dart';
 import 'helpers/test_database.dart';
 
 /// Whole-app checks from DESIGN.md: large system text must not clip, tap
@@ -21,25 +18,24 @@ void main() {
   // Realistic data with every warning showing: commute over budget, Family
   // Support over budget and Wants near its limit.
   Future<void> seed(WidgetTester tester) => tester.runAsync(() async {
-    await SettingsRepository(
-      db,
-    ).save(BudgetSettings.defaults().copyWith(defaultDailyRate: () => 50000));
-    final nov = (await MonthRepository(db).watchAll().first).first;
-    await MonthRepository(db)
-        .updateInputs(nov.id, nov.inputs.copyWith(onsiteDays: 10));
-    Future<void> add(BudgetCategory c, int amount, String note) =>
-        EntryRepository(db).add(
-          nov.id,
-          Entry(
-            category: c,
-            date: DateTime(2026, 11, 5),
-            note: note,
-            amount: amount,
-          ),
-        );
-    await add(BudgetCategory.savings, 300000, 'Bank deposit');
-    await add(BudgetCategory.wants, 160000, 'Concert ticket and snacks after');
-    await add(BudgetCategory.familySupport, 300000, 'Allowance for Mom');
+    final store = PlanStore(db: db);
+    await store.seedIntern();
+    await store.setValue(2026, 11, 'Commute', 10);
+    await store.addEntry(2026, 11, 'Savings', 300000, note: 'Bank deposit');
+    await store.addEntry(
+      2026,
+      11,
+      'Wants',
+      160000,
+      note: 'Concert ticket and snacks after',
+    );
+    await store.addEntry(
+      2026,
+      11,
+      'Family Support',
+      300000,
+      note: 'Allowance for Mom',
+    );
   });
 
   /// Scrolls the screen's main list from top to bottom so every part of it
@@ -96,7 +92,7 @@ void main() {
 
     testWidgets('dashboard empty states', (tester) async {
       await tester.runAsync(
-        () => SettingsRepository(db).save(BudgetSettings.defaults()),
+        () => PlanStore(db: db).seedIntern(dailyRate: null),
       );
       await pumpApp(tester, db, textScale: scale);
       await scrollThrough(tester);

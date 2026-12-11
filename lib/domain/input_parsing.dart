@@ -65,6 +65,15 @@ ParseResult<double> parsePercent(String text) {
   return ParseResult.ok(value);
 }
 
+/// Like [parsePercent], but as integer hundredths of a percent, the way
+/// percentages are stored: `30` → `3000`, `12.5` → `1250`.
+ParseResult<int> parsePercentHundredths(String text) {
+  final r = parsePercent(text);
+  return r.isOk
+      ? ParseResult.ok((r.value! * 100).round())
+      : ParseResult.fail(r.error!);
+}
+
 /// Parses a whole number of days, from 0 up to [max] when given.
 ParseResult<int> parseDays(String text, {int? max}) {
   final t = text.trim();

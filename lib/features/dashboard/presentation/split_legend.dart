@@ -6,14 +6,15 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/category_colors.dart';
 import '../../../core/theme/category_icons.dart';
 import '../../../core/widgets/large_text.dart';
-import '../../../domain/domain.dart';
+import '../../../domain/plan/plan_domain.dart';
 
 /// One row per category: icon, name, budget and share of the allowance.
 /// Icons and names carry the meaning, so color is never the only signal.
 class SplitLegend extends StatelessWidget {
-  const SplitLegend({super.key, required this.split});
+  const SplitLegend({super.key, required this.month, required this.split});
 
-  final BudgetSplit split;
+  final PlanMonthView month;
+  final PlanSplit split;
 
   @override
   Widget build(BuildContext context) {
@@ -23,7 +24,11 @@ class SplitLegend extends StatelessWidget {
         for (final s in split.slices)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-            child: _Row(slice: s, stacked: stacked),
+            child: _Row(
+              slice: s,
+              category: month.result[s.categoryId]!.category,
+              stacked: stacked,
+            ),
           ),
       ],
     );
@@ -31,9 +36,14 @@ class SplitLegend extends StatelessWidget {
 }
 
 class _Row extends StatelessWidget {
-  const _Row({required this.slice, required this.stacked});
+  const _Row({
+    required this.slice,
+    required this.category,
+    required this.stacked,
+  });
 
-  final SplitSlice slice;
+  final PlanSplitSlice slice;
+  final Category category;
 
   /// With large system text the figures go under the name.
   final bool stacked;
@@ -49,12 +59,8 @@ class _Row extends StatelessWidget {
       style: AppTextStyles.label,
       textAlign: TextAlign.right,
     );
-    final name = Text(slice.category.label, style: AppTextStyles.body);
-    final icon = Icon(
-      slice.category.icon,
-      size: 20,
-      color: slice.category.color,
-    );
+    final name = Text(category.name, style: AppTextStyles.body);
+    final icon = Icon(category.icon, size: 20, color: category.color);
 
     if (stacked) {
       return Row(

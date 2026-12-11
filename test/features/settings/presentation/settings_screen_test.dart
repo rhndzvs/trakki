@@ -2,11 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trakki/core/messages/validation_messages.dart';
 import 'package:trakki/data/app_database.dart';
-import 'package:trakki/data/repositories/month_repository.dart';
-import 'package:trakki/data/repositories/settings_repository.dart';
-import 'package:trakki/domain/domain.dart';
+import 'package:trakki/domain/plan/plan_domain.dart';
 
 import '../../../helpers/app_harness.dart';
+import '../../../helpers/plan_store.dart';
 import '../../../helpers/test_database.dart';
 
 void main() {
@@ -15,20 +14,23 @@ void main() {
   setUp(() => db = testDatabase());
   tearDown(() => db.close());
 
-  final start = BudgetSettings.defaults().copyWith(
-    defaultDailyRate: () => 50000,
-  );
-
   Future<void> open(WidgetTester tester) async {
-    await tester.runAsync(() => SettingsRepository(db).save(start));
+    await tester.runAsync(() => PlanStore(db: db).seedIntern());
     await pumpApp(tester, db);
     await openSettings(tester);
   }
 
   Finder field(String label) => find.widgetWithText(TextFormField, label);
 
-  Future<BudgetSettings> saved(WidgetTester tester) async =>
-      (await tester.runAsync(() => SettingsRepository(db).get()))!;
+  Future<Plan> saved(WidgetTester tester) async =>
+      (await tester.runAsync(() => PlanStore(db: db).activePlan))!;
+
+  Future<int?> wantsPct(WidgetTester tester) async {
+    final wants = await tester.runAsync(
+      () => PlanStore(db: db).category('Wants'),
+    );
+    return (wants!.rule as PercentRule).defaultPct;
+  }
 
   testWidgets('groups rows under Internship, Data and App with summaries', (
     tester,
@@ -41,7 +43,10 @@ void main() {
     expect(find.text('Nov 3, 2026 – May 3, 2027'), findsOneWidget);
     expect(find.text('₱500.00 for new months'), findsOneWidget);
     expect(find.text('₱220.00 a day, up to ₱1,760.00 a month'), findsOneWidget);
-    expect(find.text('Savings 30% · Wants 20% · Family 30%'), findsOneWidget);
+    expect(
+      find.text('Savings 30% · Wants 20% · Family Support 30%'),
+      findsOneWidget,
+    );
     for (final row in [
       'Export backup',
       'Import backup',
@@ -83,9 +88,10 @@ void main() {
     tester,
   ) async {
     await open(tester);
-    final monthsBefore = await tester.runAsync(
-      () => MonthRepository(db).watchAll().first,
-    );
+    final monthsBefore = await tester.runAsync(() async {
+      final store = PlanStore(db: db);
+      return store.months.getAll((await store.activePlan).id);
+    });
 
     await tapText(tester, 'Commute');
     await tester.enterText(field('Monthly commute limit'), '2000');
@@ -95,13 +101,20 @@ void main() {
     expect(find.text('Settings saved.'), findsOneWidget);
     expect(find.text('₱220.00 a day, up to ₱2,000.00 a month'), findsOneWidget);
     final s = await saved(tester);
-    expect(s.maxMonthlyCommuteBudget, 200000);
-    expect(s.defaultDailyRate, start.defaultDailyRate);
-    expect(s.internshipStart, start.internshipStart);
-    expect(s.defaultWantsPct, start.defaultWantsPct);
-    final monthsAfter = await tester.runAsync(
-      () => MonthRepository(db).watchAll().first,
+    final commute = await tester.runAsync(
+      () => PlanStore(db: db).category('Commute'),
     );
+    expect(
+      commute!.rule,
+      const PerDayRule(ratePerDay: 22000, monthlyCap: 200000),
+    );
+    expect(s.defaultDailyRate, 50000);
+    expect(s.startDate, DateTime.utc(2026, 11, 3));
+    expect(await wantsPct(tester), 2000);
+    final monthsAfter = await tester.runAsync(() async {
+      final store = PlanStore(db: db);
+      return store.months.getAll((await store.activePlan).id);
+    });
     expect(monthsAfter!.length, monthsBefore!.length);
   });
 
@@ -116,12 +129,12 @@ void main() {
 
     expect(find.text(ValidationMessages.fixFields), findsOneWidget);
     expect(find.text('Save changes'), findsOneWidget); // still editing
-    expect((await saved(tester)).defaultWantsPct, 20);
+    expect(await wantsPct(tester), 2000);
 
     await tester.enterText(field('Wants'), 'abc');
     await tapText(tester, 'Save changes');
     expect(find.text('Save changes'), findsOneWidget);
-    expect((await saved(tester)).defaultWantsPct, 20);
+    expect(await wantsPct(tester), 2000);
   });
 
   testWidgets('clearing the daily rate shows "Not set yet"', (tester) async {
@@ -152,7 +165,7 @@ void main() {
   testWidgets('at twice the text size, the list and editors do not overflow', (
     tester,
   ) async {
-    await tester.runAsync(() => SettingsRepository(db).save(start));
+    await tester.runAsync(() => PlanStore(db: db).seedIntern());
     await pumpApp(tester, db, textScale: 2);
     await openSettings(tester);
     expect(tester.takeException(), isNull);

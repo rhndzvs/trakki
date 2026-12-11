@@ -3,8 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/providers/intro_seen_provider.dart';
-import '../../data/providers/settings_provider.dart';
-import '../../domain/budget_settings.dart';
+import '../../data/providers/plan_providers.dart';
+import '../../domain/plan/plan.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
 import '../../features/month_detail/presentation/month_detail_screen.dart';
 import '../../features/months/presentation/months_screen.dart';
@@ -20,15 +20,13 @@ import 'app_shell.dart';
 import 'loading_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
-  // Re-runs the redirect whenever the saved settings or the intro flag
+  // Re-runs the redirect whenever the saved plan or the intro flag
   // change, so finishing the intro or setup moves the user on.
-  final settings = ValueNotifier<AsyncValue<BudgetSettings?>>(
-    const AsyncValue.loading(),
-  );
+  final plan = ValueNotifier<AsyncValue<Plan?>>(const AsyncValue.loading());
   final introSeen = ValueNotifier<AsyncValue<bool>>(const AsyncValue.loading());
   ref.listen(
-    settingsProvider,
-    (_, next) => settings.value = next,
+    planProvider,
+    (_, next) => plan.value = next,
     fireImmediately: true,
   );
   ref.listen(
@@ -39,9 +37,9 @@ final routerProvider = Provider<GoRouter>((ref) {
 
   final router = GoRouter(
     initialLocation: AppRoutes.home,
-    refreshListenable: Listenable.merge([settings, introSeen]),
+    refreshListenable: Listenable.merge([plan, introSeen]),
     redirect: (context, state) =>
-        appRedirect(settings.value, introSeen.value, state.uri.path),
+        appRedirect(plan.value, introSeen.value, state.uri.path),
     routes: [
       GoRoute(
         path: AppRoutes.loading,
@@ -107,8 +105,8 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: ':id',
                     builder: (context, state) => MonthDetailScreen(
-                      // An id that isn't a number shows "not found".
-                      monthId: int.tryParse(state.pathParameters['id']!) ?? -1,
+                      // An unknown id shows "not found".
+                      monthId: state.pathParameters['id']!,
                     ),
                   ),
                 ],
@@ -122,7 +120,7 @@ final routerProvider = Provider<GoRouter>((ref) {
 
   ref.onDispose(() {
     router.dispose();
-    settings.dispose();
+    plan.dispose();
     introSeen.dispose();
   });
   return router;

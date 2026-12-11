@@ -7,7 +7,7 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/warning_banner.dart';
-import '../../../domain/domain.dart';
+import '../../../domain/plan/plan_domain.dart';
 import '../providers/dashboard_alert_provider.dart';
 
 /// The most urgent budget issue, at the top of the Dashboard. Closing it
@@ -16,12 +16,8 @@ import '../providers/dashboard_alert_provider.dart';
 class DashboardAlertBanner extends ConsumerWidget {
   const DashboardAlertBanner({super.key});
 
-  static BannerTone _tone(IssueType type) => switch (type) {
-    IssueType.nearLimit => BannerTone.warning,
-    IssueType.overAllocated ||
-    IssueType.overBudget ||
-    IssueType.commuteOverBudget => BannerTone.error,
-  };
+  static BannerTone _tone(PlanIssueType type) =>
+      type == PlanIssueType.nearLimit ? BannerTone.warning : BannerTone.error;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -45,7 +41,7 @@ class DashboardAlertBanner extends ConsumerWidget {
                   detail: AlertMessages.nextStep(alert),
                   actionLabel: AlertMessages.openMonth(alert),
                   onAction: () =>
-                      context.go(AppRoutes.month(alert.month.record.id)),
+                      context.go(AppRoutes.month(alert.view.month.id)),
                   onDismiss: () => _dismiss(context, ref, alert),
                 ),
               ),
@@ -56,7 +52,7 @@ class DashboardAlertBanner extends ConsumerWidget {
   Future<void> _dismiss(
     BuildContext context,
     WidgetRef ref,
-    DashboardAlert alert,
+    PlanAlert alert,
   ) async {
     try {
       await dismissDashboardAlert(ref, alert);

@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../domain/domain.dart';
 import '../messages/validation_messages.dart';
 import '../theme/app_spacing.dart';
 import 'allocation_section.dart';
@@ -10,14 +9,15 @@ import 'internship_dates_section.dart';
 import 'settings_controllers.dart';
 import 'settings_topic.dart';
 
-/// Edits [BudgetSettings], or only one [topic] of it on a page whose app bar
-/// names it. First-run setup asks the same questions one step at a time with the
-/// same sections. Saving always checks the whole settings, so the rules live
-/// in one place; the other topics keep their [initial] values.
+/// Edits the plan's settings, or only one [topic] of them on a page whose
+/// app bar names it. First-run setup asks the same questions one step at a
+/// time with the same sections. Saving always checks the whole input, so
+/// the rules live in one place; the other topics keep their [fields]
+/// values.
 class SettingsForm extends StatefulWidget {
   const SettingsForm({
     super.key,
-    required this.initial,
+    required this.fields,
     required this.submitLabel,
     required this.onSubmit,
     this.isEditing = false,
@@ -27,9 +27,12 @@ class SettingsForm extends StatefulWidget {
   /// The one part to edit, or null for every part, each under its own title.
   final SettingsTopic? topic;
 
-  final BudgetSettings initial;
+  /// Created for this form; it disposes them.
+  final SettingsControllers Function() fields;
   final String submitLabel;
-  final Future<void> Function(BudgetSettings settings) onSubmit;
+
+  /// Called with the controllers once every value is valid.
+  final Future<void> Function(SettingsControllers fields) onSubmit;
 
   /// Shows notes about how changes affect months that already exist.
   final bool isEditing;
@@ -40,7 +43,7 @@ class SettingsForm extends StatefulWidget {
 
 class _SettingsFormState extends State<SettingsForm> {
   final _formKey = GlobalKey<FormState>();
-  late final _fields = SettingsControllers(widget.initial);
+  late final _fields = widget.fields();
   bool _saving = false;
 
   @override
@@ -57,14 +60,13 @@ class _SettingsFormState extends State<SettingsForm> {
 
   Future<void> _submit() async {
     final fieldsOk = _formKey.currentState!.validate();
-    final settings = _fields.input.toSettings();
-    if (!fieldsOk || settings == null) {
+    if (!fieldsOk || !_fields.input.isValid) {
       return _showSnack(ValidationMessages.fixFields);
     }
 
     setState(() => _saving = true);
     try {
-      await widget.onSubmit(settings);
+      await widget.onSubmit(_fields);
     } catch (_) {
       if (mounted) _showSnack(ValidationMessages.settingsNotSaved);
     } finally {
@@ -98,14 +100,11 @@ class _SettingsFormState extends State<SettingsForm> {
               ),
               SettingsTopic.commute => CommuteSettingsSection(
                 title: single ? null : SettingsTopic.commute.sectionTitle,
-                commuteRate: _fields.commuteRate,
-                maxCommute: _fields.maxCommute,
+                fields: _fields,
               ),
               SettingsTopic.split => AllocationSection(
                 title: single ? null : SettingsTopic.split.sectionTitle,
-                savings: _fields.savings,
-                wants: _fields.wants,
-                family: _fields.family,
+                fields: _fields,
                 isEditing: widget.isEditing,
               ),
             },

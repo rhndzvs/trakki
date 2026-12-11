@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../data/providers/month_views_provider.dart';
+import '../../data/providers/plan_month_views_provider.dart';
 import '../theme/app_colors.dart';
 import '../widgets/add_entry_flow.dart';
 import 'app_routes.dart';
@@ -22,7 +22,7 @@ class AppShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // Keeps month results loaded, so Add opens at once from any tab.
-    ref.watch(monthViewsProvider.select((v) => v.hasValue));
+    ref.watch(planMonthViewsProvider.select((v) => v.hasValue));
 
     return Scaffold(
       body: shell,

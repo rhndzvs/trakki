@@ -6,7 +6,8 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/content_width.dart';
 import '../../../core/widgets/settings_topic.dart';
-import '../../../data/providers/settings_provider.dart';
+import '../../../data/providers/plan_providers.dart';
+import '../../../data/providers/today_provider.dart';
 import 'backup_rows.dart';
 import 'reset_row.dart';
 import 'settings_group.dart';
@@ -27,11 +28,12 @@ class SettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final settings = ref.watch(settingsProvider).value;
+    final data = ref.watch(planDataProvider).value;
+    final today = ref.watch(todayProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
-      body: settings == null
+      body: data == null
           ? const Center(child: CircularProgressIndicator())
           // A short page: a plain column, so every row is built and reachable.
           : SingleChildScrollView(
@@ -46,7 +48,11 @@ class SettingsScreen extends ConsumerWidget {
                         SettingsRow(
                           icon: _icons[topic]!,
                           title: topic.title,
-                          subtitle: SettingsSummaries.of(topic, settings),
+                          subtitle: SettingsSummaries.of(
+                            topic,
+                            data.plan,
+                            data.activeOn(today),
+                          ),
                           onTap: () =>
                               context.push(AppRoutes.settingsTopic(topic.name)),
                         ),

@@ -10,8 +10,7 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/month_health_badge.dart';
 import '../../../data/providers/repository_providers.dart';
-import '../../../data/providers/settings_provider.dart';
-import '../../../domain/domain.dart';
+import '../../../domain/plan/plan_domain.dart';
 import '../providers/month_view_provider.dart';
 import '../../../core/widgets/add_entry_flow.dart';
 import 'category_section.dart';
@@ -23,7 +22,7 @@ import 'month_hero_card.dart';
 class MonthDetailScreen extends ConsumerWidget {
   const MonthDetailScreen({super.key, required this.monthId});
 
-  final int monthId;
+  final String monthId;
 
   void _showError(BuildContext context, String message) {
     ScaffoldMessenger.of(context)
@@ -34,12 +33,11 @@ class MonthDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final view = ref.watch(monthViewProvider(monthId));
-    final settings = ref.watch(settingsProvider).value;
 
     return switch (view) {
-      AsyncData(value: final MonthView v) when settings != null => Scaffold(
+      AsyncData(value: final PlanMonthView v) => Scaffold(
         appBar: AppBar(title: Text(Formatters.monthYear(v.span.start))),
-        body: _body(context, ref, v, settings),
+        body: _body(context, ref, v),
       ),
       AsyncData() || AsyncError() => Scaffold(
         appBar: AppBar(),
@@ -56,15 +54,10 @@ class MonthDetailScreen extends ConsumerWidget {
     };
   }
 
-  Widget _body(
-    BuildContext context,
-    WidgetRef ref,
-    MonthView v,
-    BudgetSettings settings,
-  ) {
-    Future<void> save(MonthInputs inputs) async {
+  Widget _body(BuildContext context, WidgetRef ref, PlanMonthView v) {
+    Future<void> save(PlanMonth month) async {
       try {
-        await ref.read(monthRepositoryProvider).updateInputs(monthId, inputs);
+        await ref.read(planMonthRepositoryProvider).update(month);
       } catch (_) {
         if (context.mounted) {
           _showError(
@@ -75,7 +68,7 @@ class MonthDetailScreen extends ConsumerWidget {
       }
     }
 
-    Future<void> add(BudgetCategory category) => addEntryFlow(
+    Future<void> add(Category category) => addEntryFlow(
       context,
       ref,
       category: category,
@@ -83,10 +76,10 @@ class MonthDetailScreen extends ConsumerWidget {
       onlyThatMonth: true,
     );
 
-    Future<void> delete(Entry entry) async {
-      final repo = ref.read(entryRepositoryProvider);
+    Future<void> delete(PlanEntry entry) async {
+      final repo = ref.read(planEntryRepositoryProvider);
       try {
-        await repo.delete(entry.id!);
+        await repo.delete(entry.id);
       } catch (_) {
         if (context.mounted) {
           _showError(context, "Couldn't delete that entry. Try again.");
@@ -103,7 +96,8 @@ class MonthDetailScreen extends ConsumerWidget {
               label: 'Undo',
               onPressed: () async {
                 try {
-                  await repo.add(monthId, entry);
+                  // The same entry comes back, with its id.
+                  await repo.restore(entry.id);
                 } catch (_) {
                   if (context.mounted) {
                     _showError(
@@ -120,6 +114,17 @@ class MonthDetailScreen extends ConsumerWidget {
 
     // Keyed by month so input fields start fresh for each month.
     Key key(String section) => ValueKey('$section-$monthId');
+
+    // The month's categories, in the plan's order: per-day costs first,
+    // then the split, then each category that takes entries.
+    final perDay = [
+      for (final r in v.result.categories)
+        if (r.category.kind == CategoryKind.perDay) r.category,
+    ];
+    final itemized = [
+      for (final r in v.result.categories)
+        if (r.category.kind.isItemized) r.category,
+    ];
 
     // A plain scroll view, not a lazy list: sections keep their typed text
     // when scrolled out of view.
@@ -140,7 +145,7 @@ class MonthDetailScreen extends ConsumerWidget {
               MonthHealthBadge(health: v.health),
             ],
           ),
-          if (!v.insideInternship) ...[
+          if (!v.insidePlan) ...[
             const SizedBox(height: AppSpacing.sm),
             const Text(
               'Outside your internship dates. Kept so your entries aren\'t lost.',
@@ -150,15 +155,17 @@ class MonthDetailScreen extends ConsumerWidget {
           const SizedBox(height: AppSpacing.lg),
           MonthHeroCard(key: key('allowance'), view: v, onChanged: save),
           const SizedBox(height: AppSpacing.lg),
-          CommuteSection(
-            key: key('commute'),
-            view: v,
-            commuteRatePerDay: settings.commuteRatePerDay,
-            onChanged: save,
-          ),
-          const SizedBox(height: AppSpacing.lg),
+          for (final c in perDay) ...[
+            CommuteSection(
+              key: key('perDay-${c.id}'),
+              view: v,
+              category: c,
+              onChanged: save,
+            ),
+            const SizedBox(height: AppSpacing.lg),
+          ],
           MonthSplitSection(key: key('split'), view: v, onChanged: save),
-          for (final c in BudgetCategory.itemized) ...[
+          for (final c in itemized) ...[
             const SizedBox(height: AppSpacing.lg),
             CategorySection(
               category: c,

@@ -2,7 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/messages/validation_messages.dart';
-import '../../../domain/domain.dart';
+import '../../../domain/plan/plan_domain.dart';
 
 /// Editable whole number of days, from 0 to [max].
 class DaysField extends StatelessWidget {

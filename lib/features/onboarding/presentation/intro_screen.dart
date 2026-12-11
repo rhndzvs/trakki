@@ -7,7 +7,7 @@ import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../data/providers/intro_seen_provider.dart';
 import '../../../data/providers/repository_providers.dart';
-import '../../../data/providers/settings_provider.dart';
+import '../../../data/providers/plan_providers.dart';
 import 'intro_slide.dart';
 import 'page_dots.dart';
 import 'split_preview.dart';
@@ -58,7 +58,7 @@ class _IntroScreenState extends ConsumerState<IntroScreen> {
   bool get _isLast => _page == _slides.length - 1;
 
   /// True when setup is already done, so this is a replay from Settings.
-  bool get _isReplay => ref.read(settingsProvider).value != null;
+  bool get _isReplay => ref.read(planProvider).value != null;
 
   @override
   void dispose() {
@@ -101,7 +101,7 @@ class _IntroScreenState extends ConsumerState<IntroScreen> {
   @override
   Widget build(BuildContext context) {
     // Rebuilds the button label if setup state changes.
-    ref.watch(settingsProvider);
+    ref.watch(planProvider);
     return PopScope(
       // System back steps through the slides before leaving them.
       canPop: _page == 0,

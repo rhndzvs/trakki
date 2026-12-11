@@ -1,11 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trakki/data/providers/database_provider.dart';
-import 'package:trakki/data/providers/month_views_provider.dart';
+import 'package:trakki/data/providers/plan_month_views_provider.dart';
 import 'package:trakki/data/providers/repository_providers.dart';
-import 'package:trakki/domain/domain.dart';
 import 'package:trakki/features/month_detail/providers/month_view_provider.dart';
 
+import '../../../helpers/plan_fixtures.dart';
 import '../../../helpers/test_database.dart';
 import '../../../helpers/wait_for.dart';
 
@@ -28,24 +28,24 @@ void main() {
     'monthViewProvider finds one month and returns null for unknown ids',
     () async {
       await container
-          .read(settingsRepositoryProvider)
-          .save(BudgetSettings.defaults());
+          .read(planSetupRepositoryProvider)
+          .create(internDraft(dailyRate: null), today: DateTime(2026, 11, 15));
       final views = await waitFor(
         container,
-        monthViewsProvider,
+        planMonthViewsProvider,
         (v) => v.isNotEmpty,
       );
-      final id = views[2].record.id;
+      final id = views[2].month.id;
 
       final one = await waitFor(
         container,
         monthViewProvider(id),
         (v) => v != null,
       );
-      expect(one!.record.key, '2027-01');
+      expect(one!.ref.key, '2027-01');
       final missing = await waitFor(
         container,
-        monthViewProvider(-1),
+        monthViewProvider('no-such-month'),
         (_) => true,
       );
       expect(missing, isNull);

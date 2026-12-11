@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../domain/domain.dart';
-import '../providers/backup_providers.dart';
+import '../../../data/providers/repository_providers.dart';
+import '../../../domain/plan/plan_domain.dart';
 import 'backup_messages.dart';
 import 'confirm_dialog.dart';
 import 'settings_row.dart';
@@ -14,9 +14,9 @@ class ResetRow extends ConsumerWidget {
   Future<void> _reset(BuildContext context, WidgetRef ref) async {
     // Read fresh from the database: providers for screens that are not on
     // show can be paused, so their counts may be out of date.
-    BackupSnapshot? current;
+    PlanSnapshot? current;
     try {
-      current = await ref.read(backupRepositoryProvider).read();
+      current = await ref.read(planBackupRepositoryProvider).read();
     } catch (_) {
       // Still ask; the message then just leaves out the counts.
     }
@@ -26,13 +26,13 @@ class ResetRow extends ConsumerWidget {
       title: BackupMessages.resetTitle,
       message: BackupMessages.resetConfirm(
         months: current?.months.length,
-        entries: current?.entryCount,
+        entries: current?.entries.length,
       ),
       confirmLabel: BackupMessages.resetAction,
     );
     if (!confirmed) return;
     try {
-      await ref.read(backupRepositoryProvider).deleteAll();
+      await ref.read(planBackupRepositoryProvider).deleteAll();
     } catch (_) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

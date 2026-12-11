@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trakki/data/app_database.dart';
-import 'package:trakki/data/repositories/settings_repository.dart';
-import 'package:trakki/domain/domain.dart';
+import 'package:trakki/domain/plan/plan_domain.dart';
 
 import 'helpers/app_harness.dart';
+import 'helpers/plan_store.dart';
 import 'helpers/test_database.dart';
 
 void main() {
@@ -16,7 +16,8 @@ void main() {
   testWidgets('first launch: intro, setup, welcome, then the Dashboard', (
     tester,
   ) async {
-    await pumpApp(tester, db);
+    // Setup starts the Intern plan today.
+    await pumpApp(tester, db, today: DateTime(2026, 11, 3));
     expect(find.text('Plan your internship allowance'), findsOneWidget);
 
     await skipIntro(tester);
@@ -38,9 +39,7 @@ void main() {
   });
 
   testWidgets('returning user goes straight to Dashboard', (tester) async {
-    await tester.runAsync(
-      () => SettingsRepository(db).save(BudgetSettings.defaults()),
-    );
+    await tester.runAsync(() => PlanStore(db: db).seedIntern(dailyRate: null));
     await pumpApp(tester, db);
     expect(find.text('Plan your internship allowance'), findsNothing);
     expect(find.text('Total Internship Allowance'), findsOneWidget);
@@ -51,7 +50,7 @@ void main() {
     'bottom bar has Dashboard, Add and Months; the gear opens Settings',
     (tester) async {
       await tester.runAsync(
-        () => SettingsRepository(db).save(BudgetSettings.defaults()),
+        () => PlanStore(db: db).seedIntern(dailyRate: null),
       );
       await pumpApp(tester, db);
 
@@ -73,9 +72,7 @@ void main() {
   );
 
   testWidgets('Settings saves changes and keeps months', (tester) async {
-    await tester.runAsync(
-      () => SettingsRepository(db).save(BudgetSettings.defaults()),
-    );
+    await tester.runAsync(() => PlanStore(db: db).seedIntern(dailyRate: null));
     await pumpApp(tester, db);
     await openSettings(tester);
     await tapText(tester, 'Commute');
@@ -89,15 +86,18 @@ void main() {
     await settle(tester);
     expect(find.text('Settings saved.'), findsOneWidget);
 
-    final saved = await tester.runAsync(() => SettingsRepository(db).get());
-    expect(saved!.commuteRatePerDay, 25000);
+    final commute = await tester.runAsync(
+      () => PlanStore(db: db).category('Commute'),
+    );
+    expect(
+      commute!.rule,
+      const PerDayRule(ratePerDay: 25000, monthlyCap: 176000),
+    );
     await unmount(tester);
   });
 
   testWidgets('tapping a month card opens that month', (tester) async {
-    await tester.runAsync(
-      () => SettingsRepository(db).save(BudgetSettings.defaults()),
-    );
+    await tester.runAsync(() => PlanStore(db: db).seedIntern(dailyRate: null));
     await pumpApp(tester, db);
     await goToTab(tester, 'Months');
     await tester.tap(find.text('December 2026'));
@@ -113,11 +113,7 @@ void main() {
   });
 
   testWidgets('editing a month updates the dashboard', (tester) async {
-    await tester.runAsync(
-      () => SettingsRepository(
-        db,
-      ).save(BudgetSettings.defaults().copyWith(defaultDailyRate: () => 50000)),
-    );
+    await tester.runAsync(() => PlanStore(db: db).seedIntern());
     await pumpApp(tester, db);
     // 5 onsite days × ₱220. Nothing on the dashboard shows it yet.
     final commuteTotal = find.text('₱1,100.00');

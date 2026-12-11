@@ -26,7 +26,7 @@ class AppStateRepository {
 
   Future<void> setIntroSeen() => _write(AppStateKeys.introSeen, 'true');
 
-  /// Keys of dashboard alerts the user closed (see `DashboardAlert.key`).
+  /// Keys of dashboard alerts the user closed (see `PlanAlert.key`, keyed by category id).
   Stream<Set<String>> watchDismissedAlerts() =>
       _watch(AppStateKeys.dismissedAlerts).map(_decodeKeys);
 

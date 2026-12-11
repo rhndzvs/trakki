@@ -3,7 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/formatters/formatters.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../domain/domain.dart';
+import '../../../core/theme/category_colors.dart';
+import '../../../domain/plan/plan_domain.dart';
 import 'chart_axis.dart';
 import 'chart_parts.dart';
 
@@ -11,18 +12,19 @@ import 'chart_parts.dart';
 class SavingsChart extends StatelessWidget {
   const SavingsChart({super.key, required this.summary});
 
-  final DashboardSummary summary;
+  final PlanSummary summary;
 
   @override
   Widget build(BuildContext context) {
     final months = summary.months;
     final last = months.last;
+    final color = savingsColor(summary);
     final axis = niceAxis(
-      last.cumulativeSavings > last.cumulativeSavingsGoal
-          ? last.cumulativeSavings
+      last.cumulativeSaved > last.cumulativeSavingsGoal
+          ? last.cumulativeSaved
           : last.cumulativeSavingsGoal,
     );
-    List<FlSpot> spots(int Function(MonthTotals m) value) => [
+    List<FlSpot> spots(int Function(PlanMonthTotals m) value) => [
       for (var i = 0; i < months.length; i++)
         FlSpot(i.toDouble(), ChartParts.pesos(value(months[i]))),
     ];
@@ -40,7 +42,7 @@ class SavingsChart extends StatelessWidget {
           axis,
           scaler: MediaQuery.textScalerOf(context),
           bottom: (x) => x >= 0 && x < months.length
-              ? Formatters.shortMonth(months[x].month)
+              ? Formatters.shortMonth(months[x].month.firstDay)
               : '',
         ),
         lineTouchData: LineTouchData(
@@ -60,13 +62,13 @@ class SavingsChart extends StatelessWidget {
         ),
         lineBarsData: [
           LineChartBarData(
-            spots: spots((m) => m.cumulativeSavings),
-            color: AppColors.savings,
+            spots: spots((m) => m.cumulativeSaved),
+            color: color,
             barWidth: 3,
             isStrokeCapRound: true,
             belowBarData: BarAreaData(
               show: true,
-              color: AppColors.savings.withValues(alpha: 0.15),
+              color: color.withValues(alpha: 0.15),
             ),
           ),
           LineChartBarData(
@@ -81,3 +83,12 @@ class SavingsChart extends StatelessWidget {
     );
   }
 }
+
+/// The Savings category's color, for its line and legend.
+Color savingsColor(PlanSummary summary) =>
+    summary.categories
+        .where((c) => c.category.kind == CategoryKind.savings)
+        .firstOrNull
+        ?.category
+        .color ??
+    AppColors.savings;

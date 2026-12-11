@@ -4,8 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trakki/app.dart';
 import 'package:trakki/data/app_database.dart';
+import 'package:trakki/data/providers/clock_provider.dart';
 import 'package:trakki/data/providers/database_provider.dart';
 import 'package:trakki/data/providers/today_provider.dart';
+
+import 'plan_fixtures.dart';
 
 /// "Today" in app tests unless a test passes its own: mid-November 2026, the
 /// first month of the default internship.
@@ -50,6 +53,7 @@ Future<void> pumpApp(
     ProviderScope(
       overrides: [
         databaseProvider.overrideWith((ref) => db),
+        clockProvider.overrideWithValue(FixedClock(today ?? testToday)),
         todayProvider.overrideWithValue(today ?? testToday),
         ...overrides,
       ],

@@ -15,6 +15,39 @@ const internCommuteMonthlyCap = 176000;
 /// How long the Intern preset's plan runs by default.
 const internPlanMonths = 6;
 
+/// The Intern preset's categories: the original app's four, in its order.
+const internCategories = [
+  CategoryDraft(
+    name: 'Commute',
+    kind: CategoryKind.perDay,
+    colorKey: 'sky',
+    iconKey: 'bus',
+    ratePerDay: internCommuteRatePerDay,
+    monthlyCap: internCommuteMonthlyCap,
+  ),
+  CategoryDraft(
+    name: 'Savings',
+    kind: CategoryKind.savings,
+    colorKey: 'emerald',
+    iconKey: 'savings',
+    defaultPct: 3000,
+  ),
+  CategoryDraft(
+    name: 'Wants',
+    kind: CategoryKind.percent,
+    colorKey: 'amber',
+    iconKey: 'shopping_bag',
+    defaultPct: 2000,
+  ),
+  CategoryDraft(
+    name: 'Family Support',
+    kind: CategoryKind.percent,
+    colorKey: 'violet',
+    iconKey: 'favorite',
+    defaultPct: 3000,
+  ),
+];
+
 /// [date] plus [months] calendar months, on the same day of the month or
 /// the month's last day when it is shorter (Aug 31 + 6 months = Feb 28).
 DateTime addMonths(DateTime date, int months) {
@@ -38,37 +71,7 @@ PlanDraft presetDraft(PlanPreset preset, DateTime today) {
       startDate: start,
       endDate: addMonths(start, internPlanMonths),
       incomeMode: IncomeMode.dailyRate,
-      categories: const [
-        CategoryDraft(
-          name: 'Commute',
-          kind: CategoryKind.perDay,
-          colorKey: 'sky',
-          iconKey: 'bus',
-          ratePerDay: internCommuteRatePerDay,
-          monthlyCap: internCommuteMonthlyCap,
-        ),
-        CategoryDraft(
-          name: 'Savings',
-          kind: CategoryKind.savings,
-          colorKey: 'emerald',
-          iconKey: 'savings',
-          defaultPct: 3000,
-        ),
-        CategoryDraft(
-          name: 'Wants',
-          kind: CategoryKind.percent,
-          colorKey: 'amber',
-          iconKey: 'shopping_bag',
-          defaultPct: 2000,
-        ),
-        CategoryDraft(
-          name: 'Family Support',
-          kind: CategoryKind.percent,
-          colorKey: 'violet',
-          iconKey: 'favorite',
-          defaultPct: 3000,
-        ),
-      ],
+      categories: internCategories,
     ),
     PlanPreset.student => PlanDraft(
       name: 'Allowance',

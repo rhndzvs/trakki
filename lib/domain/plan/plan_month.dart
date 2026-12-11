@@ -118,6 +118,18 @@ class PlanMonth implements SyncRecord {
       .where((i) => i.categoryId == categoryId && !i.isDeleted)
       .firstOrNull;
 
+  /// This month with [change] applied to the live input for [categoryId].
+  /// Unchanged when the category is not part of this month.
+  PlanMonth withInput(
+    String categoryId,
+    MonthCategoryInput Function(MonthCategoryInput input) change,
+  ) => copyWith(
+    inputs: [
+      for (final i in inputs)
+        i.categoryId == categoryId && !i.isDeleted ? change(i) : i,
+    ],
+  );
+
   PlanMonth copyWith({
     IncomeMode? incomeMode,
     int? Function()? monthlyIncome,

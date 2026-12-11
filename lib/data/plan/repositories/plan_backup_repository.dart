@@ -3,6 +3,7 @@ import '../../app_database.dart';
 import '../backup/snapshot_validation.dart';
 import '../live_rows.dart';
 import '../plan_mappers.dart';
+import '../../repositories/app_state_repository.dart';
 import 'plan_month_repository.dart';
 
 /// Reads every live Stage 1 record for a backup, and replaces them all from
@@ -15,6 +16,13 @@ abstract interface class PlanBackupRepository {
   /// part fails, nothing changes. Throws [ArgumentError] for an invalid
   /// snapshot.
   Future<void> replaceAll(PlanSnapshot snapshot);
+
+  /// "Reset all data": deletes every plan record for good, the one hard
+  /// delete. The app returns to setup, not to the intro: someone resetting
+  /// already knows the app, so the intro is marked as seen (it can still be
+  /// replayed from Settings). Dismissed alerts are forgotten, so a fresh
+  /// start hides nothing.
+  Future<void> deleteAll();
 }
 
 class DriftPlanBackupRepository implements PlanBackupRepository {
@@ -60,12 +68,7 @@ class DriftPlanBackupRepository implements PlanBackupRepository {
       throw ArgumentError('Invalid snapshot: ${problems.first}');
     }
     return _db.transaction(() async {
-      // Children first, so foreign keys hold at every step.
-      await _db.delete(_db.planEntriesTable).go();
-      await _db.delete(_db.monthCategoriesTable).go();
-      await _db.delete(_db.planMonthsTable).go();
-      await _db.delete(_db.categoriesTable).go();
-      await _db.delete(_db.plansTable).go();
+      await _deletePlanData();
 
       await _db.into(_db.plansTable).insert(planCompanion(snapshot.plan));
       for (final c in snapshot.categories) {
@@ -81,5 +84,22 @@ class DriftPlanBackupRepository implements PlanBackupRepository {
         await _db.into(_db.planEntriesTable).insert(entryCompanion(e));
       }
     });
+  }
+
+  @override
+  Future<void> deleteAll() => _db.transaction(() async {
+    await _deletePlanData();
+    final appState = AppStateRepository(_db);
+    await appState.setIntroSeen();
+    await appState.clearDismissedAlerts();
+  });
+
+  /// Children first, so foreign keys hold at every step.
+  Future<void> _deletePlanData() async {
+    await _db.delete(_db.planEntriesTable).go();
+    await _db.delete(_db.monthCategoriesTable).go();
+    await _db.delete(_db.planMonthsTable).go();
+    await _db.delete(_db.categoriesTable).go();
+    await _db.delete(_db.plansTable).go();
   }
 }

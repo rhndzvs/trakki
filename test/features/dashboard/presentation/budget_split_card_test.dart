@@ -2,12 +2,11 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trakki/data/app_database.dart';
-import 'package:trakki/data/repositories/month_repository.dart';
-import 'package:trakki/data/repositories/settings_repository.dart';
-import 'package:trakki/domain/domain.dart';
+import 'package:trakki/domain/plan/plan_domain.dart';
 import 'package:trakki/features/dashboard/presentation/split_donut.dart';
 
 import '../../../helpers/app_harness.dart';
+import '../../../helpers/plan_store.dart';
 import '../../../helpers/test_database.dart';
 
 void main() {
@@ -17,19 +16,14 @@ void main() {
   tearDown(() => db.close());
 
   Future<void> seed(WidgetTester tester, {int? rate = 50000}) =>
-      tester.runAsync(
-        () => SettingsRepository(db).save(
-          BudgetSettings.defaults().copyWith(defaultDailyRate: () => rate),
-        ),
-      );
+      tester.runAsync(() => PlanStore(db: db).seedIntern(dailyRate: rate));
 
   Future<void> updateMonth(
     WidgetTester tester,
-    int index,
-    MonthInputs Function(MonthInputs) change,
+    PlanMonth Function(PlanMonth) change,
   ) => tester.runAsync(() async {
-    final m = (await MonthRepository(db).watchAll().first)[index];
-    await MonthRepository(db).updateInputs(m.id, change(m.inputs));
+    final store = PlanStore(db: db);
+    await store.months.update(change(await store.storedMonth(2026, 11)));
   });
 
   /// Scrolls the split card into view.
@@ -107,7 +101,7 @@ void main() {
     await showSplit(tester);
     expect(find.text('₱10,000.00'), findsOneWidget);
 
-    await updateMonth(tester, 0, (i) => i.copyWith(dailyRate: () => 60000));
+    await updateMonth(tester, (m) => m.copyWith(dailyRate: () => 60000));
     await settle(tester);
     expect(find.text('₱12,000.00'), findsOneWidget);
     await unmount(tester);
@@ -135,11 +129,11 @@ void main() {
     tester,
   ) async {
     await seed(tester);
-    await updateMonth(
-      tester,
-      0,
-      (i) => i.copyWith(savingsPct: 50, wantsPct: 30),
-    );
+    await tester.runAsync(() async {
+      final store = PlanStore(db: db);
+      await store.setValue(2026, 11, 'Savings', 5000);
+      await store.setValue(2026, 11, 'Wants', 3000);
+    });
     await pumpApp(tester, db);
     await showSplit(tester);
     expect(find.byType(SplitDonut), findsNothing);

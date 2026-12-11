@@ -1,13 +1,17 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trakki/core/theme/app_colors.dart';
-import 'package:trakki/domain/domain.dart';
+import 'package:trakki/domain/plan/plan_domain.dart';
 import 'package:trakki/features/month_detail/presentation/budget_progress_bar.dart';
 
+import '../../../helpers/plan_fixtures.dart';
+
 void main() {
+  final intern = PlanFixture(internDraft());
+
   Future<LinearProgressIndicator> pumpBar(
     WidgetTester tester,
-    BudgetCategory category,
+    Category category,
     int budget,
     int actual,
     BudgetStatus status,
@@ -16,7 +20,7 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: BudgetProgressBar(
-            data: CategoryBudget(
+            data: CategoryResult(
               category: category,
               budget: budget,
               actual: actual,
@@ -34,7 +38,7 @@ void main() {
   ) async {
     final bar = await pumpBar(
       tester,
-      BudgetCategory.wants,
+      intern['Wants'],
       164800,
       50000,
       BudgetStatus.onTrack,
@@ -47,7 +51,7 @@ void main() {
   testWidgets('near limit turns warning with an icon', (tester) async {
     final bar = await pumpBar(
       tester,
-      BudgetCategory.wants,
+      intern['Wants'],
       164800,
       150000,
       BudgetStatus.nearLimit,
@@ -62,7 +66,7 @@ void main() {
   ) async {
     final bar = await pumpBar(
       tester,
-      BudgetCategory.familySupport,
+      intern['Family Support'],
       247200,
       279200,
       BudgetStatus.overBudget,
@@ -76,7 +80,7 @@ void main() {
   testWidgets('savings above goal is good news', (tester) async {
     await pumpBar(
       tester,
-      BudgetCategory.savings,
+      intern['Savings'],
       412000,
       500000,
       BudgetStatus.goalReached,
@@ -88,7 +92,7 @@ void main() {
   testWidgets('savings below goal is neutral', (tester) async {
     final bar = await pumpBar(
       tester,
-      BudgetCategory.savings,
+      intern['Savings'],
       412000,
       12000,
       BudgetStatus.belowGoal,
@@ -103,7 +107,7 @@ void main() {
   ) async {
     final bar = await pumpBar(
       tester,
-      BudgetCategory.wants,
+      intern['Wants'],
       0,
       0,
       BudgetStatus.onTrack,

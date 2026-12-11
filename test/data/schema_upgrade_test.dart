@@ -1,17 +1,15 @@
-import 'dart:io';
-
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
+import 'package:drift_dev/api/migrations_native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trakki/data/app_database.dart';
 import 'package:trakki/data/repositories/app_state_repository.dart';
-import 'package:trakki/data/repositories/entry_repository.dart';
-import 'package:trakki/data/repositories/month_repository.dart';
-import 'package:trakki/data/repositories/settings_repository.dart';
-import 'package:trakki/domain/domain.dart';
 import 'package:trakki/domain/plan/income_mode.dart';
 
-const newTables = [
+import '../generated_migrations/schema.dart';
+
+const schema4Tables = [
+  'app_state',
   'plans',
   'categories',
   'plan_months',
@@ -19,88 +17,134 @@ const newTables = [
   'plan_entries',
 ];
 
-void main() {
-  late Directory dir;
-  late File file;
-  setUp(() {
-    dir = Directory.systemTemp.createTempSync('trakki_schema_');
-    file = File('${dir.path}/app.sqlite');
-  });
-  tearDown(() => dir.deleteSync(recursive: true));
+/// What a schema 3 phone holds, each with a row: the internship-only
+/// data, the Stage 1 tables beside it, and app_state with the intro seen.
+/// Column lists are shortened: the upgrade drops these tables whatever
+/// their columns.
+const schema3Phone = [
+  'CREATE TABLE settings (id INTEGER PRIMARY KEY, internship_start TEXT)',
+  "INSERT INTO settings VALUES (1, '2026-11-03')",
+  'CREATE TABLE months (id INTEGER PRIMARY KEY, year INTEGER, '
+      'month INTEGER)',
+  'INSERT INTO months VALUES (1, 2026, 11)',
+  'CREATE TABLE entries (id INTEGER PRIMARY KEY, month_id INTEGER '
+      'REFERENCES months (id), amount INTEGER)',
+  'INSERT INTO entries VALUES (1, 1, 12345)',
+  'CREATE TABLE app_state (key TEXT PRIMARY KEY, value TEXT)',
+  "INSERT INTO app_state VALUES ('intro_seen', 'true')",
+  "INSERT INTO app_state VALUES ('dismissed_alerts', '[\"2026-11|x\"]')",
+  'CREATE TABLE plans (id TEXT PRIMARY KEY, name TEXT)',
+  "INSERT INTO plans VALUES ('p', 'Old')",
+  'CREATE TABLE categories (id TEXT PRIMARY KEY, plan_id TEXT '
+      'REFERENCES plans (id))',
+  "INSERT INTO categories VALUES ('c', 'p')",
+  'CREATE TABLE plan_months (id TEXT PRIMARY KEY, plan_id TEXT '
+      'REFERENCES plans (id))',
+  'CREATE TABLE month_categories (id TEXT PRIMARY KEY, month_id TEXT '
+      'REFERENCES plan_months (id))',
+  'CREATE TABLE plan_entries (id TEXT PRIMARY KEY, month_id TEXT '
+      'REFERENCES plan_months (id))',
+];
 
-  AppDatabase open() => AppDatabase(
-    DatabaseConnection(NativeDatabase(file), closeStreamsSynchronously: true),
+/// A schema 1 phone: only the internship tables, no app_state.
+const schema1Phone = [
+  'CREATE TABLE settings (id INTEGER PRIMARY KEY)',
+  'INSERT INTO settings VALUES (1)',
+  'CREATE TABLE months (id INTEGER PRIMARY KEY)',
+  'CREATE TABLE entries (id INTEGER PRIMARY KEY)',
+];
+
+void main() {
+  /// A database that ran [statements] at [version] before Trakki opens it.
+  AppDatabase open(List<String> statements, int version) => AppDatabase(
+    DatabaseConnection(
+      NativeDatabase.memory(
+        setup: (raw) {
+          for (final sql in statements) {
+            raw.execute(sql);
+          }
+          raw.userVersion = version;
+        },
+      ),
+      closeStreamsSynchronously: true,
+    ),
   );
 
   Future<List<String>> tables(AppDatabase db) async => [
     for (final row
         in await db
-            .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
+            .customSelect(
+              "SELECT name FROM sqlite_master WHERE type = 'table' "
+              "AND name NOT LIKE 'sqlite_%'",
+            )
             .get())
       row.read<String>('name'),
   ];
 
-  test('schema 2 to 3 adds the plan tables and keeps every old row', () async {
-    // A schema 2 phone: internship data, then the new tables taken away.
-    var db = open();
-    await SettingsRepository(db).save(BudgetSettings.defaults());
-    final months = await MonthRepository(db).watchAll().first;
-    await EntryRepository(db).add(
-      months.first.id,
-      Entry(
-        category: BudgetCategory.wants,
-        date: DateTime(months.first.year, months.first.month, 10),
-        note: 'Snacks',
-        amount: 12345,
-      ),
+  Future<int> userVersion(AppDatabase db) async =>
+      (await db.customSelect('PRAGMA user_version').getSingle()).read<int>(
+        'user_version',
+      );
+
+  test('schema 4 matches the saved snapshot in drift_schemas/', () async {
+    final verifier = SchemaVerifier(GeneratedHelper());
+    final db = AppDatabase(await verifier.startAt(4));
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(
+      db,
+      4,
+      options: const ValidationOptions(validateDropped: true),
     );
-    await AppStateRepository(db).setIntroSeen();
-    for (final t in newTables.reversed) {
-      await db.customStatement('DROP TABLE $t');
-    }
-    await db.customStatement('PRAGMA user_version = 2');
-    expect(await tables(db), isNot(contains('plans')));
-    await db.close();
+  });
 
-    // Reopening runs the upgrade.
-    db = open();
-    final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 3);
-    expect(await tables(db), containsAll(newTables));
+  test('schema 3 to 4 is a fresh start: every old table and row is gone, '
+      'and the intro shows again', () async {
+    final db = open(schema3Phone, 3);
+    addTearDown(db.close);
 
-    expect(await SettingsRepository(db).watch().first, isNotNull);
-    final after = await MonthRepository(db).watchAll().first;
-    expect(after, hasLength(months.length));
-    final entries = await EntryRepository(db).watchByMonth().first;
-    final kept = entries[months.first.id]!.single;
-    expect(kept.note, 'Snacks');
-    expect(kept.amount, 12345);
-    expect(await AppStateRepository(db).watchIntroSeen().first, isTrue);
-
-    // The new tables are empty and usable.
+    expect(await userVersion(db), 4);
+    expect(await tables(db), unorderedEquals(schema4Tables));
+    await db.validateDatabaseSchema(
+      options: const ValidationOptions(validateDropped: true),
+    );
+    expect(await db.select(db.appStateTable).get(), isEmpty);
     expect(await db.select(db.plansTable).get(), isEmpty);
+    final appState = AppStateRepository(db);
+    expect(await appState.watchIntroSeen().first, isFalse);
+    expect(await appState.watchDismissedAlerts().first, isEmpty);
+
+    // The new tables are usable, and app_state keeps its keys.
+    await appState.setIntroSeen();
+    expect(await appState.watchIntroSeen().first, isTrue);
     await db
         .into(db.plansTable)
         .insert(
           PlansTableCompanion.insert(
             id: '00000000-0000-4000-8000-000000000001',
-            name: 'Test',
+            name: 'Internship',
             startDate: DateTime.utc(2026, 11, 3),
-            incomeMode: IncomeMode.fixedMonthly,
+            incomeMode: IncomeMode.dailyRate,
             createdAt: 1,
             updatedAt: 1,
           ),
         );
     expect(await db.select(db.plansTable).get(), hasLength(1));
-    await db.close();
   });
 
-  test('a fresh install gets every table at schema 3', () async {
-    final db = open();
-    expect(
-      await tables(db),
-      containsAll([...newTables, 'settings', 'months', 'entries', 'app_state']),
+  test('schema 1 to 4 is a fresh start too', () async {
+    final db = open(schema1Phone, 1);
+    addTearDown(db.close);
+    expect(await userVersion(db), 4);
+    expect(await tables(db), unorderedEquals(schema4Tables));
+    await db.validateDatabaseSchema(
+      options: const ValidationOptions(validateDropped: true),
     );
-    await db.close();
+  });
+
+  test('a fresh install gets only the schema 4 tables', () async {
+    final db = open(const [], 0);
+    addTearDown(db.close);
+    expect(await userVersion(db), 4);
+    expect(await tables(db), unorderedEquals(schema4Tables));
   });
 }

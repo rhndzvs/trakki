@@ -15,14 +15,15 @@ import '../../../core/widgets/daily_rate_section.dart';
 import '../../../core/widgets/internship_dates_section.dart';
 import '../../../core/widgets/settings_controllers.dart';
 import '../../../data/providers/repository_providers.dart';
-import '../../../domain/domain.dart';
+import '../../../data/providers/today_provider.dart';
+import '../../../domain/plan/plan_domain.dart';
 import 'setup_progress.dart';
 import 'setup_review.dart';
 import 'setup_step.dart';
 
-/// First-run setup, one question per step. Uses the same fields and checks
-/// as the Settings form. Saving creates the months; the router then shows
-/// the welcome screen.
+/// First-run setup, one question per step, for an Intern plan. Uses the
+/// same fields and checks as the Settings form. Saving creates the plan and
+/// its months; the router then shows the welcome screen.
 class SetupScreen extends ConsumerStatefulWidget {
   const SetupScreen({super.key});
 
@@ -32,7 +33,10 @@ class SetupScreen extends ConsumerStatefulWidget {
 
 class _SetupScreenState extends ConsumerState<SetupScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _fields = SettingsControllers(BudgetSettings.defaults());
+
+  /// The Intern preset, starting today. Its name and income mode are kept.
+  late final PlanDraft _preset;
+  late final SettingsControllers _fields;
   SetupStep _step = SetupStep.values.first;
   bool _saving = false;
 
@@ -46,6 +50,8 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
   @override
   void initState() {
     super.initState();
+    _preset = presetDraft(PlanPreset.intern, ref.read(todayProvider));
+    _fields = SettingsControllers.forDraft(_preset);
     _rateEmpty = _fields.dailyRate.text.trim().isEmpty;
     _fields.dailyRate.addListener(_onRateChanged);
   }
@@ -75,9 +81,9 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
     return switch (step) {
       SetupStep.dates => input.datesOk,
       SetupStep.dailyRate => input.dailyRateOk,
-      SetupStep.commute => input.commuteOk,
+      SetupStep.commute => input.perDayOk,
       SetupStep.split => input.splitOk,
-      SetupStep.review => input.toSettings() != null,
+      SetupStep.review => input.isValid,
     };
   }
 
@@ -115,15 +121,17 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
   }
 
   Future<void> _finish() async {
-    final settings = _fields.input.toSettings();
-    if (settings == null) {
+    final draft = _fields.input.toPlanDraft(_preset);
+    if (draft == null) {
       // Only reachable if a step was skipped; send the user to fix it.
       _goTo(SetupStep.values.firstWhere((s) => !_stepValid(s)));
       return _showSnack(ValidationMessages.fixFields);
     }
     setState(() => _saving = true);
     try {
-      await ref.read(settingsRepositoryProvider).save(settings);
+      await ref
+          .read(planSetupRepositoryProvider)
+          .create(draft, today: ref.read(todayProvider));
     } catch (_) {
       if (mounted) _showSnack(ValidationMessages.settingsNotSaved);
     } finally {
@@ -149,19 +157,16 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
     SetupStep.commute => CommuteSettingsSection(
       title: null,
       framed: false,
-      commuteRate: _fields.commuteRate,
-      maxCommute: _fields.maxCommute,
+      fields: _fields,
     ),
     SetupStep.split => AllocationSection(
       title: null,
       framed: false,
-      savings: _fields.savings,
-      wants: _fields.wants,
-      family: _fields.family,
+      fields: _fields,
     ),
     // Every earlier step was checked before reaching this one.
     SetupStep.review => SetupReview(
-      settings: _fields.input.toSettings()!,
+      draft: _fields.input.toPlanDraft(_preset)!,
       onEdit: _goTo,
     ),
   };

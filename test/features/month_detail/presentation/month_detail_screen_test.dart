@@ -2,10 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trakki/data/app_database.dart';
-import 'package:trakki/data/repositories/settings_repository.dart';
-import 'package:trakki/domain/domain.dart';
 
 import '../../../helpers/app_harness.dart';
+import '../../../helpers/plan_store.dart';
 import '../../../helpers/test_database.dart';
 
 void main() {
@@ -17,11 +16,7 @@ void main() {
   /// Sets up the defaults with a ₱500 daily rate and opens November 2026:
   /// the CLAUDE.md worked example (₱500 × 20 days).
   Future<void> openNovember(WidgetTester tester) async {
-    await tester.runAsync(
-      () => SettingsRepository(
-        db,
-      ).save(BudgetSettings.defaults().copyWith(defaultDailyRate: () => 50000)),
-    );
+    await tester.runAsync(() => PlanStore(db: db).seedIntern());
     await pumpApp(tester, db);
     await goToTab(tester, 'Months');
     await tester.tap(find.text('November 2026'));

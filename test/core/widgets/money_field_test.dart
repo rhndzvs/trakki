@@ -4,12 +4,10 @@ import 'package:trakki/core/theme/app_theme.dart';
 import 'package:trakki/core/widgets/money_field.dart';
 import 'package:trakki/data/app_database.dart';
 import 'package:trakki/data/repositories/app_state_repository.dart';
-import 'package:trakki/data/repositories/backup_repository.dart';
-import 'package:trakki/data/repositories/month_repository.dart';
-import 'package:trakki/data/repositories/settings_repository.dart';
-import 'package:trakki/domain/domain.dart';
+import 'package:trakki/domain/plan/plan_domain.dart';
 
 import '../../helpers/app_harness.dart';
+import '../../helpers/plan_store.dart';
 import '../../helpers/test_database.dart';
 
 const negative = "Amounts can't be negative.";
@@ -54,10 +52,6 @@ void main() {
     setUp(() => db = testDatabase());
     tearDown(() => db.close());
 
-    final withRate = BudgetSettings.defaults().copyWith(
-      defaultDailyRate: () => 50000,
-    );
-
     testWidgets('setup: daily rate', (tester) async {
       await tester.runAsync(() => AppStateRepository(db).setIntroSeen());
       await pumpApp(tester, db);
@@ -72,7 +66,7 @@ void main() {
     });
 
     testWidgets('settings: commute limit is not saved', (tester) async {
-      await tester.runAsync(() => SettingsRepository(db).save(withRate));
+      await tester.runAsync(() => PlanStore(db: db).seedIntern());
       await pumpApp(tester, db);
       await openSettings(tester);
       await tapText(tester, 'Commute');
@@ -82,12 +76,17 @@ void main() {
       expect(find.text(negative), findsOneWidget);
       await tapText(tester, 'Save changes');
 
-      final saved = await tester.runAsync(() => SettingsRepository(db).get());
-      expect(saved!.maxMonthlyCommuteBudget, 176000);
+      final commute = await tester.runAsync(
+        () => PlanStore(db: db).category('Commute'),
+      );
+      expect(
+        commute!.rule,
+        const PerDayRule(ratePerDay: 22000, monthlyCap: 176000),
+      );
     });
 
     testWidgets('month detail: daily rate is not saved', (tester) async {
-      await tester.runAsync(() => SettingsRepository(db).save(withRate));
+      await tester.runAsync(() => PlanStore(db: db).seedIntern());
       await pumpApp(tester, db);
       await goToTab(tester, 'Months');
       await tester.tap(find.text('November 2026'));
@@ -98,14 +97,14 @@ void main() {
       expect(find.text(negative), findsOneWidget);
       expect(find.text('₱10,000.00'), findsOneWidget); // allowance unchanged
 
-      final months = await tester.runAsync(
-        () => MonthRepository(db).watchAll().first,
+      final nov = await tester.runAsync(
+        () => PlanStore(db: db).storedMonth(2026, 11),
       );
-      expect(months!.first.inputs.dailyRate, 50000);
+      expect(nov!.dailyRate, 50000);
     });
 
     testWidgets('entries: amount is not added', (tester) async {
-      await tester.runAsync(() => SettingsRepository(db).save(withRate));
+      await tester.runAsync(() => PlanStore(db: db).seedIntern());
       await pumpApp(tester, db);
       await tester.tap(find.byTooltip('Add entry'));
       await settle(tester);
@@ -119,8 +118,10 @@ void main() {
       await settle(tester);
 
       expect(find.byType(BottomSheet), findsOneWidget); // still open
-      final stored = await tester.runAsync(() => BackupRepository(db).read());
-      expect(stored!.entryCount, 0);
+      final stored = await tester.runAsync(
+        () => PlanStore(db: db).backup.read(),
+      );
+      expect(stored!.entries, isEmpty);
     });
   });
 }

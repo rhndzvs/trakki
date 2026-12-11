@@ -125,3 +125,18 @@ PlanDraft completeDraft(PlanPreset preset, {DateTime? today}) {
     ],
   );
 }
+
+/// The plan setup saves for the Intern preset: start Nov 3, 2026, end
+/// May 3, 2027, Intern defaults, and [dailyRate] centavos (₱500 unless
+/// given; pass null for none).
+PlanDraft internDraft({DateTime? start, int? dailyRate = 50000}) {
+  final d = presetDraft(PlanPreset.intern, start ?? DateTime.utc(2026, 11, 3));
+  return PlanDraft(
+    name: d.name,
+    startDate: d.startDate,
+    endDate: d.endDate,
+    incomeMode: d.incomeMode,
+    defaultDailyRate: dailyRate,
+    categories: d.categories,
+  );
+}

@@ -3,33 +3,36 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/formatters/formatters.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
-import '../../../domain/domain.dart';
+import '../../../domain/plan/plan_domain.dart';
 import 'setup_step.dart';
 
 /// Everything setup will save, one row per step, each with an Edit button
 /// that jumps back to that step.
 class SetupReview extends StatelessWidget {
-  const SetupReview({super.key, required this.settings, required this.onEdit});
+  const SetupReview({super.key, required this.draft, required this.onEdit});
 
-  final BudgetSettings settings;
+  final PlanDraft draft;
   final ValueChanged<SetupStep> onEdit;
 
   @override
   Widget build(BuildContext context) {
-    final s = settings;
-    final months = generateMonths(s.internshipStart, s.internshipEnd).length;
-    final weekdays = countWeekdays(s.internshipStart, s.internshipEnd);
-    final splitTotal = allocationBasisPoints(
-      s.defaultSavingsPct,
-      s.defaultWantsPct,
-      s.defaultFamilyPct,
-    );
+    final d = draft;
+    final end = d.endDate!;
+    final months = MonthRef.of(end).monthsAfter(MonthRef.of(d.startDate)) + 1;
+    final weekdays = countWeekdays(d.startDate, end);
+    final split = [
+      for (final c in d.categories)
+        if (c.kind.usesPercent) c,
+    ];
+    final splitTotal = split.fold(0, (s, c) => s + c.defaultPct!);
+    final savings = split.firstWhere((c) => c.kind == CategoryKind.savings);
+    final rate = d.defaultDailyRate;
 
     final rows = [
       _ReviewRow(
         step: SetupStep.dates,
         label: 'Internship dates',
-        value: Formatters.dateRange(s.internshipStart, s.internshipEnd),
+        value: Formatters.dateRange(d.startDate, end),
         detail:
             '$months ${months == 1 ? 'month' : 'months'} · '
             '$weekdays ${weekdays == 1 ? 'weekday' : 'weekdays'}',
@@ -38,32 +41,29 @@ class SetupReview extends StatelessWidget {
       _ReviewRow(
         step: SetupStep.dailyRate,
         label: 'Daily rate',
-        value: s.defaultDailyRate == null
-            ? 'Not set yet'
-            : Formatters.currency(s.defaultDailyRate!),
-        detail: s.defaultDailyRate == null
-            ? 'You can add it to each month later.'
-            : null,
+        value: rate == null ? 'Not set yet' : Formatters.currency(rate),
+        detail: rate == null ? 'You can add it to each month later.' : null,
         onEdit: onEdit,
       ),
-      _ReviewRow(
-        step: SetupStep.commute,
-        label: 'Commute',
-        value: '${Formatters.currency(s.commuteRatePerDay)} per onsite day',
-        detail:
-            'Up to ${Formatters.currency(s.maxMonthlyCommuteBudget)} a month',
-        onEdit: onEdit,
-      ),
+      for (final c in d.categories)
+        if (c.kind == CategoryKind.perDay)
+          _ReviewRow(
+            step: SetupStep.commute,
+            label: c.name,
+            value: '${Formatters.currency(c.ratePerDay!)} per onsite day',
+            detail: 'Up to ${Formatters.currency(c.monthlyCap!)} a month',
+            onEdit: onEdit,
+          ),
       _ReviewRow(
         step: SetupStep.split,
         label: 'Budget split',
-        value:
-            'Savings ${Formatters.percent(s.defaultSavingsPct)} · '
-            'Wants ${Formatters.percent(s.defaultWantsPct)} · '
-            'Family Support ${Formatters.percent(s.defaultFamilyPct)}',
-        detail: splitTotal < 10000
-            ? 'The other ${Formatters.percent((10000 - splitTotal) / 100)} '
-                  'goes to Savings.'
+        value: split
+            .map((c) => '${c.name} ${Formatters.percent(c.defaultPct! / 100)}')
+            .join(' · '),
+        detail: splitTotal < fullPercent
+            ? 'The other '
+                  '${Formatters.percent((fullPercent - splitTotal) / 100)} '
+                  'goes to ${savings.name}.'
             : null,
         onEdit: onEdit,
       ),

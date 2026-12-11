@@ -2,12 +2,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trakki/core/theme/app_theme.dart';
 import 'package:trakki/core/widgets/settings_form.dart';
-import 'package:trakki/domain/domain.dart';
+import 'package:trakki/core/widgets/settings_controllers.dart';
+import 'package:trakki/domain/plan/plan_domain.dart';
+
+import '../../helpers/plan_fixtures.dart';
 
 void main() {
-  late List<BudgetSettings> submitted;
+  /// What each save would store, as a plan draft.
+  late List<PlanDraft> submitted;
 
-  Future<void> pumpForm(WidgetTester tester, {BudgetSettings? initial}) async {
+  Future<void> pumpForm(WidgetTester tester) async {
     submitted = [];
     await tester.pumpWidget(
       MaterialApp(
@@ -15,9 +19,11 @@ void main() {
         home: Scaffold(
           body: SingleChildScrollView(
             child: SettingsForm(
-              initial: initial ?? BudgetSettings.defaults(),
+              fields: () =>
+                  SettingsControllers.forDraft(internDraft(dailyRate: null)),
               submitLabel: 'Save',
-              onSubmit: (s) async => submitted.add(s),
+              onSubmit: (f) async =>
+                  submitted.add(f.input.toPlanDraft(internDraft())!),
             ),
           ),
         ),
@@ -33,7 +39,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('starts from the settings defaults', (tester) async {
+  testWidgets('starts from the Intern defaults', (tester) async {
     await pumpForm(tester);
     expect(find.text('Nov 3, 2026'), findsOneWidget);
     expect(find.text('May 3, 2027'), findsOneWidget);
@@ -51,7 +57,10 @@ void main() {
     await tapSave(tester);
     expect(submitted, hasLength(1));
     expect(submitted.single.defaultDailyRate, isNull);
-    expect(submitted.single.commuteRatePerDay, 22000);
+    expect(
+      submitted.single.categories.first.toRule(),
+      const PerDayRule(ratePerDay: 22000, monthlyCap: 176000),
+    );
   });
 
   testWidgets('saves typed values as centavos and percentages', (tester) async {
@@ -60,7 +69,7 @@ void main() {
     await tester.enterText(field('Wants'), '12.5');
     await tapSave(tester);
     expect(submitted.single.defaultDailyRate, 50050);
-    expect(submitted.single.defaultWantsPct, 12.5);
+    expect(submitted.single.categories[2].defaultPct, 1250);
   });
 
   testWidgets('over 100% shows the error banner and blocks saving', (

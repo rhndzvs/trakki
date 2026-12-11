@@ -4,14 +4,14 @@ import '../../../core/formatters/formatters.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/large_text.dart';
-import '../../../domain/domain.dart';
+import '../../../domain/plan/plan_domain.dart';
 
 /// One entry: note, date, amount and a delete button. With large system
 /// text the amount moves under the note, so the note keeps the full width.
 class EntryTile extends StatelessWidget {
   const EntryTile({super.key, required this.entry, required this.onDelete});
 
-  final Entry entry;
+  final PlanEntry entry;
   final VoidCallback onDelete;
 
   @override

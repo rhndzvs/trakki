@@ -1,7 +1,7 @@
 import 'calendar.dart';
 
-/// One calendar month of the internship, clipped to the internship period.
-/// The first and last months are usually partial.
+/// One calendar month of a plan, clipped to the plan's dates. The first
+/// and last months may be partial.
 class MonthSpan {
   MonthSpan({
     required this.year,
@@ -14,17 +14,11 @@ class MonthSpan {
   final int year;
   final int month;
 
-  /// First day of the month that falls inside the internship.
+  /// First day of the month that falls inside the plan.
   final DateTime start;
 
-  /// Last day of the month that falls inside the internship (inclusive).
+  /// Last day of the month that falls inside the plan (inclusive).
   final DateTime end;
-
-  /// Stable key for storage and lookups, e.g. `2026-11`.
-  String get key => monthKey(year, month);
-
-  /// Weekdays inside this span. The default number of internship days.
-  int get defaultInternshipDays => countWeekdays(start, end);
 
   /// Calendar days in this span, weekends included.
   int get dayCount => end.difference(start).inDays + 1;
@@ -41,81 +35,5 @@ class MonthSpan {
   int get hashCode => Object.hash(year, month, start, end);
 
   @override
-  String toString() => 'MonthSpan($key, $start – $end)';
-}
-
-String monthKey(int year, int month) =>
-    '$year-${month.toString().padLeft(2, '0')}';
-
-/// Splits the internship period into calendar months, both ends inclusive.
-/// Nov 3, 2026 to May 3, 2027 gives 7 months. Returns an empty list when
-/// [end] is before [start].
-List<MonthSpan> generateMonths(DateTime start, DateTime end) {
-  final first = dateOnly(start);
-  final last = dateOnly(end);
-  final months = <MonthSpan>[];
-  if (last.isBefore(first)) return months;
-  var year = first.year;
-  var month = first.month;
-  // Compare months as a single number, e.g. 2026-11 → 24323.
-  final lastIndex = last.year * 12 + last.month;
-  while (year * 12 + month <= lastIndex) {
-    final monthStart = DateTime.utc(year, month);
-    final monthEnd = lastDayOfMonth(year, month);
-    months.add(
-      MonthSpan(
-        year: year,
-        month: month,
-        start: monthStart.isBefore(first) ? first : monthStart,
-        end: monthEnd.isAfter(last) ? last : monthEnd,
-      ),
-    );
-    month++;
-    if (month > 12) {
-      month = 1;
-      year++;
-    }
-  }
-  return months;
-}
-
-/// The span for a stored month. Inside the internship it is clipped to the
-/// internship dates; a month left outside the period (after the dates were
-/// changed) gets its full calendar month.
-MonthSpan monthSpanFor({
-  required int year,
-  required int month,
-  required DateTime internshipStart,
-  required DateTime internshipEnd,
-}) {
-  final monthStart = DateTime.utc(year, month);
-  final monthEnd = lastDayOfMonth(year, month);
-  final first = dateOnly(internshipStart);
-  final last = dateOnly(internshipEnd);
-  final start = monthStart.isBefore(first) ? first : monthStart;
-  final end = monthEnd.isAfter(last) ? last : monthEnd;
-  if (end.isBefore(start)) {
-    return MonthSpan(
-      year: year,
-      month: month,
-      start: monthStart,
-      end: monthEnd,
-    );
-  }
-  return MonthSpan(year: year, month: month, start: start, end: end);
-}
-
-/// True when the calendar month overlaps the internship period.
-bool isMonthInPeriod({
-  required int year,
-  required int month,
-  required DateTime internshipStart,
-  required DateTime internshipEnd,
-}) {
-  final index = year * 12 + month;
-  final first = dateOnly(internshipStart);
-  final last = dateOnly(internshipEnd);
-  return !last.isBefore(first) &&
-      index >= first.year * 12 + first.month &&
-      index <= last.year * 12 + last.month;
+  String toString() => 'MonthSpan($year-$month, $start – $end)';
 }

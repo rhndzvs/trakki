@@ -4,15 +4,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/formatters/formatters.dart';
 import '../../../core/router/app_routes.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/theme/category_colors.dart';
 import '../../../core/theme/category_icons.dart';
 import '../../../core/widgets/content_width.dart';
 import '../../../core/widgets/settings_button.dart';
 import '../../../core/widgets/empty_state.dart';
-import '../../../data/providers/settings_provider.dart';
-import '../../../domain/domain.dart';
+import '../../../data/providers/plan_providers.dart';
+import '../../../domain/plan/plan_domain.dart';
 import '../providers/dashboard_summary_provider.dart';
 import '../providers/selected_month_provider.dart';
 import 'budget_split_card.dart';
@@ -31,7 +31,7 @@ class DashboardScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final summary = ref.watch(dashboardSummaryProvider);
-    final settings = ref.watch(settingsProvider).value;
+    final plan = ref.watch(planProvider).value;
 
     return Scaffold(
       appBar: AppBar(
@@ -40,7 +40,10 @@ class DashboardScreen extends ConsumerWidget {
         actions: const [SettingsButton()],
       ),
       body: switch (summary) {
-        AsyncData(:final value) => _Content(summary: value, settings: settings),
+        AsyncData(value: final PlanSummary value) when plan != null => _Content(
+          summary: value,
+          plan: plan,
+        ),
         AsyncError() => const EmptyState(
           icon: Icons.error_rounded,
           message: "Your totals couldn't be loaded. Close the app and open it again.",
@@ -52,16 +55,31 @@ class DashboardScreen extends ConsumerWidget {
 }
 
 class _Content extends ConsumerWidget {
-  const _Content({required this.summary, required this.settings});
+  const _Content({required this.summary, required this.plan});
 
-  final DashboardSummary summary;
-  final BudgetSettings? settings;
+  final PlanSummary summary;
+  final Plan plan;
+
+  /// "Total Savings", "Total Wants Expenses": one card per category.
+  static String _kpiLabel(Category c) => c.kind == CategoryKind.savings
+      ? 'Total ${c.name}'
+      : 'Total ${c.name} Expenses';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = summary;
     final choice = ref.watch(selectedMonthProvider).value;
     final count = s.months.length;
+    final end = plan.endDate;
+    final kpis = [
+      for (final c in s.categories)
+        KpiCard(
+          label: _kpiLabel(c.category),
+          centavos: c.actual,
+          icon: c.category.icon,
+          color: c.category.color,
+        ),
+    ];
 
     return ListView(
       padding: ContentWidth.padding(context),
@@ -69,48 +87,26 @@ class _Content extends ConsumerWidget {
         const DashboardAlertBanner(),
         HeroCard(
           label: 'Total Internship Allowance',
-          centavos: s.totalAllowance,
-          caption: settings == null
-              ? null
-              : '${Formatters.dateRange(settings!.internshipStart, settings!.internshipEnd)}'
+          centavos: s.totalIncome,
+          caption: end == null || !s.range.isWholePlan
+              ? 'Last ${s.months.length} months'
+              : '${Formatters.dateRange(plan.startDate, end)}'
                     ' · $count ${count == 1 ? 'month' : 'months'}',
         ),
-        const SizedBox(height: AppSpacing.md),
-        KpiRow(
-          left: KpiCard(
-            label: 'Total Commute Expenses',
-            centavos: s.totalCommute,
-            icon: BudgetCategory.commute.icon,
-            color: AppColors.commute,
-          ),
-          right: KpiCard(
-            label: 'Total Savings',
-            centavos: s.totalSavings,
-            icon: BudgetCategory.savings.icon,
-            color: AppColors.savings,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        KpiRow(
-          left: KpiCard(
-            label: 'Total Wants Expenses',
-            centavos: s.totalWants,
-            icon: BudgetCategory.wants.icon,
-            color: AppColors.wants,
-          ),
-          right: KpiCard(
-            label: 'Total Family Support',
-            centavos: s.totalFamily,
-            icon: BudgetCategory.familySupport.icon,
-            color: AppColors.familySupport,
-          ),
-        ),
+        // Two KPI cards per row, in the plan's category order.
+        for (var i = 0; i < kpis.length; i += 2) ...[
+          const SizedBox(height: AppSpacing.md),
+          if (i + 1 < kpis.length)
+            KpiRow(left: kpis[i], right: kpis[i + 1])
+          else
+            kpis[i],
+        ],
         if (choice != null) ...[
           const SizedBox(height: AppSpacing.xl),
           BudgetSplitCard(
             choice: choice,
             onPick: ref.read(pickedMonthProvider.notifier).pick,
-            onOpenMonth: (m) => context.go(AppRoutes.month(m.record.id)),
+            onOpenMonth: (m) => context.go(AppRoutes.month(m.month.id)),
           ),
         ],
         const SizedBox(height: AppSpacing.xxl),

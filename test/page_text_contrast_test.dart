@@ -2,13 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trakki/core/theme/app_colors.dart';
 import 'package:trakki/data/app_database.dart';
-import 'package:trakki/data/repositories/entry_repository.dart';
-import 'package:trakki/data/repositories/month_repository.dart';
-import 'package:trakki/data/repositories/settings_repository.dart';
-import 'package:trakki/domain/domain.dart';
 
 import 'core/theme/app_colors_test.dart' show contrast;
 import 'helpers/app_harness.dart';
+import 'helpers/plan_store.dart';
 import 'helpers/test_database.dart';
 
 /// Text that sits directly on the page background (not on a white card,
@@ -20,22 +17,10 @@ void main() {
   tearDown(() => db.close());
 
   Future<void> seed(WidgetTester tester) => tester.runAsync(() async {
-    await SettingsRepository(
-      db,
-    ).save(BudgetSettings.defaults().copyWith(defaultDailyRate: () => 50000));
-    final nov = (await MonthRepository(db).watchAll().first).first;
-    await MonthRepository(
-      db,
-    ).updateInputs(nov.id, nov.inputs.copyWith(onsiteDays: 10));
-    await EntryRepository(db).add(
-      nov.id,
-      Entry(
-        category: BudgetCategory.wants,
-        date: DateTime(2026, 11, 5),
-        note: 'Concert ticket',
-        amount: 160000,
-      ),
-    );
+    final store = PlanStore(db: db);
+    await store.seedIntern();
+    await store.setValue(2026, 11, 'Commute', 10);
+    await store.addEntry(2026, 11, 'Wants', 160000, note: 'Concert ticket');
   });
 
   /// Every visible piece of text whose painted background is the page,
@@ -94,9 +79,7 @@ void main() {
   });
 
   testWidgets('dashboard with no allowance yet', (tester) async {
-    await tester.runAsync(
-      () => SettingsRepository(db).save(BudgetSettings.defaults()),
-    );
+    await tester.runAsync(() => PlanStore(db: db).seedIntern(dailyRate: null));
     await pumpApp(tester, db, height: 4000);
     checkPageText(tester, 'empty dashboard');
   });
@@ -130,7 +113,9 @@ Color? _backgroundOf(Element element) {
     return color.a < 1;
   });
   if (layers.isEmpty || layers.last.a < 1) return null;
-  return layers.reversed.reduce((below, above) => Color.alphaBlend(above, below));
+  return layers.reversed.reduce(
+    (below, above) => Color.alphaBlend(above, below),
+  );
 }
 
 Color? _fillOf(Widget w) => switch (w) {

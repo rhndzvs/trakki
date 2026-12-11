@@ -8,8 +8,9 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
-import '../../../data/providers/settings_provider.dart';
-import '../../../domain/domain.dart';
+import '../../../data/providers/plan_providers.dart';
+import '../../../data/providers/today_provider.dart';
+import '../../../domain/plan/plan_domain.dart';
 
 /// Shown once, right after setup: a short welcome, then the Dashboard.
 class WelcomeScreen extends ConsumerWidget {
@@ -17,14 +18,13 @@ class WelcomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final settings = ref.watch(settingsProvider).value;
-    if (settings == null) {
+    final plan = ref.watch(planProvider).value;
+    if (plan == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
-    final months = generateMonths(
-      settings.internshipStart,
-      settings.internshipEnd,
-    ).length;
+    final today = ref.watch(todayProvider);
+    final months = planMonths(plan, today).length;
+    final end = plan.endDate ?? lastPlanMonth(plan, today).lastDay;
 
     return Scaffold(
       body: SafeArea(
@@ -53,8 +53,8 @@ class WelcomeScreen extends ConsumerWidget {
                   Text(
                     'Trakki made $months monthly '
                     '${months == 1 ? 'budget' : 'budgets'} for '
-                    '${Formatters.dateRange(settings.internshipStart, settings.internshipEnd)}.'
-                    '${settings.defaultDailyRate == null ? ' Add your daily rate to a month to see its allowance.' : ''}',
+                    '${Formatters.dateRange(plan.startDate, end)}.'
+                    '${plan.defaultDailyRate == null ? ' Add your daily rate to a month to see its allowance.' : ''}',
                     style: AppTextStyles.body.copyWith(
                       color: AppColors.mutedOnTint,
                     ),

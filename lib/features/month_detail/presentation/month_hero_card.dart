@@ -7,7 +7,8 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/calculated_field.dart';
 import '../../../core/widgets/money_field.dart';
-import '../../../domain/domain.dart';
+import '../../../core/messages/name_list.dart';
+import '../../../domain/plan/plan_domain.dart';
 import 'days_field.dart';
 
 /// The month's one big figure, "left to spend", then the allowance it comes
@@ -15,8 +16,8 @@ import 'days_field.dart';
 class MonthHeroCard extends StatefulWidget {
   const MonthHeroCard({super.key, required this.view, required this.onChanged});
 
-  final MonthView view;
-  final ValueChanged<MonthInputs> onChanged;
+  final PlanMonthView view;
+  final ValueChanged<PlanMonth> onChanged;
 
   @override
   State<MonthHeroCard> createState() => _MonthHeroCardState();
@@ -24,13 +25,13 @@ class MonthHeroCard extends StatefulWidget {
 
 class _MonthHeroCardState extends State<MonthHeroCard> {
   late final _rate = TextEditingController(
-    text: _inputs.dailyRate == null
+    text: _month.dailyRate == null
         ? ''
-        : Formatters.editableAmount(_inputs.dailyRate!),
+        : Formatters.editableAmount(_month.dailyRate!),
   );
-  late final _days = TextEditingController(text: '${_inputs.internshipDays}');
+  late final _days = TextEditingController(text: '${_month.workdays}');
 
-  MonthInputs get _inputs => widget.view.record.inputs;
+  PlanMonth get _month => widget.view.month;
 
   @override
   void dispose() {
@@ -42,16 +43,21 @@ class _MonthHeroCardState extends State<MonthHeroCard> {
   void _rateChanged(String text) {
     // An empty rate is allowed: the month simply has no allowance yet.
     if (text.trim().isEmpty) {
-      widget.onChanged(_inputs.copyWith(dailyRate: () => null));
+      widget.onChanged(_month.copyWith(dailyRate: () => null));
       return;
     }
     final r = parseMoney(text);
-    if (r.isOk) widget.onChanged(_inputs.copyWith(dailyRate: () => r.value));
+    if (r.isOk) widget.onChanged(_month.copyWith(dailyRate: () => r.value));
   }
 
   @override
   Widget build(BuildContext context) {
-    final rate = _inputs.dailyRate;
+    final rate = _month.dailyRate;
+    // The categories "left to spend" comes from, as the user named them.
+    final spending = [
+      for (final r in widget.view.result.categories)
+        if (r.category.kind == CategoryKind.percent) r.category.name,
+    ];
     return Card(
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -64,8 +70,9 @@ class _MonthHeroCardState extends State<MonthHeroCard> {
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.xl),
               child: _LeftToSpend(
-                left: widget.view.budget.leftToSpend,
+                left: widget.view.result.leftToSpend,
                 hasRate: rate != null,
+                spending: spending,
               ),
             ),
           ),
@@ -84,12 +91,10 @@ class _MonthHeroCardState extends State<MonthHeroCard> {
                 const SizedBox(height: AppSpacing.md),
                 CalculatedField(
                   label: 'Monthly allowance',
-                  value: Formatters.currency(
-                    widget.view.budget.monthlyAllowance,
-                  ),
+                  value: Formatters.currency(widget.view.result.income),
                   detail: rate == null
                       ? 'Daily rate not set yet'
-                      : '${Formatters.currency(rate)} × ${_inputs.internshipDays} days',
+                      : '${Formatters.currency(rate)} × ${_month.workdays} days',
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 MoneyField(
@@ -114,7 +119,7 @@ class _MonthHeroCardState extends State<MonthHeroCard> {
                       'Starts as the weekdays in this month. Change it for '
                       'holidays or days off.',
                   onValid: (d) =>
-                      widget.onChanged(_inputs.copyWith(internshipDays: d)),
+                      widget.onChanged(_month.copyWith(workdays: d)),
                 ),
               ],
             ),
@@ -127,10 +132,17 @@ class _MonthHeroCardState extends State<MonthHeroCard> {
 
 /// "Left to spend" with the hero number, or how far over it is.
 class _LeftToSpend extends StatelessWidget {
-  const _LeftToSpend({required this.left, required this.hasRate});
+  const _LeftToSpend({
+    required this.left,
+    required this.hasRate,
+    required this.spending,
+  });
 
   final int left;
   final bool hasRate;
+
+  /// Names of the percentage categories, in order.
+  final List<String> spending;
 
   /// Muted text that keeps AA contrast on the pink tint.
   static final _onTint = AppTextStyles.label.copyWith(
@@ -142,12 +154,17 @@ class _LeftToSpend extends StatelessWidget {
     final over = left < 0;
     final label = over ? 'Over budget by' : 'Left to spend';
     final value = Formatters.currency(left.abs());
+    final names = nameList(spending);
+    final budgets = switch (spending.length) {
+      1 => 'its budget',
+      2 => 'their two budgets together',
+      _ => 'their budgets together',
+    };
     final caption = !hasRate
         ? 'Add your daily rate below to plan this month.'
         : over
-        ? 'Wants and Family Support spending is more than their two budgets '
-              'together.'
-        : 'What is left in your Wants and Family Support budgets.';
+        ? '$names spending is more than $budgets.'
+        : 'What is left in your $names ${spending.length == 1 ? 'budget' : 'budgets'}.';
 
     return Semantics(
       container: true,

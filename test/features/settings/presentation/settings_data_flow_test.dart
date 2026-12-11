@@ -2,14 +2,10 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trakki/data/app_database.dart';
-import 'package:trakki/data/repositories/backup_repository.dart';
-import 'package:trakki/data/repositories/entry_repository.dart';
-import 'package:trakki/data/repositories/month_repository.dart';
-import 'package:trakki/data/repositories/settings_repository.dart';
-import 'package:trakki/domain/domain.dart';
 import 'package:trakki/features/settings/providers/backup_providers.dart';
 
 import '../../../helpers/app_harness.dart';
+import '../../../helpers/plan_store.dart';
 import '../../../helpers/fake_backup_files.dart';
 import '../../../helpers/test_database.dart';
 
@@ -24,25 +20,14 @@ void main() {
   tearDown(() => db.close());
 
   Future<void> addEntry(WidgetTester tester, int amount, String note) =>
-      tester.runAsync(() async {
-        final nov = (await MonthRepository(db).watchAll().first).first;
-        await EntryRepository(db).add(
-          nov.id,
-          Entry(
-            category: BudgetCategory.wants,
-            date: DateTime(2026, 11, 10),
-            note: note,
-            amount: amount,
-          ),
-        );
-      });
+      tester.runAsync(
+        () =>
+            PlanStore(db: db)
+                .addEntry(2026, 11, 'Wants', amount, note: note, day: 10),
+      );
 
   Future<void> openSettingsWithData(WidgetTester tester) async {
-    await tester.runAsync(
-      () => SettingsRepository(
-        db,
-      ).save(BudgetSettings.defaults().copyWith(defaultDailyRate: () => 50000)),
-    );
+    await tester.runAsync(() => PlanStore(db: db).seedIntern());
     await addEntry(tester, 120000, 'Movies');
     await pumpApp(
       tester,
@@ -61,11 +46,8 @@ void main() {
   }
 
   Future<List<String>> storedNotes(WidgetTester tester) async {
-    final s = await tester.runAsync(() => BackupRepository(db).read());
-    return [
-      for (final m in s!.months)
-        for (final e in m.entries) e.note,
-    ];
+    final s = await tester.runAsync(() => PlanStore(db: db).backup.read());
+    return [for (final e in s!.entries) e.note];
   }
 
   testWidgets('export, then import restores the exported data', (tester) async {
@@ -127,11 +109,36 @@ void main() {
     tester,
   ) async {
     await openSettingsWithData(tester);
-    files.toPick = utf8.encode('{"format": "trakki-backup", "version": 1}');
+    files.toPick = utf8.encode('{"format": "trakki-backup", "version": 2}');
     await tapButton(tester, 'Import backup');
 
     expect(find.text("Can't import this file"), findsOneWidget);
     expect(find.textContaining('This backup is damaged'), findsOneWidget);
+    expect(find.text('Replace all your data?'), findsNothing);
+    await tester.tap(find.text('OK'));
+    await settle(tester);
+    expect(await storedNotes(tester), ['Movies']);
+    await unmount(tester);
+  });
+
+  testWidgets('a backup from the internship-only version is refused', (
+    tester,
+  ) async {
+    await openSettingsWithData(tester);
+    files.toPick = utf8.encode(
+      '{"format": "trakki-backup", "version": 1, "settings": {}, '
+      '"months": []}',
+    );
+    await tapButton(tester, 'Import backup');
+
+    expect(find.text("Can't import this file"), findsOneWidget);
+    expect(
+      find.text(
+        "This backup is from an earlier test version of Trakki and can't be "
+        'imported.',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Replace all your data?'), findsNothing);
     await tester.tap(find.text('OK'));
     await settle(tester);
@@ -167,7 +174,10 @@ void main() {
     // Straight to setup: the intro is not shown again after a reset.
     expect(find.text('When is your internship?'), findsOneWidget);
     expect(find.text('Skip'), findsNothing);
-    expect(await tester.runAsync(() => BackupRepository(db).read()), isNull);
+    expect(
+      await tester.runAsync(() => PlanStore(db: db).backup.read()),
+      isNull,
+    );
     await unmount(tester);
   });
 }

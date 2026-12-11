@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trakki/data/app_database.dart';
 import 'package:trakki/data/repositories/app_state_repository.dart';
-import 'package:trakki/data/repositories/settings_repository.dart';
-import 'package:trakki/domain/domain.dart';
+import 'package:trakki/domain/plan/plan_domain.dart';
 
 import '../../../helpers/app_harness.dart';
+import '../../../helpers/plan_store.dart';
 import '../../../helpers/test_database.dart';
 
 void main() {
@@ -35,8 +35,8 @@ void main() {
     expect(find.text(slide2), findsOneWidget);
     expect(find.bySemanticsLabel('Slide 2 of 3'), findsOneWidget);
     // The split slide names every category, Commute first.
-    for (final c in BudgetCategory.values) {
-      expect(find.text(c.label), findsOneWidget);
+    for (final c in internCategories) {
+      expect(find.text(c.name), findsOneWidget);
     }
 
     await tapText(tester, 'Next');
@@ -103,9 +103,7 @@ void main() {
 
   testWidgets('existing users with data skip onboarding', (tester) async {
     // Data saved before onboarding existed: the intro flag was never set.
-    await tester.runAsync(
-      () => SettingsRepository(db).save(BudgetSettings.defaults()),
-    );
+    await tester.runAsync(() => PlanStore(db: db).seedIntern(dailyRate: null));
     await pumpApp(tester, db);
     expect(find.text(slide1), findsNothing);
     expect(find.text('When is your internship?'), findsNothing);
@@ -116,9 +114,7 @@ void main() {
   testWidgets('Replay intro in Settings shows the slides and returns', (
     tester,
   ) async {
-    await tester.runAsync(
-      () => SettingsRepository(db).save(BudgetSettings.defaults()),
-    );
+    await tester.runAsync(() => PlanStore(db: db).seedIntern(dailyRate: null));
     await pumpApp(tester, db);
     await openSettings(tester);
 
