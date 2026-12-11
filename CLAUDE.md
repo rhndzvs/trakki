@@ -1,18 +1,24 @@
 # CLAUDE.md
 
-Guidance for AI coding assistants working in this repository. Read this file and `DESIGN.md` before making changes.
+Guidance for AI coding assistants working in this repository.
 
 ## Read first
 
-- `PRD.md`: what Trakki is, who it's for, scope and non-goals
+Read these before making changes:
+
+- `PRD.md`: what Trakki is, who it's for, scope, non-goals and presets
 - `DESIGN.md`: visual and interaction rules
-- `ARCHITECTURE.md`: how the code is structured (once it exists)
+- `ARCHITECTURE.md`: layers, data model, key decisions and the phase plan
+
+This file holds the rules for the code: formulas, conventions and workflow.
 
 ## Project
 
-**Trakki** is a mobile app (Flutter, Android first) that helps interns plan their allowance, split it into budgets, record actual spending and savings, and review overall financial performance across an internship. It was first built for a six-month internship (Nov 3, 2026 to May 3, 2027), but must work for anyone: nothing about a specific user is hardcoded.
+**Trakki** is a mobile app (Flutter, Android first) that helps people plan an allowance or income, split it into budgets, record actual spending and savings, and review how they are doing over time. It started as an internship allowance tracker and is becoming a general allowance and savings planner. Nothing about a specific user is hardcoded.
 
-All data is stored on the device only. No backend, no login.
+All data is stored on the device only. No backend, no login (accounts and sync are Stage 2, see `PRD.md`).
+
+**Current state:** Stage 1 is in progress (see the phase table in `ARCHITECTURE.md`). Until Phase 3b lands, the code still implements the internship-only model (a fixed four-category enum and one settings row). The rules below describe the Stage 1 target. If code and rules disagree outside the current phase, ask before changing the code.
 
 ## Commands
 
@@ -28,21 +34,24 @@ Run `flutter analyze` and `flutter test` before saying any task is done.
 
 ## Stack
 
-Flutter (stable) with Dart 3, `material_ui` (Material widgets; import `package:material_ui/material_ui.dart` instead of `package:flutter/material.dart`), `flutter_riverpod` (state), `go_router` (navigation), `drift` with `drift_flutter` (local DB on Android and web; SQLite comes bundled with `sqlite3` 3.x), `fl_chart` (charts), `intl` (formatting), `file_picker` (saving and opening backup files on Android and web).
+Flutter (stable) with Dart 3, `material_ui` (Material widgets; import `package:material_ui/material_ui.dart` instead of `package:flutter/material.dart`), `flutter_riverpod` (state), `go_router` (navigation), `drift` with `drift_flutter` (local DB on Android and web; SQLite comes bundled with `sqlite3` 3.x), `fl_chart` (charts), `intl` (formatting), `file_picker` (saving and opening backup files on Android and web). Ids come from Trakki's own UUID v4 generator (`Random.secure()`), not a package.
 
 ## Architecture
 
 ```
 lib/
-  core/       theme, formatters, constants, shared widgets
+  core/       theme, formatters, messages, router, shared widgets
   domain/     pure Dart models + calculation engine (NO Flutter imports)
-  data/       Drift database, repositories
-  features/   onboarding, setup, dashboard, months, month_detail, settings
+  data/       Drift database, repositories, backup, id generator
+  features/   onboarding, setup, dashboard, months, month_detail, categories, settings
 test/
 ```
 
+See `ARCHITECTURE.md` for the data model and how the layers fit together.
+
 - All money and budget math lives in `lib/domain`. Widgets only display results and send user input back. Never calculate budgets inside a widget.
 - Providers expose domain results, so every screen (including the dashboard) updates live when any input changes.
+- Storage stays behind the repository classes in `lib/data/repositories`. Nothing outside `lib/data` touches Drift.
 - Prefer small files and clear names. Comment only where the logic is not obvious.
 
 ### File conventions
@@ -62,54 +71,108 @@ test/
 
 ## Domain rules (source of truth)
 
-Defaults live in a settings model. Never hardcode them in UI code.
+### Plan
 
-| Setting | Default |
-|---|---|
-| Internship start / end | Nov 3, 2026 / May 3, 2027 |
-| Commute rate per onsite day | ₱220 |
-| Max monthly commute budget | ₱1,760 |
-| Default daily rate | empty until the user sets it |
-| Default Savings / Wants / Family % | 30 / 20 / 30 |
+A plan has a name, a start date, an optional end date, an income mode and default income values. There is one active plan. Defaults for new plans come from the presets in `lib/domain/presets.dart` (contents in `PRD.md`). Never hardcode defaults in UI code. Presets that use "today" get it from the injected clock.
 
-**Months** are calendar months, with partial first and last months (Nov 3, 2026 to May 3, 2027 is 7 records). Default internship days = weekdays (Mon–Fri) inside the internship period for that month. If dates change, keep existing records; never silently delete user data.
+**Income modes:**
 
-**Per-month inputs (editable):** daily rate, internship days, onsite days, Savings %, Wants %, Family %. Percentages are adjustable independently for each month.
+- `fixedMonthly`: a fixed amount per month. A partial first or last month gets the **full** amount by default; the user can edit it for that month.
+- `dailyRate`: daily rate × workdays (the original behavior). Default workdays = weekdays (Mon–Fri) inside the plan for that month.
+
+The mode is stored on each month. Changing the plan's mode applies to the current month and later months only; past months keep theirs.
+
+### Months
+
+- Calendar months, clipped to the plan's start and end dates (so the first and last months may be partial).
+- With an end date: every month from the start month to the end month exists, including future ones.
+- Without an end date: months run from the start month to the later of the start month and the current month. On launch and when the date changes, missing months are created (backfilled) from the defaults.
+- If dates change, keep existing records and flag months now outside the plan. Never silently delete user data.
+
+### Categories
+
+Each category has a name, a color token, an icon token, a position and one **kind**:
+
+| Kind | Budget | Actual | Example |
+|---|---|---|---|
+| `savings` | percentage, plus any remainder | sum of entries | Savings |
+| `percent` | percentage of `distributable` | sum of entries | Wants, Food |
+| `fixedAmount` | a set amount, off the top | sum of entries | Rent & Bills |
+| `perDay` | its monthly cap, off the top | days × rate (computed, never typed) | Commute |
+
+- A plan has 2 to 8 active categories, exactly one of them `savings`.
+- Names are 1 to 24 characters, trimmed, unique in the plan (case-insensitive). Savings can be renamed and recolored.
+- Colors are unique among active categories. Colors and icons come from the sets in `DESIGN.md` and are stored as tokens.
+- The kind can't change after creation. Savings can't be removed.
+- Rename, color and icon changes apply to every month.
+- A `perDay` category's rate and cap belong to the category and apply to every month (as the original commute settings did). A `perDay` category must have a cap: setup and the category editor ask "Set a monthly cap" and never save it as ₱0 silently. A `fixedAmount` category must have an amount ("Enter an amount").
+- **Adding** a category adds it from the current month onward. Past months don't get it, so their history doesn't change.
+- **Removing** a category that has entries archives it from the current month onward: past months keep showing it. A category with no entries is soft-deleted.
+
+### Per-month inputs (editable)
+
+Income (monthly amount, or daily rate and workdays); for each `savings`/`percent` category its percentage; for each `fixedAmount` category its amount (defaults to the category's amount); for each `perDay` category its days. New months start from the plan's and categories' defaults.
+
+### Formulas
 
 ```
-monthlyAllowance = dailyRate × internshipDays
-commuteBudget    = min(maxCommuteBudget, monthlyAllowance)
-actualCommute    = onsiteDays × commuteRatePerDay
-distributable    = monthlyAllowance − commuteBudget      # commute is excluded from the % base
-savingsBase      = distributable × savingsPct / 100
-wantsBudget      = distributable × wantsPct / 100
-familyBudget     = distributable × familyPct / 100
-unallocated      = distributable − (savingsBase + wantsBudget + familyBudget)
-savingsBudget    = savingsBase + max(0, unallocated)     # leftover goes to savings
-remaining(cat)   = budget(cat) − actual(cat)
-leftToSpend      = remaining(Wants) + remaining(Family)  # the month hero; Savings and commute never count
+income          = fixedMonthly: monthlyIncome ?? 0
+                  dailyRate:    (dailyRate ?? 0) × workdays
+fixedTotal      = Σ amount(c)                        for c of kind fixedAmount
+available       = income − fixedTotal
+for c of kind perDay, in category order:             # a cap is a ceiling, not a commitment
+  budget(c)     = min(monthlyCap(c), max(0, available))
+  available     = available − budget(c)
+  actual(c)     = days(c) × ratePerDay(c)
+distributable   = max(0, available)                  # the base for every percentage
+pctBudget(c)    = distributable × pct(c) / 100       for c of kind savings or percent
+unallocated     = distributable − Σ pctBudget
+budget(Savings) = pctBudget(Savings) + max(0, unallocated)   # leftover goes to savings
+actual(c)       = Σ entries(c)                       for every kind except perDay
+remaining(c)    = budget(c) − actual(c)
+leftToSpend     = Σ remaining(c) for c of kind percent      # the month hero
 ```
 
-**Actuals:** Savings, Wants and Family Support are itemized entries (date, note, amount); a category's actual is the sum of its entries. Commute actual is always computed, never typed.
+Savings, `fixedAmount` and `perDay` never count toward `leftToSpend`.
 
-**Validation and warnings:**
-- ERROR: `savingsPct + wantsPct + familyPct > 100`.
-- WARNING: `actualCommute > commuteBudget` (includes more than 8 onsite days with the defaults).
-- WARNING: Wants or Family actual above budget (red); above 90% of budget (amber).
+### Validation and warnings
+
+| Issue | Severity | When |
+|---|---|---|
+| Over-allocated | ERROR | Σ percentages (Savings included) > 100 |
+| Fixed costs too high | ERROR | `fixedTotal > income`, only when income has been set (a typed ₱0 counts as set) |
+| Over budget | WARNING | actual > budget, for `percent` and `fixedAmount` (red) |
+| Cap exceeded | WARNING | `perDay` actual > budget |
+| Near limit | WARNING | `percent` only, actual above 90% of budget (amber) |
+
+- While income is not set, the month shows "Add income" instead of the fixed-costs error.
 - Savings is a goal. Exceeding its budget is good (green), falling short is shown neutrally.
-- Reject negative or non-numeric input. Percentages must be 0 to 100.
+- Reject negative or non-numeric input. Percentages must be 0 to 100. Days must be 0 to the days in the month.
 
-**Months, alerts and quick-add:**
-- Default month (Dashboard donut, quick-add): the current calendar month if it is inside the internship, otherwise the nearest internship month (the earlier one on a tie).
-- Dashboard alert: over-allocation counts in any month; spending warnings only in the current month and later. Most urgent first: over-allocation, over budget, commute over budget, near limit; then the nearest month, with a later month before an earlier one at the same distance. A dismissal is saved on the device for that issue only and ends when its numbers change. Reset clears dismissals.
-- Quick-add starts on the month on screen (a month detail page), otherwise the default month.
+### Months, alerts, quick-add and dashboard
 
-**Worked example (use in tests):** rate 500 × 20 days = 10,000 allowance; commute budget 1,760; distributable 8,240; Savings base 2,472, Wants 1,648, Family 2,472; unallocated 1,648, so savings budget 4,120. Onsite days 9 gives commute 1,980 and fires the warning. Percentages 50/30/30 fire the over-allocation error. Rate 50 × 10 days = 500 gives commute budget 500.
+- **Default month** (Dashboard donut, quick-add): the current calendar month if it is inside the plan, otherwise the nearest plan month (the earlier one on a tie).
+- **Dashboard alert:** errors count in any month; spending warnings only in the current month and later. Most urgent first: over-allocated and fixed costs too high, then over budget, cap exceeded, near limit; then the nearest month, with a later month before an earlier one at the same distance. A dismissal is saved on the device for that issue only (keyed by month, issue, category id and its numbers) and ends when its numbers change. Reset clears dismissals.
+- **Quick-add** starts on the month on screen (a month detail page), otherwise the default month, and on the last used category.
+- **Dashboard range:** the whole plan when it has an end date, otherwise the last 6 months up to the current month. The range is always labeled. Totals and the By category list include categories archived during the range.
+
+### Worked examples (use in tests)
+
+**1. Intern preset** (Commute `perDay` ₱220 a day, cap ₱1,760; Savings 30%, Wants 20%, Family Support 30%). Rate 500 × 20 days = 10,000 income; commute budget 1,760; distributable 8,240; Savings base 2,472, Wants 1,648, Family 2,472; unallocated 1,648, so savings budget 4,120. Onsite days 9 gives commute 1,980 and fires the cap warning. Percentages 50/30/30 fire the over-allocation error. Rate 50 × 10 days = 500 gives commute budget 500. These must match the internship-only calculator exactly (frozen copy in `test/domain/legacy_calculator.dart`). Plan dates for this example: Nov 3, 2026 to May 3, 2027, which gives 7 months.
+
+**2. Fixed income with fixed and per-day costs.** Income ₱20,000 a month. Rent & Bills `fixedAmount` 6,000. Commute `perDay` ₱100 a day, cap 2,000. Food 30%, Family 15%, Wants 15%, Savings 20%. Fixed total 6,000; available 14,000; commute budget 2,000; distributable 12,000; Food 3,600, Family 1,800, Wants 1,800, Savings base 2,400; unallocated 2,400, so savings budget 4,800. All budgets add up to 20,000. Left to spend with no entries: 7,200. Commute 18 days = 1,800 (fine); 21 days = 2,100 fires the cap warning.
+
+**3. Cap clamps.** Same plan, income ₱7,000: available 1,000, so commute budget 1,000; distributable 0; every percentage budget and Savings are 0. No error.
+
+**4. Fixed costs too high.** Same plan, income ₱5,000: fires the fixed-costs error; commute budget 0, distributable 0. With income not set: no error, the month shows "Add income".
 
 ## Conventions
 
-- Money: stored and calculated as **integer centavos** (`int`, ₱1.00 = 100). Convert to pesos only when formatting for display (`Formatters.currency`). Parse user input straight to centavos. Percentages allow up to 2 decimals and are converted to integer hundredths for math. Percentage splits round down to a whole centavo, so the splits never exceed `distributable` and any remainder falls into `unallocated` (so it goes to savings).
+- Money: stored and calculated as **integer centavos** (`int`, ₱1.00 = 100). Convert to pesos only when formatting for display (`Formatters.currency`). Parse user input straight to centavos.
+- Percentages allow up to 2 decimals and are stored and calculated as integer hundredths of a percent (`3000` = 30%). Percentage budgets round down to a whole centavo, so they never exceed `distributable` and any remainder falls into `unallocated` (so it goes to Savings).
 - Currency formatting is `₱1,760.00` (thousands separators, 2 decimals). Percentages show with `%`. Dates use one format everywhere (`Nov 3, 2026`).
+- Ids are UUID v4 strings from the injected `IdGenerator`. Timestamps are UTC epoch milliseconds from the injected `Clock`. Never call `DateTime.now()` or create ids in widgets.
+- Every plan, category, month, month-category input and entry has `id`, `createdAt`, `updatedAt` and `deletedAt`. Every write sets `updatedAt`. Deleting sets `deletedAt`; nothing is hard-deleted except "Reset all data". Every read filters out deleted rows.
 - Editable fields and calculated fields must look different (see `DESIGN.md`).
 - Add unit tests for every domain rule. Add widget tests for key flows.
 - Do not add dependencies or features outside the current phase without asking.
@@ -117,24 +180,10 @@ leftToSpend      = remaining(Wants) + remaining(Family)  # the month hero; Savin
 
 ## Workflow
 
-Work in phases and stop after each one for review:
+Work in phases and stop after each one for review. After each phase, run analyze and tests, summarize what changed, and suggest a commit message. Be honest about anything you could not verify.
 
-0. Setup: scaffold, README, `.gitignore`, dependencies, theme, formatters
-1. Domain engine with unit tests
-2. Data layer: Drift schema, repositories, providers
-3. Setup and Months screens
-4. Month detail: inputs, live calculations, warnings, itemized entries
-5. Dashboard: 5 KPI cards and 4 charts, all reactive
-6. Polish: validation messages, empty states, accessibility, JSON backup, widget tests
-7. UX refresh (see "Visual direction" and "Onboarding" in `DESIGN.md`):
-   - 7a. Onboarding and step-by-step setup
-   - 7b. Dashboard refresh: donut chart of the budget split, dismissible alert banner, larger hero numbers
-   - 7c. Center "Add entry" button with a quick-add sheet
-   - 7d. Month detail and settings polish
-
-All phases (0 to 7d) are done. New work is maintenance unless a new phase is added here.
-
-After each phase, run analyze and tests, summarize what changed, and suggest a commit message. Be honest about anything you could not verify.
+- Internship-era phases 0 to 7d are done.
+- Stage 1 phases are listed, with status and commit messages, in `ARCHITECTURE.md`. Update a phase's status there when it is done.
 
 ## Commit messages
 

@@ -6,38 +6,58 @@ Visual and interaction guidelines for Trakki. The goal: **clean, modern, minimal
 
 1. **Calm, not clinical.** Plenty of whitespace, soft surfaces, one accent color. Money apps feel stressful, so Trakki should feel friendly.
 2. **Inputs vs. results must be obvious.** What you can type into and what the app calculates must never be confused.
-3. **Color never works alone.** Every status (ok, warning, error) pairs its color with an icon and a text label.
+3. **Color never works alone.** Every status (ok, warning, error) pairs its color with an icon and a text label. Every category pairs its color with its icon and name.
 4. **Numbers are the hero.** Important figures are large, bold and clearly labeled.
 
 ## Color
 
 Material 3, light theme first. Define these as constants in `lib/core/theme`.
 
-| Role | Hex |
-|---|---|
-| Primary (indigo) | `#4F46E5` |
-| Background | `#F8FAFC` |
-| Surface / cards | `#FFFFFF` |
-| Text | `#0F172A` |
-| Muted text | `#64748B` |
-| Muted text on tint | `#475569` |
-| Divider / outline | `#CBD5E1` |
-| Calculated-field tint | `#F1F5F9` |
+| Role | Hex | Notes |
+|---|---|---|
+| Primary (deep pink, brand) | `#BE185D` | White text on it is 6.04:1 |
+| Primary tint (light pink) | `#FDF2F8` | Hero cards and selected states |
+| Background | `#F8FAFC` | |
+| Surface / cards | `#FFFFFF` | |
+| Text | `#0F172A` | 16.35:1 on the primary tint |
+| Muted text | `#64748B` | |
+| Muted text on tint | `#475569` | 6.94:1 on the primary tint |
+| Divider / outline | `#CBD5E1` | |
+| Calculated-field tint | `#F1F5F9` | |
 
-Use "Muted text on tint" instead of plain Muted text whenever text sits on the calculated-field tint. Plain Muted is just under WCAG AA there.
+**Brand.** Trakki's brand color is pink (the logo is a piggy bank). Pink is the accent only: buttons, the center "Add entry" button, focus rings, selected states, and the hero tint. Keep surfaces mostly neutral, with pink on about 10% of any screen. Pink is never a category color and never a status color.
 
-**Category colors** (fixed everywhere: charts, badges, progress bars):
+**Tints.** Use "Muted text on tint" instead of plain Muted text whenever text sits on the calculated-field tint or the primary tint. Plain Muted is just under WCAG AA on both (4.34:1 and 4.36:1). Primary text on the primary tint is 5.53:1.
 
-| Category | Hex |
-|---|---|
-| Commute | `#0284C7` (sky) |
-| Savings | `#059669` (emerald) |
-| Wants | `#D97706` (amber) |
-| Family Support | `#DB2777` (pink) |
+**Error vs. brand.** Error red (`#DC2626`) and brand pink sit close in hue, so an error is never shown by color alone: it always has the error icon and a text label, and pink is never used for anything that looks like a status (no pink badges, banners or progress bars).
 
 **Status colors:** Success `#059669`, Warning `#EA580C` (orange), Error `#DC2626` (red). Each is paired with an icon (check, warning triangle, error circle) and text.
 
 Keep text contrast at WCAG AA or better (4.5:1 for body text).
+
+## Category palette
+
+Users pick a category's color from this fixed palette of eight. Store the **token** (for example `sky`), never the hex, so the palette can be tuned or given a dark theme later without changing stored data.
+
+| Token | Hex | On white | On background | Default for |
+|---|---|---|---|---|
+| `sky` | `#0284C7` | 4.10:1 | 3.91:1 | Commute, Transport |
+| `emerald` | `#059669` | 3.77:1 | 3.60:1 | Savings |
+| `amber` | `#D97706` | 3.19:1 | 3.04:1 | Wants |
+| `violet` | `#7C3AED` | 5.70:1 | 5.45:1 | Family Support, Family |
+| `teal` | `#0F766E` | 5.47:1 | 5.23:1 | School |
+| `lime` | `#4D7C0F` | 4.99:1 | 4.77:1 | Food |
+| `slate` | `#475569` | 7.58:1 | 7.24:1 | Rent & Bills, Spending |
+| `brown` | `#92400E` | 7.09:1 | 6.78:1 | |
+
+Rules:
+
+- Every palette color is at least 3:1 against white and the background (WCAG 1.4.11 for graphics), and its icon is at least 3:1 on its own 40 × 40 tint. A theme test checks all three.
+- Excluded on purpose: pink (brand), red and orange (error and warning). The old indigo primary is not reused either.
+- No two active categories in a plan share a color. With eight colors and at most eight categories, a free color always exists. A new category gets the first free color in table order.
+- Emerald is both the Savings default and the Success color. That is intended: savings reaching its goal is good news.
+- Teal and emerald are close in hue but differ in lightness. Since eight hues cannot all be told apart with color blindness, categories are always shown with their icon and name (legends, lists, chips), never by color alone.
+- An unknown token (for example from a hand-edited backup) falls back to the first free color.
 
 ## Typography
 
@@ -50,7 +70,7 @@ Keep text contrast at WCAG AA or better (4.5:1 for body text).
 ## Layout and shape
 
 - 8-pt spacing grid (4, 8, 12, 16, 24, 32). Screen padding 16.
-- Cards: radius 20, white, very soft shadow or 1px outline, padding 16 (hero cards 24).
+- Cards: radius 20, white, very soft shadow or 1px outline, padding 16 (hero cards 24, on the primary tint).
 - Inputs and buttons: radius 12. Minimum tap target 48 × 48.
 - One-column layout, scrollable. Group content into titled sections.
 
@@ -58,9 +78,25 @@ Keep text contrast at WCAG AA or better (4.5:1 for body text).
 
 - Use Flutter's built-in Material Icons (`Icons.*`), rounded variants only (`_rounded`). No icon packages and no emoji.
 - Size 20 or 24, color inherited from the text or status color. Icon-only buttons need a semantic label and a 48 × 48 tap target.
-- Each category has one icon, used everywhere: Commute (`directions_bus_rounded`), Savings (`savings_rounded`), Wants (`shopping_bag_rounded`), Family Support (`favorite_rounded`).
 - Status icons: success `check_circle_rounded`, warning `warning_amber_rounded`, error `error_rounded`.
 - Exception: empty-state icons may be 48, since they act as illustrations.
+
+**Category icons.** Each category has one icon, used everywhere. Users pick it from this set. Store the **token**, never the code point.
+
+| Token | Icon | Token | Icon |
+|---|---|---|---|
+| `bus` | `directions_bus_rounded` | `bolt` | `bolt_rounded` |
+| `savings` | `savings_rounded` | `wifi` | `wifi_rounded` |
+| `shopping_bag` | `shopping_bag_rounded` | `phone` | `smartphone_rounded` |
+| `favorite` | `favorite_rounded` | `health` | `medical_services_rounded` |
+| `home` | `home_rounded` | `fitness` | `fitness_center_rounded` |
+| `food` | `restaurant_rounded` | `games` | `sports_esports_rounded` |
+| `groceries` | `local_grocery_store_rounded` | `coffee` | `local_cafe_rounded` |
+| `school` | `school_rounded` | `pets` | `pets_rounded` |
+| `books` | `menu_book_rounded` | `gift` | `card_giftcard_rounded` |
+| `travel` | `flight_rounded` | `child` | `child_care_rounded` |
+
+Preset defaults: Commute and Transport `bus`, Savings `savings`, Wants `shopping_bag`, Family Support and Family `favorite`, Food `food`, School `school`, Rent & Bills `home`, Spending `shopping_bag`. An unknown token falls back to `category_rounded`.
 
 ## Spacing scale
 
@@ -95,37 +131,54 @@ Prefix amounts with `₱`, and show `%` as a suffix on percentage inputs. Show v
 
 ## Components
 
-- **KPI card:** small label (muted), large value, optional category-colored icon or dot. Two per row on phones.
-- **Hero card:** the one big figure on a screen (hero value style), a small label above it and a short caption under it. Dashboard: total allowance. Month: "Left to spend", or "Over budget by" in red with an error icon.
-- **Status badge:** pill with icon + text: "On track", "Near limit", "Over budget", "Over 100%", "Add daily rate".
-- **Budget progress bar:** category color fill. Turns Warning at 90% and Error above 100%, with a text line such as "₱320.00 over".
+- **KPI card:** small label (muted), large value, optional icon. Two per row on phones.
+- **Hero card:** the one big figure on a screen (hero value style) on the primary tint, a small label above it and a short caption under it. Dashboard: total income for the dashboard range, with the range in the label (for example "Total income · Nov 3, 2026 – May 3, 2027" or "Total income · last 6 months"). Month: "Left to spend", or "Over budget by" in red with an error icon.
+- **Status badge:** pill with icon + text: "On track", "Near limit", "Over budget", "Over 100%", "Fixed costs too high", "Add income", "Set a monthly cap".
+- **Budget progress bar:** category color fill. Turns Warning at 90% and Error above 100%, with a text line such as "₱320.00 over". Savings uses its own color and turns Success when the goal is reached; it is never red or orange. Fixed-amount categories skip the 90% warning (paying rent exactly is normal).
 - **Warning banner:** full-width, tinted background, icon, plain-language message and a hint on how to fix it (for example, "Allocations total 110%. Reduce one category to 100% or less."). Where it fits, two lines: what happened (semi-bold), then the next step (muted). The Dashboard banner also has an "Open <month>" action and a close button.
 - **Entry list item:** note, date (muted), amount right-aligned, delete action (swipe or icon button).
 - **Empty state:** simple illustration or icon, one sentence, one clear action button.
-- **Icon badge:** a category or section icon (24) on a 40 × 40 tint of its own color, radius 12. Used in card headers and Settings rows.
-- **Quick-add sheet:** opened by the center button. Category chips (Savings, Wants, Family Support; the picked one shows a check mark), a ‹ month › switcher, amount, note and date. A month's own "Add Wants" style buttons open the same sheet with the category and month fixed.
-- **Settings rows:** labeled groups (Internship, Data, App) of rows with an icon badge, title, current value and chevron. Internship rows open a full-screen editor for that part. Destructive rows are red in text as well as color.
-- **Bottom navigation:** Dashboard, a center "Add entry" button, Months. Settings opens from a gear in the app bar of Dashboard and Months.
+- **Icon badge:** a category or section icon (24) on a 40 × 40 tint of its own color, radius 12. Used in card headers, Settings rows and the By category list.
+- **Quick-add sheet:** opened by the center button. Category chips for every category that takes entries (2 to 8, wrapping onto a second line; the picked one shows a check mark; starts on the last used category), a ‹ month › switcher, amount, note and date. A month's own "Add <category>" buttons open the same sheet with the category and month fixed.
+- **Category picker fields:** a grid of the eight palette swatches (each with a check mark when picked, and the token name as its semantic label; colors in use by another category are disabled with "In use" in their label) and a grid of the category icons. Both have 48 × 48 targets.
+- **Settings rows:** labeled groups (Plan, Categories, Data, App) of rows with an icon badge, title, current value and chevron. Plan rows (name, dates, income) and Categories rows open a full-screen editor. Destructive rows are red in text as well as color.
+- **Bottom navigation:** Dashboard, a center "Add entry" button (solid brand pink), Months. Settings opens from a gear in the app bar of Dashboard and Months.
+
+## Dashboard
+
+From top to bottom:
+
+1. Alert banner (when there is one).
+2. Hero card: total income for the dashboard range. The range is the whole plan when it has an end date, otherwise the last 6 months up to the current month, and the label always says which.
+3. KPI cards (two rows of two): Saved, Spent, Left to spend (this month), Savings rate (saved ÷ income over the range). They do not depend on how many categories there are.
+4. Budget split donut for one month, with a ‹ month › switcher.
+5. **By category** list: one compact row per category in the plan's order: icon badge, name, "₱actual of ₱budget" over the dashboard range, and a thin progress bar (actual ÷ budget) in the category color with the progress bar rules above. A status badge appears only when a row is near limit, over budget, or (for Savings) the goal is reached. Categories archived during the range are included, so the rows add up. No more than eight rows; rows stack cleanly at large text sizes.
+6. Charts: monthly income (bar), monthly expenses by category (stacked bar), cumulative savings (line with soft area).
 
 ## Charts (`fl_chart`)
 
-- Use the fixed category colors. Always show a legend.
-- Dashboard charts: monthly allowance (bar), monthly expenses by category (stacked bar), cumulative savings (line with soft area), budget vs actual by category (grouped bar). Above them, a donut of one month's budget split with the allowance in the center and a ‹ month › switcher.
+- Use each category's palette color. Always show a legend with each category's icon and name.
+- Charts must work with 2 to 8 categories:
+  - Donut: one slice per category in the plan's order, income in the center. Categories at ₱0 are not drawn but stay in the legend with ₱0.00. No minimum slice size; tiny shares are read from the legend. When the split is over 100% or fixed costs are more than the income, show the message instead of the donut.
+  - Expenses stacked bar: one stack per category except Savings, in the plan's order.
+  - Legends wrap in two columns.
 - Label axes with compact peso values (for example, ₱2k). Keep gridlines faint.
 - Handle all-zero data gracefully with an empty-state message instead of a broken chart.
 - Short month labels on the x-axis (Nov, Dec, Jan, ...).
+- Every chart has a semantic description built from its data, naming each category.
 
 ## Content and tone
 
 - Plain, encouraging language. No finance jargon: "Left to spend", not "residual balance".
 - Warnings explain what happened and what to do, never just "Error".
-- Use the exact category names: **Commute, Savings, Wants, Family Support**.
+- Category names are the user's own. Show them exactly as the user typed them (trimmed), never translated, abbreviated or re-cased. Messages insert the name as is ("Food is ₱320.00 over budget."). Preset names are written exactly as in `CLAUDE.md` (for example **Commute, Savings, Wants, Family Support** for Intern).
+- Say "plan" and "income", not "internship" and "allowance", except inside the Intern preset's default plan name ("Internship").
 
 ## Accessibility
 
 - Tap targets of at least 48 dp, with visible focus states.
 - Respect system font scaling; layouts must not clip at larger text sizes.
-- Provide semantic labels for charts and icons.
+- Provide semantic labels for charts and icons, including each category's name on its color swatch, icon badge and chart segment.
 
 ## Things to avoid
 
@@ -133,24 +186,31 @@ Prefix amounts with `₱`, and show `%` as a suffix on percentage inputs. Show v
 - Emoji as decoration
 - Rows of identical cards with no hierarchy
 - Red used for anything that isn't actually over budget or an error
+- Pink used for categories or statuses
 - Jargon in labels and messages
-- Color as the only signal for a status
+- Color as the only signal for a status or a category
 
 ## Visual direction
 
-- Feel: friendly, modern, simple. Soft cards on a light background, generous whitespace, one strong accent (indigo), large rounded numbers.
-- Each screen has one hero element: the Dashboard has the total allowance and a donut of the budget split; a month has "left to spend".
+- Feel: friendly, modern, simple. Soft cards on a light background, generous whitespace, one strong accent (brand pink), large rounded numbers.
+- Each screen has one hero element: the Dashboard has total income and a donut of the budget split; a month has "left to spend".
 - Card radius is 20. No heavy shadows.
 - The primary action lives in the thumb zone: a center "Add entry" button in the bottom bar.
 - Use a dismissible alert banner at the top of a screen when a category is near or over its budget.
 - Celebrate good moments briefly (goal reached, month finished under budget) with a short message and one soft animation. No looping.
-- Colors: mostly neutral surfaces, with the indigo accent for about 10% of any screen.
+- Colors: mostly neutral surfaces, with the pink accent for about 10% of any screen.
 - The reference screenshot in `docs/inspiration/` is for inspiration only. Match our colors, font and rules, and do not copy it.
 
 ## Onboarding
 
 - Shown on first launch only, before setup. Settings has a "Replay intro" option.
-- Three slides with a Skip button and progress dots: what Trakki does, how the budget split works, and that all data stays on the phone.
-- Then a step-by-step setup, one question per step with a progress indicator: internship dates, daily rate, commute, budget split, review.
+- Three slides with a Skip button and progress dots: what Trakki does (plan your income, track spending, grow savings), how the budget split works (fixed costs first, then percentages, and anything left goes to Savings), and that all data stays on the phone.
+- Then a step-by-step setup, one question per step with a progress indicator:
+  1. **Preset:** Intern, Student, Employee or Custom, each with a one-line description and its category icons.
+  2. **Plan dates:** start date, and an "Ends on" switch with an end date (on for Intern, off for the others).
+  3. **Income:** a two-option toggle ("Fixed amount per month" or "Daily rate × workdays") and the amount or rate. Can be skipped ("Skip for now").
+  4. **Categories:** the preset's list. Rename, change color and icon, add (up to 8), remove (at least 2, Savings can't be removed). Fixed and per-day categories show their amount, or their daily rate and monthly cap, inline. A per-day category without a cap shows "Set a monthly cap" under the field and the step can't continue until it is set or the category is removed; a fixed category without an amount shows "Enter an amount" the same way.
+  5. **Budget split:** one percentage field per percentage category, a live "Left over goes to Savings" line, and the over-100% error.
+  6. **Review.**
 - Finish with a short welcome message and land on the Dashboard.
 - Respect the system "reduce motion" setting.

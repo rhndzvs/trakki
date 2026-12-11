@@ -1,6 +1,6 @@
 # PRD: Trakki
 
-Product requirements for Trakki. For AI rules, formulas and workflow see `CLAUDE.md`. For visual rules see `DESIGN.md`. This file says **what** Trakki is and **why**. It deliberately contains no calculation formulas.
+Product requirements for Trakki. For AI rules, formulas and workflow see `CLAUDE.md`. For visual rules see `DESIGN.md`. For code structure and the phase plan see `ARCHITECTURE.md`. This file says **what** Trakki is and **why**. It deliberately contains no calculation formulas.
 
 ## Summary
 
@@ -42,7 +42,7 @@ Beginners come first: the app must make sense on first launch without instructio
 - **Month:** one calendar month of a plan. Months continue indefinitely unless the plan has an end date. Each month can adjust its own income inputs and allocations.
 - **Category:** a user-defined bucket with a name, color and icon. Every plan has exactly one **Savings** category, which receives any unallocated remainder. A category is either **fixed** (a set amount taken off the top, optionally a rate × days with a monthly cap, like a commute) or a **percentage** of what remains.
 - **Entry:** a recorded amount (date, note, amount) in a category. A category's actual is the sum of its entries.
-- **Presets:** Intern, Student, Employee and Custom give a starting category list. The Intern preset reproduces the original four categories: Commute, Savings, Wants and Family Support.
+- **Presets:** Intern, Student, Employee and Custom give a starting category list (see "Presets" below). The Intern preset reproduces the original four categories: Commute, Savings, Wants and Family Support.
 
 ## Scope
 
@@ -57,7 +57,8 @@ Beginners come first: the app must make sense on first launch without instructio
 - Quick-add entry from anywhere.
 - Settings, JSON backup and import, reset.
 - All data stays on the device. No account.
-- Existing internship data migrates losslessly into an Intern-preset plan, and old backup files still import.
+- Fresh start: the internship-only version was never released and its data was development test data, so Stage 1 starts with a new database and does not migrate it. Backup files from that version cannot be imported; the app says so in plain language.
+- The Intern preset reproduces the internship-only version's numbers exactly.
 - Sync-ready data: stable ids, `updatedAt` timestamps and soft deletes on every record.
 
 ### Stage 2: accounts and sync
@@ -91,11 +92,21 @@ Beginners come first: the app must make sense on first launch without instructio
 
 - A first-time user completes setup without help.
 - Every number on every screen agrees with every other screen.
-- No data loss when updating from the internship-only version.
+- The Intern preset gives exactly the same numbers as the internship-only version for the same inputs.
 - Passes analyzer and tests, and runs smoothly on a mid-range Android phone.
+
+## Presets
+
+Every preset leaves the user's own amounts empty (income, fixed amounts, per-day rates and caps), so nothing about a specific person is assumed. The Intern preset's commute values are the exception, since they reproduce the original app. The user can rename, recolor, add and remove categories afterwards. Percentages left unassigned go to Savings.
+
+| Preset | Income | Dates | Categories |
+|---|---|---|---|
+| Intern | Daily rate × workdays | Starts today, ends 6 months later (editable) | Commute (per day: ₱220 a day, ₱1,760 monthly cap), Savings 30%, Wants 20%, Family Support 30% |
+| Student | Fixed amount per month | Starts today, no end date | Transport (per day: rate and cap to fill in), Food 40%, School 15%, Wants 15%, Savings 30% |
+| Employee | Fixed amount per month | Starts today, no end date | Rent & Bills (fixed amount to fill in), Commute (per day: rate and cap to fill in), Food 30%, Family 15%, Wants 15%, Savings 20% |
+| Custom | Fixed amount per month | Starts today, no end date | Savings 20%, Spending 80% |
 
 ## Open questions
 
 - Which backend service (Stage 2 proposal)?
-- Should there be a "savings goal" (a target amount) on the Savings category?
-- Which categories do the Student and Employee presets include?
+- Should there be a "savings goal" (a target amount) on the Savings category? Not in Stage 1; revisit later.
