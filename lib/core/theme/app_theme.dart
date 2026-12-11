@@ -20,7 +20,9 @@ abstract final class AppTheme {
           onSecondaryContainer: AppColors.text,
           surface: AppColors.surface,
           onSurface: AppColors.text,
-          onSurfaceVariant: AppColors.mutedText,
+          // Material's secondary text (helper text, hints) can sit on the
+          // page background, so it uses the darker muted slate.
+          onSurfaceVariant: AppColors.mutedOnTint,
           outline: AppColors.outline,
           outlineVariant: AppColors.outline,
           error: AppColors.error,
@@ -51,12 +53,12 @@ abstract final class AppTheme {
         scrolledUnderElevation: 0,
         titleTextStyle: AppTextStyles.screenTitle,
       ),
-      // Cards have no border: a very soft neutral shadow and spacing
-      // separate them. No surface tint, so elevation never turns them pink.
+      // Cards are flat white: no border, no shadow, no tint. The white card
+      // on the slightly darker page is what separates it.
       cardTheme: CardThemeData(
         color: AppColors.surface,
-        elevation: AppSpacing.cardElevation,
-        shadowColor: AppColors.cardShadow,
+        elevation: 0,
+        shadowColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
@@ -90,7 +92,8 @@ abstract final class AppTheme {
           borderRadius: inputRadius,
           borderSide: const BorderSide(color: AppColors.error, width: 2),
         ),
-        labelStyle: AppTextStyles.label,
+        // A floating label sits on the field's edge, partly over the page.
+        labelStyle: AppTextStyles.labelOnPage,
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(

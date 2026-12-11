@@ -51,7 +51,10 @@ class SectionCard extends StatelessWidget {
                 ),
         if (subtitle != null) ...[
           if (title != null) const SizedBox(height: AppSpacing.sm),
-          Text(subtitle!, style: AppTextStyles.label),
+          Text(
+            subtitle!,
+            style: framed ? AppTextStyles.label : AppTextStyles.labelOnPage,
+          ),
         ],
         if (title != null || subtitle != null)
           const SizedBox(height: AppSpacing.lg),

@@ -17,21 +17,23 @@ Material 3, light theme first. Define these as constants in `lib/core/theme`.
 |---|---|---|
 | Primary (deep pink, brand) | `#BE185D` | White text on it is 6.04:1 |
 | Primary tint (light pink) | `#FDF2F8` | Hero cards and selected states |
-| Background | `#F8FAFC` | |
+| Background | `#F1F5F9` | |
 | Surface / cards | `#FFFFFF` | |
 | Text | `#0F172A` | 16.35:1 on the primary tint |
 | Muted text | `#64748B` | |
 | Muted text on tint | `#475569` | 6.94:1 on the primary tint |
 | Divider / outline | `#CBD5E1` | |
-| Calculated-field tint | `#F1F5F9` | |
+| Calculated-field tint | `#E2E8F0` | One step darker than the page, so a calculated field reads as a filled box on the page and on a card |
 
 **Brand.** Trakki's brand color is pink (the logo is a piggy bank). Pink is the accent only: buttons, the center "Add entry" button, focus rings, selected states, and the hero tint. Keep surfaces mostly neutral, with pink on about 10% of any screen. Pink is never a category color and never a status color.
 
-**Tints.** Use "Muted text on tint" instead of plain Muted text whenever text sits on the calculated-field tint or the primary tint. Plain Muted is just under WCAG AA on both (4.34:1 and 4.36:1). Primary text on the primary tint is 5.53:1.
+**Page background and cards.** Cards are flat white on the `#F1F5F9` page. The tonal step between them, not a shadow or border, is what separates a card. Text that sits directly on the page background (section titles, captions) uses "Muted text on tint", never plain Muted.
 
-**Error vs. brand.** Error red (`#DC2626`) and brand pink sit close in hue, so an error is never shown by color alone: it always has the error icon and a text label, and pink is never used for anything that looks like a status (no pink badges, banners or progress bars).
+**Tints.** Use "Muted text on tint" instead of plain Muted text whenever text sits on the page background, the calculated-field tint or the primary tint. Plain Muted is under WCAG AA on all three (4.34:1, 3.86:1 and 4.36:1); it is only for text on white. Primary text on the primary tint is 5.53:1.
 
-**Status colors:** Success `#059669`, Warning `#EA580C` (orange), Error `#DC2626` (red). Each is paired with an icon (check, warning triangle, error circle) and text.
+**Error vs. brand.** Error red (`#C81E1E`) and brand pink sit close in hue, so an error is never shown by color alone: it always has the error icon and a text label, and pink is never used for anything that looks like a status (no pink badges, banners or progress bars).
+
+**Status colors:** Success `#059669`, Warning `#EA580C` (orange), Error `#C81E1E` (red, 5.24:1 on the page background, so red text passes AA there too). Each is paired with an icon (check, warning triangle, error circle) and text.
 
 Keep text contrast at WCAG AA or better (4.5:1 for body text).
 
@@ -41,14 +43,14 @@ Users pick a category's color from this fixed palette of eight. Store the **toke
 
 | Token | Hex | On white | On background | Default for |
 |---|---|---|---|---|
-| `sky` | `#0284C7` | 4.10:1 | 3.91:1 | Commute, Transport |
-| `emerald` | `#059669` | 3.77:1 | 3.60:1 | Savings |
-| `amber` | `#A16207` | 4.92:1 | 4.71:1 | Wants |
-| `violet` | `#7C3AED` | 5.70:1 | 5.45:1 | Family Support, Family |
-| `teal` | `#0F766E` | 5.47:1 | 5.23:1 | School |
-| `lime` | `#4D7C0F` | 4.99:1 | 4.77:1 | Food |
-| `slate` | `#475569` | 7.58:1 | 7.24:1 | Rent & Bills, Spending |
-| `brown` | `#92400E` | 7.09:1 | 6.78:1 | |
+| `sky` | `#0284C7` | 4.10:1 | 3.74:1 | Commute, Transport |
+| `emerald` | `#059669` | 3.77:1 | 3.44:1 | Savings |
+| `amber` | `#A16207` | 4.92:1 | 4.49:1 | Wants |
+| `violet` | `#7C3AED` | 5.70:1 | 5.20:1 | Family Support, Family |
+| `teal` | `#0F766E` | 5.47:1 | 5.00:1 | School |
+| `lime` | `#4D7C0F` | 4.99:1 | 4.56:1 | Food |
+| `slate` | `#475569` | 7.58:1 | 6.92:1 | Rent & Bills, Spending |
+| `brown` | `#92400E` | 7.09:1 | 6.47:1 | |
 
 Rules:
 
@@ -70,9 +72,10 @@ Rules:
 ## Layout and shape
 
 - 8-pt spacing grid (4, 8, 12, 16, 24, 32, 48). Screen padding 16.
-- Cards: radius 20, white, padding 16 (hero cards 24, on the primary tint). **No border.** A very soft neutral shadow (Material elevation 1, shadow color `#0F172A` at 40%, no surface tint) and spacing separate cards from the background and from each other. Set it once in the card theme; screens never style a card themselves.
-- Inside a card, separate content with spacing (16 between groups) or an inset hairline divider (`#CBD5E1`, 1px, starting at the content's left edge), never with a box or outline inside the card. A calculated field keeps its tint, and a banner keeps its tinted fill.
-- Outlines (1px `#CBD5E1`, primary on focus) are only for editable input fields and focus rings.
+- Cards: radius 20, flat white, **no border and no shadow**. Separation comes from the white card on the `#F1F5F9` page and from spacing (padding 16, hero cards 24). Hero cards use the primary tint. Inside a card, separate rows with whitespace or an inset hairline divider, never with nested boxes.
+- Borders are only for editable input fields (they signal "you can type here") and focus rings.
+- No shadows on cards. A floating control that overlaps content (the center "Add entry" button) may keep a small neutral elevation.
+- Inset hairline dividers are `#CBD5E1`, 1px, starting at the content's left edge; groups inside a card are 16 apart. A calculated field keeps its tint, and a banner keeps its tinted fill. Input outlines are 1px `#CBD5E1`, primary on focus.
 - Inputs and buttons: radius 12. Minimum tap target 48 × 48.
 - One-column layout, scrollable. Group content into titled sections.
 
@@ -124,7 +127,7 @@ Not in scope yet. Don't hardcode colors in widgets, so a dark theme can be added
 
 | | Editable | Calculated |
 |---|---|---|
-| Background | White | Tint `#F1F5F9` |
+| Background | White | Tint `#E2E8F0` |
 | Border | 1px outline, primary on focus | None |
 | Label | Above or floating | Same label style, plus a small white "auto" chip (no outline) |
 | Cursor and keyboard | Yes, numeric keyboard | No, not focusable |
@@ -187,7 +190,7 @@ From top to bottom:
 
 - Gradients, glows, glassmorphism, colored shadows
 - Borders or outlines around cards, and boxes or outlines nested inside cards (outlines are for editable fields and focus rings only)
-- Heavy shadows or high elevation: a card's shadow should be barely noticeable
+- Shadows on cards
 - Emoji as decoration
 - Rows of identical cards with no hierarchy
 - Red used for anything that isn't actually over budget or an error
@@ -197,9 +200,9 @@ From top to bottom:
 
 ## Visual direction
 
-- Feel: friendly, modern, simple. Soft cards on a light background, generous whitespace, one strong accent (brand pink), large rounded numbers.
+- Feel: friendly, modern, simple. Flat white cards on a light grey page, generous whitespace, one strong accent (brand pink), large rounded numbers.
 - Each screen has one hero element: the Dashboard has total income and a donut of the budget split; a month has "left to spend".
-- Card radius is 20. No heavy shadows.
+- Card radius is 20. No shadows on cards.
 - The primary action lives in the thumb zone: a center "Add entry" button in the bottom bar.
 - Use a dismissible alert banner at the top of a screen when a category is near or over its budget.
 - Celebrate good moments briefly (goal reached, month finished under budget) with a short message and one soft animation. No looping.

@@ -34,7 +34,7 @@ void main() {
     expect(File('assets/fonts/plus_jakarta_sans/OFL.txt').existsSync(), isTrue);
   });
 
-  group('cards are borderless', () {
+  group('cards are flat', () {
     final card = AppTheme.light().cardTheme;
 
     test('radius 20 and no border', () {
@@ -43,15 +43,11 @@ void main() {
       expect(shape.side, BorderSide.none);
     });
 
-    test('a very soft, neutral shadow with no tint', () {
-      expect(card.elevation, inInclusiveRange(0.5, 1));
-      final shadow = card.shadowColor!;
-      // Neutral slate: blue only slightly above red and green, never a hue
-      // of its own, and well under full strength.
-      expect(shadow, AppColors.cardShadow);
-      expect(shadow.a, lessThanOrEqualTo(0.5));
-      expect(shadow.b - shadow.r, lessThan(0.25));
+    test('elevation 0, no shadow and no tint', () {
+      expect(card.elevation, 0);
+      expect(card.shadowColor, Colors.transparent);
       expect(card.surfaceTintColor, Colors.transparent);
+      expect(card.color, AppColors.surface);
     });
   });
 
@@ -103,7 +99,7 @@ void main() {
     expect(sheet.modalBackgroundColor, AppColors.surface);
   });
 
-  testWidgets('shared cards paint no border and a soft neutral shadow', (
+  testWidgets('shared cards paint flat white: no border, shadow or tint', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -134,8 +130,10 @@ void main() {
       );
       final shape = material.shape! as RoundedRectangleBorder;
       expect(shape.side, BorderSide.none);
-      expect(material.shadowColor, AppColors.cardShadow);
-      expect(material.elevation, AppTheme.light().cardTheme.elevation);
+      expect(material.elevation, 0);
+      expect(material.shadowColor, Colors.transparent);
+      expect(material.surfaceTintColor, Colors.transparent);
+      expect(material.color, AppColors.surface);
     }
   });
 }

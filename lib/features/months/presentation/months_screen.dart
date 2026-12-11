@@ -47,7 +47,7 @@ class MonthsScreen extends ConsumerWidget {
                     ? ''
                     : '${Formatters.dateRange(settings.internshipStart, settings.internshipEnd)}'
                           ' · $insideCount ${insideCount == 1 ? 'month' : 'months'}',
-                style: AppTextStyles.label,
+                style: AppTextStyles.labelOnPage,
               );
             }
             final view = value[i - 1];

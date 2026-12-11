@@ -135,7 +135,7 @@ class MonthDetailScreen extends ConsumerWidget {
             children: [
               Text(
                 Formatters.dateRange(v.span.start, v.span.end),
-                style: AppTextStyles.label,
+                style: AppTextStyles.labelOnPage,
               ),
               MonthHealthBadge(health: v.health),
             ],
@@ -144,7 +144,7 @@ class MonthDetailScreen extends ConsumerWidget {
             const SizedBox(height: AppSpacing.sm),
             const Text(
               'Outside your internship dates. Kept so your entries aren\'t lost.',
-              style: AppTextStyles.label,
+              style: AppTextStyles.labelOnPage,
             ),
           ],
           const SizedBox(height: AppSpacing.lg),

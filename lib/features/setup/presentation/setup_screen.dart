@@ -269,7 +269,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
         const SizedBox(height: AppSpacing.sm),
         Text(
           step.description!,
-          style: AppTextStyles.body.copyWith(color: AppColors.mutedText),
+          style: AppTextStyles.body.copyWith(color: AppColors.mutedOnTint),
         ),
       ],
       const SizedBox(height: AppSpacing.xl),

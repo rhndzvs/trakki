@@ -56,7 +56,7 @@ class IntroSlide extends StatelessWidget {
             const SizedBox(height: AppSpacing.md),
             Text(
               body,
-              style: AppTextStyles.body.copyWith(color: AppColors.mutedText),
+              style: AppTextStyles.body.copyWith(color: AppColors.mutedOnTint),
               textAlign: TextAlign.center,
             ),
             if (extra != null) ...[

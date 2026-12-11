@@ -62,4 +62,17 @@ abstract final class AppTextStyles {
     fontSize: 12,
     color: AppColors.mutedText,
   );
+
+  /// [label] and [caption] for text directly on the page background (not on
+  /// a white card or sheet), where plain muted text is under WCAG AA.
+  static const labelOnPage = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 14,
+    color: AppColors.mutedOnTint,
+  );
+  static const captionOnPage = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 12,
+    color: AppColors.mutedOnTint,
+  );
 }

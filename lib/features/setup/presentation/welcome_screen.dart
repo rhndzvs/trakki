@@ -56,7 +56,7 @@ class WelcomeScreen extends ConsumerWidget {
                     '${Formatters.dateRange(settings.internshipStart, settings.internshipEnd)}.'
                     '${settings.defaultDailyRate == null ? ' Add your daily rate to a month to see its allowance.' : ''}',
                     style: AppTextStyles.body.copyWith(
-                      color: AppColors.mutedText,
+                      color: AppColors.mutedOnTint,
                     ),
                     textAlign: TextAlign.center,
                   ),

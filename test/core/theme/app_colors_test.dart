@@ -49,6 +49,84 @@ void main() {
     });
   });
 
+  group('page background', () {
+    // Every color used for text. Status colors other than error only color
+    // icons and bars, never text.
+    const textColors = {
+      'text': AppColors.text,
+      'mutedOnTint': AppColors.mutedOnTint,
+      'primary': AppColors.primary,
+      'error': AppColors.error,
+    };
+
+    test('white cards stand out from the page by at least 1.08:1', () {
+      expect(
+        contrast(AppColors.surface, AppColors.background),
+        greaterThanOrEqualTo(1.08),
+      );
+    });
+
+    for (final MapEntry(key: name, value: color) in textColors.entries) {
+      test('$name text is at least 4.5:1 on the page and on white', () {
+        expect(
+          contrast(color, AppColors.background),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(contrast(color, AppColors.surface), greaterThanOrEqualTo(4.5));
+      });
+    }
+
+    test('plain muted text is below AA on the page, so it is not used', () {
+      expect(
+        contrast(AppColors.mutedText, AppColors.background),
+        lessThan(4.5),
+      );
+      expect(
+        contrast(AppColors.mutedText, AppColors.surface),
+        greaterThan(4.5),
+      );
+    });
+
+    test('the theme paints the page with the background color', () {
+      final theme = AppTheme.light();
+      expect(theme.scaffoldBackgroundColor, AppColors.background);
+      expect(theme.appBarTheme.backgroundColor, AppColors.background);
+    });
+
+    test('status icons stay at least 3:1 on the page', () {
+      for (final c in [AppColors.success, AppColors.warning, AppColors.error]) {
+        expect(contrast(c, AppColors.background), greaterThan(3));
+      }
+    });
+  });
+
+  group('calculated fields', () {
+    test('their tint differs from the page and from white cards', () {
+      // Calculated fields sit both on cards and directly on the page (setup).
+      expect(
+        contrast(AppColors.calculatedTint, AppColors.background),
+        greaterThan(1.1),
+      );
+      expect(
+        contrast(AppColors.calculatedTint, AppColors.surface),
+        greaterThan(1.2),
+      );
+    });
+
+    test('their text keeps AA contrast on the tint', () {
+      for (final c in [AppColors.text, AppColors.mutedOnTint]) {
+        expect(
+          contrast(c, AppColors.calculatedTint),
+          greaterThanOrEqualTo(4.5),
+        );
+      }
+      expect(
+        contrast(AppColors.mutedText, AppColors.calculatedTint),
+        lessThan(4.5),
+      );
+    });
+  });
+
   group('category palette', () {
     test('has eight different colors', () {
       expect(CategoryPalette.values, hasLength(8));

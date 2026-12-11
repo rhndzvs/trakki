@@ -98,7 +98,9 @@ class _AllocationSectionState extends State<AllocationSection> {
           Text(
             'The other ${Formatters.percent((10000 - total) / 100)} '
             'goes to Savings.',
-            style: AppTextStyles.label,
+            style: widget.framed
+                ? AppTextStyles.label
+                : AppTextStyles.labelOnPage,
           ),
       ],
     );

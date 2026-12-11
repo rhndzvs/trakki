@@ -44,7 +44,7 @@ class SetupProgress extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: AppTextStyles.label),
+                Text(label, style: AppTextStyles.labelOnPage),
                 const SizedBox(height: AppSpacing.sm),
                 TweenAnimationBuilder<double>(
                   tween: Tween(end: (step + 1) / count),

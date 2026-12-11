@@ -52,7 +52,7 @@ class SettingsGroup extends StatelessWidget {
               AppSpacing.xs,
               0,
             ),
-            child: Text(footer!, style: AppTextStyles.caption),
+            child: Text(footer!, style: AppTextStyles.captionOnPage),
           ),
       ],
     );
