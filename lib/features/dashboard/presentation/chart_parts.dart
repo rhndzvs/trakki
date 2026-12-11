@@ -37,7 +37,7 @@ abstract final class ChartParts {
     leftTitles: AxisTitles(
       sideTitles: SideTitles(
         showTitles: true,
-        reservedSize: scaler.scale(44),
+        reservedSize: scaler.scale(48),
         interval: axis.interval,
         getTitlesWidget: (value, meta) => SideTitleWidget(
           meta: meta,
@@ -74,7 +74,7 @@ abstract final class ChartParts {
   static const tooltipStyle = TextStyle(
     fontFamily: AppTextStyles.fontFamily,
     color: AppColors.surface,
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: FontWeight.w600,
     fontFeatures: [FontFeature.tabularFigures()],
   );

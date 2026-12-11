@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/formatters/formatters.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/amount_text.dart';
 
 /// A labelled total: small muted label, large figure, colored icon.
 class KpiCard extends StatelessWidget {
@@ -40,12 +41,8 @@ class KpiCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: AppSpacing.sm),
-              // Shrinks large totals to fit half-width cards on phones.
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(value, style: AppTextStyles.kpiValue),
-              ),
+              // Long totals show in compact form in half-width cards.
+              AmountText(centavos, style: AppTextStyles.kpiValue),
             ],
           ),
         ),

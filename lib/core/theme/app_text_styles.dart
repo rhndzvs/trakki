@@ -36,7 +36,7 @@ abstract final class AppTextStyles {
   );
   static const kpiValue = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 28,
+    fontSize: 24,
     fontWeight: FontWeight.w700,
     color: AppColors.text,
     fontFeatures: _tabular,
@@ -52,15 +52,24 @@ abstract final class AppTextStyles {
     color: AppColors.text,
     fontFeatures: _tabular,
   );
+
+  /// Also every button and chip label (`labelLarge` in the theme).
   static const label = TextStyle(
     fontFamily: fontFamily,
     fontSize: 14,
+    fontWeight: FontWeight.w500,
     color: AppColors.mutedText,
+    fontFeatures: _tabular,
   );
+
+  /// The smallest text that carries information (DESIGN.md: nothing
+  /// informative is below 13).
   static const caption = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 12,
+    fontSize: 13,
+    fontWeight: FontWeight.w500,
     color: AppColors.mutedText,
+    fontFeatures: _tabular,
   );
 
   /// [label] and [caption] for text directly on the page background (not on
@@ -68,11 +77,15 @@ abstract final class AppTextStyles {
   static const labelOnPage = TextStyle(
     fontFamily: fontFamily,
     fontSize: 14,
+    fontWeight: FontWeight.w500,
     color: AppColors.mutedOnTint,
+    fontFeatures: _tabular,
   );
   static const captionOnPage = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 12,
+    fontSize: 13,
+    fontWeight: FontWeight.w500,
     color: AppColors.mutedOnTint,
+    fontFeatures: _tabular,
   );
 }

@@ -124,6 +124,12 @@ void main() {
     await start(tester);
     await goToTab(tester, 'Months');
     await tester.scrollUntilVisible(find.text('February 2027'), 300);
+    // Centered, so the bottom bar never covers it.
+    await Scrollable.ensureVisible(
+      tester.element(find.text('February 2027')),
+      alignment: 0.5,
+    );
+    await settle(tester);
     await tester.tap(find.text('February 2027'));
     await settle(tester);
 

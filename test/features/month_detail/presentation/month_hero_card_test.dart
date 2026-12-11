@@ -31,10 +31,16 @@ void main() {
     await settle(tester);
   }
 
+  /// The hero figure. AmountText builds the full amount first and its
+  /// compact form after it; these amounts all show in full.
   Text heroText(WidgetTester tester) => tester.widget<Text>(
-    find.byWidgetPredicate(
-      (w) => w is Text && w.style?.fontSize == AppTextStyles.heroValue.fontSize,
-    ),
+    find
+        .byWidgetPredicate(
+          (w) =>
+              w is Text &&
+              w.style?.fontSize == AppTextStyles.heroValue.fontSize,
+        )
+        .first,
   );
 
   testWidgets('the hero shows what is left to spend, first on the page', (

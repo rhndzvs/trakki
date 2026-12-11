@@ -4,6 +4,7 @@ import '../../../core/formatters/formatters.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/amount_text.dart';
 
 /// The Dashboard's one big figure: the total allowance for the internship.
 /// Sits on the light pink tint, so its muted text uses [AppColors.mutedOnTint].
@@ -50,11 +51,12 @@ class HeroCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: AppSpacing.sm),
-              // Shrinks very large totals instead of wrapping them.
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(value, style: AppTextStyles.heroValue),
+              // Shrinks a little for long totals; very long ones show in
+              // compact form.
+              AmountText(
+                centavos,
+                style: AppTextStyles.heroValue,
+                minScale: heroMinScale,
               ),
               if (caption != null) ...[
                 const SizedBox(height: AppSpacing.sm),

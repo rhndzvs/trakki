@@ -34,7 +34,7 @@ class MoneyField extends StatelessWidget {
 
   static const _largeStyle = TextStyle(
     fontFamily: AppTextStyles.fontFamily,
-    fontSize: 32,
+    fontSize: 28,
     fontWeight: FontWeight.w700,
     height: 1.2,
     fontFeatures: [FontFeature.tabularFigures()],

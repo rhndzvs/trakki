@@ -66,7 +66,10 @@ Rules:
 - Font: Plus Jakarta Sans, bundled as an asset (not downloaded at runtime). Weights: 400, 500, 600, 700.
 - Before adopting a font, verify that it contains the peso sign (U+20B1) and tabular figures. If either is missing, report it in your summary and propose an alternative (DM Sans or Manrope) instead of using fallbacks.
 - Money and numeric figures use tabular figures (`FontFeature.tabularFigures()`).
-- Scale: hero value 40 / bold (one per screen); screen title 24 / semi-bold; section title 18 / semi-bold; KPI value 28 / bold; body 16; label and caption 12 to 14 / muted.
+- Scale: hero value 40 / bold (one per screen); screen title 24 / semi-bold; section title 18 / semi-bold; KPI value 24 / bold; body 16; label 14 / medium; caption 13 / medium. Nothing that carries information is below 13; the only smaller text is the "auto" chip on calculated fields (12 / regular), which repeats what the field's semantic label already says. Buttons and chips are 14 / medium. The one large input, the daily rate in setup, is 28 / bold.
+- Labels and captions that contain numbers use tabular figures.
+- Amounts must never rely on shrinking alone. When a figure is long for its box (over about 7 characters in a half-width card), use the compact peso format for display and keep the full amount in the semantic label. Whether it fits is measured at the current text size, not counted in characters. A hero figure may shrink to 75% before it turns compact; KPI values and the donut centre never shrink the full amount. Dense money rows use a fixed right-aligned money column, and the name column wraps.
+- Layouts stack at text scale 1.3 and above.
 - Never use more than one font family.
 
 ## Layout and shape

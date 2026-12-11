@@ -1,11 +1,10 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/formatters/formatters.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/amount_text.dart';
 import '../../../core/theme/category_colors.dart';
 import '../../../domain/plan/plan_domain.dart';
 
@@ -20,6 +19,10 @@ class SplitDonut extends StatelessWidget {
 
   static const size = 232.0;
   static const _ring = 28.0;
+
+  /// The text box in the hole: as wide as the hole allows where its two
+  /// lines sit (the hole is 176 across).
+  static const centreWidth = 160.0;
 
   @override
   Widget build(BuildContext context) {
@@ -50,7 +53,7 @@ class SplitDonut extends StatelessWidget {
           ),
           // Kept inside the hole at any text size.
           SizedBox(
-            width: (size / 2 - _ring) * 1.5,
+            width: centreWidth,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -60,13 +63,11 @@ class SplitDonut extends StatelessWidget {
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: AppSpacing.xs),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    Formatters.currency(split.income),
-                    style: AppTextStyles.kpiValue.copyWith(
-                      color: AppColors.text,
-                    ),
+                // Centred: the compact form, when used, sits mid-hole too.
+                Center(
+                  child: AmountText(
+                    split.income,
+                    style: AppTextStyles.kpiValue,
                   ),
                 ),
               ],

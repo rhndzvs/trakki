@@ -136,7 +136,7 @@ void main() {
       ),
     );
     expect(input.focusNode.hasFocus, isTrue);
-    expect(input.style.fontSize, 32);
+    expect(input.style.fontSize, 28);
     expect(input.keyboardType.decimal, isTrue);
     expect(find.text('₱ '), findsOneWidget);
     await unmount(tester);

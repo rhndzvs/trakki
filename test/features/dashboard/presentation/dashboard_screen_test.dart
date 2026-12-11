@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trakki/core/theme/app_text_styles.dart';
 import 'package:trakki/data/app_database.dart';
+import 'package:trakki/features/dashboard/presentation/kpi_card.dart';
 
 import '../../../helpers/app_harness.dart';
 import '../../../helpers/plan_store.dart';
@@ -25,12 +26,17 @@ void main() {
         await store.addEntry(2026, 11, 'Family Support', 250000);
       });
 
+  /// [text] inside a KPI card.
+  Finder kpi(String text) =>
+      find.descendant(of: find.byType(KpiCard), matching: find.text(text));
+
   testWidgets('shows the five totals', (tester) async {
     await seed(tester);
     await pumpApp(tester, db);
     expect(find.text('Total Internship Allowance'), findsOneWidget);
     expect(find.text('₱65,000.00'), findsOneWidget);
-    expect(find.text('₱1,760.00'), findsOneWidget); // 8 × ₱220 commute
+    // 8 × ₱220 commute. The split legend below shows the same budget.
+    expect(kpi('₱1,760.00'), findsOneWidget);
     expect(find.text('₱3,000.00'), findsOneWidget); // savings
     expect(find.text('₱1,200.00'), findsOneWidget); // wants
     expect(find.text('₱2,500.00'), findsOneWidget); // family support
@@ -95,7 +101,7 @@ void main() {
   testWidgets('updates when a month changes elsewhere', (tester) async {
     await seed(tester);
     await pumpApp(tester, db);
-    expect(find.text('₱1,760.00'), findsOneWidget);
+    expect(kpi('₱1,760.00'), findsOneWidget);
 
     await tester.runAsync(
       () => PlanStore(db: db).setValue(2026, 11, 'Commute', 10),

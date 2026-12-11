@@ -5,6 +5,7 @@ import '../../../core/messages/validation_messages.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/calculated_field.dart';
 import '../../../core/widgets/money_field.dart';
 import '../../../core/messages/name_list.dart';
@@ -187,16 +188,14 @@ class _LeftToSpend extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.sm),
-          // Shrinks very large amounts instead of wrapping them.
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              value,
-              style: AppTextStyles.heroValue.copyWith(
-                color: over ? AppColors.error : null,
-              ),
+          // Shrinks a little for long amounts; very long ones show in
+          // compact form.
+          AmountText(
+            left.abs(),
+            style: AppTextStyles.heroValue.copyWith(
+              color: over ? AppColors.error : null,
             ),
+            minScale: heroMinScale,
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(caption, style: _onTint),

@@ -20,6 +20,14 @@ class CalculatedField extends StatelessWidget {
   /// Optional line explaining how the value was worked out.
   final String? detail;
 
+  /// The value's style, for callers that check whether it fits.
+  static final valueStyle = AppTextStyles.money.copyWith(
+    fontWeight: FontWeight.w600,
+  );
+
+  /// Space the field's padding takes from the value's line.
+  static const horizontalPadding = AppSpacing.md * 2;
+
   @override
   Widget build(BuildContext context) {
     return Semantics(
@@ -54,10 +62,7 @@ class CalculatedField extends StatelessWidget {
               ],
             ),
             const SizedBox(height: AppSpacing.xs),
-            Text(
-              value,
-              style: AppTextStyles.money.copyWith(fontWeight: FontWeight.w600),
-            ),
+            Text(value, style: valueStyle),
             if (detail != null) ...[
               const SizedBox(height: AppSpacing.xs),
               Text(
@@ -89,7 +94,13 @@ class _AutoChip extends StatelessWidget {
       ),
       child: Text(
         'auto',
-        style: AppTextStyles.caption.copyWith(color: AppColors.mutedOnTint),
+        // Not information (the semantic label says "calculated"), so it
+        // stays below the 13 floor and at regular weight.
+        style: AppTextStyles.caption.copyWith(
+          fontSize: 12,
+          fontWeight: FontWeight.w400,
+          color: AppColors.mutedOnTint,
+        ),
       ),
     );
   }
