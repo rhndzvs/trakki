@@ -1,0 +1,52 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../data/providers.dart';
+import '../../../shared/widgets/display/app_icon.dart';
+import '../../../shared/widgets/display/app_icons.dart';
+import '../../../shared/widgets/feedback/app_snackbar.dart';
+import '../../../shared/widgets/navigation/app_scaffold.dart';
+import 'app_tab.dart';
+
+/// The frame around the four main tabs: bottom navigation and the Add
+/// button. Each tab screen brings its own title.
+class AppShell extends ConsumerWidget {
+  const AppShell({required this.location, required this.child, super.key});
+
+  final String location;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Starts the once-per-app-start check that today's period has its
+    // income rows. The provider is not auto-disposed, so tab switches and
+    // rebuilds do not run it again.
+    ref.watch(currentPeriodReadyProvider);
+
+    final current = AppTab.forLocation(location);
+    return AppScaffold(
+      padding: EdgeInsets.zero,
+      body: child,
+      floatingActionButton: current.showsAddButton
+          ? FloatingActionButton(
+              onPressed: () => AppSnackbar.show(context, 'Coming soon'),
+              tooltip: 'Add transaction',
+              child: const AppIcon(AppIcons.plus),
+            )
+          : null,
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: current.index,
+        onDestinationSelected: (index) => context.go(AppTab.values[index].path),
+        destinations: [
+          for (final tab in AppTab.values)
+            NavigationDestination(
+              icon: AppIcon(tab.icon),
+              selectedIcon: AppIcon(tab.activeIcon),
+              label: tab.label,
+            ),
+        ],
+      ),
+    );
+  }
+}

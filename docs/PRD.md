@@ -54,6 +54,9 @@ Primary persona: an intern who gets paid per day worked, supports family, commut
 
 - No sign-in at launch. The user goes straight into the app.
 - First run asks for: currency (default PHP), budget period start day (default 1), and a starter template.
+- The start day comes with one sentence: it is the day each budget month begins, like a payday.
+- Last, it offers to add one income source (name, pay model, and amount or daily rate). This step is optional and can be skipped. Choosing the Intern starter pre-selects the Per day pay model.
+- Finishing is all or nothing: if saving fails, nothing is saved and the user can try again.
 - Templates in v1:
   - **Blank:** no categories.
   - **50/30/20:** Needs 50%, Wants 30%, Savings 20%.

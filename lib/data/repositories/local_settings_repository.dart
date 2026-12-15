@@ -18,6 +18,8 @@ class LocalSettingsRepository implements SettingsRepository {
   final Clock _clock;
   final Uuid _uuid;
 
+  static final RegExp _currencyCodePattern = RegExp(r'^[A-Z]{3}$');
+
   SimpleSelectStatement<$AppSettingsTableTable, AppSettingsRow> _liveRow() =>
       _db.select(_db.appSettingsTable)
         ..where((t) => t.deletedAt.isNull())
@@ -61,6 +63,13 @@ class LocalSettingsRepository implements SettingsRepository {
     int? periodStartDay,
     bool? onboardingDone,
   }) async {
+    if (currencyCode != null && !_currencyCodePattern.hasMatch(currencyCode)) {
+      throw ArgumentError.value(
+        currencyCode,
+        'currencyCode',
+        'must be three capital letters',
+      );
+    }
     if (periodStartDay != null &&
         (periodStartDay < AppSettings.minPeriodStartDay ||
             periodStartDay > AppSettings.maxPeriodStartDay)) {

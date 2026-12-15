@@ -64,6 +64,31 @@ abstract final class AppTheme {
       ),
       navigationBarTheme: _navigationBarTheme,
       inputDecorationTheme: _inputDecorationTheme,
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: AppColors.primary,
+        foregroundColor: AppColors.onPrimary,
+        elevation: 0,
+        focusElevation: 0,
+        hoverElevation: 0,
+        highlightElevation: 0,
+        disabledElevation: 0,
+        splashColor: AppElevation.pressedOverlay,
+      ),
+      // Dark text color as the background, light surface as the text, so
+      // the message stands out from the pink screens with good contrast.
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: AppColors.textPrimary,
+        contentTextStyle: AppTextStyles.bodySmall.copyWith(
+          color: AppColors.surface0,
+        ),
+        behavior: SnackBarBehavior.floating,
+        elevation: 0,
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.smAll),
+      ),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(
+        color: AppColors.primary,
+        circularTrackColor: Colors.transparent,
+      ),
       bottomSheetTheme: const BottomSheetThemeData(
         backgroundColor: AppElevation.overlay,
         modalBackgroundColor: AppElevation.overlay,
@@ -130,7 +155,7 @@ abstract final class AppTheme {
   );
 
   // The one allowed border in the app: a 2 dp focus ring on text inputs.
-  static const double _focusBorderWidth = 2;
+  static const double _focusBorderWidth = AppStroke.thin;
 
   static final InputDecorationThemeData _inputDecorationTheme =
       InputDecorationThemeData(

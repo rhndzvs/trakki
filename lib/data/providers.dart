@@ -2,6 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../core/utils/clock.dart';
+import '../core/utils/date_only.dart';
+import '../domain/models/app_settings.dart';
+import '../domain/models/budget_period.dart';
 import '../domain/repositories/allocation_repository.dart';
 import '../domain/repositories/category_repository.dart';
 import '../domain/repositories/income_source_repository.dart';
@@ -9,8 +12,11 @@ import '../domain/repositories/period_budget_repository.dart';
 import '../domain/repositories/period_income_repository.dart';
 import '../domain/repositories/settings_repository.dart';
 import '../domain/repositories/transaction_repository.dart';
+import '../domain/repositories/transaction_runner.dart';
 import '../domain/templates/template_applier.dart';
+import '../domain/usecases/finish_onboarding.dart';
 import 'database/app_database.dart';
+import 'drift_transaction_runner.dart';
 import 'repositories/local_allocation_repository.dart';
 import 'repositories/local_category_repository.dart';
 import 'repositories/local_income_source_repository.dart';
@@ -99,3 +105,38 @@ final templateApplierProvider = Provider<TemplateApplier>(
     allocations: ref.watch(allocationRepositoryProvider),
   ),
 );
+
+/// Same database as the repositories, so their writes join one transaction.
+final transactionRunnerProvider = Provider<TransactionRunner>(
+  (ref) => DriftTransactionRunner(ref.watch(appDatabaseProvider)),
+);
+
+final finishOnboardingProvider = Provider<FinishOnboarding>(
+  (ref) => FinishOnboarding(
+    transactions: ref.watch(transactionRunnerProvider),
+    settings: ref.watch(settingsRepositoryProvider),
+    templates: ref.watch(templateApplierProvider),
+    incomeSources: ref.watch(incomeSourceRepositoryProvider),
+    periodIncome: ref.watch(periodIncomeRepositoryProvider),
+    clock: ref.watch(clockProvider),
+  ),
+);
+
+/// The settings, live. The router decides between onboarding and the shell
+/// from this, so it reacts the moment onboarding finishes.
+final settingsStreamProvider = StreamProvider<AppSettings>(
+  (ref) => ref.watch(settingsRepositoryProvider).watch(),
+);
+
+/// Makes sure the period containing today has its income rows. Not
+/// auto-disposed, so it runs once per app start, when the shell first opens.
+/// Returns the period key.
+final currentPeriodReadyProvider = FutureProvider<String>((ref) async {
+  final settings = await ref.read(settingsRepositoryProvider).get();
+  final period = BudgetPeriod.containing(
+    DateOnly.today(ref.read(clockProvider)),
+    settings.periodStartDay,
+  );
+  await ref.read(periodIncomeRepositoryProvider).ensurePeriod(period.key);
+  return period.key;
+});

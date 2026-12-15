@@ -17,6 +17,23 @@ abstract final class AppSpacing {
   static const double minTouchTarget = 48;
 }
 
+/// Icon sizes from DESIGN.md section 7. Use only these three.
+abstract final class AppIconSize {
+  /// Inside text and dense rows.
+  static const double inline = 20;
+
+  /// Everything else.
+  static const double standard = 24;
+
+  /// Feature tiles and empty states.
+  static const double large = 32;
+}
+
+/// Line widths: the focus ring on inputs and progress spinners.
+abstract final class AppStroke {
+  static const double thin = 2;
+}
+
 /// Radius tokens from DESIGN.md section 4.
 abstract final class AppRadius {
   static const double sm = 12;

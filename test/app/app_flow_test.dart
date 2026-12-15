@@ -1,0 +1,249 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:trakki/app/app.dart';
+import 'package:trakki/core/money/money.dart';
+import 'package:trakki/data/database/app_database.dart';
+import 'package:trakki/data/providers.dart';
+import 'package:trakki/data/repositories/local_income_source_repository.dart';
+import 'package:trakki/data/repositories/local_settings_repository.dart';
+import 'package:trakki/domain/models/income_source.dart';
+import 'package:trakki/features/onboarding/presentation/screens/onboarding_screen.dart';
+import 'package:trakki/features/shell/presentation/app_shell.dart';
+import 'package:uuid/uuid.dart';
+
+import '../data/test_harness.dart';
+
+// Midday UTC, so the phone's local day is Nov 20 in any common time zone.
+final DateTime _now = DateTime.utc(2026, 11, 20, 12);
+DateTime _clock() => _now;
+
+/// Starts the app on [db], like a fresh launch.
+Future<void> _launch(WidgetTester tester, AppDatabase db) async {
+  await tester.pumpWidget(
+    ProviderScope(
+      // A new key per launch, so every launch is a cold start.
+      key: UniqueKey(),
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        clockProvider.overrideWithValue(_clock),
+      ],
+      child: const TrakkiApp(),
+    ),
+  );
+  await _settle(tester);
+}
+
+/// Lets database work, redirects, and page transitions finish (about a
+/// second of app time). Not pumpAndSettle: the startup spinner animates
+/// forever.
+Future<void> _settle(WidgetTester tester) async {
+  for (var i = 0; i < 20; i++) {
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+}
+
+Future<void> _tap(WidgetTester tester, String text) async {
+  final finder = find.text(text);
+  await tester.ensureVisible(finder);
+  await tester.tap(finder);
+  await _settle(tester);
+}
+
+Future<T> _db<T>(WidgetTester tester, Future<T> Function() work) async =>
+    (await tester.runAsync(work)) as T;
+
+void main() {
+  late AppDatabase db;
+
+  setUp(() => db = openTestDatabase());
+
+  tearDown(() => db.close());
+
+  /// A phone-sized screen (360 × 780 dp).
+  void usePhoneScreen(WidgetTester tester) {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+  }
+
+  Future<void> markOnboardingDone(WidgetTester tester) => _db(
+    tester,
+    () => LocalSettingsRepository(
+      db,
+      clock: _clock,
+      uuid: const Uuid(),
+    ).update(onboardingDone: true),
+  );
+
+  /// Tears the app down inside the test, so no database stream is left
+  /// open when the database closes.
+  Future<void> closeApp(WidgetTester tester) async {
+    await tester.pumpWidget(const SizedBox());
+    await _settle(tester);
+  }
+
+  testWidgets('a new user is sent to onboarding', (tester) async {
+    usePhoneScreen(tester);
+    await _launch(tester, db);
+
+    expect(find.byType(OnboardingScreen), findsOneWidget);
+    expect(find.text('Welcome to Trakki'), findsOneWidget);
+    expect(find.byType(AppShell), findsNothing);
+    await closeApp(tester);
+  });
+
+  testWidgets('a returning user goes straight to the shell', (tester) async {
+    usePhoneScreen(tester);
+    await markOnboardingDone(tester);
+
+    await _launch(tester, db);
+
+    expect(find.byType(AppShell), findsOneWidget);
+    expect(find.byType(OnboardingScreen), findsNothing);
+    final nav = tester.widget<NavigationBar>(find.byType(NavigationBar));
+    expect(nav.selectedIndex, 0);
+    expect(find.text('Overview'), findsWidgets);
+    await closeApp(tester);
+  });
+
+  testWidgets('finishing the flow lands in the shell with data saved', (
+    tester,
+  ) async {
+    usePhoneScreen(tester);
+    await _launch(tester, db);
+
+    await _tap(tester, 'Get started');
+    expect(find.text('The basics'), findsOneWidget);
+    await _tap(tester, 'Continue');
+
+    await _tap(tester, 'Intern starter');
+    await _tap(tester, 'Continue');
+
+    // Intern pre-selects Per day, so the amount is a daily rate.
+    expect(find.text('Daily rate'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).at(0), 'Internship');
+    await tester.enterText(find.byType(TextField).at(1), '700');
+    await _tap(tester, 'Start tracking');
+
+    expect(find.byType(AppShell), findsOneWidget);
+    expect(find.byType(OnboardingScreen), findsNothing);
+
+    final categories = await _db(
+      tester,
+      () => db.select(db.categoriesTable).get(),
+    );
+    expect(categories, hasLength(4));
+    final source = (await _db(
+      tester,
+      () => db.select(db.incomeSourcesTable).get(),
+    )).single;
+    expect(source.name, 'Internship');
+    expect(source.amountMinor, 70000);
+    final periodRows = await _db(
+      tester,
+      () => db.select(db.periodIncomeTable).get(),
+    );
+    expect(periodRows.single.periodKey, '2026-11');
+    expect(periodRows.single.amountMinor, 70000);
+    await closeApp(tester);
+  });
+
+  testWidgets('a second app start skips onboarding', (tester) async {
+    usePhoneScreen(tester);
+    await _launch(tester, db);
+    await _tap(tester, 'Get started');
+    await _tap(tester, 'Continue');
+    await _tap(tester, 'Continue');
+    await _tap(tester, 'Skip for now');
+    expect(find.byType(AppShell), findsOneWidget);
+
+    await closeApp(tester);
+    await _launch(tester, db);
+
+    expect(find.byType(AppShell), findsOneWidget);
+    expect(find.byType(OnboardingScreen), findsNothing);
+    await closeApp(tester);
+  });
+
+  testWidgets('income with a name but no amount shows an error', (
+    tester,
+  ) async {
+    usePhoneScreen(tester);
+    await _launch(tester, db);
+    await _tap(tester, 'Get started');
+    await _tap(tester, 'Continue');
+    await _tap(tester, 'Continue');
+
+    expect(find.text('Amount each month'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).at(0), 'Allowance');
+    await _tap(tester, 'Start tracking');
+
+    expect(find.text('Enter an amount above zero.'), findsOneWidget);
+    expect(find.byType(OnboardingScreen), findsOneWidget);
+    expect(
+      await _db(tester, () => db.select(db.categoriesTable).get()),
+      isEmpty,
+    );
+    await closeApp(tester);
+  });
+
+  testWidgets('the back button returns to the previous step', (tester) async {
+    usePhoneScreen(tester);
+    await _launch(tester, db);
+    await _tap(tester, 'Get started');
+    await _tap(tester, 'Continue');
+    expect(find.text('Pick a starting plan'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Back'));
+    await _settle(tester);
+
+    expect(find.text('The basics'), findsOneWidget);
+    await closeApp(tester);
+  });
+
+  testWidgets('Add shows "Coming soon" and is hidden on Settings', (
+    tester,
+  ) async {
+    usePhoneScreen(tester);
+    await markOnboardingDone(tester);
+    await _launch(tester, db);
+
+    await tester.tap(find.byTooltip('Add transaction'));
+    await tester.pump();
+    expect(find.text('Coming soon'), findsOneWidget);
+
+    await tester.tap(find.text('Settings'));
+    await _settle(tester);
+    expect(find.byTooltip('Add transaction'), findsNothing);
+
+    await tester.tap(find.text('Budget'));
+    await _settle(tester);
+    expect(find.byTooltip('Add transaction'), findsOneWidget);
+    await closeApp(tester);
+  });
+
+  testWidgets('opening the shell creates income rows for this period', (
+    tester,
+  ) async {
+    usePhoneScreen(tester);
+    await markOnboardingDone(tester);
+    await _db(
+      tester,
+      () => LocalIncomeSourceRepository(db, clock: _clock, uuid: const Uuid())
+          .add(
+            name: 'Allowance',
+            payModel: PayModel.fixed,
+            amount: const Money(500000),
+          ),
+    );
+
+    await _launch(tester, db);
+
+    final rows = await _db(tester, () => db.select(db.periodIncomeTable).get());
+    expect(rows.single.periodKey, '2026-11');
+    expect(rows.single.amountMinor, 500000);
+    await closeApp(tester);
+  });
+}

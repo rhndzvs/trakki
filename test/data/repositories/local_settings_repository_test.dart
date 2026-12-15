@@ -67,6 +67,20 @@ void main() {
     expect(values, [1, 15]);
   });
 
+  test('updates the currency code', () async {
+    final updated = await repo.update(currencyCode: 'USD');
+
+    expect(updated.currencyCode, 'USD');
+    expect((await repo.get()).currencyCode, 'USD');
+  });
+
+  test('rejects a currency code that is not three capital letters', () async {
+    for (final code in ['', 'usd', 'US', 'USDT', 'P1P']) {
+      expect(() => repo.update(currencyCode: code), throwsArgumentError);
+    }
+    expect((await repo.get()).currencyCode, 'PHP');
+  });
+
   test('rejects a start day outside 1 to 28', () async {
     expect(() => repo.update(periodStartDay: 0), throwsRangeError);
     expect(() => repo.update(periodStartDay: 29), throwsRangeError);

@@ -60,10 +60,17 @@ This is the most important UI rule.
 - Use theme tokens for every color, spacing, radius, and text style. No hex codes, magic numbers, or inline `TextStyle` in widgets.
 - Cards have **no borders and no shadows**. Depth comes from tonal elevation (see `docs/DESIGN.md` section 5).
 - Editable fields and calculated fields must look different. Use `AmountField` and `CalculatedField` as described in `docs/DESIGN.md` section 6.
-- Icons come from `phosphor_flutter`, wrapped in `AppIcon`. Category icons are saved as string keys.
+- Icons are Phosphor glyphs from `AppIcons`, wrapped in `AppIcon`. Never import `package:phosphor_flutter` in Dart code: version 2.1.0 does not compile on Flutter 3.50 (see `docs/DESIGN.md` section 7). Category icons are saved as string keys.
 - Font is Plus Jakarta Sans, bundled as an asset.
 - Every screen needs an empty state, a loading state, and an error state.
 - Warnings use an icon plus text, not just color.
+
+## Screen rules
+
+- Sort categories by `sortOrder`. Never rely on the order a repository returns.
+- Error messages about over-allocation use `overAllocatedBy`, not the unallocated value.
+- Screens that show a period must call `ensurePeriod` for it first.
+- Get today with `DateOnly.today(clock)` (the phone's local day), never `DateTime.now()`.
 
 ## Code style
 

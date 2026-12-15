@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:trakki/app/theme/app_colors.dart';
 import 'package:trakki/app/theme/app_elevation.dart';
 import 'package:trakki/app/theme/app_theme.dart';
 import 'package:trakki/shared/widgets/cards/app_card.dart';
@@ -35,6 +36,14 @@ void main() {
     );
 
     expect(_cardMaterial(tester).color, AppElevation.level2);
+  });
+
+  testWidgets('selected uses the primary container color', (tester) async {
+    await tester.pumpWidget(
+      _wrap(const AppCard(selected: true, child: Text('Picked'))),
+    );
+
+    expect(_cardMaterial(tester).color, AppColors.primaryContainer);
   });
 
   testWidgets('calls onTap when tapped', (tester) async {

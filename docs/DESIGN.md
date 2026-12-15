@@ -188,15 +188,18 @@ Library: **`phosphor_flutter`**.
 
 Why: it has one consistent drawing style, comes in several weights, and has a large set that covers money, food, transport, health, and shopping. Flutter's built-in Material icons are free, but they look generic and mix styles. Phosphor looks more polished and costs one dependency.
 
+**How icons are referenced: `AppIcons`, not `PhosphorIcons*`.** phosphor_flutter 2.1.0 (the latest release) does not compile on Flutter 3.50: its icon class extends `IconData`, which is now a final class. The package still ships the Phosphor fonts, so `lib/shared/widgets/display/app_icons.dart` (`AppIcons`) defines plain `IconData` constants that point at those fonts with the package's own code points. The glyphs are the same Phosphor icons. Never import `package:phosphor_flutter` in Dart code. A test fails if anything does. When a fixed phosphor_flutter ships, only `AppIcons` needs to change.
+
 Rules:
 
-- Use `PhosphorIconsRegular` by default and `PhosphorIconsFill` for the active nav tab. No other weights.
-- Sizes: 20 (inline), 24 (default), 32 (feature tiles and empty states).
+- Use the Regular weight (`AppIcons.x`) by default and the Fill weight (`AppIcons.xFill`) only for the active nav tab and the selected check mark. No other weights.
+- Sizes come from `AppIconSize` in `app_spacing.dart`: `inline` 20, `standard` 24 (default), `large` 32 (feature tiles and empty states).
 - Icon color comes from the theme. Do not hardcode.
-- Category icons are chosen from a fixed registry in code (`CategoryIcons`), saved in the database as a string key. Never store icon code points, because they can change between package versions.
+- Category icons are chosen from a fixed registry in code (`AppIcons.categoryByKey`), saved in the database as a string key. Never store icon code points, because they can change between package versions.
 - Always wrap icons in `AppIcon` so size and color stay consistent.
+- To add an icon, copy its code point from the same-named constant in phosphor_flutter's `phosphor_icons_regular.dart` (code points are the same in every weight).
 
-Starter registry (add more as needed): `wallet`, `piggyBank`, `bus`, `car`, `forkKnife`, `shoppingBag`, `heart`, `house`, `gift`, `gameController`, `firstAid`, `graduationCap`, `phone`, `coffee`, `airplane`, `dotsThree`. The keys live in `lib/domain/models/category_style_keys.dart` (`CategoryIconKeys`, pure Dart). The key-to-Phosphor mapping arrives with `AppIcon`.
+Starter registry (add more as needed): `wallet`, `piggyBank`, `bus`, `car`, `forkKnife`, `shoppingBag`, `heart`, `house`, `gift`, `gameController`, `firstAid`, `graduationCap`, `phone`, `coffee`, `airplane`, `dotsThree`. The keys live in `lib/domain/models/category_style_keys.dart` (`CategoryIconKeys`, pure Dart). `AppIcons.forCategoryKey` maps a key to its icon and falls back to `dotsThree` for unknown keys.
 
 The app logo is a piggy bank in `primary` on `primaryContainer`. Use the `piggyBank` icon as a placeholder until the real logo exists.
 
@@ -206,29 +209,30 @@ Every reusable component lives in `lib/shared/widgets/`. This is the full list. 
 
 | Component | Purpose | Notes |
 |---|---|---|
-| `AppScaffold` | Page frame with consistent padding and app bar | Background `surface0` |
-| `AppCard` | Level 1 container (built) | Radius `radiusMd`, padding `lg`, no border, no shadow. `level: AppSurfaceLevel.two` for a card nested inside another. Optional `onTap` with pressed overlay |
+| `AppScaffold` | Page frame with consistent padding and app bar (built) | Background `surface0`. Optional `title` (headline style), FAB, and bottom navigation. Body always clears the status bar and system navigation bar. Side padding `lg`; pass `padding: EdgeInsets.zero` for frames that hold other screens |
+| `AppCard` | Level 1 container (built) | Radius `radiusMd`, padding `lg`, no border, no shadow. `level: AppSurfaceLevel.two` for a card nested inside another. Optional `onTap` with pressed overlay. `selected: true` fills it with `primaryContainer` |
+| `ChoiceTile` | One option in a pick-one list (built) | Built on `AppCard`. Title, optional description and icon. Selected: `primaryContainer` fill plus a filled check icon (never color alone), announced as selected |
 | `KpiCard` | One headline number with label and optional trend or icon | Built on `AppCard` |
 | `ChartCard` | Titled card that holds a chart | Built on `AppCard` |
-| `AppButton` | Primary, secondary (tonal), and text variants | 48 dp height, `radiusFull`, optional leading icon, loading state |
-| `AppIconButton` | Icon-only button | 48 dp target |
-| `AppTextField` | Editable text input | See section 6 |
-| `AmountField` | Editable money input with currency prefix | Returns `Money` |
+| `AppButton` | Primary, secondary (tonal), and text variants (built) | 48 dp height, `radiusFull`, optional leading icon, loading state (spinner, taps blocked). `expand: true` fills the width |
+| `AppIconButton` | Icon-only button (built) | 48 dp target, required `semanticLabel` (also the tooltip). `tonal: true` for steppers |
+| `AppTextField` | Editable text input (built) | See section 6. Label always visible above the field. Keeps its own text from `initialValue`; errors are passed in |
+| `AmountField` | Editable money input with currency prefix (built) | Returns `Money` (null while empty or invalid), parsed with integer math by `MoneyParser`. Refuses letters and a third decimal as they are typed |
 | `PercentField` | Editable percent input | Returns basis points |
 | `DateField` | Date picker field | Consistent date format |
 | `CalculatedField` | Read-only calculated value | See section 6 |
 | `MoneyText` | Formats and displays `Money` (built) | The only way to show money. Takes a text style token, optional color and formatter. Tabular figures, single line with ellipsis |
-| `SectionHeader` | Section title with optional action | `title` style |
+| `SectionHeader` | Section title with optional action (built) | `title` style, marked as a heading for screen readers. The action is a text `AppButton` |
 | `CategoryTile` | Icon, name, allocated, actual, progress | Used on budget screen and dashboard |
 | `TransactionTile` | One transaction row | Category icon, note, date, signed amount |
 | `AppProgressBar` | Progress toward an allocation | Track `surface2`, fill uses status color |
 | `StatusChip` | Small label such as Over budget or On track | Icon plus text |
-| `WarningBanner` | Inline warning or error message | Uses status containers |
-| `EmptyState` | Illustration, message, and one action | Piggy theme |
+| `WarningBanner` | Inline warning or error message (built) | Uses status containers. Tones `warning` and `danger`, each with its own icon. Announced when it appears |
+| `EmptyState` | Illustration, message, and one action (built) | Piggy theme: icon (default `piggyBank`) on a `primaryContainer` circle, optional title, message, optional tonal action |
 | `MonthSwitcher` | Previous, current, next period selector | |
 | `AppBottomSheet` | Modal sheet | `radiusLg`, overlay elevation |
-| `AppSnackbar` | Brief confirmations | |
-| `AppIcon` | Phosphor icon wrapper | |
+| `AppSnackbar` | Brief confirmations (built) | `AppSnackbar.show(context, message)`. Look comes from the theme: `textPrimary` background, `surface0` text, floating, no shadow |
+| `AppIcon` | Phosphor icon wrapper (built) | Takes an `AppIcons` icon and an `AppIconSize` token. Color comes from the theme unless given |
 
 Component rules:
 
@@ -252,6 +256,14 @@ Bottom navigation with four tabs, plus one add button.
 - Use Material 3 `NavigationBar`, themed with `surface1`, no shadow, and a `primaryContainer` indicator.
 
 ## 10. Screen notes
+
+**Startup.** While settings load, a plain `surface0` screen with a small spinner and nothing else, so neither onboarding nor the app flashes. If settings cannot load, an `EmptyState` with "Try again".
+
+**Onboarding.** Four steps with step dots on top and a back button (hidden on the first step; the system back gesture also steps back). The main button is pinned at the bottom.
+1. Welcome: `piggyBank` on a `primaryContainer` circle (logo placeholder), "Welcome to Trakki", one line, and "Get started".
+2. Basics: currency as `ChoiceTile`s (PHP selected), and the budget month start day as a −/+ stepper (1 to 28) with one sentence explaining it.
+3. Template: Blank, 50/30/20, and Intern starter as `ChoiceTile`s with a one-line description each.
+4. Income (optional): name, pay model (Fixed or Per day, Per day pre-selected for Intern starter), and an `AmountField` labelled "Amount each month" or "Daily rate". "Start tracking" (with loading state) and a "Skip for now" text button. If saving fails, a `WarningBanner` says nothing was saved.
 
 **Overview.** Date range selector on top. A big total-income or net figure, then KPI cards in a two-column grid, then the four chart cards stacked vertically.
 

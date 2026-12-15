@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_elevation.dart';
 import '../../../app/theme/app_spacing.dart';
 
@@ -16,9 +17,15 @@ class AppCard extends StatelessWidget {
     this.level = AppSurfaceLevel.one,
     this.padding = const EdgeInsets.all(AppSpacing.cardPadding),
     this.semanticLabel,
+    this.selected = false,
   });
 
   final Widget child;
+
+  /// Fills the card with `primaryContainer`, the selected-state color
+  /// (DESIGN.md section 2.1). Pair it with an icon or text so the state is
+  /// never shown by color alone.
+  final bool selected;
 
   /// When set, the card is tappable and shows a pressed overlay.
   final VoidCallback? onTap;
@@ -34,7 +41,7 @@ class AppCard extends StatelessWidget {
     final content = Padding(padding: padding, child: child);
 
     return Material(
-      color: level.color,
+      color: selected ? AppColors.primaryContainer : level.color,
       elevation: 0,
       shadowColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,

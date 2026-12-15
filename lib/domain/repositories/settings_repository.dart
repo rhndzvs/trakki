@@ -8,7 +8,8 @@ abstract interface class SettingsRepository {
   Future<AppSettings> get();
 
   /// Changes only the fields that are given. Throws [RangeError] if
-  /// [periodStartDay] is outside 1 to 28.
+  /// [periodStartDay] is outside 1 to 28, and [ArgumentError] if
+  /// [currencyCode] is not three capital letters (ISO 4217 style).
   Future<AppSettings> update({
     String? currencyCode,
     int? periodStartDay,

@@ -24,7 +24,7 @@ Related docs: PRD.md, DESIGN.md, AGENTS.md
 | Navigation | `go_router` | `ShellRoute` for the bottom navigation |
 | Local database | Drift on SQLite (`drift`, `drift_flutter`) | Typed queries, migrations |
 | Charts | `fl_chart` | Bar, line, and stacked charts |
-| Icons | `phosphor_flutter` | See DESIGN.md |
+| Icons | `phosphor_flutter` | Used for its bundled fonts only. Its Dart classes do not compile on Flutter 3.50, so icons go through `AppIcons` (see DESIGN.md section 7) |
 | Fonts | Plus Jakarta Sans, bundled as assets | Bundled so it works offline. Do not use runtime font downloading. |
 | Models | `freezed` for immutable models | Optional. Plain immutable classes are fine for small models. |
 | IDs | `uuid` (v4) | |
@@ -70,6 +70,8 @@ lib/
     money/
       money.dart              # Money value type (int centavos)
       money_formatter.dart
+      money_parser.dart       # typed text to Money, integer math only
+      currencies.dart         # the fixed currency list (code, symbol, name)
     utils/                    # clock.dart (injectable clock), date_only.dart, extensions
     constants/
   domain/
@@ -78,16 +80,19 @@ lib/
     calculators/              # pure calculation logic
     validators/               # pure input validators (see 11)
     templates/                # starter template definitions and the TemplateApplier interface
+    usecases/                 # multi-repository actions, e.g. finish_onboarding.dart
   data/
     database/
       app_database.dart       # Drift database
       tables/                 # no DAOs: repositories query the database directly
     repositories/             # implementations of domain interfaces
     seed/                     # local_template_applier.dart (applies a template in one transaction)
-    providers.dart            # Riverpod providers for the database and repositories (typed to domain interfaces)
+    drift_transaction_runner.dart  # implements the domain TransactionRunner
+    providers.dart            # Riverpod providers for the database, repositories (typed to domain interfaces), use cases, and the settings stream
   shared/
     widgets/                  # REUSABLE UI COMPONENTS (see 5)
   features/
+    shell/                    # startup screen, bottom-navigation shell, tab list
     onboarding/
     income/
     budget/
@@ -117,10 +122,11 @@ This is the rule for reusable UI. It is repeated in AGENTS.md so the AI follows 
 ```
 shared/widgets/
   buttons/       app_button.dart, app_icon_button.dart
-  cards/         app_card.dart, kpi_card.dart, chart_card.dart
+  cards/         app_card.dart, choice_tile.dart, kpi_card.dart, chart_card.dart
   inputs/        app_text_field.dart, amount_field.dart, percent_field.dart,
                  calculated_field.dart, date_field.dart
-  display/       money_text.dart, section_header.dart, category_tile.dart,
+  display/       app_icon.dart, app_icons.dart, money_text.dart,
+                 section_header.dart, category_tile.dart,
                  transaction_tile.dart, progress_bar.dart, status_chip.dart
   feedback/      warning_banner.dart, empty_state.dart, app_snackbar.dart
   navigation/    month_switcher.dart, app_bottom_sheet.dart, app_scaffold.dart
@@ -355,6 +361,10 @@ Edge cases the tests must cover:
 - Screens watch `AsyncNotifier`s that combine repository streams and calculators.
 - Drift exposes `Stream`s, so the UI updates automatically after any write. This is what makes "everything updates immediately" work without manual refresh.
 - Selected period and dashboard range are small `Notifier`s in `features/.../providers/`.
+- **Routing follows the settings stream.** `routerProvider` (in `app/router.dart`) listens to `settingsStreamProvider` and refreshes go_router when `onboarding_done` changes. While settings load, it shows `/startup`. Before onboarding is done, everything goes to `/onboarding`. After that, everything goes to the shell. Screens never navigate after onboarding themselves.
+- **Multi-repository writes go through a use case and `TransactionRunner`.** `TransactionRunner` is a domain interface, and the data layer runs it as one Drift transaction. Repositories that share the database join it, so a failure anywhere rolls everything back. `FinishOnboarding` works this way and sets `onboarding_done` last.
+- **Today's period gets its income rows once per app start.** `currentPeriodReadyProvider` is a non-auto-disposed `FutureProvider`, started by the shell and never from `build()` logic. It calls `ensurePeriod` for the period containing today.
+- **"Today" is the phone's local calendar day:** `DateOnly.today(clock)`. The clock returns UTC, which can still be yesterday in the early morning in the Philippines.
 
 ## 11. Validation
 
