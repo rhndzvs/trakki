@@ -1,0 +1,110 @@
+import 'package:trakki/core/money/money.dart';
+import 'package:trakki/domain/models/allocation.dart';
+import 'package:trakki/domain/models/budget_period.dart';
+import 'package:trakki/domain/models/category.dart';
+import 'package:trakki/domain/models/income_source.dart';
+import 'package:trakki/domain/models/period_budget.dart';
+import 'package:trakki/domain/models/period_income.dart';
+import 'package:trakki/domain/models/transaction.dart';
+
+/// Small builders so each test only states what it cares about.
+
+DateTime day(int y, int m, int d) => DateTime.utc(y, m, d);
+
+/// Nov 3, 2026 to Dec 2, 2026 (start day 3).
+final BudgetPeriod nov = BudgetPeriod.fromKey('2026-11', 3);
+
+Category category(
+  String id, {
+  CategoryKind kind = CategoryKind.spending,
+  int sortOrder = 0,
+  Money? unitRate,
+  bool archived = false,
+}) => Category(
+  id: id,
+  name: id,
+  kind: kind,
+  iconKey: 'wallet',
+  colorKey: 'pink',
+  sortOrder: sortOrder,
+  archived: archived,
+  unitRate: unitRate,
+  unitLabel: unitRate == null ? null : 'unit',
+);
+
+Allocation percent(String categoryId, int bp, {String periodKey = '2026-11'}) =>
+    Allocation(
+      id: 'a-$categoryId-$periodKey',
+      periodKey: periodKey,
+      categoryId: categoryId,
+      mode: AllocationMode.percent,
+      value: bp,
+    );
+
+Allocation fixed(
+  String categoryId,
+  int minor, {
+  String periodKey = '2026-11',
+  int? units,
+}) => Allocation(
+  id: 'a-$categoryId-$periodKey',
+  periodKey: periodKey,
+  categoryId: categoryId,
+  mode: AllocationMode.fixed,
+  value: minor,
+  units: units,
+);
+
+IncomeSource fixedSource(String id, int minor, {bool archived = false}) =>
+    IncomeSource(
+      id: id,
+      name: id,
+      payModel: PayModel.fixed,
+      amount: Money(minor),
+      archived: archived,
+    );
+
+IncomeSource perDaySource(String id, int rateMinor) => IncomeSource(
+  id: id,
+  name: id,
+  payModel: PayModel.perDay,
+  amount: Money(rateMinor),
+  archived: false,
+);
+
+PeriodIncome workdays(
+  String sourceId,
+  int? units, {
+  String periodKey = '2026-11',
+}) => PeriodIncome(
+  id: 'pi-$sourceId-$periodKey',
+  periodKey: periodKey,
+  incomeSourceId: sourceId,
+  units: units,
+);
+
+PeriodBudget budget({
+  bool addUnallocated = true,
+  String periodKey = '2026-11',
+}) => PeriodBudget(
+  id: 'b-$periodKey',
+  periodKey: periodKey,
+  addUnallocatedToSavings: addUnallocated,
+);
+
+var _txCount = 0;
+
+Transaction expense(String categoryId, int minor, DateTime on) => Transaction(
+  id: 't${_txCount++}',
+  type: TransactionType.expense,
+  amount: Money(minor),
+  occurredOn: on,
+  categoryId: categoryId,
+);
+
+Transaction income(int minor, DateTime on) => Transaction(
+  id: 't${_txCount++}',
+  type: TransactionType.income,
+  amount: Money(minor),
+  occurredOn: on,
+);

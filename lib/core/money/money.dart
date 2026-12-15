@@ -35,6 +35,19 @@ class Money implements Comparable<Money> {
     return Money(-((-product + half) ~/ divisor));
   }
 
+  /// This amount as whole basis points of [total] (10000 = 100%).
+  ///
+  /// Truncates toward zero, so 99.995% reads 9999 and never shows 100%
+  /// before the amount is really reached. Not clamped: 150% gives 15000.
+  /// Throws [ArgumentError] when [total] is zero; callers decide what that
+  /// means.
+  int basisPointsOf(Money total) {
+    if (total.isZero) {
+      throw ArgumentError.value(total, 'total', 'must not be zero');
+    }
+    return (minor * 10000) ~/ total.minor;
+  }
+
   @override
   int compareTo(Money other) => minor.compareTo(other.minor);
 

@@ -294,18 +294,26 @@ actual(category, period):
   spending / savings -> sum(expense transactions in category and period)
   rate_quantity      -> category.unit_rate * allocation.units
 
-remaining(category) = allocated(or target) - actual
+remaining(category) = allocated(or target) - actual        # can be negative
 
-status(category, period):
+progress(category) = actual.basisPointsOf(allocated or target)
+  # whole basis points, truncated, not clamped (the UI clamps)
+  # null when allocated (or target) is zero
+
+status(category, period, today):          # integer math only, no double
   spending, rate_quantity:
+    allocated == 0            -> ok if actual == 0, else over
     actual > allocated        -> over
-    actual >= 0.9 * allocated -> nearLimit
+    actual == allocated       -> atLimit      # neutral, not a warning
+    actual*10 >= allocated*9  -> nearLimit    # 90% up to, not including, 100%
     otherwise                 -> ok
-  savings:
-    period not ended          -> inProgress
-    period ended, actual < target -> behindTarget
-    period ended, actual >= target -> onTarget
+  savings:                                    # never over or atLimit
+    today <= period.end       -> inProgress
+    actual < target           -> behindTarget
+    otherwise                 -> onTarget
 ```
+
+`today` is passed in, so calculators never read the clock. `PeriodSummaryCalculator` combines all of the above into one `PeriodSummary` for the Budget screen. Calculators use only the lists they are given: callers leave out soft-deleted rows and choose which categories and sources to pass. `IncomeCalculator` counts every source it is given, archived or not.
 
 Edge cases the tests must cover:
 

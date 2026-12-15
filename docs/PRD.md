@@ -141,7 +141,7 @@ For each category in each period, the app shows: allocated, actual, remaining, a
 
 | Kind | Remaining | Warning rule |
 |---|---|---|
-| Spending | Allocated minus actual | Near limit at 90% or more. Over budget when actual exceeds allocated. |
+| Spending | Allocated minus actual | Near limit from 90% up to, but not including, 100%. At limit at exactly 100%, shown neutrally (not a warning). Over budget when actual exceeds allocated. |
 | Rate × quantity | Allocated minus actual | Same as Spending. |
 | Savings | Target minus actual | Neutral progress during the period. "Behind target" is shown only after the period has ended. |
 

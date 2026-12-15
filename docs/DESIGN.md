@@ -51,7 +51,7 @@ All colors are tokens in `lib/app/theme/app_colors.dart`. Never write a hex valu
 
 | Token | Hex | Use |
 |---|---|---|
-| `success` | `#2E8B62` | On track, target reached |
+| `success` | `#2E8B62` | On track, target reached (at limit and savings in progress stay neutral, see section 11) |
 | `warning` | `#B7791F` | Near limit |
 | `danger` | `#D9402B` | Over budget, errors |
 | `successContainer` / `warningContainer` / `dangerContainer` | `#DFF3E9` / `#FBEFD5` / `#FBE0DB` | Banner and chip backgrounds |
@@ -263,15 +263,20 @@ Bottom navigation with four tabs, plus one add button.
 
 ## 11. Status and feedback
 
-| State | Color | Icon | Example text |
-|---|---|---|---|
-| On track | `success` | `checkCircle` | On track |
-| Near limit | `warning` | `warning` | 90% used |
-| Over budget | `danger` | `warningOctagon` | Over by ₱320.00 |
-| Behind target (savings) | `warning` | `trendDown` | Behind target by ₱500.00 |
+| State | Calculator status | Color | Icon | Example text |
+|---|---|---|---|---|
+| On track | `ok` | `success` | `checkCircle` | On track |
+| Near limit | `nearLimit` | `warning` | `warning` | 90% used |
+| At limit | `atLimit` | `textSecondary` (neutral, no status color) | `gauge` | Used all of it |
+| Over budget | `over` | `danger` | `warningOctagon` | Over by ₱320.00 |
+| In progress (savings) | `inProgress` | `textSecondary` (neutral) | `piggyBank` | ₱1,200.00 to go |
+| On target (savings) | `onTarget` | `success` | `checkCircle` | Target reached |
+| Behind target (savings) | `behindTarget` | `warning` | `trendDown` | Behind target by ₱500.00 |
 
 - Warnings state the exact amount, not just "over".
-- Savings never shows `danger`.
+- At limit is not a warning. Spending exactly the plan is fine.
+- Savings never shows `danger`, at limit, or over budget. Saving more than the target is good news.
+- Progress bars clamp the fill at 100%. The calculator's progress value is not clamped, so the text can still say the exact amount.
 - Errors use plain language that says how to fix it. Example: "Your budget is ₱1,200.00 over your income. Lower an allocation to continue."
 
 ## 12. Charts

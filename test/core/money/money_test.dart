@@ -101,4 +101,38 @@ void main() {
       expect(list, [const Money(-5), const Money(100), const Money(300)]);
     });
   });
+
+  group('Money.basisPointsOf', () {
+    test('exact shares', () {
+      expect(const Money(420000).basisPointsOf(const Money(1400000)), 3000);
+      expect(const Money(176000).basisPointsOf(const Money(176000)), 10000);
+    });
+
+    test('truncates instead of rounding up to 100%', () {
+      // 99.995% of the total.
+      expect(const Money(19999).basisPointsOf(const Money(20000)), 9999);
+      // 89.99%.
+      expect(const Money(899900).basisPointsOf(const Money(1000000)), 8999);
+    });
+
+    test('is not clamped above 100%', () {
+      expect(const Money(150).basisPointsOf(const Money(100)), 15000);
+    });
+
+    test('zero amount gives zero', () {
+      expect(Money.zero.basisPointsOf(const Money(500)), 0);
+    });
+
+    test('handles large amounts', () {
+      const billion = Money(100000000000);
+      expect(billion.basisPointsOf(billion.times(4)), 2500);
+    });
+
+    test('throws when the total is zero', () {
+      expect(
+        () => const Money(1).basisPointsOf(Money.zero),
+        throwsArgumentError,
+      );
+    });
+  });
 }
