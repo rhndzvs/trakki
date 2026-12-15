@@ -1,0 +1,228 @@
+# Trakki: Product Requirements (PRD)
+
+Status: Draft v1
+Platform: Android first, iOS later
+Related docs: ARCHITECTURE.md, DESIGN.md, AGENTS.md
+
+---
+
+## 1. Overview
+
+Trakki is a personal finance tracker for people with a small, regular income such as an allowance, an internship stipend, a salary, or freelance money. The user sets a budget for each month, logs what they actually spend and save, and sees how they are doing against the plan.
+
+It started as an Internship Finance Tracker for a six-month internship. Trakki generalizes that idea: nothing is hardcoded to an internship, a date range, a peso amount, or a fixed set of categories. The original internship setup ships as a starter template.
+
+## 2. Goals
+
+1. Let anyone plan a monthly budget from their income in under two minutes.
+2. Make logging a transaction fast (a few taps).
+3. Show clearly, at any time, how actual spending compares with the plan.
+4. Work fully offline, with no account required.
+5. Stay simple enough that a first-time budgeter is not overwhelmed.
+
+## 3. Non-goals (for v1)
+
+- Bank or e-wallet syncing.
+- Multi-user or shared budgets.
+- Investment tracking, debt tracking, or bill reminders.
+- Multiple currencies inside one budget.
+- Cloud sync and sign-in (planned, see Section 10).
+
+## 4. Target users
+
+- Students and interns living on an allowance or stipend.
+- Early-career workers on a salary.
+- Anyone who wants a plain, no-nonsense way to split income into categories.
+
+Primary persona: an intern who gets paid per day worked, supports family, commutes on workdays, and wants to know if she is on track to save.
+
+## 5. Core concepts
+
+| Term | Meaning |
+|---|---|
+| Income source | Where money comes from. Has a pay model (fixed or per day). |
+| Budget period | One budget cycle, a calendar month by default. The user can choose which day of the month a period starts on. |
+| Category | A bucket for the money. Has a kind (see 6.3). |
+| Allocation | How much of a period's income is assigned to a category. Either a percentage or a fixed amount. |
+| Transaction | A single logged income or expense with date, amount, category, and optional note. |
+| Unallocated | Income not yet assigned to any category. |
+| Template | A starter set of categories and allocations chosen at onboarding. |
+
+## 6. Features
+
+### 6.1 Onboarding and guest mode
+
+- No sign-in at launch. The user goes straight into the app.
+- First run asks for: currency (default PHP), budget period start day (default 1), and a starter template.
+- Templates in v1:
+  - **Blank:** no categories.
+  - **50/30/20:** Needs 50%, Wants 30%, Savings 20%.
+  - **Intern starter:** Commute, Savings, Wants, Family Support (see 6.5).
+- All data lives on the device.
+
+### 6.2 Income sources
+
+The user can add more than one income source. Each has a pay model:
+
+| Pay model | Monthly income formula | Inputs |
+|---|---|---|
+| Fixed | The fixed amount | Amount per period |
+| Per day | Daily rate × number of workdays | Daily rate, and workdays entered for each period |
+
+Rules:
+
+- The daily rate is a default on the source. The number of workdays is an editable field for every period, because it changes month to month.
+- Monthly income is calculated automatically and shown as a read-only field.
+- One-off income (a gift, a freelance gig) is logged as an income transaction and counts toward that period's total income.
+- A period's total income is the sum of all source income plus one-off income transactions in that period.
+
+Not in v1: hourly pay, tiered pay, per-day rate overrides, and a daily work log. These come later (Section 9).
+
+### 6.3 Categories
+
+Each category has a name, an icon, a color, and a **kind**:
+
+| Kind | Behavior | Example |
+|---|---|---|
+| Spending | Money going out. Actual comes from transactions. Warn when actual goes over the allocation. | Wants, Family Support |
+| Savings | Money set aside. Actual comes from transactions. Warn only when the user is behind, never for saving "too much". | Savings |
+| Rate × quantity | Actual is a fixed rate times a quantity the user enters for the period. No transactions needed. Warn when actual goes over the allocation. | Commute (₱220 × onsite days) |
+
+Rules:
+
+- Users can add, rename, recolor, reorder, and archive categories. Archived categories keep their history.
+- Categories are shared across periods, but each period has its own allocations.
+- At least one Savings-kind category is recommended but not required.
+
+### 6.4 Budget allocation
+
+Each period has its own allocation for each category.
+
+- Each allocation is either a **percentage of the period's total income** or a **fixed amount**.
+- The app shows the resulting peso amount next to every percentage, and updates it live.
+- **Unallocated** = total income minus the sum of all allocations. It is always visible on the budget screen.
+- A per-period toggle, **Add unallocated to savings**, adds whatever is left to the savings target. Default: on.
+- **Validation:** if allocations add up to more than total income, show a clear error with the exact amount over, and block saving the plan until it is fixed.
+- If income later drops (for example, fewer workdays) and an existing plan becomes over-allocated, show a warning banner on the budget screen and the dashboard.
+- New periods copy the previous period's allocations by default, so the user does not rebuild the plan every month. The user can edit freely.
+
+### 6.5 The Intern starter template
+
+This is the original internship setup, kept as a template:
+
+| Category | Kind | Default allocation |
+|---|---|---|
+| Commute | Rate × quantity (₱220 per onsite day) | Fixed ₱1,760 |
+| Savings | Savings | 30% plus unallocated |
+| Wants | Spending | 20% |
+| Family Support | Spending | 30% |
+
+It also creates one income source with the Per day pay model. The user enters their own daily rate.
+
+Reference calculation (daily rate ₱700, 20 workdays, 8 onsite days):
+
+- Income: 700 × 20 = ₱14,000
+- Commute allocation: ₱1,760. Actual commute: 8 × 220 = ₱1,760.
+- Savings 30% = ₱4,200. Wants 20% = ₱2,800. Family Support 30% = ₱4,200.
+- Allocated total: ₱12,960. Unallocated: ₱1,040, added to the savings target, so the effective savings target is ₱5,240.
+
+### 6.6 Transactions
+
+- Fields: type (income or expense), amount, category (for expenses), date, optional note.
+- Add from a button that is reachable from every main screen.
+- List grouped by day, filterable by period and category.
+- Edit and delete. Deletion is a soft delete (see ARCHITECTURE.md).
+- Category totals are always calculated from transactions. Users never type a category total directly.
+- A deposit into savings is logged as an expense-type transaction in the Savings category.
+
+### 6.7 Category tracking
+
+For each category in each period, the app shows: allocated, actual, remaining, and a progress bar.
+
+| Kind | Remaining | Warning rule |
+|---|---|---|
+| Spending | Allocated minus actual | Near limit at 90% or more. Over budget when actual exceeds allocated. |
+| Rate × quantity | Allocated minus actual | Same as Spending. |
+| Savings | Target minus actual | Neutral progress during the period. "Behind target" is shown only after the period has ended. |
+
+Warnings always use an icon and text, not only color.
+
+### 6.8 Dashboard
+
+The dashboard works for any date range. Presets: This period, Last 3 periods, Last 6 periods, All time, Custom.
+
+KPI cards:
+
+- Total Income
+- Total Spent
+- Total Saved
+- One card per category total for the selected range (for the Intern template this gives Commute, Savings, Wants, Family Support)
+
+Charts:
+
+1. Income per period (bar)
+2. Spending by category per period (stacked bar)
+3. Savings progress, cumulative (line)
+4. Budget versus actual per category (grouped bar)
+
+Everything updates immediately when any transaction, income, or allocation changes.
+
+### 6.9 Settings
+
+- Currency (default PHP)
+- Budget period start day
+- Manage categories and income sources
+- Export data as CSV (v1.1)
+- About, app version
+
+## 7. Formatting rules
+
+- All money is shown with the currency symbol and two decimals, for example `₱1,760.00`. Thousands separators on.
+- Percentages are shown as whole or one-decimal numbers, for example `30%`.
+- Dates use one consistent format across the app, for example `Nov 3, 2026`.
+- Editable fields and calculated fields must look different (see DESIGN.md).
+
+## 8. Non-functional requirements
+
+- Works fully offline.
+- Cold start under 2 seconds on a mid-range Android phone.
+- No crash on empty states: every screen needs a designed empty state.
+- Money math is exact (integer centavos, see ARCHITECTURE.md).
+- Accessible: 4.5:1 text contrast, 48dp touch targets, not color-only status.
+- Calculation code has unit tests.
+
+## 9. MVP scope and roadmap
+
+| Milestone | Contents |
+|---|---|
+| **MVP (v1.0)** | Guest mode, onboarding with templates, income sources (fixed and per day), categories with three kinds, monthly allocation with validation, transactions, category tracking with warnings, dashboard with 4 charts and date range, settings |
+| **v1.1** | CSV export, dark mode, recurring transactions, per-period notes |
+| **v1.2** | Optional sign-in, cloud backup and sync, guest-to-account migration |
+| **v2** | iOS, hourly and tiered pay, daily work log with per-day rate override, reminders, spending insights |
+
+## 10. Optional accounts (planned, not in v1.0)
+
+- Guest remains the default forever. Signing in is optional.
+- Signing in adds cloud backup and sync across devices.
+- When a guest signs in, their local data is uploaded to their account. Nothing is lost.
+- The v1.0 data model is built for this (UUIDs, timestamps, soft deletes).
+
+## 11. Acceptance criteria (MVP)
+
+1. A new user can finish onboarding with the Intern template and see a populated budget screen without typing any category names.
+2. Changing the number of workdays updates that period's income, the percentage-based amounts, unallocated, and the dashboard right away.
+3. Changing onsite days updates actual commute as `onsite days × rate` and shows a warning if it exceeds the allocation.
+4. Setting allocations above total income shows an error with the exact excess and prevents saving.
+5. Savings never shows an "over budget" warning for saving more than the target.
+6. Logging, editing, or deleting a transaction updates the category totals and every dashboard card and chart.
+7. Each period keeps its own allocations. Editing one period does not change another.
+8. Killing and reopening the app keeps all data.
+9. All money values display in the selected currency format with two decimals.
+10. Every screen has an empty state, and all calculation logic has passing unit tests.
+
+## 12. Open questions
+
+1. **Period start day.** The internship runs Nov 3 to May 3, which fits six periods that start on the 3rd. Confirm that is how she wants her months counted.
+2. **Per-day pay.** Confirm the daily rate is the same every day. If it varies by day or by hours, the per-day rate override moves up from v2.
+3. **Commute logging.** v1 uses a monthly onsite-days field. If she would rather tick off each commute day, that becomes a daily log feature.
+4. **Package name and app icon.** Final application ID, and a piggy-bank logo.

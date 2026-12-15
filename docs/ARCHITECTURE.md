@@ -1,0 +1,370 @@
+# Trakki: Architecture
+
+Status: Draft v1
+Related docs: PRD.md, DESIGN.md, AGENTS.md
+
+---
+
+## 1. Principles
+
+1. **Local-first.** The app works fully offline. The device database is the source of truth in v1.
+2. **Money is an integer.** Amounts are stored as centavos (minor units). Never `double`.
+3. **Totals are derived.** Category totals, remaining balances, and dashboard numbers are calculated from transactions and allocations. Never stored.
+4. **Sync-ready from day one.** Every record has a UUID, timestamps, and a soft-delete flag, so cloud sync can be added without rewriting the data model.
+5. **Logic lives outside the UI.** Calculations are pure Dart classes with unit tests. Widgets only display results.
+6. **Reusable UI first.** Shared widgets live in one place and every screen builds from them.
+
+## 2. Tech stack
+
+| Area | Choice | Notes |
+|---|---|---|
+| Framework | Flutter (Dart), latest stable | Android first, iOS later from the same code |
+| State management | Riverpod (`flutter_riverpod`) | Use `Notifier` and `AsyncNotifier`. No code generation for Riverpod. |
+| Navigation | `go_router` | `ShellRoute` for the bottom navigation |
+| Local database | Drift on SQLite (`drift`, `drift_flutter`) | Typed queries, migrations |
+| Charts | `fl_chart` | Bar, line, and stacked charts |
+| Icons | `phosphor_flutter` | See DESIGN.md |
+| Fonts | Plus Jakarta Sans, bundled as assets | Bundled so it works offline. Do not use runtime font downloading. |
+| Models | `freezed` for immutable models | Optional. Plain immutable classes are fine for small models. |
+| IDs | `uuid` (v4) | |
+| Formatting | `intl` | Currency and date formatting |
+| Tests | `flutter_test`, `mocktail` | |
+| Later: backend | Supabase (Postgres, Auth, RLS) | Not in v1.0 |
+| Later: auth | Google and email sign-in via Supabase | Guest stays the default |
+
+Pin exact versions in `pubspec.yaml` at project start. Do not use `any`.
+
+## 3. Layers
+
+```
+Presentation  (screens, widgets, Riverpod notifiers)
+      |
+Domain        (models, repository interfaces, calculators)   <- pure Dart, no Flutter imports
+      |
+Data          (Drift database, DAOs, repository implementations)
+```
+
+Rules:
+
+- Presentation talks to repositories through their interfaces, and to calculators for numbers.
+- Domain imports nothing from Flutter, Drift, or Riverpod.
+- Data implements the domain interfaces. Nothing outside `data/` imports Drift.
+- A future `SyncedRepository` swaps in behind the same interfaces. Screens do not change.
+
+## 4. Folder structure
+
+```
+lib/
+  main.dart
+  app/
+    app.dart                  # MaterialApp.router, theme wiring
+    router.dart               # go_router config
+    theme/
+      app_colors.dart         # color tokens
+      app_text_styles.dart    # type scale
+      app_spacing.dart        # spacing and radius tokens
+      app_elevation.dart      # tonal elevation levels
+      app_theme.dart          # builds ThemeData from the tokens
+  core/
+    money/
+      money.dart              # Money value type (int centavos)
+      money_formatter.dart
+    utils/                    # date helpers, extensions
+    constants/
+  domain/
+    models/                   # Category, IncomeSource, Allocation, Transaction, BudgetPeriod...
+    repositories/             # abstract interfaces
+    calculators/              # pure calculation logic
+  data/
+    database/
+      app_database.dart       # Drift database
+      tables/
+      daos/
+    repositories/             # implementations of domain interfaces
+    seed/                     # starter templates
+  shared/
+    widgets/                  # REUSABLE UI COMPONENTS (see 5)
+  features/
+    onboarding/
+    income/
+    budget/
+    transactions/
+    dashboard/
+    settings/
+      # each feature has:
+      #   presentation/screens/
+      #   presentation/widgets/     (feature-only widgets)
+      #   presentation/providers/
+test/
+  core/
+  domain/calculators/
+  shared/widgets/
+  features/
+assets/
+  fonts/                      # Plus Jakarta Sans
+  images/
+```
+
+## 5. Reusable components
+
+This is the rule for reusable UI. It is repeated in AGENTS.md so the AI follows it.
+
+**Where they live:** `lib/shared/widgets/`, grouped by purpose:
+
+```
+shared/widgets/
+  buttons/       app_button.dart, app_icon_button.dart
+  cards/         app_card.dart, kpi_card.dart, chart_card.dart
+  inputs/        app_text_field.dart, amount_field.dart, percent_field.dart,
+                 calculated_field.dart, date_field.dart
+  display/       money_text.dart, section_header.dart, category_tile.dart,
+                 transaction_tile.dart, progress_bar.dart, status_chip.dart
+  feedback/      warning_banner.dart, empty_state.dart, app_snackbar.dart
+  navigation/    month_switcher.dart, app_bottom_sheet.dart, app_scaffold.dart
+```
+
+**Rules:**
+
+1. Before building any UI, check `shared/widgets/` and the component list in DESIGN.md.
+2. Do not use raw `Card`, `ElevatedButton`, `TextField`, or `Text` for money in feature code. Use the `App*` wrappers and `MoneyText`.
+3. If a widget is used in two or more features, move it into `shared/widgets/`.
+4. Shared widgets take data and callbacks through constructor parameters. They never read providers or the database.
+5. Shared widgets use theme tokens only. No hardcoded colors, sizes, or text styles.
+6. A widget used by one feature only stays in that feature's `presentation/widgets/`.
+7. Every new shared widget gets added to the component list in DESIGN.md and gets a basic widget test.
+
+## 6. Money
+
+```dart
+// core/money/money.dart
+class Money {
+  final int minor;            // centavos. 150000 = 1,500.00
+  const Money(this.minor);
+  Money operator +(Money o) => Money(minor + o.minor);
+  Money operator -(Money o) => Money(minor - o.minor);
+  Money times(int n) => Money(minor * n);
+  Money percent(int basisPoints) =>        // 3000 = 30.00%
+      Money(((minor * basisPoints) / 10000).round());
+}
+```
+
+- Percentages are stored as **basis points** (integers). 30% is `3000`.
+- Rounding: round half up to the nearest centavo, once per allocation.
+- Because each allocation is rounded on its own, the sum of allocations can differ from a total by a centavo. The Unallocated line absorbs the difference.
+- Formatting happens only in `MoneyFormatter` and `MoneyText`.
+- v1 assumes currencies with two decimal places.
+
+## 7. Data model
+
+Every table has these base columns:
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | text (UUID v4) | Primary key, generated on the client |
+| `created_at` | datetime (UTC) | |
+| `updated_at` | datetime (UTC) | Set on every write |
+| `deleted_at` | datetime, nullable | Soft delete. Normal queries filter `deleted_at IS NULL`. |
+
+### Tables
+
+**app_settings** (single row)
+
+| Column | Type | Notes |
+|---|---|---|
+| currency_code | text | Default `PHP` |
+| period_start_day | int | 1 to 28, default 1 |
+| onboarding_done | bool | |
+
+**income_sources**
+
+| Column | Type | Notes |
+|---|---|---|
+| name | text | |
+| pay_model | text | `fixed` or `per_day` |
+| amount_minor | int | Fixed amount per period, or daily rate for `per_day` |
+| archived | bool | |
+
+**period_income** (units for each income source in each period)
+
+| Column | Type | Notes |
+|---|---|---|
+| period_key | text | `YYYY-MM`, see 8 |
+| income_source_id | text | FK |
+| units | int, nullable | Number of workdays for `per_day`. Null for `fixed`. |
+
+**categories**
+
+| Column | Type | Notes |
+|---|---|---|
+| name | text | |
+| kind | text | `spending`, `savings`, `rate_quantity` |
+| icon_key | text | Key into the icon registry |
+| color_key | text | Key into the category palette |
+| unit_rate_minor | int, nullable | Only for `rate_quantity` (for example 22000 for ₱220) |
+| unit_label | text, nullable | For example "onsite day" |
+| sort_order | int | |
+| archived | bool | |
+
+**period_budgets**
+
+| Column | Type | Notes |
+|---|---|---|
+| period_key | text | Unique |
+| add_unallocated_to_savings | bool | Default true |
+
+**allocations**
+
+| Column | Type | Notes |
+|---|---|---|
+| period_key | text | |
+| category_id | text | FK |
+| mode | text | `percent` or `fixed` |
+| value | int | Basis points if `percent`, minor units if `fixed` |
+| units | int, nullable | Quantity for `rate_quantity` categories (for example onsite days) |
+
+Unique on `(period_key, category_id)`.
+
+**transactions**
+
+| Column | Type | Notes |
+|---|---|---|
+| type | text | `income` or `expense` |
+| amount_minor | int | Always positive. `type` gives the direction. |
+| category_id | text, nullable | Required for expenses. Null for income. |
+| income_source_id | text, nullable | Optional for income |
+| occurred_on | date | Decides the period |
+| note | text, nullable | |
+
+Index `transactions(occurred_on)` and `transactions(category_id, occurred_on)`.
+
+### Migrations
+
+- Drift schema version starts at 1. Every change bumps the version and adds a migration step.
+- Never edit a migration that has shipped.
+- Use Drift's schema verification tests once the first release is out.
+
+## 8. Budget periods
+
+A period is a month-long window decided by `period_start_day` (S).
+
+- `period_key` is `YYYY-MM` of the month the period **starts** in.
+- Period start date: day S of that month. Period end date: the day before day S of the next month.
+- Example with S = 3: key `2026-11` covers Nov 3, 2026 to Dec 2, 2026.
+- A transaction belongs to the period whose range contains `occurred_on`.
+- With S = 1 this is a normal calendar month.
+- If the user changes S later, existing keys keep working but ranges shift. Show a warning before the change is applied.
+
+`BudgetPeriod` is a domain model with `key`, `start`, `end`, and helper methods `previous()`, `next()`, and `containing(DateTime, startDay)`.
+
+## 9. Calculation rules
+
+All of these are pure functions in `domain/calculators/`, one class per area, each with unit tests.
+
+```
+incomeFor(source, period):
+  fixed    -> source.amount
+  per_day  -> source.amount * period_income.units
+
+totalIncome(period) =
+    sum(incomeFor(source, period) for each active source)
+  + sum(income transactions in period)
+
+allocatedAmount(allocation, totalIncome):
+  percent -> totalIncome.percent(value)
+  fixed   -> Money(value)
+
+totalAllocated = sum(allocatedAmount)
+unallocated    = totalIncome - totalAllocated
+isOverAllocated = unallocated < 0
+
+savingsTarget(savingsCategory) =
+  allocatedAmount(savingsCategory)
+  + (unallocated if add_unallocated_to_savings and unallocated > 0 else 0)
+  # if there are several savings categories, the extra goes to the first by sort_order
+
+actual(category, period):
+  spending / savings -> sum(expense transactions in category and period)
+  rate_quantity      -> category.unit_rate * allocation.units
+
+remaining(category) = allocated(or target) - actual
+
+status(category, period):
+  spending, rate_quantity:
+    actual > allocated        -> over
+    actual >= 0.9 * allocated -> nearLimit
+    otherwise                 -> ok
+  savings:
+    period not ended          -> inProgress
+    period ended, actual < target -> behindTarget
+    period ended, actual >= target -> onTarget
+```
+
+Edge cases the tests must cover:
+
+- Zero income (percent allocations resolve to zero, no divide-by-zero).
+- Allocation of zero.
+- Percent allocations totaling over 100%.
+- Fixed allocations larger than income.
+- A period with no allocations (new user).
+- Archived categories that still have transactions.
+- Soft-deleted transactions are ignored.
+- Rounding differences of one centavo.
+
+### Dashboard aggregation
+
+`DashboardAggregator` takes a date range and returns, for each period in range, income, spend per category, savings, and allocated per category. KPI cards and charts read from this one result so numbers can never disagree between widgets.
+
+## 10. State management
+
+- One repository provider per domain area (`transactionRepositoryProvider`, and so on).
+- Screens watch `AsyncNotifier`s that combine repository streams and calculators.
+- Drift exposes `Stream`s, so the UI updates automatically after any write. This is what makes "everything updates immediately" work without manual refresh.
+- Selected period and dashboard range are small `Notifier`s in `features/.../providers/`.
+
+## 11. Validation
+
+- Input validators live in `domain/` as pure functions (amount greater than zero, percent between 0 and 100, units between 0 and 31, name not empty).
+- Widgets show the error. They do not decide it.
+- Over-allocation is blocked at save time in the budget notifier, using `BudgetCalculator`.
+
+## 12. Sync readiness (v1.2)
+
+What v1 does now so sync is cheap later:
+
+- UUID primary keys, so records created offline never collide.
+- `updated_at` on every row and soft deletes, so changes and deletions can be pushed and pulled.
+- Repository interfaces, so a synced implementation can wrap the local one.
+
+Plan for later:
+
+1. Supabase Postgres tables mirror the local tables and add `user_id`. Row-level security limits every user to their own rows.
+2. Add a nullable `synced_at` column through a normal migration.
+3. Push rows where `updated_at > synced_at`. Pull rows changed on the server since the last pull.
+4. Conflicts: last write wins, by `updated_at`.
+5. Guest to account: on first sign-in, upload all local rows under the new `user_id`. If the account already has data from another device, merge by UUID.
+
+## 13. Testing
+
+- **Must have:** unit tests for `Money`, `BudgetPeriod`, and every calculator.
+- **Should have:** widget tests for each shared widget, in-memory Drift tests for DAOs and repositories.
+- **Later:** golden tests for key screens, integration test for onboarding.
+- Run `flutter analyze` and `flutter test` before every commit.
+
+## 14. Android setup
+
+- Target Android first. Use Flutter's default `minSdk` unless a package needs higher.
+- Application ID: TBD (suggested `com.trakki.app`).
+- Release builds are signed with a keystore that is never committed to git.
+- Keep iOS folders in the repo, but do not support them until v2.
+
+## 15. Decisions log
+
+| Decision | Reason |
+|---|---|
+| Flutter | One codebase, Android now and iOS later |
+| Drift over Hive or Isar | Finance data is relational and needs queries, joins, and migrations |
+| Riverpod | Testable and works well with streams |
+| Integer centavos | Exact money math |
+| Derived totals | One source of truth, no drift between screens |
+| Bundled fonts | The app must work offline |
+| Supabase later | Postgres suits finance data better than a document store |

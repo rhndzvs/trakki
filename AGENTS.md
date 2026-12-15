@@ -1,0 +1,136 @@
+# Trakki: Agent Guide
+
+This file tells AI coding tools how to work on Trakki. `CLAUDE.md` imports this file, so keep the rules here and edit them in one place.
+
+## What Trakki is
+
+A personal finance tracker for Android (iOS later), built with Flutter. Users enter income, split each month into budget categories, log transactions, and see how they are doing against the plan. It works offline with no account (guest mode). Sign-in and cloud sync come later.
+
+## Read these first
+
+Before you write code for any task, read the docs that apply:
+
+| File | Read it when |
+|---|---|
+| `docs/PRD.md` | You need to know what a feature should do |
+| `docs/ARCHITECTURE.md` | You touch data, calculations, folder structure, or state |
+| `docs/DESIGN.md` | You touch any UI |
+
+If these docs and the code disagree, stop and ask. Do not guess. If you change behavior, update the matching doc in the same change.
+
+## Commands
+
+```
+flutter pub get
+dart run build_runner build --delete-conflicting-outputs   # after changing Drift tables or freezed models
+flutter analyze
+flutter test
+flutter run
+```
+
+Run `flutter analyze` and `flutter test` before saying a task is done.
+
+## Hard rules
+
+These come from the architecture. Do not break them.
+
+1. **Money is an integer.** Use the `Money` type (centavos). Never use `double` or `num` for money. Percentages are basis points (30% = 3000).
+2. **Never store totals.** Category totals, remaining balances, unallocated amounts, and dashboard numbers are calculated from transactions and allocations.
+3. **Every table has** `id` (UUID), `created_at`, `updated_at`, and `deleted_at`. Deleting means setting `deleted_at`. Queries ignore deleted rows.
+4. **Calculations go in `domain/calculators/`** as pure Dart with unit tests. Do not put math in widgets.
+5. **Layers:** presentation uses domain, data implements domain. Only `data/` imports Drift. `domain/` imports no Flutter.
+6. **Show money only through `MoneyText` or `MoneyFormatter`.** Never build a money string by hand.
+7. **Savings is not an expense.** Saving less than the target is a problem. Saving more is not. Never show an "over budget" warning for savings.
+8. **Nothing is hardcoded to an internship.** Names, rates, dates, and categories come from user data or templates.
+
+## Reusable components
+
+This is the most important UI rule.
+
+- All reusable UI lives in `lib/shared/widgets/`. The full list is in `docs/DESIGN.md` section 8.
+- **Before building any UI, look in `shared/widgets/` first.** If a component exists, use it.
+- Do not use raw `Card`, `ElevatedButton`, `TextField`, or `Text` for money in feature code. Use `AppCard`, `AppButton`, `AppTextField`, `MoneyText`, and the other `App*` components.
+- If you build something that is used (or clearly will be used) in two or more places, put it in `shared/widgets/`, not in a feature folder.
+- Shared widgets take data and callbacks as parameters. They do not read providers or touch the database.
+- When you add a shared widget, also add it to the component table in `docs/DESIGN.md`.
+- Widgets used by only one feature stay in that feature's `presentation/widgets/`.
+
+## UI rules
+
+- Use theme tokens for every color, spacing, radius, and text style. No hex codes, magic numbers, or inline `TextStyle` in widgets.
+- Cards have **no borders and no shadows**. Depth comes from tonal elevation (see `docs/DESIGN.md` section 5).
+- Editable fields and calculated fields must look different. Use `AmountField` and `CalculatedField` as described in `docs/DESIGN.md` section 6.
+- Icons come from `phosphor_flutter`, wrapped in `AppIcon`. Category icons are saved as string keys.
+- Font is Plus Jakarta Sans, bundled as an asset.
+- Every screen needs an empty state, a loading state, and an error state.
+- Warnings use an icon plus text, not just color.
+
+## Code style
+
+- Follow the lints in `analysis_options.yaml`. Fix warnings instead of silencing them.
+- Prefer `const` constructors.
+- Name files in `snake_case`, classes in `PascalCase`, and providers with a `Provider` suffix.
+- Keep widgets small. If `build()` goes past about 80 lines, split it.
+- Prefer immutable models.
+- Comments explain why, not what. Do not leave commented-out code.
+- Do not add a package without telling me why it is needed. Check whether an existing package already covers it.
+
+## Testing
+
+- Every calculator and the `Money` type need unit tests, including the edge cases listed in `docs/ARCHITECTURE.md` section 9.
+- Every new shared widget gets a basic widget test.
+- Fix a bug by writing a failing test first when practical.
+
+## How to talk to me
+
+I want to understand what you did, not just see the code.
+
+- **Explain every change in simple terms.** Plain language, short sentences, no unexplained jargon. If you must use a technical word, say what it means in a few words.
+- Say **what** changed, **why**, and **what it means for the app**. Two to five sentences or a short list is enough.
+- Mention the files you touched, briefly.
+- If I need to do something (run a command, add a font file, change a setting), say so clearly at the end.
+- If something is uncertain or you made an assumption, say so. Do not hide it.
+- Do not pad answers with praise or long summaries.
+
+## Commit messages
+
+- Give **exactly one** commit message for every change or update.
+- Format: `<type>: <description>`
+- Types: `feat`, `fix`, `refactor`, `style`, `docs`, `test`, `chore`, `perf`
+- Description: lowercase, present tense, no period at the end, under 72 characters.
+- One line only. No body, no scope, no emoji.
+- Put it at the very end of your response, in a code block.
+- Do not run `git commit` or `git push` unless I ask you to.
+
+Examples:
+
+```
+feat: add monthly budget allocation screen
+fix: stop savings from showing an over budget warning
+refactor: move money formatting into shared MoneyText widget
+docs: add reusable component list to design doc
+```
+
+If one task touches unrelated things, tell me it should be split into separate changes, then give one message for each separate change.
+
+## Do not
+
+- Do not use `double` for money.
+- Do not add borders or shadows to cards.
+- Do not hardcode colors, sizes, or text styles.
+- Do not duplicate a widget that already exists in `shared/widgets/`.
+- Do not store calculated totals in the database.
+- Do not edit a database migration that has already shipped. Add a new one.
+- Do not add sign-in, sync, or backend code until the PRD says so.
+- Do not commit secrets, keystores, or API keys.
+
+## Definition of done
+
+A task is done when:
+
+1. It matches `docs/PRD.md` and follows `docs/DESIGN.md`.
+2. It uses existing shared widgets where they exist.
+3. `flutter analyze` is clean and `flutter test` passes.
+4. New logic has tests.
+5. Docs are updated if behavior or structure changed.
+6. You have explained the change in simple terms and given one commit message.
