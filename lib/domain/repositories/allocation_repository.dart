@@ -1,0 +1,30 @@
+import '../models/allocation.dart';
+
+/// Writes throw `ValidationException` when a rule is broken. Over-allocation
+/// is not checked here; the budget logic handles it.
+abstract interface class AllocationRepository {
+  /// No guaranteed order. Screens order by the category sort order.
+  Stream<List<Allocation>> watchForPeriod(String periodKey);
+
+  /// Sets the allocation for a category in a period. Updates the existing one
+  /// if there is one (keeping its units), otherwise creates it.
+  Future<Allocation> set({
+    required String periodKey,
+    required String categoryId,
+    required AllocationMode mode,
+    required int value,
+  });
+
+  /// Sets the quantity for a rate × quantity category. The allocation must
+  /// already exist.
+  Future<void> setUnits(String periodKey, String categoryId, int? units);
+
+  /// Soft delete. Does nothing if there is no allocation.
+  Future<void> remove(String periodKey, String categoryId);
+
+  /// Copies every live allocation from [fromPeriodKey] into [toPeriodKey],
+  /// but only if the target has none yet. Skips archived categories and
+  /// leaves units empty, because quantities change every period.
+  /// Copied rows have no guaranteed order. Returns how many were copied.
+  Future<int> copyAllocations(String fromPeriodKey, String toPeriodKey);
+}

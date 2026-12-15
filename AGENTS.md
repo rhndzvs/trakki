@@ -22,7 +22,7 @@ If these docs and the code disagree, stop and ask. Do not guess. If you change b
 
 ```
 flutter pub get
-dart run build_runner build --delete-conflicting-outputs   # after changing Drift tables or freezed models
+dart run build_runner build   # after changing Drift tables or freezed models
 flutter analyze
 flutter test
 flutter run

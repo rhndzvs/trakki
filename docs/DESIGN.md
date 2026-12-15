@@ -73,7 +73,19 @@ Users pick a category color from this fixed set, so charts always look good.
 | `sky` | `#5B9BD5` |
 | `sage` | `#8DB580` |
 
-Intern template defaults: Commute `sky`, Savings `pink`, Wants `lilac`, Family Support `peach`.
+Template defaults (icon key / color key):
+
+| Template | Category | Icon | Color |
+|---|---|---|---|
+| Intern starter | Commute | `bus` | `sky` |
+| Intern starter | Savings | `piggyBank` | `pink` |
+| Intern starter | Wants | `shoppingBag` | `lilac` |
+| Intern starter | Family Support | `heart` | `peach` |
+| 50/30/20 | Needs | `house` | `teal` |
+| 50/30/20 | Wants | `shoppingBag` | `lilac` |
+| 50/30/20 | Savings | `piggyBank` | `pink` |
+
+Color keys live in `lib/domain/models/category_style_keys.dart` (`CategoryColorKeys`). `CategoryColors` in `app_colors.dart` maps each key to its hex.
 
 ### 2.6 Dark mode
 
@@ -184,7 +196,7 @@ Rules:
 - Category icons are chosen from a fixed registry in code (`CategoryIcons`), saved in the database as a string key. Never store icon code points, because they can change between package versions.
 - Always wrap icons in `AppIcon` so size and color stay consistent.
 
-Starter registry (add more as needed): `wallet`, `piggyBank`, `bus`, `car`, `forkKnife`, `shoppingBag`, `heart`, `house`, `gift`, `gameController`, `firstAid`, `graduationCap`, `phone`, `coffee`, `airplane`, `dotsThree`.
+Starter registry (add more as needed): `wallet`, `piggyBank`, `bus`, `car`, `forkKnife`, `shoppingBag`, `heart`, `house`, `gift`, `gameController`, `firstAid`, `graduationCap`, `phone`, `coffee`, `airplane`, `dotsThree`. The keys live in `lib/domain/models/category_style_keys.dart` (`CategoryIconKeys`, pure Dart). The key-to-Phosphor mapping arrives with `AppIcon`.
 
 The app logo is a piggy bank in `primary` on `primaryContainer`. Use the `piggyBank` icon as a placeholder until the real logo exists.
 

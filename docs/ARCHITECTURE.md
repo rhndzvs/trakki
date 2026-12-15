@@ -77,13 +77,13 @@ lib/
     repositories/             # abstract interfaces
     calculators/              # pure calculation logic
     validators/               # pure input validators (see 11)
+    templates/                # starter template definitions and the TemplateApplier interface
   data/
     database/
       app_database.dart       # Drift database
-      tables/
-      daos/                   # optional; repositories query the database directly until queries grow
+      tables/                 # no DAOs: repositories query the database directly
     repositories/             # implementations of domain interfaces
-    seed/                     # starter templates
+    seed/                     # local_template_applier.dart (applies a template in one transaction)
     providers.dart            # Riverpod providers for the database and repositories (typed to domain interfaces)
   shared/
     widgets/                  # REUSABLE UI COMPONENTS (see 5)

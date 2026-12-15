@@ -5,6 +5,7 @@ import '../../core/money/money.dart';
 import '../../core/utils/clock.dart';
 import '../../domain/models/category.dart';
 import '../../domain/repositories/category_repository.dart';
+import '../../domain/validators/input_validators.dart';
 import '../database/app_database.dart';
 import 'row_mappers.dart';
 
@@ -55,33 +56,36 @@ class LocalCategoryRepository implements CategoryRepository {
     required String colorKey,
     Money? unitRate,
     String? unitLabel,
-  }) => _db.transaction(() async {
-    final maxOrder = _table.sortOrder.max();
-    final current =
-        await (_db.selectOnly(_table)
-              ..addColumns([maxOrder])
-              ..where(_table.deletedAt.isNull()))
-            .map((r) => r.read(maxOrder))
-            .getSingle();
-    final now = _clock().toUtc();
-    final row = await _db
-        .into(_table)
-        .insertReturning(
-          CategoriesTableCompanion.insert(
-            id: _uuid.v4(),
-            createdAt: now,
-            updatedAt: now,
-            name: name,
-            kind: categoryKindToDb[kind]!,
-            iconKey: iconKey,
-            colorKey: colorKey,
-            unitRateMinor: Value(unitRate?.minor),
-            unitLabel: Value(unitLabel),
-            sortOrder: (current ?? -1) + 1,
-          ),
-        );
-    return row.toDomain();
-  });
+  }) {
+    InputValidators.ensure(InputValidators.name(name));
+    return _db.transaction(() async {
+      final maxOrder = _table.sortOrder.max();
+      final current =
+          await (_db.selectOnly(_table)
+                ..addColumns([maxOrder])
+                ..where(_table.deletedAt.isNull()))
+              .map((r) => r.read(maxOrder))
+              .getSingle();
+      final now = _clock().toUtc();
+      final row = await _db
+          .into(_table)
+          .insertReturning(
+            CategoriesTableCompanion.insert(
+              id: _uuid.v4(),
+              createdAt: now,
+              updatedAt: now,
+              name: name.trim(),
+              kind: categoryKindToDb[kind]!,
+              iconKey: iconKey,
+              colorKey: colorKey,
+              unitRateMinor: Value(unitRate?.minor),
+              unitLabel: Value(unitLabel),
+              sortOrder: (current ?? -1) + 1,
+            ),
+          );
+      return row.toDomain();
+    });
+  }
 
   /// Updates one live row and stamps `updated_at`.
   Future<void> _write(String id, CategoriesTableCompanion changes) async {
@@ -95,8 +99,10 @@ class LocalCategoryRepository implements CategoryRepository {
   }
 
   @override
-  Future<void> rename(String id, String name) =>
-      _write(id, CategoriesTableCompanion(name: Value(name)));
+  Future<void> rename(String id, String name) {
+    InputValidators.ensure(InputValidators.name(name));
+    return _write(id, CategoriesTableCompanion(name: Value(name.trim())));
+  }
 
   @override
   Future<void> recolor(String id, String colorKey) =>

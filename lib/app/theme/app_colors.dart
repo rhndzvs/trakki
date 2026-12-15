@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/models/category_style_keys.dart';
+
 /// Color tokens from DESIGN.md section 2. Widgets use these, never hex values.
 abstract final class AppColors {
   // Brand
@@ -45,14 +47,14 @@ abstract final class CategoryColors {
   static const Color sage = Color(0xFF8DB580);
 
   static const Map<String, Color> byKey = {
-    'pink': pink,
-    'peach': peach,
-    'plum': plum,
-    'lilac': lilac,
-    'teal': teal,
-    'gold': gold,
-    'sky': sky,
-    'sage': sage,
+    CategoryColorKeys.pink: pink,
+    CategoryColorKeys.peach: peach,
+    CategoryColorKeys.plum: plum,
+    CategoryColorKeys.lilac: lilac,
+    CategoryColorKeys.teal: teal,
+    CategoryColorKeys.gold: gold,
+    CategoryColorKeys.sky: sky,
+    CategoryColorKeys.sage: sage,
   };
 
   /// Falls back to [pink] so a stale or unknown key never crashes a screen.

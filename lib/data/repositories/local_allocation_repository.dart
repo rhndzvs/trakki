@@ -1,0 +1,162 @@
+import 'package:drift/drift.dart';
+import 'package:uuid/uuid.dart';
+
+import '../../core/utils/clock.dart';
+import '../../domain/models/allocation.dart';
+import '../../domain/repositories/allocation_repository.dart';
+import '../../domain/validators/input_validators.dart';
+import '../database/app_database.dart';
+import 'row_mappers.dart';
+
+class LocalAllocationRepository implements AllocationRepository {
+  LocalAllocationRepository(
+    this._db, {
+    required this._clock,
+    required this._uuid,
+  });
+
+  final AppDatabase _db;
+  final Clock _clock;
+  final Uuid _uuid;
+
+  $AllocationsTableTable get _table => _db.allocationsTable;
+
+  Expression<bool> _liveIn(
+    $AllocationsTableTable t,
+    String periodKey, [
+    String? categoryId,
+  ]) {
+    final base = t.deletedAt.isNull() & t.periodKey.equals(periodKey);
+    return categoryId == null ? base : base & t.categoryId.equals(categoryId);
+  }
+
+  @override
+  Stream<List<Allocation>> watchForPeriod(String periodKey) =>
+      (_db.select(_table)
+            ..where((t) => _liveIn(t, periodKey))
+            ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]))
+          .watch()
+          .map((rows) => rows.map((r) => r.toDomain()).toList());
+
+  @override
+  Future<Allocation> set({
+    required String periodKey,
+    required String categoryId,
+    required AllocationMode mode,
+    required int value,
+  }) {
+    InputValidators.ensure(InputValidators.allocationValue(mode, value));
+    return _db.transaction(() async {
+      final now = _clock().toUtc();
+      final existing = await (_db.select(
+        _table,
+      )..where((t) => _liveIn(t, periodKey, categoryId))).getSingleOrNull();
+      if (existing != null) {
+        final changes = AllocationsTableCompanion(
+          mode: Value(allocationModeToDb[mode]!),
+          value: Value(value),
+          updatedAt: Value(now),
+        );
+        await (_db.update(
+          _table,
+        )..where((t) => t.id.equals(existing.id))).write(changes);
+        return existing
+            .copyWith(mode: allocationModeToDb[mode], value: value)
+            .toDomain();
+      }
+      final row = await _db
+          .into(_table)
+          .insertReturning(
+            AllocationsTableCompanion.insert(
+              id: _uuid.v4(),
+              createdAt: now,
+              updatedAt: now,
+              periodKey: periodKey,
+              categoryId: categoryId,
+              mode: allocationModeToDb[mode]!,
+              value: value,
+            ),
+          );
+      return row.toDomain();
+    });
+  }
+
+  @override
+  Future<void> setUnits(String periodKey, String categoryId, int? units) async {
+    InputValidators.ensure(InputValidators.units(units));
+    final count =
+        await (_db.update(
+          _table,
+        )..where((t) => _liveIn(t, periodKey, categoryId))).write(
+          AllocationsTableCompanion(
+            units: Value(units),
+            updatedAt: Value(_clock().toUtc()),
+          ),
+        );
+    if (count == 0) {
+      throw StateError('No allocation for $categoryId in $periodKey');
+    }
+  }
+
+  @override
+  Future<void> remove(String periodKey, String categoryId) async {
+    final now = _clock().toUtc();
+    await (_db.update(
+      _table,
+    )..where((t) => _liveIn(t, periodKey, categoryId))).write(
+      AllocationsTableCompanion(deletedAt: Value(now), updatedAt: Value(now)),
+    );
+  }
+
+  @override
+  Future<int> copyAllocations(String fromPeriodKey, String toPeriodKey) =>
+      _db.transaction(() async {
+        final targetCount = _table.id.count();
+        final existing =
+            await (_db.selectOnly(_table)
+                  ..addColumns([targetCount])
+                  ..where(_liveIn(_table, toPeriodKey)))
+                .map((r) => r.read(targetCount)!)
+                .getSingle();
+        if (existing > 0) {
+          return 0;
+        }
+
+        final categories = _db.categoriesTable;
+        final sources =
+            await (_db.select(_table).join([
+                    innerJoin(
+                      categories,
+                      categories.id.equalsExp(_table.categoryId),
+                    ),
+                  ])
+                  ..where(
+                    _liveIn(_table, fromPeriodKey) &
+                        categories.deletedAt.isNull() &
+                        categories.archived.equals(false),
+                  )
+                  ..orderBy([OrderingTerm.asc(_table.createdAt)]))
+                .map((r) => r.readTable(_table))
+                .get();
+
+        final now = _clock().toUtc();
+        await _db.batch((batch) {
+          batch.insertAll(_table, [
+            for (final source in sources)
+              AllocationsTableCompanion.insert(
+                id: _uuid.v4(),
+                createdAt: now,
+                updatedAt: now,
+                periodKey: toPeriodKey,
+                categoryId: source.categoryId,
+                mode: source.mode,
+                value: source.value,
+                // Quantities (onsite days) change every period, so the user
+                // enters them fresh.
+                units: const Value(null),
+              ),
+          ]);
+        });
+        return sources.length;
+      });
+}

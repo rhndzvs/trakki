@@ -1,0 +1,104 @@
+import 'package:drift/drift.dart';
+import 'package:uuid/uuid.dart';
+
+import '../../core/money/money.dart';
+import '../../core/utils/clock.dart';
+import '../../domain/models/income_source.dart';
+import '../../domain/repositories/income_source_repository.dart';
+import '../../domain/validators/input_validators.dart';
+import '../database/app_database.dart';
+import 'row_mappers.dart';
+
+class LocalIncomeSourceRepository implements IncomeSourceRepository {
+  LocalIncomeSourceRepository(
+    this._db, {
+    required this._clock,
+    required this._uuid,
+  });
+
+  final AppDatabase _db;
+  final Clock _clock;
+  final Uuid _uuid;
+
+  $IncomeSourcesTableTable get _table => _db.incomeSourcesTable;
+
+  @override
+  Stream<List<IncomeSource>> watchActive() =>
+      (_db.select(_table)
+            ..where((t) => t.deletedAt.isNull() & t.archived.equals(false))
+            ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]))
+          .watch()
+          .map((rows) => rows.map((r) => r.toDomain()).toList());
+
+  @override
+  Future<IncomeSource?> getById(String id) async {
+    final row = await (_db.select(
+      _table,
+    )..where((t) => t.id.equals(id) & t.deletedAt.isNull())).getSingleOrNull();
+    return row?.toDomain();
+  }
+
+  @override
+  Future<IncomeSource> add({
+    required String name,
+    required PayModel payModel,
+    required Money amount,
+  }) async {
+    InputValidators.ensure(InputValidators.name(name));
+    InputValidators.ensure(InputValidators.nonNegativeAmount(amount));
+    final now = _clock().toUtc();
+    final row = await _db
+        .into(_table)
+        .insertReturning(
+          IncomeSourcesTableCompanion.insert(
+            id: _uuid.v4(),
+            createdAt: now,
+            updatedAt: now,
+            name: name.trim(),
+            payModel: payModelToDb[payModel]!,
+            amountMinor: amount.minor,
+          ),
+        );
+    return row.toDomain();
+  }
+
+  @override
+  Future<void> rename(String id, String name) {
+    InputValidators.ensure(InputValidators.name(name));
+    return _write(id, IncomeSourcesTableCompanion(name: Value(name.trim())));
+  }
+
+  @override
+  Future<void> changeAmount(String id, Money amount) {
+    InputValidators.ensure(InputValidators.nonNegativeAmount(amount));
+    return _write(
+      id,
+      IncomeSourcesTableCompanion(amountMinor: Value(amount.minor)),
+    );
+  }
+
+  @override
+  Future<void> archive(String id) =>
+      _write(id, const IncomeSourcesTableCompanion(archived: Value(true)));
+
+  @override
+  Future<void> unarchive(String id) =>
+      _write(id, const IncomeSourcesTableCompanion(archived: Value(false)));
+
+  @override
+  Future<void> delete(String id) => _write(
+    id,
+    IncomeSourcesTableCompanion(deletedAt: Value(_clock().toUtc())),
+  );
+
+  /// Updates one live row and stamps `updated_at`.
+  Future<void> _write(String id, IncomeSourcesTableCompanion changes) async {
+    final count =
+        await (_db.update(_table)
+              ..where((t) => t.id.equals(id) & t.deletedAt.isNull()))
+            .write(changes.copyWith(updatedAt: Value(_clock().toUtc())));
+    if (count == 0) {
+      throw StateError('No income source with id $id');
+    }
+  }
+}

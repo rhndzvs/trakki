@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:trakki/data/database/app_database.dart';
+import 'package:trakki/domain/validators/input_validators.dart';
 
 /// A clock tests can move forward by hand.
 class FakeClock {
@@ -21,3 +23,7 @@ AppDatabase openTestDatabase() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   return AppDatabase(NativeDatabase.memory());
 }
+
+/// Matches a [ValidationException] carrying [error].
+Matcher throwsInputValidation(ValidationError error) =>
+    throwsA(isA<ValidationException>().having((e) => e.error, 'error', error));

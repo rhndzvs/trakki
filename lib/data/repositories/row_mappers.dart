@@ -1,7 +1,11 @@
 import '../../core/money/money.dart';
 import '../../core/utils/date_only.dart';
+import '../../domain/models/allocation.dart';
 import '../../domain/models/app_settings.dart';
 import '../../domain/models/category.dart' as domain;
+import '../../domain/models/income_source.dart';
+import '../../domain/models/period_budget.dart';
+import '../../domain/models/period_income.dart';
 import '../../domain/models/transaction.dart' as domain;
 import '../database/app_database.dart';
 
@@ -57,5 +61,53 @@ extension TransactionRowMapper on TransactionRow {
     categoryId: categoryId,
     incomeSourceId: incomeSourceId,
     note: note,
+  );
+}
+
+const Map<PayModel, String> payModelToDb = {
+  PayModel.fixed: 'fixed',
+  PayModel.perDay: 'per_day',
+};
+
+const Map<AllocationMode, String> allocationModeToDb = {
+  AllocationMode.percent: 'percent',
+  AllocationMode.fixed: 'fixed',
+};
+
+extension IncomeSourceRowMapper on IncomeSourceRow {
+  IncomeSource toDomain() => IncomeSource(
+    id: id,
+    name: name,
+    payModel: _fromDb(payModelToDb, payModel),
+    amount: Money(amountMinor),
+    archived: archived,
+  );
+}
+
+extension PeriodIncomeRowMapper on PeriodIncomeRow {
+  PeriodIncome toDomain() => PeriodIncome(
+    id: id,
+    periodKey: periodKey,
+    incomeSourceId: incomeSourceId,
+    units: units,
+  );
+}
+
+extension PeriodBudgetRowMapper on PeriodBudgetRow {
+  PeriodBudget toDomain() => PeriodBudget(
+    id: id,
+    periodKey: periodKey,
+    addUnallocatedToSavings: addUnallocatedToSavings,
+  );
+}
+
+extension AllocationRowMapper on AllocationRow {
+  Allocation toDomain() => Allocation(
+    id: id,
+    periodKey: periodKey,
+    categoryId: categoryId,
+    mode: _fromDb(allocationModeToDb, mode),
+    value: value,
+    units: units,
   );
 }
