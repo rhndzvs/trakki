@@ -206,7 +206,7 @@ void main() {
     await closeApp(tester);
   });
 
-  testWidgets('Add shows "Coming soon" and is hidden on Settings', (
+  testWidgets('Add opens the add sheet and is hidden on Settings', (
     tester,
   ) async {
     usePhoneScreen(tester);
@@ -214,8 +214,12 @@ void main() {
     await _launch(tester, db);
 
     await tester.tap(find.byTooltip('Add transaction'));
-    await tester.pump();
-    expect(find.text('Coming soon'), findsOneWidget);
+    await _settle(tester);
+    expect(find.text('Add expense'), findsOneWidget);
+    // Tapping the scrim above the sheet closes it.
+    await tester.tapAt(const Offset(20, 20));
+    await _settle(tester);
+    expect(find.text('Add expense'), findsNothing);
 
     await tester.tap(find.text('Settings'));
     await _settle(tester);

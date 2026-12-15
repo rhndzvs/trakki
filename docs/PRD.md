@@ -138,9 +138,11 @@ Reference calculation (daily rate ₱700, 20 workdays, 8 onsite days):
 ### 6.6 Transactions
 
 - Fields: type (income or expense), amount, category (for expenses), date, optional note.
-- Add from a button that is reachable from every main screen.
-- List grouped by day, filterable by period and category.
-- Edit and delete. Deletion is a soft delete (see ARCHITECTURE.md).
+- Rules: the amount is more than zero. The date is today or earlier, never in the future. The note is at most 200 characters. An expense needs a category, and income has none.
+- An expense can use any active Spending or Savings category. Rate × quantity categories are not offered, because their actual comes from the quantity, not from transactions. Archived categories are not offered for new transactions; a transaction that already has one keeps it when edited.
+- Add from the Add button on Overview, Budget, and Activity (Settings has none).
+- List grouped by day for the viewed period (the same period as the Budget tab), filterable by All, Income, or one category at a time. The filter resets when the period changes.
+- Edit and delete. Editing can change any field, including type. Deleting asks for confirmation first, and is a soft delete (see ARCHITECTURE.md).
 - Category totals are always calculated from transactions. Users never type a category total directly.
 - A deposit into savings is logged as an expense-type transaction in the Savings category.
 

@@ -33,7 +33,24 @@ class AppTextField extends StatefulWidget {
     this.enabled = true,
     this.leading,
     this.trailing,
+    this.large = false,
+    this.readOnly = false,
+    this.onTap,
+    this.maxLines = 1,
   });
+
+  /// Shows the text in the `headline` style, for the one main input of a
+  /// form, such as a transaction's amount.
+  final bool large;
+
+  /// The text cannot be typed; tapping calls [onTap] instead (for example
+  /// to open a picker). A read-only field never takes focus, so it always
+  /// shows [value].
+  final bool readOnly;
+  final VoidCallback? onTap;
+
+  /// Lines the field grows to before it scrolls. 1 for a single line.
+  final int maxLines;
 
   /// Shown beside the input, under the label, such as stepper buttons.
   final Widget? leading;
@@ -75,7 +92,9 @@ class _AppTextFieldState extends State<AppTextField> {
   late final TextEditingController _controller = TextEditingController(
     text: widget.value,
   );
-  final FocusNode _focusNode = FocusNode();
+  late final FocusNode _focusNode = FocusNode(
+    canRequestFocus: !widget.readOnly,
+  );
 
   /// True once the user has typed. Reset when the text is synced from data.
   bool _edited = false;
@@ -83,6 +102,7 @@ class _AppTextFieldState extends State<AppTextField> {
   @override
   void didUpdateWidget(AppTextField oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _focusNode.canRequestFocus = !widget.readOnly;
     if (widget.value != oldWidget.value &&
         !_focusNode.hasFocus &&
         _controller.text != widget.value) {
@@ -160,7 +180,11 @@ class _AppTextFieldState extends State<AppTextField> {
       inputFormatters: widget.inputFormatters,
       textInputAction: widget.textInputAction,
       textCapitalization: widget.textCapitalization,
-      style: AppTextStyles.body,
+      readOnly: widget.readOnly,
+      onTap: widget.onTap,
+      maxLines: widget.maxLines,
+      minLines: 1,
+      style: widget.large ? AppTextStyles.headline : AppTextStyles.body,
       decoration: InputDecoration(
         hintText: widget.hintText,
         errorText: error,
@@ -168,7 +192,7 @@ class _AppTextFieldState extends State<AppTextField> {
         helperText: widget.helperText,
         helperMaxLines: 3,
         prefixText: widget.prefixText,
-        prefixStyle: AppTextStyles.body,
+        prefixStyle: widget.large ? AppTextStyles.headline : AppTextStyles.body,
         suffixText: widget.suffixText,
         suffixStyle: AppTextStyles.body,
         // Part of the "this is editable" signal, so screen readers can

@@ -41,5 +41,11 @@ void main() {
       const usd = MoneyFormatter(symbol: r'$');
       expect(usd.format(const Money(176000)), r'$1,760.00');
     });
+
+    test('formatSigned puts the direction in the text', () {
+      expect(formatter.formatSigned(const Money(100000)), '+₱1,000.00');
+      expect(formatter.formatSigned(const Money(-25000)), '-₱250.00');
+      expect(formatter.formatSigned(Money.zero), '₱0.00');
+    });
   });
 }

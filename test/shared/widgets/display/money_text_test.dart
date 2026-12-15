@@ -6,6 +6,8 @@ import 'package:trakki/core/money/money.dart';
 import 'package:trakki/core/money/money_formatter.dart';
 import 'package:trakki/shared/widgets/display/money_text.dart';
 
+import '../widget_harness.dart';
+
 Widget _wrap(Widget child) => MaterialApp(home: Scaffold(body: child));
 
 void main() {
@@ -41,5 +43,19 @@ void main() {
 
     final text = tester.widget<Text>(find.text(r'$5.00'));
     expect(text.style?.color, AppColors.danger);
+  });
+
+  testWidgets('signed shows + for positive and - for negative', (tester) async {
+    await pumpInApp(
+      tester,
+      const Column(
+        children: [
+          MoneyText(Money(100000), signed: true),
+          MoneyText(Money(-25000), signed: true),
+        ],
+      ),
+    );
+    expect(find.text('+₱1,000.00'), findsOneWidget);
+    expect(find.text('-₱250.00'), findsOneWidget);
   });
 }

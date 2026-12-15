@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_colors.dart';
-import '../../../app/theme/app_elevation.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_text_styles.dart';
 import '../../../core/money/money.dart';
@@ -10,9 +9,8 @@ import '../../../domain/calculators/category_status_calculator.dart';
 import '../../../domain/calculators/period_summary.dart';
 import '../../../domain/models/category.dart';
 import '../cards/app_card.dart';
-import 'app_icon.dart';
-import 'app_icons.dart';
 import 'app_progress_bar.dart';
+import 'category_icon.dart';
 import 'money_text.dart';
 import 'status_chip.dart';
 import 'status_style.dart';
@@ -76,7 +74,10 @@ class CategoryTile extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _CategoryBadge(category: category),
+              CategoryIcon(
+                iconKey: category.iconKey,
+                colorKey: category.colorKey,
+              ),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
@@ -129,32 +130,6 @@ class CategoryTile extends StatelessWidget {
             formatter: formatter,
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _CategoryBadge extends StatelessWidget {
-  const _CategoryBadge({required this.category});
-
-  final Category category;
-
-  @override
-  Widget build(BuildContext context) {
-    return ExcludeSemantics(
-      child: Container(
-        width: AppSpacing.xxl,
-        height: AppSpacing.xxl,
-        alignment: Alignment.center,
-        decoration: const BoxDecoration(
-          color: AppElevation.level2,
-          shape: BoxShape.circle,
-        ),
-        child: AppIcon(
-          AppIcons.forCategoryKey(category.iconKey),
-          size: AppIconSize.inline,
-          color: CategoryColors.fromKey(category.colorKey),
-        ),
       ),
     );
   }

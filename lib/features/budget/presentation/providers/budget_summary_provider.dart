@@ -13,8 +13,7 @@ import '../../../../domain/models/income_source.dart';
 import '../../../../domain/models/period_budget.dart';
 import '../../../../domain/models/period_income.dart';
 import '../../../../domain/models/transaction.dart';
-import '../../../../domain/usecases/prepare_period.dart';
-import 'selected_period_provider.dart';
+import '../../../shell/presentation/providers/period_providers.dart';
 
 /// Everything the Budget screen shows for one period.
 class BudgetView {
@@ -46,14 +45,6 @@ class BudgetView {
   bool get hasSavingsCategory =>
       summary.lines.any((l) => l.category.kind == CategoryKind.savings);
 }
-
-/// Gets the period ready once each time it is selected: income rows, and a
-/// copy of the nearest plan if it has none (`PreparePeriod`). Watched by
-/// [budgetSummaryProvider], never called from a widget's build.
-final periodSetupProvider = FutureProvider.autoDispose
-    .family<PreparedPeriod, String>(
-      (ref, periodKey) => ref.read(preparePeriodProvider)(periodKey),
-    );
 
 final _activeCategoriesProvider = StreamProvider.autoDispose<List<Category>>(
   (ref) => ref.watch(categoryRepositoryProvider).watchActive(),

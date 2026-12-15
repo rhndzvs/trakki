@@ -67,4 +67,40 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Body'), findsNothing);
   });
+
+  testWidgets('a footer stays pinned below tall scrolling content', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => AppBottomSheet.showBody<void>(
+                context: context,
+                builder: (_) => AppSheetBody(
+                  title: 'Add expense',
+                  footer: const Text('Save'),
+                  child: Column(
+                    children: [for (var i = 0; i < 60; i++) Text('Row $i')],
+                  ),
+                ),
+              ),
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    final screen = tester.getRect(find.byType(Scaffold).first);
+    final save = tester.getRect(find.text('Save'));
+    expect(save.bottom, lessThanOrEqualTo(screen.bottom));
+    // The rows scroll behind it; the last one is not built on screen yet.
+    expect(find.text('Row 59').hitTestable(), findsNothing);
+  });
 }

@@ -14,9 +14,14 @@ class MoneyText extends StatelessWidget {
     this.color,
     this.formatter = const MoneyFormatter(),
     this.textAlign,
+    this.signed = false,
   });
 
   final Money money;
+
+  /// Shows a `+` before positive amounts as well as the `-` before
+  /// negative ones, so the direction is in the text, not only the color.
+  final bool signed;
 
   /// One of the [AppTextStyles] tokens. Amounts use `bodyStrong` or larger.
   final TextStyle style;
@@ -31,7 +36,7 @@ class MoneyText extends StatelessWidget {
   Widget build(BuildContext context) {
     final resolved = AppTextStyles.money(style);
     return Text(
-      formatter.format(money),
+      signed ? formatter.formatSigned(money) : formatter.format(money),
       style: color == null ? resolved : resolved.copyWith(color: color),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,

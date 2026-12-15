@@ -82,7 +82,7 @@ lib/
     calculators/              # pure calculation logic
     validators/               # pure input validators (see 11)
     templates/                # starter template definitions and the TemplateApplier interface
-    usecases/                 # multi-repository actions: finish_onboarding.dart, prepare_period.dart, save_allocation.dart
+    usecases/                 # multi-repository actions: finish_onboarding.dart, prepare_period.dart, save_allocation.dart, transaction_actions.dart
   data/
     database/
       app_database.dart       # Drift database
@@ -94,7 +94,8 @@ lib/
   shared/
     widgets/                  # REUSABLE UI COMPONENTS (see 5)
   features/
-    shell/                    # startup screen, bottom-navigation shell, tab list
+    shell/                    # startup screen, bottom-navigation shell, tab list, and the viewed period
+                              # shared by Budget and Activity (providers/period_providers.dart, widgets/period_header.dart)
     onboarding/
     income/
     budget/
@@ -361,6 +362,15 @@ Edge cases the tests must cover:
 - Soft-deleted transactions are ignored.
 - Rounding differences of one centavo.
 
+### Activity list
+
+`ActivityCalculator.summarize(transactions, categories, filter)` builds the Activity screen from the period's transactions:
+
+- `filter` is `AllActivity`, `IncomeActivity`, or `CategoryActivity(categoryId)`.
+- Days come newest first. Within a day the input order is kept, and the repository gives newest first.
+- `spent` adds expenses outside Savings-kind categories. `saved` adds expenses in Savings-kind categories, because saving is not spending. `income` adds income transactions. All three cover the filtered transactions only.
+- `hasAnyInPeriod` tells "nothing logged yet" apart from "nothing matches this filter".
+
 ### Dashboard aggregation
 
 `DashboardAggregator` takes a date range and returns, for each period in range, income, spend per category, savings, and allocated per category. KPI cards and charts read from this one result so numbers can never disagree between widgets.
@@ -375,16 +385,30 @@ Edge cases the tests must cover:
 - **Multi-repository writes go through a use case and `TransactionRunner`.** `TransactionRunner` is a domain interface, and the data layer runs it as one Drift transaction. Repositories that share the database join it, so a failure anywhere rolls everything back. `FinishOnboarding` works this way and sets `onboarding_done` last.
 - **Today's period gets its income rows once per app start.** `currentPeriodReadyProvider` is a non-auto-disposed `FutureProvider`, started by the shell and never from `build()` logic. It calls `ensurePeriod` for the period containing today.
 - **"Today" is the phone's local calendar day:** `DateOnly.today(clock)`. The clock returns UTC, which can still be yesterday in the early morning in the Philippines.
+- **Viewed period state** (`features/shell/presentation/providers/period_providers.dart`), shared by Budget and Activity:
+  - `selectedPeriodProvider` holds the viewed period and its offset from today's period (24 back, up to today's period and never later; the next arrow is disabled on today's period). It is not auto-disposed, so the choice survives tab switches, and both tabs always show the same period. It resets when the start day changes.
+  - `periodSetupProvider(periodKey)` (auto-disposed family) runs the `PreparePeriod` use case once each time a period is selected. For a period later than today's it does nothing and writes nothing (it reads the start day from settings and today from the clock to decide). Otherwise, in one transaction it calls `ensurePeriod`, then, if the period has no plan, copies the nearest period's plan (`findNearestPeriodWithAllocations`, then `copyAllocations`). It returns `PreparedPeriod.copiedFrom`. `PeriodHeader` (`features/shell/presentation/widgets/`, the month switcher on both tabs) shows the "Plan copied" snackbar once for each result that has one. A period with a plan is never copied into again, so the message never repeats.
 - **Budget screen state** (`features/budget/presentation/providers/`):
-  - `selectedPeriodProvider` holds the viewed period and its offset from today's period (24 back, up to today's period and never later; the next arrow is disabled on today's period). It is not auto-disposed, so the choice survives tab switches, and it resets when the start day changes.
-  - `periodSetupProvider(periodKey)` (auto-disposed family) runs the `PreparePeriod` use case once each time a period is selected. For a period later than today's it does nothing and writes nothing (it reads the start day from settings and today from the clock to decide). Otherwise, in one transaction it calls `ensurePeriod`, then, if the period has no plan, copies the nearest period's plan (`findNearestPeriodWithAllocations`, then `copyAllocations`). It returns `PreparedPeriod.copiedFrom`, and the Budget screen shows the "Plan copied" snackbar once for each result that has one. A period with a plan is never copied into again, so the message never repeats.
   - `budgetSummaryProvider` waits for `periodSetupProvider`, and only then starts the period-income and allocation streams, so the screen never shows a "zero income" or "no plan" frame. Then it combines the category, allocation, source (`watchAll`), period income, period budget, and transaction streams and runs `PeriodSummaryCalculator`. Its inputs are keyed by period, so switching periods shows loading, never the previous period's numbers. `BudgetView` also carries the period's raw allocations (for checking a proposed change) and its `PeriodBudget` (the leftover switch).
   - Saving an allocation goes through the `SaveAllocation` use case: the allocation and, for rate × quantity categories, its quantity are written in one transaction.
+- **Activity screen state** (`features/transactions/presentation/providers/transaction_providers.dart`):
+  - `activityViewProvider` waits for `periodSetupProvider` like Budget does, then combines the period's transactions (`watchInPeriod`), all categories (`watchAll`, so archived ones still show their name), settings, and the filter, and runs `ActivityCalculator`.
+  - `activityFilterProvider` (auto-disposed `Notifier`) holds All, Income, or one category. It watches the viewed period's key, so it goes back to All when the period changes.
+  - `transactionFormProvider` gives the add and edit sheet the currency, all categories in `sortOrder`, today, and the earliest date (the start of the oldest period that can be opened).
+- **Transactions are written through the `TransactionActions` use case** (`domain/usecases/transaction_actions.dart`): `add`, `edit`, and `delete` (a soft delete). Each runs in one `TransactionRunner` transaction that loads the category, checks every rule against `DateOnly.today(clock)`, and only then writes. A blank note is saved as null. Editing keeps `incomeSourceId` only while the transaction stays income. The Budget screen needs nothing extra: it already counts transactions through `PeriodSummaryCalculator`.
 
 ## 11. Validation
 
 - Input validators live in `domain/` as pure functions (amount greater than zero, percent between 0 and 100, units between 0 and 31, name not empty).
 - Widgets show the error. They do not decide it.
+- Transactions are checked by `TransactionValidator.check` (`domain/validators/transaction_validator.dart`), in this order:
+  1. the amount is more than zero;
+  2. an expense has a category and income has none;
+  3. the category exists, is not rate × quantity (its actual comes from the quantity), and is not archived, unless it is the category the edited transaction already has;
+  4. the date is not after today;
+  5. the trimmed note is at most 200 characters (`maxNoteLength`).
+  
+  `TransactionActions.check` runs the same check in the sheet, so Save is enabled exactly when the write would succeed. The repository keeps its own basic checks (amount, and category against type) as a backstop.
 - Over-allocation is checked before saving by `PlanChecker` (`domain/calculators/plan_check.dart`), a pure function built on `BudgetCalculator`. It returns a `PlanCheck` with the new totals, `overAllocatedBy`, and `allowed`. A change is allowed when its value is valid and the plan is not over afterwards. On a plan that is already over, a change that lowers `overAllocatedBy` is also allowed. A change that leaves mode and value as they are is always allowed, so saving only a quantity is never blocked. The allocation sheet disables Save when `allowed` is false.
 
 ## 12. Sync readiness (v1.2)

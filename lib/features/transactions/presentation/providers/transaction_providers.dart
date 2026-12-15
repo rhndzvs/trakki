@@ -1,0 +1,210 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/money/currencies.dart';
+import '../../../../core/money/money_formatter.dart';
+import '../../../../core/utils/date_only.dart';
+import '../../../../data/providers.dart';
+import '../../../../domain/calculators/activity_calculator.dart';
+import '../../../../domain/models/budget_period.dart';
+import '../../../../domain/models/category.dart';
+import '../../../../domain/models/transaction.dart';
+import '../../../shell/presentation/providers/period_providers.dart';
+
+/// Every category, archived ones included, so old transactions can still
+/// show their category's name and icon.
+final _allCategoriesProvider = StreamProvider.autoDispose<List<Category>>(
+  (ref) => ref.watch(categoryRepositoryProvider).watchAll(),
+);
+
+/// Categories sorted by `sortOrder`. Never relies on repository order.
+List<Category> _sorted(Iterable<Category> categories) =>
+    [...categories]..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+
+/// Categories an expense can be logged in: active, and not rate ×
+/// quantity (that kind counts rate × quantity and ignores transactions).
+List<Category> loggableCategories(List<Category> all) => _sorted(
+  all.where((c) => !c.archived && c.kind != CategoryKind.rateQuantity),
+);
+
+/// What the add and edit sheet needs: the money format, every category,
+/// and today's date limits.
+class TransactionFormData {
+  const TransactionFormData({
+    required this.formatter,
+    required this.categories,
+    required this.today,
+    required this.earliest,
+  });
+
+  final MoneyFormatter formatter;
+
+  /// All categories, archived included, in sort order.
+  final List<Category> categories;
+
+  /// The latest date allowed: no transactions in the future.
+  final DateTime today;
+
+  /// The earliest date offered: the start of the oldest period the app
+  /// lets the user open.
+  final DateTime earliest;
+
+  String get currencySymbol => formatter.symbol;
+
+  Category? categoryById(String? id) {
+    for (final c in categories) {
+      if (c.id == id) {
+        return c;
+      }
+    }
+    return null;
+  }
+
+  /// The chips to offer: loggable categories, plus [keep] (the category an
+  /// edited transaction already has) even if archived since.
+  List<Category> choices({String? keep}) {
+    final usable = loggableCategories(categories);
+    final kept = categoryById(keep);
+    if (kept == null || usable.contains(kept)) {
+      return usable;
+    }
+    return _sorted([...usable, kept]);
+  }
+}
+
+final transactionFormProvider =
+    Provider.autoDispose<AsyncValue<TransactionFormData>>((ref) {
+      final settings = ref.watch(settingsStreamProvider);
+      final categories = ref.watch(_allCategoriesProvider);
+      for (final input in <AsyncValue<Object?>>[settings, categories]) {
+        if (input.hasError) {
+          return AsyncError(
+            input.error!,
+            input.stackTrace ?? StackTrace.current,
+          );
+        }
+      }
+      if (!settings.hasValue || !categories.hasValue) {
+        return const AsyncLoading();
+      }
+      final today = DateOnly.today(ref.watch(clockProvider));
+      var earliest = BudgetPeriod.containing(
+        today,
+        settings.requireValue.periodStartDay,
+      );
+      for (var i = 0; i < SelectedPeriod.maxBack; i++) {
+        earliest = earliest.previous();
+      }
+      return AsyncData(
+        TransactionFormData(
+          formatter: MoneyFormatter(
+            symbol: Currencies.byCode(settings.requireValue.currencyCode)
+                .symbol,
+          ),
+          categories: _sorted(categories.requireValue),
+          today: today,
+          earliest: earliest.start,
+        ),
+      );
+    });
+
+/// The Activity filter. Resets to "All" whenever the viewed period changes.
+final activityFilterProvider =
+    NotifierProvider.autoDispose<ActivityFilterNotifier, ActivityFilter>(
+      ActivityFilterNotifier.new,
+    );
+
+class ActivityFilterNotifier extends Notifier<ActivityFilter> {
+  @override
+  ActivityFilter build() {
+    // Watching the key rebuilds this, back to "All", when it changes.
+    ref.watch(selectedPeriodProvider.select((s) => s.period.key));
+    return const AllActivity();
+  }
+
+  void select(ActivityFilter filter) => state = filter;
+}
+
+/// Everything the Activity screen shows for the viewed period.
+class ActivityView {
+  const ActivityView({
+    required this.period,
+    required this.summary,
+    required this.filter,
+    required this.filterCategories,
+    required this.categories,
+    required this.formatter,
+  });
+
+  final BudgetPeriod period;
+  final ActivitySummary summary;
+  final ActivityFilter filter;
+
+  /// One filter chip each, in sort order.
+  final List<Category> filterCategories;
+
+  /// Every category, archived included, to show each transaction's.
+  final List<Category> categories;
+  final MoneyFormatter formatter;
+
+  Category? categoryOf(Transaction t) {
+    for (final c in categories) {
+      if (c.id == t.categoryId) {
+        return c;
+      }
+    }
+    return null;
+  }
+}
+
+final _periodTransactionsProvider = StreamProvider.autoDispose
+    .family<List<Transaction>, BudgetPeriod>(
+      (ref, period) =>
+          ref.watch(transactionRepositoryProvider).watchInPeriod(period),
+    );
+
+final activityViewProvider = Provider.autoDispose<AsyncValue<ActivityView>>((
+  ref,
+) {
+  final period = ref.watch(selectedPeriodProvider).period;
+
+  // Screens that show a period set it up first (AGENTS.md screen rules).
+  final ready = ref.watch(periodSetupProvider(period.key));
+  if (ready.hasError) {
+    return AsyncError(ready.error!, ready.stackTrace ?? StackTrace.current);
+  }
+  if (!ready.hasValue || ready.isLoading) {
+    return const AsyncLoading();
+  }
+
+  final settings = ref.watch(settingsStreamProvider);
+  final categories = ref.watch(_allCategoriesProvider);
+  final transactions = ref.watch(_periodTransactionsProvider(period));
+  final filter = ref.watch(activityFilterProvider);
+  final inputs = <AsyncValue<Object?>>[settings, categories, transactions];
+  for (final input in inputs) {
+    if (input.hasError) {
+      return AsyncError(input.error!, input.stackTrace ?? StackTrace.current);
+    }
+  }
+  if (inputs.any((input) => !input.hasValue)) {
+    return const AsyncLoading();
+  }
+
+  final all = categories.requireValue;
+  return AsyncData(
+    ActivityView(
+      period: period,
+      filter: filter,
+      summary: ActivityCalculator.summarize(
+        transactions: transactions.requireValue,
+        categories: all,
+        filter: filter,
+      ),
+      filterCategories: loggableCategories(all),
+      categories: all,
+      formatter: MoneyFormatter(
+        symbol: Currencies.byCode(settings.requireValue.currencyCode).symbol,
+      ),
+    ),
+  );
+});

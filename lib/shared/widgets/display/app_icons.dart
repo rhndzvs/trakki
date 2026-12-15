@@ -106,6 +106,23 @@ abstract final class AppIcons {
     fontPackage: _package,
     matchTextDirection: true,
   );
+  static const IconData calendarBlank = IconData(
+    0xe10a,
+    fontFamily: _regular,
+    fontPackage: _package,
+  );
+  static const IconData trash = IconData(
+    0xe4a6,
+    fontFamily: _regular,
+    fontPackage: _package,
+  );
+
+  /// Income in transaction lists.
+  static const IconData coins = IconData(
+    0xe78e,
+    fontFamily: _regular,
+    fontPackage: _package,
+  );
   static const IconData circle = IconData(
     0xe18a,
     fontFamily: _regular,

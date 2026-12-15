@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:trakki/app/theme/app_text_styles.dart';
 import 'package:trakki/core/money/money.dart';
 import 'package:trakki/shared/widgets/inputs/amount_field.dart';
 
@@ -85,5 +86,19 @@ void main() {
     await tester.enterText(find.byType(TextField), '650');
     await tester.pump();
     expect(find.text('Enter an amount.'), findsNothing);
+  });
+
+  testWidgets('large uses the headline style', (tester) async {
+    await pumpInApp(
+      tester,
+      AmountField(
+        label: 'Amount',
+        currencySymbol: '₱',
+        large: true,
+        onChanged: (_) {},
+      ),
+    );
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.style, AppTextStyles.headline);
   });
 }

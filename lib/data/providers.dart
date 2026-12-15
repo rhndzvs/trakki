@@ -17,6 +17,7 @@ import '../domain/templates/template_applier.dart';
 import '../domain/usecases/finish_onboarding.dart';
 import '../domain/usecases/prepare_period.dart';
 import '../domain/usecases/save_allocation.dart';
+import '../domain/usecases/transaction_actions.dart';
 import 'database/app_database.dart';
 import 'drift_transaction_runner.dart';
 import 'repositories/local_allocation_repository.dart';
@@ -130,6 +131,15 @@ final preparePeriodProvider = Provider<PreparePeriod>(
     settings: ref.watch(settingsRepositoryProvider),
     periodIncome: ref.watch(periodIncomeRepositoryProvider),
     allocations: ref.watch(allocationRepositoryProvider),
+    clock: ref.watch(clockProvider),
+  ),
+);
+
+final transactionActionsProvider = Provider<TransactionActions>(
+  (ref) => TransactionActions(
+    transactions: ref.watch(transactionRunnerProvider),
+    repository: ref.watch(transactionRepositoryProvider),
+    categories: ref.watch(categoryRepositoryProvider),
     clock: ref.watch(clockProvider),
   ),
 );

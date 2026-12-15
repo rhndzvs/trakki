@@ -5,8 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../data/providers.dart';
 import '../../../shared/widgets/display/app_icon.dart';
 import '../../../shared/widgets/display/app_icons.dart';
-import '../../../shared/widgets/feedback/app_snackbar.dart';
 import '../../../shared/widgets/navigation/app_scaffold.dart';
+import '../../transactions/presentation/widgets/transaction_sheet.dart';
 import 'app_tab.dart';
 
 /// The frame around the four main tabs: bottom navigation and the Add
@@ -30,7 +30,7 @@ class AppShell extends ConsumerWidget {
       body: child,
       floatingActionButton: current.showsAddButton
           ? FloatingActionButton(
-              onPressed: () => AppSnackbar.show(context, 'Coming soon'),
+              onPressed: () => TransactionSheet.open(context),
               tooltip: 'Add transaction',
               child: const AppIcon(AppIcons.plus),
             )

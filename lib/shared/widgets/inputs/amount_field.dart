@@ -18,7 +18,11 @@ class AmountField extends StatelessWidget {
     this.errorText,
     this.helperText,
     this.textInputAction,
+    this.large = false,
   });
+
+  /// The headline-sized version, for a form's main amount.
+  final bool large;
 
   final String label;
   final String currencySymbol;
@@ -61,6 +65,7 @@ class AmountField extends StatelessWidget {
       errorText: errorText,
       helperText: helperText,
       textInputAction: textInputAction,
+      large: large,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       inputFormatters: [
         TextInputFormatter.withFunction(

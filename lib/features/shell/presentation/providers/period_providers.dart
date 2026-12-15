@@ -3,6 +3,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/utils/date_only.dart';
 import '../../../../data/providers.dart';
 import '../../../../domain/models/budget_period.dart';
+import '../../../../domain/usecases/prepare_period.dart';
+
+// The period shared by every tab that shows one (Budget and Activity), so
+// they always show the same period.
+
+/// Gets a period ready once each time it is selected: income rows, and a
+/// copy of the nearest plan if it has none (`PreparePeriod`). Watched by
+/// the screens' data providers, never called from a widget's build logic.
+final periodSetupProvider = FutureProvider.autoDispose
+    .family<PreparedPeriod, String>(
+      (ref, periodKey) => ref.read(preparePeriodProvider)(periodKey),
+    );
 
 /// The period being viewed, and how far it is from today's period.
 class SelectedPeriod {
