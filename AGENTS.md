@@ -78,6 +78,7 @@ This is the most important UI rule.
 - Build a screen's numbers from one calculator result (such as `PeriodSummary`), not from separate streams added up in widgets.
 - A period's category list comes from `PeriodCategories.forPeriod` (Activity chips: `forActivityFilter`), not `watchActive`, so archived categories with history in the period still show.
 - Create, rename, archive, and restore income sources only through `IncomeActions`. A source counts in a period only through its `period_income` row, and rows exist only from its first to its last period, so never show or count a source in a period where it has no row.
+- Save the month start day only through `ChangeStartDay`, never `SettingsRepository.update` alone, so income sources keep counting in today's period when its key changes.
 - Write categories only through `CategoryActions`, so every rule (name length, fixed kind, exact reorder list) is checked before the write.
 - Set system bar styles only through `AppSystemBars`. Do not add a per-screen `SystemUiOverlayStyle`.
 
@@ -97,6 +98,7 @@ This is the most important UI rule.
 - Every new shared widget gets a basic widget test.
 - Fix a bug by writing a failing test first when practical.
 - In widget tests, do at most one database write per `tester.runAsync` and pump between writes, and close the database only after the widget tree is disposed and pumped.
+- In widget tests, register cleanup with `addTearDown` as soon as each part exists, using `test/support/app_test_cleanup.dart`: `closeDatabaseOnTearDown` right after the database is opened, and `unmountOnTearDown` right after every `pumpWidget`. Tear-downs run in reverse order, so the tree is disposed and pumped before the database closes. A failing test skips the rest of its body, so cleanup only at the end of the test leaves the next test hanging.
 
 ## How to talk to me
 

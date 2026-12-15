@@ -110,6 +110,34 @@ class LocalIncomeSourceRepository implements IncomeSourceRepository {
   );
 
   @override
+  Future<int> clampToPeriod(String periodKey) => _db.transaction(() async {
+    // Keys are YYYY-MM, so comparing the text compares the months.
+    final rows =
+        await (_db.select(_table)..where(
+              (t) =>
+                  t.deletedAt.isNull() &
+                  (t.startsInPeriod.isBiggerThanValue(periodKey) |
+                      t.endsInPeriod.isBiggerThanValue(periodKey)),
+            ))
+            .get();
+    for (final row in rows) {
+      final endsLater =
+          row.endsInPeriod != null &&
+          row.endsInPeriod!.compareTo(periodKey) > 0;
+      await _write(
+        row.id,
+        IncomeSourcesTableCompanion(
+          startsInPeriod: row.startsInPeriod.compareTo(periodKey) > 0
+              ? Value(periodKey)
+              : const Value.absent(),
+          endsInPeriod: endsLater ? Value(periodKey) : const Value.absent(),
+        ),
+      );
+    }
+    return rows.length;
+  });
+
+  @override
   Future<void> delete(String id) => _write(
     id,
     IncomeSourcesTableCompanion(deletedAt: Value(_clock().toUtc())),

@@ -19,6 +19,7 @@ import 'package:trakki/shared/widgets/display/category_tile.dart';
 import 'package:trakki/shared/widgets/inputs/app_choice_chip.dart';
 import 'package:trakki/shared/widgets/inputs/app_segmented_control.dart';
 
+import '../../support/app_test_cleanup.dart';
 import '../budget/budget_test_harness.dart';
 
 /// Every category write goes to the real repository except [reorder],
@@ -87,7 +88,6 @@ void main() {
   late BudgetHarness h;
 
   setUp(() => h = BudgetHarness());
-  tearDown(() => h.dispose());
 
   // Today is Nov 20, 2026; with start day 3 the period is Nov 3 - Dec 2.
 
@@ -105,6 +105,7 @@ void main() {
         child: const TrakkiApp(),
       ),
     );
+    unmountOnTearDown(tester);
     await h.settle(tester);
   }
 

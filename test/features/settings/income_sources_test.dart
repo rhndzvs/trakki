@@ -2,10 +2,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trakki/app/app.dart';
+import 'package:trakki/core/money/money.dart';
 import 'package:trakki/data/database/app_database.dart';
 import 'package:trakki/data/providers.dart';
 import 'package:trakki/domain/models/income_source.dart';
 import 'package:trakki/domain/templates/starter_templates.dart';
+import 'package:trakki/domain/usecases/income_actions.dart';
 import 'package:trakki/features/settings/presentation/screens/income_sources_screen.dart';
 import 'package:trakki/features/settings/presentation/widgets/income_source_sheet.dart';
 import 'package:trakki/shared/widgets/buttons/app_button.dart';
@@ -14,6 +16,7 @@ import 'package:trakki/shared/widgets/inputs/amount_field.dart';
 import 'package:trakki/shared/widgets/inputs/app_segmented_control.dart';
 import 'package:trakki/shared/widgets/inputs/calculated_field.dart';
 
+import '../../support/app_test_cleanup.dart';
 import '../budget/budget_test_harness.dart';
 
 void main() {
@@ -28,7 +31,6 @@ void main() {
     h = BudgetHarness();
     now = budgetNow;
   });
-  tearDown(() => h.dispose());
 
   Future<void> launch(WidgetTester tester) async {
     await tester.pumpWidget(
@@ -40,6 +42,7 @@ void main() {
         child: const TrakkiApp(),
       ),
     );
+    unmountOnTearDown(tester);
     await h.settle(tester);
   }
 
@@ -362,6 +365,58 @@ void main() {
     expect(row.name, 'Day job');
     expect(row.payModel, 'per_day');
     expect(row.amountMinor, 70000);
+    await h.close(tester);
+  });
+
+  testWidgets('a start day change keeps this month\'s income', (tester) async {
+    h.useTallPhone(tester);
+    // The Intern plan goes into 2026-11 (onboarded on Nov 20).
+    await h.onboard(tester, income: null);
+    // Dec 16 with start day 3: today's period is 2026-12 (Dec 3 - Jan 2),
+    // and a source added today starts there.
+    now = DateTime.utc(2026, 12, 16, 12);
+    final today = ProviderContainer(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(h.db),
+        clockProvider.overrideWithValue(clock),
+      ],
+    );
+    addTearDown(today.dispose);
+    await h.run(
+      tester,
+      () => today
+          .read(incomeActionsProvider)
+          .add(
+            const IncomeSourceDraft(
+              name: 'Allowance',
+              payModel: PayModel.fixed,
+              amount: Money(1400000),
+              startsInPeriod: '2026-12',
+            ),
+          ),
+    );
+    await launch(tester);
+
+    // Day 20: Dec 16 now falls in 2026-11 (Nov 20 - Dec 19).
+    await goTo(tester, 'Settings');
+    await h.tapText(tester, 'Month starts on');
+    await h.type(tester, 'Day of the month', '20');
+    await tapButton(tester, 'Save');
+    expect(find.text('Day 20'), findsOneWidget);
+
+    await goTo(tester, 'Budget');
+    expect(find.text('Nov 20 - Dec 19, 2026'), findsOneWidget);
+    expect(find.text('Allowance'), findsWidgets);
+    expect(
+      find.text('No income yet. Add an income source in Settings.'),
+      findsNothing,
+    );
+    expect(find.textContaining('over your income'), findsNothing);
+    final source = await h.run(
+      tester,
+      () => h.db.select(h.db.incomeSourcesTable).getSingle(),
+    );
+    expect(source.startsInPeriod, '2026-11');
     await h.close(tester);
   });
 }

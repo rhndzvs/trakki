@@ -16,6 +16,7 @@ import 'package:trakki/features/shell/presentation/app_shell.dart';
 import 'package:uuid/uuid.dart';
 
 import '../data/test_harness.dart';
+import '../support/app_test_cleanup.dart';
 
 // Midday UTC, so the phone's local day is Nov 20 in any common time zone.
 final DateTime _now = DateTime.utc(2026, 11, 20, 12);
@@ -34,18 +35,13 @@ Future<void> _launch(WidgetTester tester, AppDatabase db) async {
       child: const TrakkiApp(),
     ),
   );
+  unmountOnTearDown(tester);
   await _settle(tester);
 }
 
 /// Lets database work, redirects, and page transitions finish (about a
-/// second of app time). Not pumpAndSettle: the startup spinner animates
-/// forever.
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 20; i++) {
-    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-    await tester.pump(const Duration(milliseconds: 50));
-  }
-}
+/// second of app time).
+Future<void> _settle(WidgetTester tester) => settleDatabase(tester);
 
 Future<void> _tap(WidgetTester tester, String text) async {
   final finder = find.text(text);
@@ -60,9 +56,10 @@ Future<T> _db<T>(WidgetTester tester, Future<T> Function() work) async =>
 void main() {
   late AppDatabase db;
 
-  setUp(() => db = openTestDatabase());
-
-  tearDown(() => db.close());
+  setUp(() {
+    db = openTestDatabase();
+    closeDatabaseOnTearDown(db);
+  });
 
   /// A phone-sized screen (360 × 780 dp).
   void usePhoneScreen(WidgetTester tester) {

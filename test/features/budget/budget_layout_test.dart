@@ -10,6 +10,7 @@ import 'package:trakki/features/budget/presentation/screens/budget_screen.dart';
 import 'package:trakki/features/shell/presentation/app_shell.dart';
 import 'package:trakki/shared/widgets/display/category_tile.dart';
 
+import '../../support/app_test_cleanup.dart';
 import 'budget_test_harness.dart';
 
 void main() {
@@ -35,7 +36,6 @@ void main() {
   });
 
   setUp(() => h = BudgetHarness());
-  tearDown(() => h.dispose());
 
   /// A phone [width] dp wide (360 is common). [tall] builds the whole
   /// Budget list at once, so typing in a field never scrolls the summary
@@ -134,6 +134,7 @@ void main() {
         ),
       ),
     );
+    unmountOnTearDown(tester);
     await h.settle(tester);
 
     // Scroll to the very end. The list builds items as it scrolls, so its

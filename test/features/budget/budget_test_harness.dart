@@ -15,6 +15,7 @@ import 'package:trakki/shared/widgets/display/category_tile.dart';
 import 'package:trakki/shared/widgets/inputs/app_text_field.dart';
 
 import '../../data/test_harness.dart';
+import '../../support/app_test_cleanup.dart';
 
 // Midday UTC, so the phone's local day is Nov 20, 2026 in any common time
 // zone. With start day 3 that is the period Nov 3 - Dec 2, 2026 (2026-11).
@@ -36,7 +37,10 @@ const IncomeDraft internship = IncomeDraft(
 ///   same `runAsync` would wait forever.
 /// - Read with plain table selects, never a repository stream: the screen
 ///   shares those streams, and they only deliver when the test pumps.
-/// - [close] the screen before the database closes.
+/// - Create the harness in `setUp`: it registers closing the database right
+///   away. Every `pumpWidget` registers unmounting the tree right after
+///   ([unmountOnTearDown]), so a failing test still disposes the tree
+///   first and never leaves the next test hanging.
 class BudgetHarness {
   BudgetHarness() : db = openTestDatabase() {
     data = ProviderContainer(
@@ -45,6 +49,7 @@ class BudgetHarness {
         clockProvider.overrideWithValue(budgetClock),
       ],
     );
+    closeDatabaseOnTearDown(db, before: data.dispose);
   }
 
   final AppDatabase db;
@@ -52,22 +57,11 @@ class BudgetHarness {
   /// Real repositories on the same database, for setup and checks.
   late final ProviderContainer data;
 
-  Future<void> dispose() async {
-    data.dispose();
-    await db.close();
-  }
-
   Future<T> run<T>(WidgetTester tester, Future<T> Function() work) async =>
       (await tester.runAsync(work)) as T;
 
-  /// Lets database work and stream updates finish. Not pumpAndSettle: the
-  /// loading spinner animates forever.
-  Future<void> settle(WidgetTester tester) async {
-    for (var i = 0; i < 20; i++) {
-      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-  }
+  /// Lets database work and stream updates finish.
+  Future<void> settle(WidgetTester tester) => settleDatabase(tester);
 
   /// Finishes onboarding with start day 3; the template goes into 2026-11.
   Future<void> onboard(
@@ -150,10 +144,12 @@ class BudgetHarness {
         child: MaterialApp(theme: AppTheme.light, home: const BudgetScreen()),
       ),
     );
+    unmountOnTearDown(tester);
     await settle(tester);
   }
 
-  /// Unmounts the screen, so no stream is open when the database closes.
+  /// Unmounts the screen in the middle of a test. Not needed at the end:
+  /// [open] registers it.
   Future<void> close(WidgetTester tester) async {
     await tester.pumpWidget(const SizedBox());
     await settle(tester);

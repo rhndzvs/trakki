@@ -11,7 +11,6 @@ void main() {
   late BudgetHarness h;
 
   setUp(() => h = BudgetHarness());
-  tearDown(() => h.dispose());
 
   Finder tileText(String category, String text) =>
       BudgetHarness.tileText(category, text);

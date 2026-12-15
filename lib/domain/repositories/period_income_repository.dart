@@ -45,6 +45,15 @@ abstract interface class PeriodIncomeRepository {
     int? units,
   );
 
+  /// Soft deletes every entry in a period after [periodKey] that holds
+  /// nothing the user entered: no units, and the same amount [ensurePeriod]
+  /// would give it again. Entries with data are kept and returned in `kept`.
+  /// Used when the month start day changes, so entries made for today's old
+  /// period are made again, from the latest amount, when their period really
+  /// begins.
+  Future<({List<PeriodIncome> removed, List<PeriodIncome> kept})>
+  removeUnusedAfter(String periodKey);
+
   /// Soft delete. Does nothing if there is no entry.
   Future<void> remove(String periodKey, String incomeSourceId);
 }

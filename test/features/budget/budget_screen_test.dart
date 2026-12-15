@@ -20,6 +20,7 @@ import 'package:trakki/shared/widgets/display/category_tile.dart';
 import 'package:trakki/shared/widgets/inputs/app_text_field.dart';
 
 import '../../data/test_harness.dart';
+import '../../support/app_test_cleanup.dart';
 
 // Midday UTC, so the phone's local day is Nov 20, 2026 in any common time
 // zone. With start day 3 that is the period Nov 3 - Dec 2, 2026 (2026-11).
@@ -103,11 +104,7 @@ void main() {
         clockProvider.overrideWithValue(_clock),
       ],
     );
-  });
-
-  tearDown(() async {
-    data.dispose();
-    await db.close();
+    closeDatabaseOnTearDown(db, before: data.dispose);
   });
 
   /// Runs real database work. While the screen is open, do at most ONE
@@ -118,14 +115,8 @@ void main() {
   Future<T> run<T>(WidgetTester tester, Future<T> Function() work) async =>
       (await tester.runAsync(work)) as T;
 
-  /// Lets database work and stream updates finish. Not pumpAndSettle: the
-  /// loading spinner animates forever.
-  Future<void> settle(WidgetTester tester) async {
-    for (var i = 0; i < 20; i++) {
-      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-  }
+  /// Lets database work and stream updates finish.
+  Future<void> settle(WidgetTester tester) => settleDatabase(tester);
 
   /// Finishes onboarding with start day 3. [income] also creates this
   /// period's income row, as onboarding does.
@@ -201,11 +192,12 @@ void main() {
         child: MaterialApp(theme: AppTheme.light, home: const BudgetScreen()),
       ),
     );
+    unmountOnTearDown(tester);
     await settle(tester);
   }
 
-  /// Unmounts the screen inside the test, so no stream is left open when
-  /// the database closes.
+  /// Unmounts the screen in the middle of a test. Not needed at the end:
+  /// [openBudget] registers it.
   Future<void> close(WidgetTester tester) async {
     await tester.pumpWidget(const SizedBox());
     await settle(tester);

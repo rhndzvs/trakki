@@ -36,6 +36,14 @@ abstract interface class IncomeSourceRepository {
   /// period. Existing rows are kept; periods in between stay empty.
   Future<void> unarchive(String id, {required String startsInPeriod});
 
+  /// Moves every first and last period that is after [periodKey] back to
+  /// [periodKey], for live sources (archived ones included). Used when the
+  /// month start day changes and today's period gets an earlier key: a
+  /// source that started in today's old key must still count in today's new
+  /// one, and an archived source must not earn in a period that starts after
+  /// it was archived. Nothing else changes. Returns how many sources changed.
+  Future<int> clampToPeriod(String periodKey);
+
   /// Soft delete.
   Future<void> delete(String id);
 }

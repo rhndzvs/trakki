@@ -11,7 +11,8 @@ import '../../../../shared/widgets/navigation/app_bottom_sheet.dart';
 
 /// Changes the day each budget month starts on (1 to 28). Saving resets the
 /// viewed period to the one containing today (`selectedPeriodProvider`
-/// follows the start day). Existing period keys are never rewritten.
+/// follows the start day). Existing period keys are never rewritten; the
+/// `ChangeStartDay` use case keeps income sources counting in today's period.
 class StartDaySheet extends ConsumerStatefulWidget {
   const StartDaySheet({super.key});
 
@@ -50,7 +51,7 @@ class _StartDaySheetState extends ConsumerState<StartDaySheet> {
       _failed = false;
     });
     try {
-      await ref.read(settingsRepositoryProvider).update(periodStartDay: day);
+      await ref.read(changeStartDayProvider)(day);
       if (mounted) {
         Navigator.of(context).pop('Months now start on day $day');
       }

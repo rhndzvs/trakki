@@ -236,6 +236,53 @@ class LocalPeriodIncomeRepository implements PeriodIncomeRepository {
   }
 
   @override
+  Future<({List<PeriodIncome> removed, List<PeriodIncome> kept})>
+  removeUnusedAfter(String periodKey) => _db.transaction(() async {
+    final rows =
+        await (_db.select(_table)
+              ..where(
+                (t) =>
+                    t.deletedAt.isNull() &
+                    t.periodKey.isBiggerThanValue(periodKey),
+              )
+              ..orderBy([(t) => OrderingTerm.asc(t.periodKey)]))
+            .get();
+    final removed = <PeriodIncome>[];
+    final kept = <PeriodIncome>[];
+    // An entry is removed only when it equals its default, so removing it
+    // never changes the default of a later entry: the order does not matter.
+    for (final row in rows) {
+      final sourceIsLive =
+          await (_db.select(_db.incomeSourcesTable)..where(
+                (t) => t.id.equals(row.incomeSourceId) & t.deletedAt.isNull(),
+              ))
+              .getSingleOrNull() !=
+          null;
+      if (!sourceIsLive) {
+        // A deleted source counts nowhere; its entries are left as they are.
+        continue;
+      }
+      final untouched =
+          row.units == null &&
+          row.amountMinor ==
+              await _defaultAmountMinor(row.periodKey, row.incomeSourceId);
+      if (!untouched) {
+        kept.add(row.toDomain());
+        continue;
+      }
+      final now = _clock().toUtc();
+      await (_db.update(_table)..where((t) => t.id.equals(row.id))).write(
+        PeriodIncomeTableCompanion(
+          deletedAt: Value(now),
+          updatedAt: Value(now),
+        ),
+      );
+      removed.add(row.toDomain());
+    }
+    return (removed: removed, kept: kept);
+  });
+
+  @override
   Future<void> remove(String periodKey, String incomeSourceId) async {
     final now = _clock().toUtc();
     await (_db.update(_table)..where(

@@ -52,6 +52,10 @@ class _FailingPeriodIncome implements PeriodIncomeRepository {
       _inner.setUnits(k, id, units);
 
   @override
+  Future<({List<PeriodIncome> removed, List<PeriodIncome> kept})>
+  removeUnusedAfter(String periodKey) => _inner.removeUnusedAfter(periodKey);
+
+  @override
   Future<void> remove(String k, String id) => _inner.remove(k, id);
 }
 

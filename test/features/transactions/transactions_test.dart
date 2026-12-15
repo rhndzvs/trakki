@@ -10,13 +10,13 @@ import 'package:trakki/shared/widgets/buttons/app_button.dart';
 import 'package:trakki/shared/widgets/display/transaction_tile.dart';
 import 'package:trakki/shared/widgets/inputs/app_choice_chip.dart';
 
+import '../../support/app_test_cleanup.dart';
 import '../budget/budget_test_harness.dart';
 
 void main() {
   late BudgetHarness h;
 
   setUp(() => h = BudgetHarness());
-  tearDown(() => h.dispose());
 
   // Today is Nov 20, 2026; with start day 3 the period is Nov 3 - Dec 2.
 
@@ -46,6 +46,7 @@ void main() {
         child: const TrakkiApp(),
       ),
     );
+    unmountOnTearDown(tester);
     await h.settle(tester);
   }
 

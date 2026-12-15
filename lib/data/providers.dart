@@ -15,6 +15,7 @@ import '../domain/repositories/transaction_repository.dart';
 import '../domain/repositories/transaction_runner.dart';
 import '../domain/templates/template_applier.dart';
 import '../domain/usecases/category_actions.dart';
+import '../domain/usecases/change_start_day.dart';
 import '../domain/usecases/finish_onboarding.dart';
 import '../domain/usecases/income_actions.dart';
 import '../domain/usecases/prepare_period.dart';
@@ -159,6 +160,16 @@ final incomeActionsProvider = Provider<IncomeActions>(
     sources: ref.watch(incomeSourceRepositoryProvider),
     periodIncome: ref.watch(periodIncomeRepositoryProvider),
     settings: ref.watch(settingsRepositoryProvider),
+    clock: ref.watch(clockProvider),
+  ),
+);
+
+final changeStartDayProvider = Provider<ChangeStartDay>(
+  (ref) => ChangeStartDay(
+    transactions: ref.watch(transactionRunnerProvider),
+    settings: ref.watch(settingsRepositoryProvider),
+    sources: ref.watch(incomeSourceRepositoryProvider),
+    periodIncome: ref.watch(periodIncomeRepositoryProvider),
     clock: ref.watch(clockProvider),
   ),
 );

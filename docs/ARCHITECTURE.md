@@ -82,7 +82,7 @@ lib/
     calculators/              # pure calculation logic, including period_categories.dart (which categories a period shows, see 9)
     validators/               # pure input validators (see 11)
     templates/                # starter template definitions and the TemplateApplier interface
-    usecases/                 # multi-repository actions: category_actions.dart, finish_onboarding.dart, income_actions.dart, prepare_period.dart, save_allocation.dart, transaction_actions.dart
+    usecases/                 # multi-repository actions: category_actions.dart, change_start_day.dart, finish_onboarding.dart, income_actions.dart, prepare_period.dart, save_allocation.dart, transaction_actions.dart
   data/
     database/
       app_database.dart       # Drift database
@@ -113,6 +113,7 @@ test/
   domain/calculators/
   shared/widgets/
   features/
+  support/                    # app_test_cleanup.dart: widget-test tear-downs (AGENTS.md, Testing)
 assets/
   fonts/                      # Plus Jakarta Sans
   images/
@@ -226,6 +227,11 @@ Sources change through `IncomeActions` (see 10):
 - **Archive:** sets `archived` and `ends_in_period` to today's period. Existing rows are never touched, so this and past periods keep their income.
 - **Restore:** clears `ends_in_period`, sets `starts_in_period` to today's period, and creates today's row. The periods between the archive and today stay empty: the app cannot know what was earned then, and a fixed source would invent its full amount in each of them. Income from that time can be logged as a one-off income transaction. Rows from before the archive keep counting.
 
+A start day change (`ChangeStartDay`, see 8) uses two more methods:
+
+- `IncomeSourceRepository.clampToPeriod(key)`: every live source (archived ones too) whose `starts_in_period` or `ends_in_period` is after `key` gets that value set to `key`. Nothing else changes.
+- `PeriodIncomeRepository.removeUnusedAfter(key)`: soft deletes each row in a period after `key` that holds nothing the user entered (`units` null and `amount_minor` equal to what `ensurePeriod` would give it again). Rows with workdays or a typed amount are kept and returned. Because a removed row equals its default, removing it never changes a later row's default.
+
 **categories**
 
 | Column | Type | Notes |
@@ -301,6 +307,13 @@ A period is a month-long window decided by `period_start_day` (S).
 - A transaction belongs to the period whose range contains `occurred_on`.
 - With S = 1 this is a normal calendar month.
 - If the user changes S later, existing keys keep working but ranges shift. Show a warning before the change is applied.
+- A new S can give today's period an earlier key (Dec 16 with S = 3 is `2026-12`; with S = 20 it is `2026-11`). Keys stored for sources and rows still mean the old ranges, so the change goes through the `ChangeStartDay` use case, in one transaction:
+  1. save S;
+  2. clamp every source's first and last period that is after today's new key back to it (`clampToPeriod`). A source that started in today's old key keeps counting this month, and an archived source never earns in a period that starts after it was archived;
+  3. `ensurePeriod` for today's new key;
+  4. remove the untouched rows in later periods (`removeUnusedAfter`). They are made again, from the latest amount, when their period begins. Rows with user data stay.
+  
+  Allocations and period budgets under later keys stay as they are: they are often the only plan, and `PreparePeriod` copies the nearest plan into today's period anyway. A quantity (such as onsite days) entered under a later key shows again when that period begins. When today's key stays the same or gets later, steps 2 and 4 change nothing.
 - The latest period the app works with is the one containing today (`DateOnly.today(clock)`). Later periods are never shown or set up: no `period_income` rows and no copied allocations are written for them. A row written early would freeze today's rate and plan into that month. `PreparePeriod` checks this itself, so no caller can set up a future period.
 - Each income source covers only the periods from its first to its last (`starts_in_period`, `ends_in_period`, see 7). A new source can start in today's period or up to 24 periods earlier (`BudgetPeriod.maxPeriodsBack`, the same limit as browsing back), never later.
 
@@ -432,7 +445,8 @@ Edge cases the tests must cover:
   - `incomeSourceListsProvider` (`providers/income_source_providers.dart`) gives active and archived sources, oldest first, each with its first period and its income in today's period (`IncomeCalculator`, null when it has no row there). `incomeFormProvider` gives the add sheet today's period and the currency symbol.
   - **Income sources are written through the `IncomeActions` use case** (`domain/usecases/income_actions.dart`): `add`, `rename`, `archive`, and `restore` (rules in 7). Each runs in one `TransactionRunner` transaction and reads today's period from the start day and `DateOnly.today(clock)`. There is no way to change the pay model, and the amount for a month is changed only on the Budget tab, because each period keeps its own.
   - **Categories are written through the `CategoryActions` use case** (`domain/usecases/category_actions.dart`): `add`, `edit` (name, icon, color, and the per-unit defaults; a different kind is refused), `archive`, `restore`, and `reorder` (the ids must be exactly the active categories, or nothing is written). Each checks `CategoryValidator` first and writes in one `TransactionRunner` transaction. The Categories screen shows a new order right away and goes back to the saved order if `reorder` fails.
-  - Currency and start day are written with `SettingsRepository.update`. Every screen builds its `MoneyFormatter` from the saved currency, so a change shows everywhere at once. Changing the start day keeps every `period_key`; `selectedPeriodProvider` goes back to today's period.
+  - Currency is written with `SettingsRepository.update`. Every screen builds its `MoneyFormatter` from the saved currency, so a change shows everywhere at once.
+  - **The start day is written through the `ChangeStartDay` use case** (`domain/usecases/change_start_day.dart`, rules in 8), never with `SettingsRepository.update` alone. It keeps every `period_key`, moves source bounds that are after today's new period back to it, and removes untouched later income rows, all in one transaction. `selectedPeriodProvider` goes back to today's period.
 
 ## 11. Validation
 
