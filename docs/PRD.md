@@ -105,9 +105,14 @@ Each period has its own allocation for each category.
 - The app shows the resulting peso amount next to every percentage, and updates it live.
 - **Unallocated** = total income minus the sum of all allocations. It is always visible on the budget screen.
 - A per-period toggle, **Add unallocated to savings**, adds whatever is left to the savings target. Default: on.
-- **Validation:** if allocations add up to more than total income, show a clear error with the exact amount over, and block saving the plan until it is fixed.
-- If income later drops (for example, fewer workdays) and an existing plan becomes over-allocated, show a warning banner on the budget screen and the dashboard.
-- New periods copy the previous period's allocations by default, so the user does not rebuild the plan every month. The user can edit freely.
+- **Validation:** if a change would make allocations add up to more than total income, show a clear error with the exact amount over, and block saving that change.
+- If income later drops (for example, fewer workdays) and an existing plan becomes over-allocated, show a warning banner on the budget screen and the dashboard. While a plan is already over, a change that makes the amount over smaller is allowed, so the user can fix it one step at a time. A change that keeps it the same or makes it bigger is blocked.
+- New periods copy a plan by default, so the user does not rebuild it every month. The user can edit freely.
+  - The copy happens the first time a period with no plan is opened.
+  - It copies from the nearest period that has a plan, before or after. On a tie, the earlier period wins.
+  - Quantities (such as onsite days) start empty, and archived categories are skipped.
+  - A short message says which period the plan came from.
+  - If no period has a plan yet, categories show "Not set".
 
 ### 6.5 The Intern starter template
 

@@ -1,12 +1,16 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_text_styles.dart';
 import '../../../../core/money/money.dart';
+import '../../../../data/providers.dart';
 import '../../../../shared/widgets/cards/app_card.dart';
 import '../../../../shared/widgets/display/money_text.dart';
+import '../../../../shared/widgets/feedback/app_snackbar.dart';
 import '../../../../shared/widgets/feedback/warning_banner.dart';
+import '../../../../shared/widgets/inputs/app_switch_tile.dart';
 import '../providers/budget_summary_provider.dart';
 
 /// Unallocated as the headline, with total income and total allocated.
@@ -63,10 +67,49 @@ class SummaryCard extends StatelessWidget {
                 amount: summary.totalAllocated,
                 view: view,
               ),
+              const SizedBox(height: AppSpacing.sm),
+              _LeftoverSwitch(view: view),
             ],
           ),
         ),
       ],
+    );
+  }
+}
+
+/// The per-period "add leftover to savings" switch. Disabled, and says
+/// why, when there is no savings category for the leftover to go to.
+class _LeftoverSwitch extends ConsumerWidget {
+  const _LeftoverSwitch({required this.view});
+
+  final BudgetView view;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final canUse = view.hasSavingsCategory;
+    return AppSwitchTile(
+      label: 'Add leftover to savings',
+      helperText: canUse
+          ? 'Leftover money is added to your savings target.'
+          : 'Add a savings category to use this.',
+      value: canUse && view.periodBudget.addUnallocatedToSavings,
+      onChanged: canUse
+          ? (on) async {
+              try {
+                await ref
+                    .read(periodBudgetRepositoryProvider)
+                    .setAddUnallocatedToSavings(view.period.key, on);
+              } on Object catch (error) {
+                debugPrint('Saving the leftover switch failed: $error');
+                if (context.mounted) {
+                  AppSnackbar.show(
+                    context,
+                    "We couldn't save that. Please try again.",
+                  );
+                }
+              }
+            }
+          : null,
     );
   }
 }

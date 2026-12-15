@@ -300,6 +300,31 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('Commute with no onsite days is on track, not over (6a report)', (
+    tester,
+  ) async {
+    useScreen(tester, tall: true);
+    await onboard(tester, income: internship);
+    await openBudget(tester);
+
+    // No workdays and no onsite days: income ₱0.00, Commute actual ₱0.00
+    // against a fixed ₱1,760.00 allocation.
+    expect(tileText('Commute', 'On track'), findsOneWidget);
+    expect(find.textContaining('Over by'), findsNothing);
+    // Allocated and Left are both ₱1,760.00; Actual is ₱0.00.
+    expect(tileText('Commute', '₱1,760.00'), findsNWidgets(2));
+    expect(tileText('Commute', '₱0.00'), findsOneWidget);
+    // The ₱1,760.00 "over" is the plan against ₱0.00 income, in the banner.
+    expect(
+      find.text(
+        'Your budget is ₱1,760.00 over your income. Lower an allocation to '
+        'fix it.',
+      ),
+      findsOneWidget,
+    );
+    await close(tester);
+  });
+
   testWidgets('Intern reference case: ₱700 × 20 workdays, 8 onsite days', (
     tester,
   ) async {

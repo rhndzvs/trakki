@@ -22,6 +22,12 @@ abstract interface class AllocationRepository {
   /// Soft delete. Does nothing if there is no allocation.
   Future<void> remove(String periodKey, String categoryId);
 
+  /// The period closest to [periodKey] (counted in months, [periodKey]
+  /// itself included) that has at least one live allocation on a live,
+  /// non-archived category. On a tie the earlier period wins. Null when no
+  /// period has one.
+  Future<String?> findNearestPeriodWithAllocations(String periodKey);
+
   /// Copies every live allocation from [fromPeriodKey] into [toPeriodKey],
   /// but only if the target has none yet. Skips archived categories and
   /// leaves units empty, because quantities change every period.

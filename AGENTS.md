@@ -90,6 +90,7 @@ This is the most important UI rule.
 - Every calculator and the `Money` type need unit tests, including the edge cases listed in `docs/ARCHITECTURE.md` section 9.
 - Every new shared widget gets a basic widget test.
 - Fix a bug by writing a failing test first when practical.
+- In widget tests, do at most one database write per `tester.runAsync` and pump between writes, and close the database only after the widget tree is disposed and pumped.
 
 ## How to talk to me
 

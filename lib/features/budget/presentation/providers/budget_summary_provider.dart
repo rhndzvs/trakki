@@ -13,6 +13,7 @@ import '../../../../domain/models/income_source.dart';
 import '../../../../domain/models/period_budget.dart';
 import '../../../../domain/models/period_income.dart';
 import '../../../../domain/models/transaction.dart';
+import '../../../../domain/usecases/prepare_period.dart';
 import 'selected_period_provider.dart';
 
 /// Everything the Budget screen shows for one period.
@@ -21,6 +22,8 @@ class BudgetView {
     required this.period,
     required this.summary,
     required this.formatter,
+    required this.allocations,
+    required this.periodBudget,
   });
 
   final BudgetPeriod period;
@@ -29,16 +32,28 @@ class BudgetView {
   /// Formats money in the user's currency.
   final MoneyFormatter formatter;
 
+  /// The period's raw plan, for checking a proposed change with
+  /// `PlanChecker`. Every number shown still comes from [summary].
+  final List<Allocation> allocations;
+
+  /// Holds the "add leftover to savings" switch for this period.
+  final PeriodBudget periodBudget;
+
   String get currencySymbol => formatter.symbol;
+
+  /// Whether any active category is a savings category, so leftover money
+  /// has somewhere to go.
+  bool get hasSavingsCategory =>
+      summary.lines.any((l) => l.category.kind == CategoryKind.savings);
 }
 
-/// Makes sure every active income source has a row for the period, once
-/// each time the period is selected. Watched by [budgetSummaryProvider],
-/// never called from a widget's build.
-final periodReadyProvider = FutureProvider.autoDispose.family<void, String>(
-  (ref, periodKey) =>
-      ref.read(periodIncomeRepositoryProvider).ensurePeriod(periodKey),
-);
+/// Gets the period ready once each time it is selected: income rows, and a
+/// copy of the nearest plan if it has none (`PreparePeriod`). Watched by
+/// [budgetSummaryProvider], never called from a widget's build.
+final periodSetupProvider = FutureProvider.autoDispose
+    .family<PreparedPeriod, String>(
+      (ref, periodKey) => ref.read(preparePeriodProvider)(periodKey),
+    );
 
 final _activeCategoriesProvider = StreamProvider.autoDispose<List<Category>>(
   (ref) => ref.watch(categoryRepositoryProvider).watchActive(),
@@ -87,7 +102,9 @@ final budgetSummaryProvider = Provider.autoDispose<AsyncValue<BudgetView>>((
 ) {
   final period = ref.watch(selectedPeriodProvider).period;
 
-  final ready = ref.watch(periodReadyProvider(period.key));
+  // The period-income and allocation streams start only after setup, so
+  // their first query already sees the new rows and the copied plan.
+  final ready = ref.watch(periodSetupProvider(period.key));
   if (ready.hasError) {
     return AsyncError(ready.error!, ready.stackTrace ?? StackTrace.current);
   }
@@ -126,6 +143,8 @@ final budgetSummaryProvider = Provider.autoDispose<AsyncValue<BudgetView>>((
     BudgetView(
       period: period,
       formatter: MoneyFormatter(symbol: currency.symbol),
+      allocations: allocations.requireValue,
+      periodBudget: periodBudget.requireValue,
       summary: PeriodSummaryCalculator.calculate(
         period: period,
         today: DateOnly.today(ref.watch(clockProvider)),

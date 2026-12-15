@@ -74,7 +74,7 @@ lib/
       money_formatter.dart
       money_parser.dart       # typed text to Money, integer math only
       currencies.dart         # the fixed currency list (code, symbol, name)
-    utils/                    # clock.dart (injectable clock), date_only.dart, date_formatter.dart (the one date format), extensions
+    utils/                    # clock.dart (injectable clock), date_only.dart, date_formatter.dart (the one date format), percent_parser.dart (typed percent to basis points, integer math), extensions
     constants/
   domain/
     models/                   # Category, IncomeSource, Allocation, Transaction, BudgetPeriod...
@@ -82,7 +82,7 @@ lib/
     calculators/              # pure calculation logic
     validators/               # pure input validators (see 11)
     templates/                # starter template definitions and the TemplateApplier interface
-    usecases/                 # multi-repository actions, e.g. finish_onboarding.dart
+    usecases/                 # multi-repository actions: finish_onboarding.dart, prepare_period.dart, save_allocation.dart
   data/
     database/
       app_database.dart       # Drift database
@@ -126,7 +126,8 @@ shared/widgets/
   buttons/       app_button.dart, app_icon_button.dart
   cards/         app_card.dart, choice_tile.dart, kpi_card.dart, chart_card.dart
   inputs/        app_text_field.dart, amount_field.dart, percent_field.dart,
-                 calculated_field.dart, count_field.dart, date_field.dart
+                 calculated_field.dart, count_field.dart, date_field.dart,
+                 app_segmented_control.dart, app_switch_tile.dart
   display/       app_icon.dart, app_icons.dart, money_text.dart,
                  section_header.dart, category_tile.dart,
                  transaction_tile.dart, app_progress_bar.dart,
@@ -243,6 +244,11 @@ Each period keeps its own `amount_minor`. Changing a source's default amount, or
 | units | int, nullable | Quantity for `rate_quantity` categories (for example onsite days) |
 
 Unique on `(period_key, category_id)` among live rows only: a partial unique index `WHERE deleted_at IS NULL`, so a soft-deleted row never blocks a new one. `period_budgets.period_key` and `period_income (period_key, income_source_id)` use the same kind of index.
+
+Plan copying uses two `AllocationRepository` methods:
+
+- `findNearestPeriodWithAllocations(periodKey)` returns the closest period key, counted in months, that has at least one live allocation on a live, non-archived category. The period itself counts (distance 0). On a tie the earlier period wins. It returns null when no period has one.
+- `copyAllocations(from, to)` copies live allocations on live, non-archived categories with new ids and empty `units`. It does nothing if the target already has a live allocation.
 
 **transactions**
 
@@ -370,14 +376,15 @@ Edge cases the tests must cover:
 - **"Today" is the phone's local calendar day:** `DateOnly.today(clock)`. The clock returns UTC, which can still be yesterday in the early morning in the Philippines.
 - **Budget screen state** (`features/budget/presentation/providers/`):
   - `selectedPeriodProvider` holds the viewed period and its offset from today's period (24 back to 12 ahead). It is not auto-disposed, so the choice survives tab switches, and it resets when the start day changes.
-  - `periodReadyProvider(periodKey)` (auto-disposed family) calls `ensurePeriod` once each time a period is selected.
-  - `budgetSummaryProvider` waits for `periodReadyProvider`, and only then starts the period-income stream, so the screen never shows a "zero income" frame. Then it combines the category, allocation, source (`watchAll`), period income, period budget, and transaction streams and runs `PeriodSummaryCalculator`. Its inputs are keyed by period, so switching periods shows loading, never the previous period's numbers.
+  - `periodSetupProvider(periodKey)` (auto-disposed family) runs the `PreparePeriod` use case once each time a period is selected. In one transaction it calls `ensurePeriod`, then, if the period has no plan, copies the nearest period's plan (`findNearestPeriodWithAllocations`, then `copyAllocations`). It returns `PreparedPeriod.copiedFrom`, and the Budget screen shows the "Plan copied" snackbar once for each result that has one. A period with a plan is never copied into again, so the message never repeats.
+  - `budgetSummaryProvider` waits for `periodSetupProvider`, and only then starts the period-income and allocation streams, so the screen never shows a "zero income" or "no plan" frame. Then it combines the category, allocation, source (`watchAll`), period income, period budget, and transaction streams and runs `PeriodSummaryCalculator`. Its inputs are keyed by period, so switching periods shows loading, never the previous period's numbers. `BudgetView` also carries the period's raw allocations (for checking a proposed change) and its `PeriodBudget` (the leftover switch).
+  - Saving an allocation goes through the `SaveAllocation` use case: the allocation and, for rate × quantity categories, its quantity are written in one transaction.
 
 ## 11. Validation
 
 - Input validators live in `domain/` as pure functions (amount greater than zero, percent between 0 and 100, units between 0 and 31, name not empty).
 - Widgets show the error. They do not decide it.
-- Over-allocation is blocked at save time in the budget notifier, using `BudgetCalculator`.
+- Over-allocation is checked before saving by `PlanChecker` (`domain/calculators/plan_check.dart`), a pure function built on `BudgetCalculator`. It returns a `PlanCheck` with the new totals, `overAllocatedBy`, and `allowed`. A change is allowed when its value is valid and the plan is not over afterwards. On a plan that is already over, a change that lowers `overAllocatedBy` is also allowed. A change that leaves mode and value as they are is always allowed, so saving only a quantity is never blocked. The allocation sheet disables Save when `allowed` is false.
 
 ## 12. Sync readiness (v1.2)
 

@@ -2,8 +2,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../core/utils/date_formatter.dart';
 import '../../../../data/providers.dart';
+import '../../../../domain/models/budget_period.dart';
+import '../../../../domain/usecases/prepare_period.dart';
 import '../../../../shared/widgets/display/app_icons.dart';
+import '../../../../shared/widgets/feedback/app_snackbar.dart';
 import '../../../../shared/widgets/feedback/empty_state.dart';
 import '../../../../shared/widgets/navigation/app_scaffold.dart';
 import '../providers/budget_summary_provider.dart';
@@ -34,11 +38,46 @@ class BudgetScreen extends ConsumerWidget {
   }
 }
 
-class _BudgetBody extends ConsumerWidget {
+class _BudgetBody extends ConsumerStatefulWidget {
   const _BudgetBody();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_BudgetBody> createState() => _BudgetBodyState();
+}
+
+class _BudgetBodyState extends ConsumerState<_BudgetBody> {
+  /// The setup result already announced, so rebuilds never repeat it.
+  PreparedPeriod? _announced;
+
+  /// Shows "Plan copied from …" once for each setup that copied a plan.
+  ///
+  /// This reads the setup result instead of listening for it to arrive:
+  /// the summary provider can start setup and see it finish before this
+  /// widget rebuilds for the new period, and a listener added after that
+  /// would never hear about it. Setup copies only into a period with no
+  /// plan, so reopening the period later never announces again.
+  void _announceCopy(BudgetPeriod period) {
+    final setup = ref.watch(periodSetupProvider(period.key)).value;
+    final from = setup?.copiedFrom;
+    if (setup == null || from == null || identical(setup, _announced)) {
+      return;
+    }
+    _announced = setup;
+    final source = BudgetPeriod.fromKey(from, period.startDay);
+    final message =
+        'Plan copied from ${DateFormatter.range(source.start, source.end)}. '
+        'Edit anything you like.';
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        AppSnackbar.show(context, message);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final period = ref.watch(selectedPeriodProvider.select((s) => s.period));
+    _announceCopy(period);
     final view = ref.watch(budgetSummaryProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -49,12 +88,9 @@ class _BudgetBody extends ConsumerWidget {
           child: switch (view) {
             AsyncData(:final value) => _BudgetList(view: value),
             AsyncError() => _LoadError(
-              onRetry: () {
-                final key = ref.read(selectedPeriodProvider).period.key;
-                ref
-                  ..invalidate(periodReadyProvider(key))
-                  ..invalidate(budgetSummaryProvider);
-              },
+              onRetry: () => ref
+                ..invalidate(periodSetupProvider(period.key))
+                ..invalidate(budgetSummaryProvider),
             ),
             _ => const _Loading(),
           },

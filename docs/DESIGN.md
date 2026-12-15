@@ -221,7 +221,9 @@ Every reusable component lives in `lib/shared/widgets/`. This is the full list. 
 | `AppTextField` | Editable text input (built) | See section 6. Label always visible above the field. Syncs from `value` only while unfocused. Errors are passed in, or come from an optional `validator` once the user has edited. Optional `leading` and `trailing` widgets beside the input |
 | `AmountField` | Editable money input with currency prefix (built) | Returns `Money` (null while empty or invalid), parsed with integer math by `MoneyParser`. Refuses letters and a third decimal as they are typed. Optional `validator` on the parsed amount |
 | `CountField` | Editable whole number with − and + (built) | Workdays, onsite days. `min` and `max`; reports only valid numbers that changed. Errors: "Enter a number." and "Enter a number from 0 to 31.". Buttons are tonal `AppIconButton`s, disabled at the limits, and dismiss the keyboard |
-| `PercentField` | Editable percent input | Returns basis points |
+| `PercentField` | Editable percent input (built) | Returns basis points (`30.25` → 3025), up to two decimals, 0 to 100, parsed with integer math by `PercentParser`. `%` suffix. Refuses letters and a third decimal as they are typed. Error: "Enter a percent from 0 to 100.". Syncs from `value` only while unfocused |
+| `AppSegmentedControl` | Pick one of 2 or 3 options (built) | 48 dp, `surface2` track, selected option in `primaryContainer` with a filled check icon (never color alone), announced as selected in a group |
+| `AppSwitchTile` | On/off setting with a label (built) | Label, optional helper text, Material 3 `Switch` (colors from the theme). The whole row toggles it, 48 dp minimum. Null `onChanged` disables it |
 | `DateField` | Date picker field | Consistent date format |
 | `CalculatedField` | Read-only calculated value (built) | See section 6. Shows `Money` through `MoneyText`, `surface2` box, calculator icon, read-only semantics, optional helper text |
 | `MoneyText` | Formats and displays `Money` (built) | The only way to show money. Takes a text style token, optional color and formatter. Tabular figures, single line with ellipsis |
@@ -233,7 +235,7 @@ Every reusable component lives in `lib/shared/widgets/`. This is the full list. 
 | `WarningBanner` | Inline warning or error message (built) | Uses status containers. Tones `warning` and `danger`, each with its own icon. Announced when it appears |
 | `EmptyState` | Illustration, message, and one action (built) | Piggy theme: icon (default `piggyBank`) on a `primaryContainer` circle, optional title, message, optional tonal action |
 | `MonthSwitcher` | Previous, current, next period selector (built) | Takes the period's first and last day and two callbacks; a null callback disables that arrow. Label like "Nov 3 - Dec 2, 2026" from `DateFormatter.range`. Arrows are 48 dp `AppIconButton`s labelled "Previous period" and "Next period" |
-| `AppBottomSheet` | Modal sheet | `radiusLg`, overlay elevation |
+| `AppBottomSheet` | Modal sheet (built) | `AppBottomSheet.show(context, title, child)`. `radiusLg`, `surface1` over the scrim, no shadow, drag handle, safe-area padding. Scrolls, and moves above the keyboard |
 | `AppSnackbar` | Brief confirmations (built) | `AppSnackbar.show(context, message)`. Look comes from the theme: `textPrimary` background, `surface0` text, floating, no shadow |
 | `AppIcon` | Phosphor icon wrapper (built) | Takes an `AppIcons` icon and an `AppIconSize` token. Color comes from the theme unless given |
 
@@ -273,12 +275,19 @@ Bottom navigation with four tabs, plus one add button.
 
 **Budget.** `MonthSwitcher` on top. A card with income sources (editable workdays, calculated income). A card with allocations (percent or fixed, calculated amount beside each). An "Unallocated" row that is always visible, with an "Add to savings" toggle. A list of `CategoryTile`s with progress. Over-allocation shows a `WarningBanner` at the top.
 
-What is built so far (allocation editing, the toggle, and blocking saves come next):
+What is built so far:
 - `MonthSwitcher`, from 24 periods back to 12 ahead, with a "Back to this period" text button when away from today's period.
 - Over-allocation banner: "Your budget is ₱X over your income. Lower an allocation to fix it.", with X from `overAllocatedBy`.
-- A summary card: Unallocated as the headline (`display`), then Total income and Total allocated.
+- A summary card: Unallocated as the headline (`display`), then Total income and Total allocated, then the `AppSwitchTile` "Add leftover to savings" ("Leftover money is added to your savings target."), saved for the viewed period only. With no savings category it is off and disabled, with the helper "Add a savings category to use this."
 - Income: one block per source (archived sources only if they have a row for the period, read-only). Each block has the daily rate or monthly amount as an `AmountField` ("Changes this period only. Later periods start from this rate."), workdays as a `CountField` for per-day sources, and "Income this period" as a `CalculatedField`. Valid edits save right away; invalid input shows an error and is not saved. One-off income transactions show as a "One-off income" `CalculatedField`.
-- Categories: `CategoryTile`s in `sortOrder`, read-only.
+- Categories: `CategoryTile`s in `sortOrder`. Tapping one opens its allocation in an `AppBottomSheet` titled with the category name:
+  - `AppSegmentedControl` "Percent" / "Fixed amount", then a `PercentField` ("Percent of income") or `AmountField` ("Amount"). Switching mode converts nothing: the field starts empty, or from the saved value if it was saved in that mode.
+  - `CalculatedField`s "This comes to" and "Unallocated after this change", updating as the user types.
+  - A change that puts the plan over shows a danger `WarningBanner` "This puts your budget ₱X over your income." (X from `overAllocatedBy`) and disables Save. On a plan that is already over, a change that lowers the excess is allowed, with a warning banner "Your budget is still ₱X over your income."
+  - Rate × quantity categories add a `CountField` named from the unit label ("onsite day" → "Onsite days", "Quantity" when there is none; 0 to 31) and a `CalculatedField` "Actual cost". The quantity is saved by the same Save and never blocks it.
+  - Savings categories add the note "Any leftover money is added on top of this when the switch below is on."
+  - Save (with loading state) writes to the viewed period only and closes the sheet. If it fails, a banner says "We couldn't save that. Please try again."
+- Plan copy: opening a period with no plan copies the nearest period's plan, then a snackbar says "Plan copied from Nov 3 - Dec 2, 2026. Edit anything you like." It shows once.
 - Status wording: savings still in progress that has reached its target says "Target reached" (neutral style), never a negative "to go".
 - Empty states for no income sources and no categories; the whole screen has loading and error states.
 

@@ -100,12 +100,14 @@ abstract final class AppTheme {
         modalElevation: 0,
         shadowColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
+        dragHandleColor: AppColors.textDisabled,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(
             top: Radius.circular(AppRadius.lg),
           ),
         ),
       ),
+      switchTheme: _switchTheme,
       dialogTheme: const DialogThemeData(
         backgroundColor: AppElevation.overlay,
         barrierColor: AppElevation.overlayScrim,
@@ -151,6 +153,29 @@ abstract final class AppTheme {
           ),
         ),
       );
+
+  // On: white thumb on a primary track. Off: secondary thumb on a Level 2
+  // track. The track outline is dropped: no borders outside text inputs.
+  static final SwitchThemeData _switchTheme = SwitchThemeData(
+    thumbColor: WidgetStateProperty.resolveWith((states) {
+      if (states.contains(WidgetState.disabled)) {
+        return AppColors.surface1;
+      }
+      return states.contains(WidgetState.selected)
+          ? AppColors.onPrimary
+          : AppColors.textSecondary;
+    }),
+    trackColor: WidgetStateProperty.resolveWith((states) {
+      if (states.contains(WidgetState.disabled)) {
+        return AppColors.surface2;
+      }
+      return states.contains(WidgetState.selected)
+          ? AppColors.primary
+          : AppColors.surface2;
+    }),
+    trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+    overlayColor: WidgetStatePropertyAll(AppElevation.pressedOverlay),
+  );
 
   static const OutlineInputBorder _noBorder = OutlineInputBorder(
     borderRadius: AppRadius.smAll,

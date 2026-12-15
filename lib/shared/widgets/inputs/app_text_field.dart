@@ -25,6 +25,7 @@ class AppTextField extends StatefulWidget {
     this.errorText,
     this.helperText,
     this.prefixText,
+    this.suffixText,
     this.keyboardType,
     this.inputFormatters,
     this.textInputAction,
@@ -56,6 +57,9 @@ class AppTextField extends StatefulWidget {
 
   /// Text shown before the input, such as a currency symbol.
   final String? prefixText;
+
+  /// Text shown after the input, such as `%`.
+  final String? suffixText;
 
   final TextInputType? keyboardType;
   final List<TextInputFormatter>? inputFormatters;
@@ -165,6 +169,8 @@ class _AppTextFieldState extends State<AppTextField> {
         helperMaxLines: 3,
         prefixText: widget.prefixText,
         prefixStyle: AppTextStyles.body,
+        suffixText: widget.suffixText,
+        suffixStyle: AppTextStyles.body,
         // Part of the "this is editable" signal, so screen readers can
         // skip it.
         suffixIcon: const ExcludeSemantics(

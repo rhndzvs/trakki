@@ -109,6 +109,51 @@ class LocalAllocationRepository implements AllocationRepository {
   }
 
   @override
+  Future<String?> findNearestPeriodWithAllocations(String periodKey) async {
+    final categories = _db.categoriesTable;
+    final keys =
+        await (_db.selectOnly(_table, distinct: true)
+              ..addColumns([_table.periodKey])
+              ..join([
+                innerJoin(
+                  categories,
+                  categories.id.equalsExp(_table.categoryId),
+                  useColumns: false,
+                ),
+              ])
+              ..where(
+                _table.deletedAt.isNull() &
+                    categories.deletedAt.isNull() &
+                    categories.archived.equals(false),
+              ))
+            .map((r) => r.read(_table.periodKey)!)
+            .get();
+
+    final target = _monthIndex(periodKey);
+    String? best;
+    int? bestDistance;
+    for (final key in keys) {
+      final distance = (_monthIndex(key) - target).abs();
+      final closer = bestDistance == null || distance < bestDistance;
+      // Same distance: the earlier period wins. Keys sort as text.
+      final tieButEarlier =
+          distance == bestDistance && key.compareTo(best!) < 0;
+      if (closer || tieButEarlier) {
+        best = key;
+        bestDistance = distance;
+      }
+    }
+    return best;
+  }
+
+  /// `2026-11` → months since year 0, so distances are plain subtraction.
+  static int _monthIndex(String periodKey) {
+    final year = int.parse(periodKey.substring(0, 4));
+    final month = int.parse(periodKey.substring(5, 7));
+    return year * 12 + month - 1;
+  }
+
+  @override
   Future<int> copyAllocations(String fromPeriodKey, String toPeriodKey) =>
       _db.transaction(() async {
         final targetCount = _table.id.count();

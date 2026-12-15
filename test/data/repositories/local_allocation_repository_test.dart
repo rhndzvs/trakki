@@ -301,6 +301,57 @@ void main() {
     });
   });
 
+  group('findNearestPeriodWithAllocations', () {
+    Future<String?> nearest(String key) =>
+        repo.findNearestPeriodWithAllocations(key);
+
+    test('null when no period has a plan', () async {
+      expect(await nearest('2026-11'), isNull);
+    });
+
+    test('the period itself when it has a plan', () async {
+      await percent(savingsId, 3000, '2026-11');
+      await percent(savingsId, 3000, '2026-10');
+      expect(await nearest('2026-11'), '2026-11');
+    });
+
+    test('the nearer period wins, earlier or later', () async {
+      await percent(savingsId, 3000, '2026-08');
+      await percent(savingsId, 3000, '2026-12');
+      expect(await nearest('2026-11'), '2026-12');
+      expect(await nearest('2026-09'), '2026-08');
+    });
+
+    test('on a tie the earlier period wins', () async {
+      await percent(savingsId, 3000, '2026-12');
+      await percent(savingsId, 3000, '2026-10');
+      expect(await nearest('2026-11'), '2026-10');
+    });
+
+    test('counts months across a year change', () async {
+      await percent(savingsId, 3000, '2025-12');
+      await percent(savingsId, 3000, '2026-04');
+      // Jan 2026 is 1 month after Dec 2025, 3 before Apr 2026.
+      expect(await nearest('2026-01'), '2025-12');
+    });
+
+    test('ignores deleted allocations', () async {
+      await percent(savingsId, 3000, '2026-10');
+      await percent(wantsId, 2000, '2026-06');
+      await repo.remove('2026-10', savingsId);
+      expect(await nearest('2026-11'), '2026-06');
+    });
+
+    test('ignores allocations on archived or deleted categories', () async {
+      await percent(savingsId, 3000, '2026-10');
+      await percent(wantsId, 2000, '2026-12');
+      await percent(commuteId, 1000, '2026-03');
+      await categories.archive(savingsId);
+      await categories.delete(wantsId);
+      expect(await nearest('2026-11'), '2026-03');
+    });
+  });
+
   test('stored values are integers for both modes', () async {
     await percent(savingsId, 3000);
     await repo.set(
