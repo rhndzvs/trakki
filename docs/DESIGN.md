@@ -195,7 +195,7 @@ Every reusable component lives in `lib/shared/widgets/`. This is the full list. 
 | Component | Purpose | Notes |
 |---|---|---|
 | `AppScaffold` | Page frame with consistent padding and app bar | Background `surface0` |
-| `AppCard` | Level 1 container | Radius `radiusMd`, padding `lg`, no border, no shadow |
+| `AppCard` | Level 1 container (built) | Radius `radiusMd`, padding `lg`, no border, no shadow. `level: AppSurfaceLevel.two` for a card nested inside another. Optional `onTap` with pressed overlay |
 | `KpiCard` | One headline number with label and optional trend or icon | Built on `AppCard` |
 | `ChartCard` | Titled card that holds a chart | Built on `AppCard` |
 | `AppButton` | Primary, secondary (tonal), and text variants | 48 dp height, `radiusFull`, optional leading icon, loading state |
@@ -205,7 +205,7 @@ Every reusable component lives in `lib/shared/widgets/`. This is the full list. 
 | `PercentField` | Editable percent input | Returns basis points |
 | `DateField` | Date picker field | Consistent date format |
 | `CalculatedField` | Read-only calculated value | See section 6 |
-| `MoneyText` | Formats and displays `Money` | The only way to show money |
+| `MoneyText` | Formats and displays `Money` (built) | The only way to show money. Takes a text style token, optional color and formatter. Tabular figures, single line with ellipsis |
 | `SectionHeader` | Section title with optional action | `title` style |
 | `CategoryTile` | Icon, name, allocated, actual, progress | Used on budget screen and dashboard |
 | `TransactionTile` | One transaction row | Category icon, note, date, signed amount |

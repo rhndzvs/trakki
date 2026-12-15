@@ -1,0 +1,31 @@
+import 'package:material_ui/material_ui.dart';
+
+/// Spacing tokens from DESIGN.md section 4. Base unit is 4.
+abstract final class AppSpacing {
+  static const double xs = 4;
+  static const double sm = 8;
+  static const double md = 12;
+  static const double lg = 16;
+  static const double xl = 24;
+  static const double xxl = 32;
+  static const double xxxl = 48;
+
+  static const double screenPadding = lg;
+  static const double cardPadding = lg;
+  static const double cardGap = md;
+  static const double sectionGap = xl;
+  static const double minTouchTarget = 48;
+}
+
+/// Radius tokens from DESIGN.md section 4.
+abstract final class AppRadius {
+  static const double sm = 12;
+  static const double md = 20;
+  static const double lg = 28;
+  static const double full = 999;
+
+  static const BorderRadius smAll = BorderRadius.all(Radius.circular(sm));
+  static const BorderRadius mdAll = BorderRadius.all(Radius.circular(md));
+  static const BorderRadius lgAll = BorderRadius.all(Radius.circular(lg));
+  static const BorderRadius fullAll = BorderRadius.all(Radius.circular(full));
+}

@@ -1,0 +1,167 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'app_colors.dart';
+import 'app_elevation.dart';
+import 'app_spacing.dart';
+import 'app_text_styles.dart';
+
+/// Builds the app's [ThemeData] from the tokens. The color scheme is set by
+/// hand instead of from a seed so every hex matches DESIGN.md exactly.
+abstract final class AppTheme {
+  static ThemeData get light {
+    const colorScheme = ColorScheme(
+      brightness: Brightness.light,
+      primary: AppColors.primary,
+      onPrimary: AppColors.onPrimary,
+      primaryContainer: AppColors.primaryContainer,
+      onPrimaryContainer: AppColors.onPrimaryContainer,
+      secondary: AppColors.primary,
+      onSecondary: AppColors.onPrimary,
+      secondaryContainer: AppColors.primaryContainer,
+      onSecondaryContainer: AppColors.onPrimaryContainer,
+      error: AppColors.danger,
+      onError: AppColors.onPrimary,
+      errorContainer: AppColors.dangerContainer,
+      onErrorContainer: AppColors.textPrimary,
+      surface: AppColors.surface0,
+      onSurface: AppColors.textPrimary,
+      onSurfaceVariant: AppColors.textSecondary,
+      surfaceContainerLowest: AppColors.surfaceInput,
+      surfaceContainerLow: AppColors.surface1,
+      surfaceContainer: AppColors.surface1,
+      surfaceContainerHigh: AppColors.surface2,
+      surfaceContainerHighest: AppColors.surface2,
+      surfaceTint: Colors.transparent,
+      shadow: Colors.transparent,
+      scrim: AppColors.scrim,
+      outline: AppColors.textDisabled,
+      outlineVariant: AppColors.surface2,
+    );
+
+    return ThemeData(
+      useMaterial3: true,
+      colorScheme: colorScheme,
+      fontFamily: AppTextStyles.fontFamily,
+      scaffoldBackgroundColor: AppElevation.level0,
+      textTheme: _textTheme,
+      splashColor: AppElevation.pressedOverlay,
+      highlightColor: AppElevation.pressedOverlay,
+      appBarTheme: const AppBarTheme(
+        backgroundColor: AppElevation.level0,
+        foregroundColor: AppColors.textPrimary,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
+        titleTextStyle: AppTextStyles.title,
+      ),
+      cardTheme: const CardThemeData(
+        color: AppElevation.level1,
+        elevation: 0,
+        shadowColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
+      ),
+      navigationBarTheme: _navigationBarTheme,
+      inputDecorationTheme: _inputDecorationTheme,
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: AppElevation.overlay,
+        modalBackgroundColor: AppElevation.overlay,
+        modalBarrierColor: AppElevation.overlayScrim,
+        elevation: 0,
+        modalElevation: 0,
+        shadowColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppRadius.lg),
+          ),
+        ),
+      ),
+      dialogTheme: const DialogThemeData(
+        backgroundColor: AppElevation.overlay,
+        barrierColor: AppElevation.overlayScrim,
+        elevation: 0,
+        shadowColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: AppRadius.lgAll),
+      ),
+    );
+  }
+
+  static const TextTheme _textTheme = TextTheme(
+    displaySmall: AppTextStyles.display,
+    headlineSmall: AppTextStyles.headline,
+    titleLarge: AppTextStyles.title,
+    titleMedium: AppTextStyles.bodyStrong,
+    bodyLarge: AppTextStyles.body,
+    bodyMedium: AppTextStyles.bodySmall,
+    labelLarge: AppTextStyles.bodyStrong,
+    labelMedium: AppTextStyles.label,
+    labelSmall: AppTextStyles.label,
+  );
+
+  static final NavigationBarThemeData _navigationBarTheme =
+      NavigationBarThemeData(
+        backgroundColor: AppElevation.level1,
+        elevation: 0,
+        shadowColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        indicatorColor: AppColors.primaryContainer,
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? AppTextStyles.label.copyWith(
+                  color: AppColors.onPrimaryContainer,
+                )
+              : AppTextStyles.label,
+        ),
+        iconTheme: WidgetStateProperty.resolveWith(
+          (states) => IconThemeData(
+            color: states.contains(WidgetState.selected)
+                ? AppColors.primary
+                : AppColors.textSecondary,
+          ),
+        ),
+      );
+
+  static const OutlineInputBorder _noBorder = OutlineInputBorder(
+    borderRadius: AppRadius.smAll,
+    borderSide: BorderSide.none,
+  );
+
+  // The one allowed border in the app: a 2 dp focus ring on text inputs.
+  static const double _focusBorderWidth = 2;
+
+  static final InputDecorationThemeData _inputDecorationTheme =
+      InputDecorationThemeData(
+        filled: true,
+        fillColor: AppColors.surfaceInput,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.md,
+        ),
+        labelStyle: AppTextStyles.label,
+        floatingLabelBehavior: FloatingLabelBehavior.never,
+        hintStyle: AppTextStyles.body.copyWith(color: AppColors.textDisabled),
+        helperStyle: AppTextStyles.bodySmall,
+        errorStyle: AppTextStyles.bodySmall,
+        border: _noBorder,
+        enabledBorder: _noBorder,
+        disabledBorder: _noBorder,
+        focusedBorder: const OutlineInputBorder(
+          borderRadius: AppRadius.smAll,
+          borderSide: BorderSide(
+            color: AppColors.primary,
+            width: _focusBorderWidth,
+          ),
+        ),
+        errorBorder: _noBorder,
+        focusedErrorBorder: const OutlineInputBorder(
+          borderRadius: AppRadius.smAll,
+          borderSide: BorderSide(
+            color: AppColors.danger,
+            width: _focusBorderWidth,
+          ),
+        ),
+      );
+}

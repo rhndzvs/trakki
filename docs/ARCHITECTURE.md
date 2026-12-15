@@ -19,6 +19,7 @@ Related docs: PRD.md, DESIGN.md, AGENTS.md
 | Area | Choice | Notes |
 |---|---|---|
 | Framework | Flutter (Dart), latest stable | Android first, iOS later from the same code |
+| Material widgets | `material_ui` | Flutter 3.47+ moved Material out of the SDK. Import `package:material_ui/material_ui.dart`, never the deprecated `package:flutter/material.dart`. go_router routes use `pageBuilder` with a `material_ui` `MaterialPage`, because go_router only detects the old MaterialApp. |
 | State management | Riverpod (`flutter_riverpod`) | Use `Notifier` and `AsyncNotifier`. No code generation for Riverpod. |
 | Navigation | `go_router` | `ShellRoute` for the bottom navigation |
 | Local database | Drift on SQLite (`drift`, `drift_flutter`) | Typed queries, migrations |
@@ -143,13 +144,16 @@ class Money {
   Money operator +(Money o) => Money(minor + o.minor);
   Money operator -(Money o) => Money(minor - o.minor);
   Money times(int n) => Money(minor * n);
-  Money percent(int basisPoints) =>        // 3000 = 30.00%
-      Money(((minor * basisPoints) / 10000).round());
+  Money percent(int basisPoints) {         // 3000 = 30.00%
+    final p = minor * basisPoints;          // integer math only, no double
+    return p >= 0 ? Money((p + 5000) ~/ 10000)
+                  : Money(-((-p + 5000) ~/ 10000));
+  }
 }
 ```
 
 - Percentages are stored as **basis points** (integers). 30% is `3000`.
-- Rounding: round half up to the nearest centavo, once per allocation.
+- Rounding: round half up to the nearest centavo, once per allocation. Negative amounts round half away from zero. The rounding uses integer math only, never `double`.
 - Because each allocation is rounded on its own, the sum of allocations can differ from a total by a centavo. The Unallocated line absorbs the difference.
 - Formatting happens only in `MoneyFormatter` and `MoneyText`.
 - v1 assumes currencies with two decimal places.
