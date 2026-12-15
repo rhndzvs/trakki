@@ -49,6 +49,10 @@ class _AllocationSheetState extends ConsumerState<AllocationSheet> {
   int? _value;
   int? _units;
 
+  /// False while the quantity field shows an error: [_units] then still
+  /// holds the last valid number, which is not what the screen shows.
+  bool _unitsValid = true;
+
   /// This period's price per unit (rate × quantity only). Null while the
   /// field is empty or invalid, which blocks Save.
   Money? _unitRate;
@@ -145,7 +149,8 @@ class _AllocationSheetState extends ConsumerState<AllocationSheet> {
           );
     // The rate is never part of the plan check; it only has to be valid.
     final rateReady = !_isRateQuantity || _unitRate != null;
-    final canSave = check != null && check.allowed && rateReady && !_saving;
+    final canSave =
+        check != null && check.allowed && rateReady && _unitsValid && !_saving;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -260,7 +265,9 @@ class _AllocationSheetState extends ConsumerState<AllocationSheet> {
         categoryId: _category.id,
         mode: _mode,
         value: _value ?? 0,
-        units: _units,
+        // While the field shows an error, the cost uses no quantity rather
+        // than the last valid one.
+        units: _unitsValid ? _units : null,
         unitRate: _unitRate,
       ),
       transactions: const [],
@@ -283,6 +290,11 @@ class _AllocationSheetState extends ConsumerState<AllocationSheet> {
         value: _units,
         max: InputValidators.maxUnits,
         onChanged: (units) => setState(() => _units = units),
+        onValidityChanged: (valid) {
+          if (valid != _unitsValid) {
+            setState(() => _unitsValid = valid);
+          }
+        },
       ),
       const SizedBox(height: AppSpacing.md),
       CalculatedField(

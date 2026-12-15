@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:trakki/data/providers.dart';
 import 'package:trakki/domain/models/allocation.dart';
 import 'package:trakki/shared/widgets/buttons/app_button.dart';
@@ -48,6 +49,46 @@ void main() {
     expect(tileText('Savings', '₱5,240.00 to go'), findsOneWidget);
     expect(find.text('₱1,040.00'), findsOneWidget);
     expect((await h.allocation(tester, '2026-11', 'Commute')).units, 8);
+    await h.close(tester);
+  });
+
+  testWidgets('an invalid quantity disables Save and writes nothing', (
+    tester,
+  ) async {
+    await openInternWith20Days(tester);
+    final before = await h.allocation(tester, '2026-11', 'Commute');
+
+    await h.tapText(tester, 'Commute');
+    await h.type(tester, 'Onsite days', '8');
+    expect(saveEnabled(tester), isTrue);
+
+    await h.type(tester, 'Onsite days', '40');
+    expect(find.text('Enter a number from 0 to 31.'), findsOneWidget);
+    expect(saveEnabled(tester), isFalse);
+    // The cost no longer uses the old 8 days (8 × ₱220 = ₱1,760.00).
+    expect(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text('₱0.00'),
+      ),
+      findsOneWidget,
+    );
+
+    await h.type(tester, 'Onsite days', '');
+    expect(find.text('Enter a number.'), findsOneWidget);
+    expect(saveEnabled(tester), isFalse);
+
+    await h.type(tester, 'Onsite days', '9');
+    expect(saveEnabled(tester), isTrue);
+    await h.type(tester, 'Onsite days', '32');
+    expect(saveEnabled(tester), isFalse);
+
+    // Close the sheet without saving: nothing was written.
+    await tester.tapAt(const Offset(20, 20));
+    await h.settle(tester);
+    final after = await h.allocation(tester, '2026-11', 'Commute');
+    expect(after.units, before.units);
+    expect(after.updatedAt, before.updatedAt);
     await h.close(tester);
   });
 

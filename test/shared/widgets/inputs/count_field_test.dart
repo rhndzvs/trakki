@@ -59,6 +59,35 @@ void main() {
     expect(reported, isEmpty);
   });
 
+  testWidgets('reports validity on every edit, and true after a step', (
+    tester,
+  ) async {
+    final validity = <bool>[];
+    final reported = <int>[];
+    await pumpInApp(
+      tester,
+      CountField(
+        label: 'Workdays',
+        value: 20,
+        max: 31,
+        onChanged: reported.add,
+        onValidityChanged: validity.add,
+      ),
+    );
+
+    await tester.enterText(find.byType(TextField), '5');
+    await tester.enterText(find.byType(TextField), '40');
+    await tester.enterText(find.byType(TextField), '');
+    // Typing the saved number back is valid, though nothing changed.
+    await tester.enterText(find.byType(TextField), '20');
+    expect(validity, [true, false, false, true]);
+    expect(reported, [5]);
+
+    await tester.tap(find.byTooltip('More workdays'));
+    expect(validity.last, isTrue);
+    expect(reported, [5, 21]);
+  });
+
   testWidgets('letters are refused as they are typed', (tester) async {
     await pumpCount(tester);
 

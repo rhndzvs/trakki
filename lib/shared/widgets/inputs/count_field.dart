@@ -22,6 +22,7 @@ class CountField extends StatelessWidget {
     this.min = 0,
     this.helperText,
     this.enabled = true,
+    this.onValidityChanged,
   }) : assert(min <= max);
 
   final String label;
@@ -29,6 +30,11 @@ class CountField extends StatelessWidget {
   /// The saved number. Null shows an empty field (nothing entered yet).
   final int? value;
   final ValueChanged<int> onChanged;
+
+  /// Called on every edit with whether the text is a valid number. A form
+  /// with a Save button uses it to turn Save off while the field shows an
+  /// error, because [onChanged] keeps the last valid number.
+  final ValueChanged<bool>? onValidityChanged;
   final int min;
   final int max;
   final String? helperText;
@@ -47,7 +53,9 @@ class CountField extends StatelessWidget {
 
   void _handleText(String text) {
     final number = int.tryParse(text);
-    if (_validate(text) == null && number != null && number != value) {
+    final valid = _validate(text) == null && number != null;
+    onValidityChanged?.call(valid);
+    if (valid && number != value) {
       onChanged(number);
     }
   }
@@ -58,6 +66,8 @@ class CountField extends StatelessWidget {
     FocusManager.instance.primaryFocus?.unfocus();
     final next = ((value ?? min) + delta).clamp(min, max);
     if (next != value) {
+      // The new value replaces whatever was typed, so the field is valid.
+      onValidityChanged?.call(true);
       onChanged(next);
     }
   }

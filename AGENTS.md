@@ -74,6 +74,7 @@ This is the most important UI rule.
 - Write transactions only through `TransactionActions`, so every rule (no future date, no rate × quantity or archived category) is checked before the write.
 - Get today with `DateOnly.today(clock)` (the phone's local day), never `DateTime.now()`.
 - Editable fields that show saved data pass it as `value` (`AppTextField`, `AmountField`, `CountField`). They sync only while unfocused, so a stream update never overwrites what the user is typing. Save on every valid change; never write invalid input.
+- Save is enabled only when every field is valid. A field that shows an error never leaves Save enabled with an older value. Fields that report only valid input (such as `CountField`) also report their validity (`onValidityChanged`) for this.
 - Build a screen's numbers from one calculator result (such as `PeriodSummary`), not from separate streams added up in widgets.
 - A period's category list comes from `PeriodCategories.forPeriod` (Activity chips: `forActivityFilter`), not `watchActive`, so archived categories with history in the period still show.
 - Write categories only through `CategoryActions`, so every rule (name length, fixed kind, exact reorder list) is checked before the write.

@@ -12,6 +12,7 @@ import 'package:trakki/domain/repositories/category_repository.dart';
 import 'package:trakki/domain/templates/starter_templates.dart';
 import 'package:trakki/domain/usecases/finish_onboarding.dart';
 import 'package:trakki/domain/usecases/transaction_actions.dart';
+import 'package:trakki/features/settings/presentation/widgets/start_day_sheet.dart';
 import 'package:trakki/shared/widgets/buttons/app_button.dart';
 import 'package:trakki/shared/widgets/display/app_list_tile.dart';
 import 'package:trakki/shared/widgets/display/category_tile.dart';
@@ -576,6 +577,41 @@ void main() {
     expect(find.text('Nov 5 - Dec 4, 2026'), findsOneWidget);
     // Period keys are untouched: November's plan is still there.
     expect(await h.allocations(tester, '2026-11'), hasLength(4));
+    await h.close(tester);
+  });
+
+  testWidgets('an invalid start day disables Save and writes nothing', (
+    tester,
+  ) async {
+    await internWith20Days(tester);
+    await launch(tester);
+    await goTo(tester, 'Settings');
+    await h.tapText(tester, 'Month starts on');
+
+    await h.type(tester, 'Day of the month', '5');
+    expect(enabled(tester, 'Save'), isTrue);
+
+    await h.type(tester, 'Day of the month', '40');
+    expect(find.text('Enter a number from 1 to 28.'), findsOneWidget);
+    expect(enabled(tester, 'Save'), isFalse);
+    // No warning about day 5 while the field shows 40.
+    expect(find.text(StartDaySheet.warning(5)), findsNothing);
+
+    await h.type(tester, 'Day of the month', '0');
+    expect(enabled(tester, 'Save'), isFalse);
+    await h.type(tester, 'Day of the month', '');
+    expect(find.text('Enter a number.'), findsOneWidget);
+    expect(enabled(tester, 'Save'), isFalse);
+
+    // Close the sheet without saving: the start day is still 3.
+    await tester.tapAt(const Offset(20, 20));
+    await h.settle(tester);
+    final settings = await h.run(
+      tester,
+      () => h.db.select(h.db.appSettingsTable).getSingle(),
+    );
+    expect(settings.periodStartDay, 3);
+    expect(find.text('Day 3'), findsOneWidget);
     await h.close(tester);
   });
 }

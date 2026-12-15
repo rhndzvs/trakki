@@ -37,6 +37,10 @@ class _StartDaySheetState extends ConsumerState<StartDaySheet> {
   /// Null until the user changes it, so a settings update never overwrites
   /// what they picked.
   int? _day;
+
+  /// False while the field shows an error: [_day] then still holds the last
+  /// valid day, which is not what the screen shows.
+  bool _dayValid = true;
   bool _saving = false;
   bool _failed = false;
 
@@ -65,7 +69,7 @@ class _StartDaySheetState extends ConsumerState<StartDaySheet> {
   Widget build(BuildContext context) {
     final saved = ref.watch(settingsStreamProvider).value?.periodStartDay;
     final day = _day ?? saved;
-    final changed = day != null && day != saved;
+    final changed = _dayValid && day != null && day != saved;
     return AppSheetBody(
       title: 'Month starts on',
       footer: AppButton(
@@ -85,6 +89,11 @@ class _StartDaySheetState extends ConsumerState<StartDaySheet> {
             max: 28,
             helperText: 'The day each budget month begins, like a payday.',
             onChanged: (value) => setState(() => _day = value),
+            onValidityChanged: (valid) {
+              if (valid != _dayValid) {
+                setState(() => _dayValid = valid);
+              }
+            },
           ),
           if (changed) ...[
             const SizedBox(height: AppSpacing.md),
