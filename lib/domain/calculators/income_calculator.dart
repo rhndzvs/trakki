@@ -40,10 +40,20 @@ abstract final class IncomeCalculator {
     required List<PeriodIncome> periodIncomes,
     required List<Transaction> transactions,
   }) {
-    var total = Money.zero;
+    var total = oneOffIncome(period, transactions);
     for (final source in sources) {
       total += incomeForSource(source, period, periodIncomes);
     }
+    return total;
+  }
+
+  /// Income transactions in [period], such as a gift or a one-off gig.
+  /// Expense transactions are ignored.
+  static Money oneOffIncome(
+    BudgetPeriod period,
+    List<Transaction> transactions,
+  ) {
+    var total = Money.zero;
     for (final t in transactions) {
       if (t.type == TransactionType.income && period.contains(t.occurredOn)) {
         total += t.amount;

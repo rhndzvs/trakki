@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'app_colors.dart';
 import 'app_elevation.dart';
 import 'app_spacing.dart';
+import 'app_system_bars.dart';
 import 'app_text_styles.dart';
 
 /// Builds the app's [ThemeData] from the tokens. The color scheme is set by
@@ -53,6 +54,8 @@ abstract final class AppTheme {
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
         titleTextStyle: AppTextStyles.title,
+        // An app bar sets its own bar style, so it must match the app's.
+        systemOverlayStyle: AppSystemBars.style,
       ),
       cardTheme: const CardThemeData(
         color: AppElevation.level1,

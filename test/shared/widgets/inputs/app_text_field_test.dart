@@ -12,7 +12,7 @@ void main() {
   ) async {
     await pumpInApp(
       tester,
-      const AppTextField(label: 'Name', initialValue: 'Internship'),
+      const AppTextField(label: 'Name', value: 'Internship'),
     );
 
     expect(find.text('Name'), findsOneWidget);
@@ -47,5 +47,81 @@ void main() {
     );
 
     expect(find.text('Give this a name.'), findsOneWidget);
+  });
+
+  group('syncing from data', () {
+    /// Hosts the field with a [value] the test can change, like a stream.
+    Future<ValueNotifier<String>> pumpSynced(WidgetTester tester) async {
+      final data = ValueNotifier('20');
+      addTearDown(data.dispose);
+      await pumpInApp(
+        tester,
+        ValueListenableBuilder<String>(
+          valueListenable: data,
+          builder: (context, value, _) =>
+              AppTextField(label: 'Workdays', value: value),
+        ),
+      );
+      return data;
+    }
+
+    TextEditingValue editing(WidgetTester tester) =>
+        tester.widget<TextField>(find.byType(TextField)).controller!.value;
+
+    testWidgets('takes the new value while not focused', (tester) async {
+      final data = await pumpSynced(tester);
+
+      data.value = '22';
+      await tester.pump();
+
+      expect(editing(tester).text, '22');
+      expect(
+        editing(tester).selection,
+        const TextSelection.collapsed(offset: 2),
+      );
+    });
+
+    testWidgets('never overwrites text or cursor while the user types', (
+      tester,
+    ) async {
+      final data = await pumpSynced(tester);
+      await tester.enterText(find.byType(TextField), '215');
+      final controller = tester
+          .widget<TextField>(find.byType(TextField))
+          .controller!;
+      controller.selection = const TextSelection.collapsed(offset: 1);
+      await tester.pump();
+
+      data.value = '7';
+      await tester.pump();
+
+      expect(editing(tester).text, '215');
+      expect(
+        editing(tester).selection,
+        const TextSelection.collapsed(offset: 1),
+      );
+    });
+  });
+
+  testWidgets('validator errors show only after an edit and follow the text', (
+    tester,
+  ) async {
+    await pumpInApp(
+      tester,
+      AppTextField(
+        label: 'Name',
+        validator: (text) => text.isEmpty ? 'Give this a name.' : null,
+      ),
+    );
+    expect(find.text('Give this a name.'), findsNothing);
+
+    await tester.enterText(find.byType(TextField), 'A');
+    await tester.enterText(find.byType(TextField), '');
+    await tester.pump();
+    expect(find.text('Give this a name.'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'Allowance');
+    await tester.pump();
+    expect(find.text('Give this a name.'), findsNothing);
   });
 }

@@ -13,7 +13,8 @@ class AmountField extends StatelessWidget {
     required this.currencySymbol,
     required this.onChanged,
     super.key,
-    this.initialValue,
+    this.value,
+    this.validator,
     this.errorText,
     this.helperText,
     this.textInputAction,
@@ -23,9 +24,14 @@ class AmountField extends StatelessWidget {
   final String currencySymbol;
   final ValueChanged<Money?> onChanged;
 
-  /// Shown as plain digits, for example `700.00`, without separators so it
-  /// is easy to edit.
-  final Money? initialValue;
+  /// The saved amount, shown as plain digits such as `700.00` (no
+  /// separators, so it is easy to edit). Like [AppTextField.value], it
+  /// replaces the text only while the field does not have focus.
+  final Money? value;
+
+  /// Checks the typed amount (null while empty or invalid) and returns an
+  /// error message, or null. Runs after the user edits the field.
+  final String? Function(Money? amount)? validator;
   final String? errorText;
   final String? helperText;
   final TextInputAction? textInputAction;
@@ -42,12 +48,16 @@ class AmountField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final initial = initialValue;
+    final saved = value;
+    final check = validator;
     return AppTextField(
       label: label,
-      initialValue: initial == null ? '' : _editableText(initial),
+      value: saved == null ? '' : _editableText(saved),
       prefixText: currencySymbol,
       hintText: '0.00',
+      validator: check == null
+          ? null
+          : (text) => check(MoneyParser.tryParse(text)),
       errorText: errorText,
       helperText: helperText,
       textInputAction: textInputAction,

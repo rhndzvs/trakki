@@ -55,11 +55,35 @@ void main() {
       AmountField(
         label: 'Amount',
         currencySymbol: '₱',
-        initialValue: const Money(176000),
+        value: const Money(176000),
         onChanged: (_) {},
       ),
     );
 
     expect(find.text('1760.00'), findsOneWidget);
+  });
+
+  testWidgets('validator sees the parsed amount after the user edits', (
+    tester,
+  ) async {
+    await pumpInApp(
+      tester,
+      AmountField(
+        label: 'Amount',
+        currencySymbol: '₱',
+        value: const Money(70000),
+        validator: (amount) => amount == null ? 'Enter an amount.' : null,
+        onChanged: (_) {},
+      ),
+    );
+    expect(find.text('Enter an amount.'), findsNothing);
+
+    await tester.enterText(find.byType(TextField), '');
+    await tester.pump();
+    expect(find.text('Enter an amount.'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), '650');
+    await tester.pump();
+    expect(find.text('Enter an amount.'), findsNothing);
   });
 }

@@ -71,6 +71,9 @@ This is the most important UI rule.
 - Error messages about over-allocation use `overAllocatedBy`, not the unallocated value.
 - Screens that show a period must call `ensurePeriod` for it first.
 - Get today with `DateOnly.today(clock)` (the phone's local day), never `DateTime.now()`.
+- Editable fields that show saved data pass it as `value` (`AppTextField`, `AmountField`, `CountField`). They sync only while unfocused, so a stream update never overwrites what the user is typing. Save on every valid change; never write invalid input.
+- Build a screen's numbers from one calculator result (such as `PeriodSummary`), not from separate streams added up in widgets.
+- Set system bar styles only through `AppSystemBars`. Do not add a per-screen `SystemUiOverlayStyle`.
 
 ## Code style
 

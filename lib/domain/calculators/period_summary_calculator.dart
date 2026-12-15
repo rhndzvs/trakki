@@ -68,8 +68,24 @@ abstract final class PeriodSummaryCalculator {
         ),
     ];
 
+    final incomeLines = [
+      for (final source in sources)
+        if (!source.archived || _hasEntry(source, period, periodIncomes))
+          IncomeLine(
+            source: source,
+            entry: _entryFor(source, period, periodIncomes),
+            income: IncomeCalculator.incomeForSource(
+              source,
+              period,
+              periodIncomes,
+            ),
+          ),
+    ];
+
     return PeriodSummary(
       totalIncome: income,
+      incomeLines: incomeLines,
+      oneOffIncome: IncomeCalculator.oneOffIncome(period, transactions),
       totalAllocated: allocatedTotal,
       unallocated: left,
       isOverAllocated: isOver,
@@ -81,6 +97,25 @@ abstract final class PeriodSummaryCalculator {
       lines: lines,
     );
   }
+
+  static PeriodIncome? _entryFor(
+    IncomeSource source,
+    BudgetPeriod period,
+    List<PeriodIncome> periodIncomes,
+  ) {
+    for (final entry in periodIncomes) {
+      if (entry.incomeSourceId == source.id && entry.periodKey == period.key) {
+        return entry;
+      }
+    }
+    return null;
+  }
+
+  static bool _hasEntry(
+    IncomeSource source,
+    BudgetPeriod period,
+    List<PeriodIncome> periodIncomes,
+  ) => _entryFor(source, period, periodIncomes) != null;
 
   static CategoryLine _line({
     required Category category,
@@ -119,6 +154,7 @@ abstract final class PeriodSummaryCalculator {
       return CategoryLine(
         category: category,
         allocated: allocated,
+        hasAllocation: allocation != null,
         target: target,
         actual: actual,
         remaining: CategoryStatusCalculator.remaining(target, actual),
@@ -138,6 +174,7 @@ abstract final class PeriodSummaryCalculator {
     return CategoryLine(
       category: category,
       allocated: allocated,
+      hasAllocation: allocation != null,
       actual: actual,
       remaining: CategoryStatusCalculator.remaining(allocated, actual),
       progressBasisPoints: CategoryStatusCalculator.progressBasisPoints(

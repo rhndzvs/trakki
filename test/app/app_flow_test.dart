@@ -1,7 +1,10 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trakki/app/app.dart';
+import 'package:trakki/app/theme/app_system_bars.dart';
+import 'package:trakki/app/theme/app_theme.dart';
 import 'package:trakki/core/money/money.dart';
 import 'package:trakki/data/database/app_database.dart';
 import 'package:trakki/data/providers.dart';
@@ -245,5 +248,48 @@ void main() {
     expect(rows.single.periodKey, '2026-11');
     expect(rows.single.amountMinor, 500000);
     await closeApp(tester);
+  });
+
+  group('system bars', () {
+    /// Every bar style in the tree. The innermost one wins on the phone, so
+    /// all of them must be the app's style.
+    List<SystemUiOverlayStyle> barStyles(WidgetTester tester) => tester
+        .widgetList<AnnotatedRegion<SystemUiOverlayStyle>>(
+          find.byType(AnnotatedRegion<SystemUiOverlayStyle>),
+        )
+        .map((region) => region.value)
+        .toList();
+
+    test('transparent bars, dark icons, no system scrim', () {
+      const style = AppSystemBars.style;
+      expect(style.statusBarColor, Colors.transparent);
+      expect(style.statusBarIconBrightness, Brightness.dark);
+      expect(style.systemNavigationBarColor, Colors.transparent);
+      expect(style.systemNavigationBarIconBrightness, Brightness.dark);
+      expect(style.systemNavigationBarContrastEnforced, isFalse);
+      expect(style.systemStatusBarContrastEnforced, isFalse);
+      expect(AppTheme.light.appBarTheme.systemOverlayStyle, style);
+    });
+
+    testWidgets('onboarding uses the app style', (tester) async {
+      usePhoneScreen(tester);
+      await _launch(tester, db);
+
+      expect(barStyles(tester), isNotEmpty);
+      expect(barStyles(tester), everyElement(AppSystemBars.style));
+      await closeApp(tester);
+    });
+
+    testWidgets('the shell, with its app bars, uses the app style', (
+      tester,
+    ) async {
+      usePhoneScreen(tester);
+      await markOnboardingDone(tester);
+      await _launch(tester, db);
+
+      expect(find.byType(AppBar), findsWidgets);
+      expect(barStyles(tester), everyElement(AppSystemBars.style));
+      await closeApp(tester);
+    });
   });
 }

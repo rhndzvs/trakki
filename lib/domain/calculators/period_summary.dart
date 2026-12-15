@@ -1,6 +1,26 @@
 import '../../core/money/money.dart';
 import '../models/category.dart';
+import '../models/income_source.dart';
+import '../models/period_income.dart';
 import 'category_status_calculator.dart';
+
+/// One income source's numbers for a period.
+class IncomeLine {
+  const IncomeLine({
+    required this.source,
+    required this.entry,
+    required this.income,
+  });
+
+  final IncomeSource source;
+
+  /// This period's pay amount and workdays. Null when the source has no
+  /// entry for the period.
+  final PeriodIncome? entry;
+
+  /// What the source earns this period (see `IncomeCalculator`).
+  final Money income;
+}
 
 /// One category's numbers for a period.
 class CategoryLine {
@@ -10,6 +30,7 @@ class CategoryLine {
     required this.actual,
     required this.remaining,
     required this.status,
+    this.hasAllocation = true,
     this.target,
     this.progressBasisPoints,
   });
@@ -18,6 +39,10 @@ class CategoryLine {
 
   /// From the allocation alone. Zero when the category has none.
   final Money allocated;
+
+  /// False when the category has no allocation in this period ("Not set"),
+  /// as opposed to an allocation of zero.
+  final bool hasAllocation;
 
   /// Savings only: allocated plus any unallocated bonus. Null otherwise.
   final Money? target;
@@ -43,9 +68,20 @@ class PeriodSummary {
     required this.isOverAllocated,
     required this.overAllocatedBy,
     required this.lines,
+    this.incomeLines = const [],
+    this.oneOffIncome = Money.zero,
   });
 
+  /// Source income plus [oneOffIncome].
   final Money totalIncome;
+
+  /// One per active source, plus archived sources that have an entry for
+  /// the period. In the order the sources were given.
+  final List<IncomeLine> incomeLines;
+
+  /// Income transactions in the period. Already part of [totalIncome].
+  final Money oneOffIncome;
+
   final Money totalAllocated;
 
   /// Income minus the rounded allocations. Never below zero unless the plan

@@ -65,6 +65,8 @@ lib/
       app_text_styles.dart    # type scale
       app_spacing.dart        # spacing and radius tokens
       app_elevation.dart      # tonal elevation levels
+      app_motion.dart         # animation duration and curve
+      app_system_bars.dart    # status and navigation bar style (edge to edge)
       app_theme.dart          # builds ThemeData from the tokens
   core/
     money/
@@ -72,7 +74,7 @@ lib/
       money_formatter.dart
       money_parser.dart       # typed text to Money, integer math only
       currencies.dart         # the fixed currency list (code, symbol, name)
-    utils/                    # clock.dart (injectable clock), date_only.dart, extensions
+    utils/                    # clock.dart (injectable clock), date_only.dart, date_formatter.dart (the one date format), extensions
     constants/
   domain/
     models/                   # Category, IncomeSource, Allocation, Transaction, BudgetPeriod...
@@ -124,10 +126,11 @@ shared/widgets/
   buttons/       app_button.dart, app_icon_button.dart
   cards/         app_card.dart, choice_tile.dart, kpi_card.dart, chart_card.dart
   inputs/        app_text_field.dart, amount_field.dart, percent_field.dart,
-                 calculated_field.dart, date_field.dart
+                 calculated_field.dart, count_field.dart, date_field.dart
   display/       app_icon.dart, app_icons.dart, money_text.dart,
                  section_header.dart, category_tile.dart,
-                 transaction_tile.dart, progress_bar.dart, status_chip.dart
+                 transaction_tile.dart, app_progress_bar.dart,
+                 status_chip.dart, status_style.dart
   feedback/      warning_banner.dart, empty_state.dart, app_snackbar.dart
   navigation/    month_switcher.dart, app_bottom_sheet.dart, app_scaffold.dart
 ```
@@ -338,7 +341,7 @@ status(category, period, today):          # integer math only, no double
     otherwise                 -> onTarget
 ```
 
-`today` is passed in, so calculators never read the clock. `PeriodSummaryCalculator` combines all of the above into one `PeriodSummary` for the Budget screen. Calculators use only the lists they are given: callers leave out soft-deleted rows and choose which categories and sources to pass. `IncomeCalculator` counts every source it is given, archived or not, and uses the source only for its pay model. Callers pass all sources (`watchAll()`), so a past period keeps counting a source that was archived later.
+`today` is passed in, so calculators never read the clock. `PeriodSummaryCalculator` combines all of the above into one `PeriodSummary` for the Budget screen. Besides the totals and one `CategoryLine` per category (with `hasAllocation`, so "not set" differs from an allocation of zero), it has `incomeLines` (each source's entry and income for the period: every active source, plus archived sources that have an entry) and `oneOffIncome` (income transactions in the period, already part of the total), so every number on the screen comes from one result. Calculators use only the lists they are given: callers leave out soft-deleted rows and choose which categories and sources to pass. `IncomeCalculator` counts every source it is given, archived or not, and uses the source only for its pay model. Callers pass all sources (`watchAll()`), so a past period keeps counting a source that was archived later.
 
 Edge cases the tests must cover:
 
@@ -365,6 +368,10 @@ Edge cases the tests must cover:
 - **Multi-repository writes go through a use case and `TransactionRunner`.** `TransactionRunner` is a domain interface, and the data layer runs it as one Drift transaction. Repositories that share the database join it, so a failure anywhere rolls everything back. `FinishOnboarding` works this way and sets `onboarding_done` last.
 - **Today's period gets its income rows once per app start.** `currentPeriodReadyProvider` is a non-auto-disposed `FutureProvider`, started by the shell and never from `build()` logic. It calls `ensurePeriod` for the period containing today.
 - **"Today" is the phone's local calendar day:** `DateOnly.today(clock)`. The clock returns UTC, which can still be yesterday in the early morning in the Philippines.
+- **Budget screen state** (`features/budget/presentation/providers/`):
+  - `selectedPeriodProvider` holds the viewed period and its offset from today's period (24 back to 12 ahead). It is not auto-disposed, so the choice survives tab switches, and it resets when the start day changes.
+  - `periodReadyProvider(periodKey)` (auto-disposed family) calls `ensurePeriod` once each time a period is selected.
+  - `budgetSummaryProvider` waits for `periodReadyProvider`, and only then starts the period-income stream, so the screen never shows a "zero income" frame. Then it combines the category, allocation, source (`watchAll`), period income, period budget, and transaction streams and runs `PeriodSummaryCalculator`. Its inputs are keyed by period, so switching periods shows loading, never the previous period's numbers.
 
 ## 11. Validation
 

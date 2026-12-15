@@ -1,0 +1,77 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/utils/date_only.dart';
+import '../../../../data/providers.dart';
+import '../../../../domain/models/budget_period.dart';
+
+/// The period being viewed, and how far it is from today's period.
+class SelectedPeriod {
+  const SelectedPeriod({
+    required this.period,
+    required this.current,
+    required this.offset,
+  });
+
+  /// How far back and ahead the user may go from today's period.
+  static const int maxBack = 24;
+  static const int maxForward = 12;
+
+  final BudgetPeriod period;
+
+  /// The period containing today.
+  final BudgetPeriod current;
+
+  /// Periods from [current]: negative is the past.
+  final int offset;
+
+  bool get isCurrent => offset == 0;
+  bool get canGoBack => offset > -maxBack;
+  bool get canGoForward => offset < maxForward;
+}
+
+/// Starts on the period containing today (the phone's local day). Not
+/// auto-disposed, so the choice survives switching tabs. Rebuilds, and so
+/// goes back to today's period, if the start day changes.
+///
+/// Only used inside the shell, where the router has already loaded the
+/// settings.
+final selectedPeriodProvider =
+    NotifierProvider<SelectedPeriodNotifier, SelectedPeriod>(
+      SelectedPeriodNotifier.new,
+    );
+
+class SelectedPeriodNotifier extends Notifier<SelectedPeriod> {
+  @override
+  SelectedPeriod build() {
+    final startDay = ref.watch(
+      settingsStreamProvider.select((s) => s.requireValue.periodStartDay),
+    );
+    final current = BudgetPeriod.containing(
+      DateOnly.today(ref.watch(clockProvider)),
+      startDay,
+    );
+    return SelectedPeriod(period: current, current: current, offset: 0);
+  }
+
+  void previous() {
+    if (state.canGoBack) {
+      _moveTo(state.offset - 1, state.period.previous());
+    }
+  }
+
+  void next() {
+    if (state.canGoForward) {
+      _moveTo(state.offset + 1, state.period.next());
+    }
+  }
+
+  void backToCurrent() => _moveTo(0, state.current);
+
+  void _moveTo(int offset, BudgetPeriod period) {
+    state = SelectedPeriod(
+      period: period,
+      current: state.current,
+      offset: offset,
+    );
+  }
+}

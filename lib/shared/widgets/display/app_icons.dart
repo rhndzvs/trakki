@@ -88,6 +88,12 @@ abstract final class AppIcons {
     fontPackage: _package,
     matchTextDirection: true,
   );
+  static const IconData caretRight = IconData(
+    0xe13a,
+    fontFamily: _regular,
+    fontPackage: _package,
+    matchTextDirection: true,
+  );
   static const IconData pencilSimple = IconData(
     0xe3b4,
     fontFamily: _regular,

@@ -5,7 +5,9 @@ import 'package:trakki/domain/calculators/period_summary.dart';
 import 'package:trakki/domain/calculators/period_summary_calculator.dart';
 import 'package:trakki/domain/models/allocation.dart';
 import 'package:trakki/domain/models/category.dart';
+import 'package:trakki/domain/models/income_source.dart';
 import 'package:trakki/domain/models/period_budget.dart';
+import 'package:trakki/domain/models/period_income.dart';
 import 'package:trakki/domain/models/transaction.dart';
 
 import 'test_fixtures.dart';
@@ -263,5 +265,79 @@ void main() {
     );
     expect(s.totalIncome, const Money(1400000));
     expect(lineFor(s, 'savings').target, const Money(524000));
+  });
+
+  group('income lines', () {
+    PeriodSummary withSources(
+      List<IncomeSource> sources,
+      List<PeriodIncome> rows, {
+      List<Transaction> transactions = const [],
+    }) => PeriodSummaryCalculator.calculate(
+      period: nov,
+      today: day(2026, 11, 20),
+      categories: const [],
+      allocations: const [],
+      sources: sources,
+      periodIncomes: rows,
+      periodBudget: budget(),
+      transactions: transactions,
+    );
+
+    test('one line per source with its entry and income, in given order', () {
+      final s = withSources(
+        [perDaySource('job', 70000), fixedSource('allowance', 500000)],
+        [
+          incomeRow('job', amountMinor: 70000, units: 20),
+          incomeRow('allowance', amountMinor: 500000),
+        ],
+      );
+      expect(s.incomeLines.map((l) => l.source.id), ['job', 'allowance']);
+      expect(s.incomeLines[0].entry?.units, 20);
+      expect(s.incomeLines[0].income, const Money(1400000));
+      expect(s.incomeLines[1].income, const Money(500000));
+    });
+
+    test('an active source with no entry still gets a zero line', () {
+      final s = withSources([fixedSource('new', 100000)], const []);
+      expect(s.incomeLines.single.entry, isNull);
+      expect(s.incomeLines.single.income, Money.zero);
+    });
+
+    test('an archived source shows only if it has an entry this period', () {
+      final s = withSources(
+        [
+          fixedSource('old', 100000, archived: true),
+          fixedSource('gone', 100000, archived: true),
+        ],
+        [incomeRow('old', amountMinor: 90000)],
+      );
+      expect(s.incomeLines.map((l) => l.source.id), ['old']);
+      expect(s.totalIncome, const Money(90000));
+    });
+
+    test('one-off income is reported on its own and counted in the total', () {
+      final s = withSources(
+        [fixedSource('allowance', 500000)],
+        [incomeRow('allowance', amountMinor: 500000)],
+        transactions: [
+          income(25000, day(2026, 11, 5)),
+          income(10000, day(2026, 12, 2)),
+          income(99900, day(2026, 12, 3)),
+          expense('wants', 30000, day(2026, 11, 6)),
+        ],
+      );
+      expect(s.oneOffIncome, const Money(35000));
+      expect(s.totalIncome, const Money(535000));
+    });
+  });
+
+  test('hasAllocation tells "not set" apart from an allocation of zero', () {
+    final s = summarize(
+      allocations: [percent('wants', 0), percent('savings', 3000)],
+    );
+    expect(lineFor(s, 'wants').hasAllocation, isTrue);
+    expect(lineFor(s, 'family').hasAllocation, isFalse);
+    expect(lineFor(s, 'family').allocated, Money.zero);
+    expect(lineFor(s, 'savings').hasAllocation, isTrue);
   });
 }

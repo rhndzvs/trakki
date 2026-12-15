@@ -31,7 +31,7 @@ class IncomeStep extends ConsumerWidget {
         AppTextField(
           label: 'Name',
           hintText: 'For example, Internship',
-          initialValue: state.incomeName,
+          value: state.incomeName,
           onChanged: controller.setIncomeName,
           textCapitalization: TextCapitalization.sentences,
           textInputAction: TextInputAction.next,
@@ -59,7 +59,7 @@ class IncomeStep extends ConsumerWidget {
         AmountField(
           label: perDay ? 'Daily rate' : 'Amount each month',
           currencySymbol: Currencies.byCode(state.currencyCode).symbol,
-          initialValue: state.incomeAmount,
+          value: state.incomeAmount,
           onChanged: controller.setIncomeAmount,
           textInputAction: TextInputAction.done,
           helperText: perDay

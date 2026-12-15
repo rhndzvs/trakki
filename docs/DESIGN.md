@@ -178,9 +178,11 @@ This is a core requirement. The two types must never look alike.
 | Text color | `textPrimary` | `textSecondary` |
 | Trailing icon | Pencil | Calculator |
 | Behavior | Tap to type | Not focusable |
-| Widget | `AppTextField`, `AmountField`, `PercentField` | `CalculatedField` |
+| Widget | `AppTextField`, `AmountField`, `PercentField`, `CountField` | `CalculatedField` |
 
 Both always have a visible label above them.
+
+Editable fields that show saved data get it as `value`. A new `value` replaces the text only while the field does not have focus, so data streaming back from the database never overwrites what the user is typing or moves the cursor.
 
 ## 7. Icons
 
@@ -216,20 +218,21 @@ Every reusable component lives in `lib/shared/widgets/`. This is the full list. 
 | `ChartCard` | Titled card that holds a chart | Built on `AppCard` |
 | `AppButton` | Primary, secondary (tonal), and text variants (built) | 48 dp height, `radiusFull`, optional leading icon, loading state (spinner, taps blocked). `expand: true` fills the width |
 | `AppIconButton` | Icon-only button (built) | 48 dp target, required `semanticLabel` (also the tooltip). `tonal: true` for steppers |
-| `AppTextField` | Editable text input (built) | See section 6. Label always visible above the field. Keeps its own text from `initialValue`; errors are passed in |
-| `AmountField` | Editable money input with currency prefix (built) | Returns `Money` (null while empty or invalid), parsed with integer math by `MoneyParser`. Refuses letters and a third decimal as they are typed |
+| `AppTextField` | Editable text input (built) | See section 6. Label always visible above the field. Syncs from `value` only while unfocused. Errors are passed in, or come from an optional `validator` once the user has edited. Optional `leading` and `trailing` widgets beside the input |
+| `AmountField` | Editable money input with currency prefix (built) | Returns `Money` (null while empty or invalid), parsed with integer math by `MoneyParser`. Refuses letters and a third decimal as they are typed. Optional `validator` on the parsed amount |
+| `CountField` | Editable whole number with − and + (built) | Workdays, onsite days. `min` and `max`; reports only valid numbers that changed. Errors: "Enter a number." and "Enter a number from 0 to 31.". Buttons are tonal `AppIconButton`s, disabled at the limits, and dismiss the keyboard |
 | `PercentField` | Editable percent input | Returns basis points |
 | `DateField` | Date picker field | Consistent date format |
-| `CalculatedField` | Read-only calculated value | See section 6 |
+| `CalculatedField` | Read-only calculated value (built) | See section 6. Shows `Money` through `MoneyText`, `surface2` box, calculator icon, read-only semantics, optional helper text |
 | `MoneyText` | Formats and displays `Money` (built) | The only way to show money. Takes a text style token, optional color and formatter. Tabular figures, single line with ellipsis |
 | `SectionHeader` | Section title with optional action (built) | `title` style, marked as a heading for screen readers. The action is a text `AppButton` |
-| `CategoryTile` | Icon, name, allocated, actual, progress | Used on budget screen and dashboard |
+| `CategoryTile` | Icon, name, allocated, actual, progress (built) | Used on budget screen and dashboard. Takes a `CategoryLine` and a formatter, does no math. Category icon in its category color on a `surface2` circle, name (2 lines), `StatusChip` with the section 11 text, `AppProgressBar`, then Allocated (Target for savings), Spent / Saved / Actual, and Left (To go for savings, never below zero). No allocation and nothing spent shows "Not set". Optional `onTap` |
 | `TransactionTile` | One transaction row | Category icon, note, date, signed amount |
-| `AppProgressBar` | Progress toward an allocation | Track `surface2`, fill uses status color |
-| `StatusChip` | Small label such as Over budget or On track | Icon plus text |
+| `AppProgressBar` | Progress toward an allocation (built) | Track `surface2`, fill uses status color, `radiusFull`, 8 dp tall. Fill clamped to 0–100%; animates with `AppMotion` |
+| `StatusChip` | Small label such as Over budget or On track (built) | Icon plus text. Background is the status container (`surface2` for neutral states), text `textPrimary`, icon in the status color. Colors and icons come from `StatusStyle` (section 11). No status: neutral label without an icon |
 | `WarningBanner` | Inline warning or error message (built) | Uses status containers. Tones `warning` and `danger`, each with its own icon. Announced when it appears |
 | `EmptyState` | Illustration, message, and one action (built) | Piggy theme: icon (default `piggyBank`) on a `primaryContainer` circle, optional title, message, optional tonal action |
-| `MonthSwitcher` | Previous, current, next period selector | |
+| `MonthSwitcher` | Previous, current, next period selector (built) | Takes the period's first and last day and two callbacks; a null callback disables that arrow. Label like "Nov 3 - Dec 2, 2026" from `DateFormatter.range`. Arrows are 48 dp `AppIconButton`s labelled "Previous period" and "Next period" |
 | `AppBottomSheet` | Modal sheet | `radiusLg`, overlay elevation |
 | `AppSnackbar` | Brief confirmations (built) | `AppSnackbar.show(context, message)`. Look comes from the theme: `textPrimary` background, `surface0` text, floating, no shadow |
 | `AppIcon` | Phosphor icon wrapper (built) | Takes an `AppIcons` icon and an `AppIconSize` token. Color comes from the theme unless given |
@@ -254,6 +257,7 @@ Bottom navigation with four tabs, plus one add button.
 
 - A floating **Add** button (`plus`, `primary`) opens the add-transaction bottom sheet. It shows on Overview, Budget, and Activity.
 - Use Material 3 `NavigationBar`, themed with `surface1`, no shadow, and a `primaryContainer` indicator.
+- System bars: the app draws edge to edge, with a transparent status bar and navigation bar, dark icons, and no system contrast scrim (`AppSystemBars`, applied once in `app.dart` and the app bar theme). The screen background (`surface0`) shows behind the status bar. The tab bar (`surface1`) fills the gesture area on the shell; on other screens the screen background does. `AppScaffold` keeps content clear of both bars.
 
 ## 10. Screen notes
 
@@ -268,6 +272,15 @@ Bottom navigation with four tabs, plus one add button.
 **Overview.** Date range selector on top. A big total-income or net figure, then KPI cards in a two-column grid, then the four chart cards stacked vertically.
 
 **Budget.** `MonthSwitcher` on top. A card with income sources (editable workdays, calculated income). A card with allocations (percent or fixed, calculated amount beside each). An "Unallocated" row that is always visible, with an "Add to savings" toggle. A list of `CategoryTile`s with progress. Over-allocation shows a `WarningBanner` at the top.
+
+What is built so far (allocation editing, the toggle, and blocking saves come next):
+- `MonthSwitcher`, from 24 periods back to 12 ahead, with a "Back to this period" text button when away from today's period.
+- Over-allocation banner: "Your budget is ₱X over your income. Lower an allocation to fix it.", with X from `overAllocatedBy`.
+- A summary card: Unallocated as the headline (`display`), then Total income and Total allocated.
+- Income: one block per source (archived sources only if they have a row for the period, read-only). Each block has the daily rate or monthly amount as an `AmountField` ("Changes this period only. Later periods start from this rate."), workdays as a `CountField` for per-day sources, and "Income this period" as a `CalculatedField`. Valid edits save right away; invalid input shows an error and is not saved. One-off income transactions show as a "One-off income" `CalculatedField`.
+- Categories: `CategoryTile`s in `sortOrder`, read-only.
+- Status wording: savings still in progress that has reached its target says "Target reached" (neutral style), never a negative "to go".
+- Empty states for no income sources and no categories; the whole screen has loading and error states.
 
 **Activity.** Filter chips for period and category, then transactions grouped by day.
 
@@ -302,9 +315,9 @@ Bottom navigation with four tabs, plus one add button.
 
 ## 13. Motion
 
-- Duration 200 ms, `Curves.easeOutCubic`.
+- Duration 200 ms, `Curves.easeOutCubic`. Tokens: `AppMotion` in `app_motion.dart`.
 - Animate progress bars, number changes, and sheet transitions. Nothing else.
-- Respect the system "reduce motion" setting.
+- Respect the system "reduce motion" setting: `AppMotion.durationFor(context)` gives zero when it is on.
 
 ## 14. Voice and copy
 
