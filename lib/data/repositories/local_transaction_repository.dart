@@ -66,6 +66,15 @@ class LocalTransactionRepository implements TransactionRepository {
   ) => _watch(from, to, categoryId: categoryId);
 
   @override
+  Stream<DateTime?> watchEarliestDate() =>
+      (_db.select(_table)
+            ..where((t) => t.deletedAt.isNull())
+            ..orderBy([(t) => OrderingTerm.asc(t.occurredOn)])
+            ..limit(1))
+          .watchSingleOrNull()
+          .map((row) => row?.toDomain().occurredOn);
+
+  @override
   Future<domain.Transaction?> getById(String id) async {
     final row = await (_db.select(
       _table,

@@ -47,5 +47,20 @@ void main() {
       expect(formatter.formatSigned(const Money(-25000)), '-₱250.00');
       expect(formatter.formatSigned(Money.zero), '₱0.00');
     });
+
+    test('compact axis amounts, rounded with integer math', () {
+      String c(int minor) => formatter.compact(Money(minor));
+      expect(c(0), '₱0');
+      expect(c(90049), '₱900');
+      expect(c(100000), '₱1k');
+      expect(c(145000), '₱1.5k');
+      expect(c(1500000), '₱15k');
+      expect(c(1449900), '₱14k');
+      expect(c(99940000), '₱999k');
+      expect(c(99960000), '₱1M');
+      expect(c(120000000), '₱1.2M');
+      expect(c(2500000000), '₱25M');
+      expect(c(-1500000), '-₱15k');
+    });
   });
 }

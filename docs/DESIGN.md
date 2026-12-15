@@ -216,8 +216,12 @@ Every reusable component lives in `lib/shared/widgets/`. This is the full list. 
 | `AppScaffold` | Page frame with consistent padding and app bar (built) | Background `surface0`. Optional `title` (headline style), FAB, and bottom navigation. Body always clears the status bar and system navigation bar. Side padding `lg`; pass `padding: EdgeInsets.zero` for frames that hold other screens. With a FAB, passes `addButtonClearance` down to the screens in its body; read it with `AppScaffold.contentBottomPadding(context)` (0 without a FAB, see section 4) |
 | `AppCard` | Level 1 container (built) | Radius `radiusMd`, padding `lg`, no border, no shadow. `level: AppSurfaceLevel.two` for a card nested inside another. Optional `onTap` with pressed overlay. `selected: true` fills it with `primaryContainer` |
 | `ChoiceTile` | One option in a pick-one list (built) | Built on `AppCard`. Title, optional description and icon. Selected: `primaryContainer` fill plus a filled check icon (never color alone), announced as selected |
-| `KpiCard` | One headline number with label and optional trend or icon | Built on `AppCard` |
-| `ChartCard` | Titled card that holds a chart | Built on `AppCard` |
+| `KpiCard` | One headline number with label and optional icon (built) | Built on `AppCard`. Label (`label` style, two lines, then ellipsis), the amount through `MoneyText` (`title`), an optional leading widget (a `CategoryIcon`) and an optional neutral caption (such as "Archived"). `KpiCard.hero` is the large variant (`bodyStrong` label, `display` amount). No trend in v1 |
+| `ChartCard` | Titled card that holds a chart (built) | Built on `AppCard`. Title (`title`, a heading for screen readers), optional subtitle, the chart, an optional legend. An `empty` widget replaces the chart and legend when there is nothing to plot |
+| `ChartLegend` | Swatch and name per chart series (built) | `Wrap` of a `swatch` square in the series color and its name (`label`, `textSecondary`). A dashed series gets a dashed swatch, so it differs by more than color |
+| `AppBarChart` | Bar chart of Money values (built) | `grouped` (bars side by side) or `stacked` mode. Takes x labels, `ChartSeries` (name, color, Money values) and a `semanticLabel`. Data only, no providers. Style from `ChartStyle` |
+| `AppLineChart` | Line chart of Money values (built) | One or two `ChartSeries`; a `dashed` series is drawn dashed. Same rules as `AppBarChart` |
+| `ChartStyle` / `ChartScale` | Shared chart look (built, `charts/chart_style.dart`) | See section 12. The only file where money becomes a `double`, for plot positions only |
 | `AppButton` | Primary, secondary (tonal), and text variants (built) | 48 dp height, `radiusFull`, optional leading icon, loading state (spinner, taps blocked). `expand: true` fills the width |
 | `AppIconButton` | Icon-only button (built) | 48 dp target, required `semanticLabel` (also the tooltip). `tonal: true` for steppers |
 | `AppTextField` | Editable text input (built) | See section 6. Label always visible above the field. Syncs from `value` only while unfocused. Errors are passed in, or come from an optional `validator` once the user has edited. Optional `leading` and `trailing` widgets beside the input. `large: true` uses `headline` for the main amount of a form. `maxLines` for notes. `readOnly` with `onTap` makes a field that never takes focus (used by `DateField`) |
@@ -279,6 +283,20 @@ Bottom navigation with four tabs, plus one add button.
 4. Income (optional): name, pay model (Fixed or Per day, Per day pre-selected for Intern starter), and an `AmountField` labelled "Amount each month" or "Daily rate". "Start tracking" (with loading state) and a "Skip for now" text button. If saving fails, a `WarningBanner` says nothing was saved.
 
 **Overview.** Date range selector on top. A big total-income or net figure, then KPI cards in a two-column grid, then the four chart cards stacked vertically.
+
+What is built:
+- Range chips (`AppChoiceChip`, one row that scrolls sideways): This period (default), Last 3, Last 6, All time, Custom. The choice is the Overview's own (not the Budget and Activity period) and survives tab switches.
+- Custom opens a sheet "Custom range" with "From" and "To" `MonthSwitcher`s (24 periods back up to today's period). From after To shows the danger banner "Pick a From month that is not after To." and disables Save.
+- Under the chips, a caption "Nov 3, 2026 - Dec 2, 2026 · 2 periods" (`DateFormatter.day`, "1 period" for one). The range starts no earlier than the first period with data and ends no later than today's, so Last 6 with data in two periods says "2 periods".
+- `KpiCard.hero` "Total income". Then rows of two `KpiCard`s: "Total spent", "Total saved", then one per category in `sortOrder` (archived ones last, with the caption "Archived"), each with its `CategoryIcon`. An odd last card takes the full row.
+- Four `ChartCard`s:
+  1. "Income per period": bars in `primary`. Empty: "No income in this range."
+  2. "Spending by category" ("Savings is not counted as spending."): stacked bars in category colors, with a legend; categories with nothing spent in the range are left out. Empty: "No spending logged in this range."
+  3. "Savings progress" ("Running total since the start of the range."): cumulative saved in `primary`, cumulative target dashed in `primarySoft`, with a legend. Empty: "No savings category yet. Add one in Settings."
+  4. "Budget versus actual" ("For savings, the budget is the target."): grouped bars per category, Budget in `primarySoft` and Actual in `primary`, with a legend. Empty: "No categories yet. Add some in Settings."
+- No danger color in any chart; savings never looks like a warning.
+- No period with data at all: `EmptyState` "Nothing to show yet. Add income and log a few expenses to see your overview." A range that ends before the first period with data: "Nothing in this range." Loading and error states ("Try again").
+- The list ends with the Add button clearance; the Add button opens the transaction sheet.
 
 **Budget.** `MonthSwitcher` on top. A card with income sources (editable workdays, calculated income). A card with allocations (percent or fixed, calculated amount beside each). An "Unallocated" row that is always visible, with an "Add to savings" toggle. A list of `CategoryTile`s with progress. Over-allocation shows a `WarningBanner` at the top.
 
@@ -373,6 +391,14 @@ What is built so far:
 - Axis labels use `label`. Large amounts are abbreviated on axes (for example `₱15k`), and exact values show in tooltips.
 - Every chart needs a legend (if more than one series) and an empty state.
 - Tooltips use Level 2 color with `textPrimary`.
+
+As built (`lib/shared/widgets/charts/`):
+- The theme helper is `ChartStyle` in `chart_style.dart`; `AppBarChart` and `AppLineChart` use only it. Sizes are tokens in `AppChartSize` (`app_spacing.dart`): plot height 200, and line widths in `AppStroke`.
+- The value axis (`ChartScale`) has four guide lines at round amounts (1, 2, 2.5, or 5 times a power of ten), chosen with integer math from the largest value. All-zero data still gets a small scale, so nothing divides by zero. Axis labels come from `MoneyFormatter.compact` ("₱900", "₱1.5k", "₱15k", "₱1.2M"); tooltips use `MoneyFormatter.format` on the original amount.
+- Period labels are the month the period starts in ("Nov"), with a two-digit year when the range crosses a year ("Nov 26"), from `DateFormatter.shortMonth`.
+- No chart animation (section 13 allows motion only on progress bars, numbers, and sheets), so reduce motion needs nothing extra.
+- More than 8 groups: each group gets at least `minGroupWidth` (48), and the chart scrolls sideways inside its own box; the page never scrolls sideways.
+- Every chart is wrapped in `Semantics` with a short text summary for screen readers (for example "Income per period: Nov ₱14,000.00, Dec ₱15,200.00"); the drawing itself is excluded from semantics.
 
 ## 13. Motion
 

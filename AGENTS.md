@@ -34,7 +34,7 @@ Run `flutter analyze` and `flutter test` before saying a task is done.
 
 These come from the architecture. Do not break them.
 
-1. **Money is an integer.** Use the `Money` type (centavos). Never use `double` or `num` for money. Percentages are basis points (30% = 3000).
+1. **Money is an integer.** Use the `Money` type (centavos). Never use `double` or `num` for money. Percentages are basis points (30% = 3000). The one exception: `ChartScale` in `lib/shared/widgets/charts/chart_style.dart` turns centavos into `double` for chart plot positions only, because fl_chart needs it. Chart labels and tooltips still come from `Money`.
 2. **Never store totals.** Category totals, remaining balances, unallocated amounts, and dashboard numbers are calculated from transactions and allocations.
 3. **Every table has** `id` (UUID), `created_at`, `updated_at`, and `deleted_at`. Deleting means setting `deleted_at`. Queries ignore deleted rows.
 4. **Calculations go in `domain/calculators/`** as pure Dart with unit tests. Do not put math in widgets.
@@ -76,6 +76,7 @@ This is the most important UI rule.
 - Editable fields that show saved data pass it as `value` (`AppTextField`, `AmountField`, `CountField`). They sync only while unfocused, so a stream update never overwrites what the user is typing. Save on every valid change; never write invalid input.
 - Save is enabled only when every field is valid. A field that shows an error never leaves Save enabled with an older value. Fields that report only valid input (such as `CountField`) also report their validity (`onValidityChanged`) for this.
 - Build a screen's numbers from one calculator result (such as `PeriodSummary`), not from separate streams added up in widgets.
+- Overview numbers come from `PeriodSummaryBatch` and `DashboardAggregator` (the same `PeriodSummaryCalculator` path as Budget), never added up in widgets. Its range lives in `dashboardRangeProvider`, never in `selectedPeriodProvider`.
 - A period's category list comes from `PeriodCategories.forPeriod` (Activity chips: `forActivityFilter`), not `watchActive`, so archived categories with history in the period still show.
 - Create, rename, archive, and restore income sources only through `IncomeActions`. A source counts in a period only through its `period_income` row, and rows exist only from its first to its last period, so never show or count a source in a period where it has no row.
 - Save the month start day only through `ChangeStartDay`, never `SettingsRepository.update` alone, so income sources keep counting in today's period when its key changes.

@@ -26,4 +26,12 @@ void main() {
       'Feb 1 - Feb 28, 2026',
     );
   });
+
+  test('short month for chart labels, with a two digit year on request', () {
+    expect(DateFormatter.shortMonth(DateTime.utc(2026, 11, 3)), 'Nov');
+    expect(
+      DateFormatter.shortMonth(DateTime.utc(2027, 1, 3), withYear: true),
+      'Jan 27',
+    );
+  });
 }

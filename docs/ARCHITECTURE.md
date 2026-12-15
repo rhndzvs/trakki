@@ -129,6 +129,8 @@ This is the rule for reusable UI. It is repeated in AGENTS.md so the AI follows 
 shared/widgets/
   buttons/       app_button.dart, app_icon_button.dart
   cards/         app_card.dart, choice_tile.dart, kpi_card.dart, chart_card.dart
+  charts/        chart_series.dart, chart_style.dart (ChartStyle, ChartScale),
+                 app_bar_chart.dart, app_line_chart.dart, chart_legend.dart
   inputs/        app_text_field.dart, amount_field.dart, percent_field.dart,
                  calculated_field.dart, count_field.dart, date_field.dart,
                  app_segmented_control.dart, app_switch_tile.dart
@@ -171,7 +173,8 @@ class Money {
 - Percentages are stored as **basis points** (integers). 30% is `3000`.
 - Rounding: round half up to the nearest centavo, once per allocation. Negative amounts round half away from zero. The rounding uses integer math only, never `double`.
 - Because each allocation is rounded on its own, the sum of allocations can differ from a total by a centavo. The Unallocated line absorbs the difference.
-- Formatting happens only in `MoneyFormatter` and `MoneyText`.
+- Formatting happens only in `MoneyFormatter` and `MoneyText`. `MoneyFormatter.compact` gives short chart-axis text ("₱15k") with integer math.
+- **One narrow exception to "no double":** fl_chart positions bars and points with `double`, so `ChartScale` in `lib/shared/widgets/charts/chart_style.dart` turns centavos into `double` (`plotY`, `maxY`, `interval`) for plot positions and axis scaling only. No displayed amount ever comes from that double: axis labels are formatted from a `Money` tick (`tickAt`) and tooltips from the original `Money`. Nowhere else may money become a `double`.
 - v1 assumes currencies with two decimal places.
 
 ## 7. Data model
@@ -289,6 +292,12 @@ The commute rate is written by two more methods:
 | note | text, nullable | |
 
 Index `transactions(occurred_on)` and `transactions(category_id, occurred_on)`.
+
+**Reads for many periods (Overview).** These load a whole range in one query each, live rows only, and never write:
+
+- `AllocationRepository.watchInKeyRange(fromKey, toKey)`, `PeriodIncomeRepository.watchInKeyRange(fromKey, toKey)`, `PeriodBudgetRepository.watchInKeyRange(fromKey, toKey)`: rows whose `period_key` is between the two keys, both included (text comparison works because keys are `YYYY-MM`). A period with no `period_budgets` row uses the default (leftover goes to savings), as the calculator already does for `null`.
+- `PeriodIncomeRepository.watchEarliestKey()`: the earliest `period_key` that has an income row, or null.
+- `TransactionRepository.watchEarliestDate()`: the earliest `occurred_on`, or null. Transactions for a range use the existing `watchInRange(from, to)`.
 
 ### Migrations
 
@@ -418,6 +427,17 @@ Edge cases the tests must cover:
 
 `DashboardAggregator` takes a date range and returns, for each period in range, income, spend per category, savings, and allocated per category. KPI cards and charts read from this one result so numbers can never disagree between widgets.
 
+As built (`domain/calculators/`):
+
+- `PeriodSummaryBatch.build(periods, today, categories, sources, allocations, periodIncomes, periodBudgets, transactions)` takes rows loaded for many periods at once, gives each period only its own rows, and runs exactly the Budget path for it: `PeriodCategories.forPeriod`, then `PeriodSummaryCalculator`. It returns one `PeriodResult(period, summary, transactionCount)` per period. A period is **active** when its total income is above zero or it has a transaction. There is no second calculation path: the aggregator does no income or allocation math.
+- `DashboardRange` (`dashboard_range.dart`) is `ThisPeriodRange`, `LastPeriodsRange(n)`, `AllTimeRange`, or `CustomRange(fromKey, toKey)`. `resolve(currentKey, firstActiveKey)` gives the keys: never after today's period, never before the first active period, every key in between kept. It is empty when nothing is active or the range ends before the first active period. `CustomRange.validate` refuses From after To, From more than 24 periods back, and To after today's period. `clamped` moves a saved range back into those bounds.
+- `DashboardAggregator.summarize(results, range, currentKey)` finds the first active period among all loaded results, resolves the range, and returns a `DashboardSummary`:
+  - totals over the active periods in range only: income (`totalIncome`), spent (actual of spending and rate × quantity lines), saved (actual of savings lines), and per category the actual and the budget (allocated, or the target for savings, leftover included);
+  - categories: every category any period in range shows (so `PeriodCategories.forPeriod` decides about archived ones), active ones in `sortOrder`, then archived ones;
+  - series, one value per period in range, zero for inactive periods: income, spending per spending and rate × quantity category, and cumulative saved and cumulative target (the sum of the savings lines' targets).
+
+Edge cases the tests cover: the PRD 6.5 reference case equals its `PeriodSummary`; inactive periods ignored; the start clamped to the first active period; gaps as zeros; nothing after today; archived categories with and without data; savings never spent; commute through rate × units; cumulative series; no data at all; custom range validation and clamping.
+
 ## 10. State management
 
 - One repository provider per domain area (`transactionRepositoryProvider`, and so on).
@@ -439,6 +459,9 @@ Edge cases the tests must cover:
   - `activityFilterProvider` (auto-disposed `Notifier`) holds All, Income, or one category. It watches the viewed period's key, so it goes back to All when the period changes.
   - `transactionFormProvider` gives the add and edit sheet the currency, all categories in `sortOrder`, today, and the earliest date (the start of the oldest period that can be opened).
 - **Transactions are written through the `TransactionActions` use case** (`domain/usecases/transaction_actions.dart`): `add`, `edit`, and `delete` (a soft delete). Each runs in one `TransactionRunner` transaction that loads the category, checks every rule against `DateOnly.today(clock)`, and only then writes. A blank note is saved as null. Editing keeps `incomeSourceId` only while the transaction stays income. The Budget screen needs nothing extra: it already counts transactions through `PeriodSummaryCalculator`.
+- **Overview state** (`features/dashboard/presentation/providers/dashboard_providers.dart`):
+  - `dashboardRangeProvider` (not auto-disposed `Notifier`) holds the `DashboardRange`, This period by default. It is separate from `selectedPeriodProvider`, so it never moves the Budget and Activity period, and it survives tab switches. It clamps a custom range back into bounds when today's period changes (a new day or a new start day).
+  - `dashboardSummaryProvider` waits for settings, today's key, `periodSetupProvider(today's key)` (so today's period has its income rows and plan; past periods are only read, never set up), and the earliest income key and transaction date. Its window runs from the earlier of those two up to today's period. It watches the window's allocations, income rows, period budgets, and transactions (stream families keyed by the window, so a new window shows loading, never old numbers), plus all categories and sources, then runs `PeriodSummaryBatch` and `DashboardAggregator`. Changing the range only re-slices the loaded window. `DashboardView` carries the summary, the `MoneyFormatter`, the range, and today's period.
 - **Settings** (`features/settings/`):
   - `/settings/income` and `/settings/categories` are children of the settings route inside the `ShellRoute`, so the tab bar stays. `AppTab.forLocation` maps them to Settings, so the Add button stays hidden.
   - `categoryListsProvider` splits `watchAll()` into active and archived lists, each in `sortOrder`. `settingsCurrencyProvider` gives the saved currency.

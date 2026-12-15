@@ -28,8 +28,12 @@ abstract class BudgetPeriod with _$BudgetPeriod {
       _monthIndex(toKey) - _monthIndex(fromKey);
 
   /// The key one month after [key]: `2026-12` → `2027-01`.
-  static String nextKey(String key) {
-    final index = _monthIndex(key) + 1;
+  static String nextKey(String key) => addMonths(key, 1);
+
+  /// The key [months] after [key] (earlier when negative):
+  /// `addMonths('2026-01', -2)` is `2025-11`.
+  static String addMonths(String key, int months) {
+    final index = _monthIndex(key) + months;
     final year = index ~/ 12;
     final month = index % 12 + 1;
     return '${year.toString().padLeft(4, '0')}-'

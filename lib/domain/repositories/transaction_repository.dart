@@ -15,6 +15,9 @@ abstract interface class TransactionRepository {
     DateTime to,
   );
 
+  /// The day of the earliest live transaction, or null when there is none.
+  Stream<DateTime?> watchEarliestDate();
+
   Future<Transaction?> getById(String id);
 
   Future<Transaction> add({

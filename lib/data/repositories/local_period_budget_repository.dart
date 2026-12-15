@@ -58,6 +58,16 @@ class LocalPeriodBudgetRepository implements PeriodBudgetRepository {
   }
 
   @override
+  Stream<List<PeriodBudget>> watchInKeyRange(String fromKey, String toKey) =>
+      (_db.select(_table)..where(
+            (t) =>
+                t.deletedAt.isNull() &
+                t.periodKey.isBetweenValues(fromKey, toKey),
+          ))
+          .watch()
+          .map((rows) => rows.map((r) => r.toDomain()).toList());
+
+  @override
   Future<void> setAddUnallocatedToSavings(String periodKey, bool value) async {
     final row = await _ensureRow(periodKey);
     await (_db.update(_table)..where((t) => t.id.equals(row.id))).write(

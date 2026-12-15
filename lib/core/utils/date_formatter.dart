@@ -13,4 +13,11 @@ abstract final class DateFormatter {
   /// the range crosses into a new year: `Dec 3 - Jan 2, 2027`.
   static String range(DateTime start, DateTime end) =>
       '${_monthDay.format(start)} - ${_full.format(end)}';
+
+  static final DateFormat _month = DateFormat('MMM', 'en_US');
+  static final DateFormat _monthShortYear = DateFormat('MMM yy', 'en_US');
+
+  /// A short chart label: `Nov`, or `Nov 26` with [withYear].
+  static String shortMonth(DateTime date, {bool withYear = false}) =>
+      (withYear ? _monthShortYear : _month).format(date);
 }

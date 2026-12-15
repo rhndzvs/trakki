@@ -33,4 +33,33 @@ class MoneyFormatter {
   /// coming in, `-₱250.00` going out. Zero has no sign.
   String formatSigned(Money money) =>
       money.isPositive ? '+${format(money)}' : format(money);
+
+  /// Short text for chart axes, rounded to whole units: `₱900`, `₱1.5k`,
+  /// `₱15k`, `₱1.2M`. Below 10k and 10M it keeps one decimal when it is
+  /// not zero. Integer math only. Exact amounts use [format].
+  String compact(Money money) {
+    final sign = money.isNegative ? '-' : '';
+    // Whole units, rounded half up.
+    final whole = (money.minor.abs() + _minorPerMajor ~/ 2) ~/ _minorPerMajor;
+    if (whole < 1000) {
+      return '$sign$symbol$whole';
+    }
+    const thousand = 1000;
+    const million = 1000000;
+    // 999,999 rounds to 1000k, so it is shown as 1M instead.
+    final (unit, suffix) = whole < million - thousand ~/ 2
+        ? (thousand, 'k')
+        : (million, 'M');
+    final String text;
+    if (whole >= 10 * unit) {
+      text = '${(whole + unit ~/ 2) ~/ unit}';
+    } else {
+      // Tenths of the unit, rounded half up: 1,450 → 15 → "1.5".
+      final tenths = (whole * 10 + unit ~/ 2) ~/ unit;
+      text = tenths % 10 == 0
+          ? '${tenths ~/ 10}'
+          : '${tenths ~/ 10}.${tenths % 10}';
+    }
+    return '$sign$symbol$text$suffix';
+  }
 }

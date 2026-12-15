@@ -44,6 +44,13 @@ class _FailingPeriodIncome implements PeriodIncomeRepository {
       _inner.watchForPeriod(periodKey);
 
   @override
+  Stream<List<PeriodIncome>> watchInKeyRange(String fromKey, String toKey) =>
+      _inner.watchInKeyRange(fromKey, toKey);
+
+  @override
+  Stream<String?> watchEarliestKey() => _inner.watchEarliestKey();
+
+  @override
   Future<PeriodIncome> setAmount(String k, String id, Money amount) =>
       _inner.setAmount(k, id, amount);
 

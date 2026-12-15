@@ -113,6 +113,13 @@ void main() {
   });
 
   group('key helpers', () {
+    test('addMonths moves forward and back across years', () {
+      expect(BudgetPeriod.addMonths('2026-01', -2), '2025-11');
+      expect(BudgetPeriod.addMonths('2026-11', 2), '2027-01');
+      expect(BudgetPeriod.addMonths('2026-11', 0), '2026-11');
+      expect(BudgetPeriod.addMonths('2026-11', -24), '2024-11');
+    });
+
     test('monthsBetween counts months across years, negative backwards', () {
       expect(BudgetPeriod.monthsBetween('2026-09', '2026-11'), 2);
       expect(BudgetPeriod.monthsBetween('2024-11', '2026-11'), 24);

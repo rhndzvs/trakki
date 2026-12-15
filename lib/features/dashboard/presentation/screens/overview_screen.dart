@@ -1,22 +1,105 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_spacing.dart';
+import '../../../../app/theme/app_text_styles.dart';
+import '../../../../core/utils/date_formatter.dart';
 import '../../../../shared/widgets/display/app_icons.dart';
 import '../../../../shared/widgets/feedback/empty_state.dart';
 import '../../../../shared/widgets/navigation/app_scaffold.dart';
+import '../providers/dashboard_providers.dart';
+import '../widgets/kpi_grid.dart';
+import '../widgets/overview_charts.dart';
+import '../widgets/range_chips.dart';
 
-/// Placeholder until the dashboard is built.
-class OverviewScreen extends StatelessWidget {
+/// Totals and charts for a range of periods (PRD 6.8).
+class OverviewScreen extends ConsumerWidget {
   const OverviewScreen({super.key});
+
+  static const String noDataMessage =
+      'Nothing to show yet. Add income and log a few expenses to see your '
+      'overview.';
+  static const String emptyRangeMessage = 'Nothing in this range.';
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final view = ref.watch(dashboardSummaryProvider);
+    return AppScaffold(
+      title: 'Overview',
+      body: switch (view) {
+        AsyncData(:final value) when !value.summary.hasAnyData =>
+          const EmptyState(
+            icon: AppIcons.chartPieSlice,
+            message: noDataMessage,
+          ),
+        AsyncData(:final value) => _OverviewList(view: value),
+        AsyncError() => EmptyState(
+          icon: AppIcons.warningOctagon,
+          message:
+              "We couldn't load your overview. Your data is still on this "
+              'phone.',
+          actionLabel: 'Try again',
+          onAction: () => ref.invalidate(dashboardSummaryProvider),
+        ),
+        _ => const Center(
+          child: SizedBox.square(
+            dimension: AppIconSize.standard,
+            child: CircularProgressIndicator(
+              strokeWidth: AppStroke.thin,
+              semanticsLabel: 'Loading',
+            ),
+          ),
+        ),
+      },
+    );
+  }
+}
+
+class _OverviewList extends StatelessWidget {
+  const _OverviewList({required this.view});
+
+  final DashboardView view;
 
   @override
   Widget build(BuildContext context) {
-    return const AppScaffold(
-      title: 'Overview',
-      body: EmptyState(
-        icon: AppIcons.chartPieSlice,
-        title: 'Your overview is on its way',
-        message: 'Totals and charts for your money will show up here.',
+    final summary = view.summary;
+    return ListView(
+      // Room for the Add button, so it never covers the last chart.
+      padding: EdgeInsets.only(
+        bottom: AppScaffold.contentBottomPadding(context),
       ),
+      children: [
+        RangeChips(currentPeriod: view.currentPeriod),
+        const SizedBox(height: AppSpacing.sm),
+        if (summary.periods.isNotEmpty)
+          Text(
+            rangeCaption(view),
+            style: AppTextStyles.bodySmall.copyWith(
+              color: AppColors.textSecondary,
+            ),
+          ),
+        const SizedBox(height: AppSpacing.lg),
+        if (summary.periods.isEmpty)
+          const EmptyState(
+            icon: AppIcons.chartPieSlice,
+            message: OverviewScreen.emptyRangeMessage,
+          )
+        else ...[
+          KpiGrid(summary: summary, formatter: view.formatter),
+          const SizedBox(height: AppSpacing.sectionGap),
+          OverviewCharts(summary: summary, formatter: view.formatter),
+        ],
+      ],
     );
   }
+}
+
+/// "Nov 3, 2026 - Dec 2, 2026 · 1 period". Only for a range with periods.
+String rangeCaption(DashboardView view) {
+  final periods = view.summary.periods;
+  final count = periods.length;
+  return '${DateFormatter.day(periods.first.start)} - '
+      '${DateFormatter.day(periods.last.end)} · '
+      '$count ${count == 1 ? 'period' : 'periods'}';
 }

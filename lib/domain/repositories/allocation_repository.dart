@@ -7,6 +7,10 @@ abstract interface class AllocationRepository {
   /// No guaranteed order. Screens order by the category sort order.
   Stream<List<Allocation>> watchForPeriod(String periodKey);
 
+  /// Allocations with keys from [fromKey] to [toKey], both included, in one
+  /// query. No guaranteed order.
+  Stream<List<Allocation>> watchInKeyRange(String fromKey, String toKey);
+
   /// Sets the allocation for a category in a period. Updates the existing one
   /// if there is one (keeping its units), otherwise creates it.
   ///

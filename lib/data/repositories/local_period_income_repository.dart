@@ -42,6 +42,30 @@ class LocalPeriodIncomeRepository implements PeriodIncomeRepository {
           .watch()
           .map((rows) => rows.map((r) => r.toDomain()).toList());
 
+  @override
+  Stream<List<PeriodIncome>> watchInKeyRange(String fromKey, String toKey) =>
+      (_db.select(_table)
+            ..where(
+              (t) =>
+                  t.deletedAt.isNull() &
+                  t.periodKey.isBetweenValues(fromKey, toKey),
+            )
+            ..orderBy([
+              (t) => OrderingTerm.asc(t.periodKey),
+              (t) => OrderingTerm.asc(t.createdAt),
+            ]))
+          .watch()
+          .map((rows) => rows.map((r) => r.toDomain()).toList());
+
+  @override
+  Stream<String?> watchEarliestKey() =>
+      (_db.select(_table)
+            ..where((t) => t.deletedAt.isNull())
+            ..orderBy([(t) => OrderingTerm.asc(t.periodKey)])
+            ..limit(1))
+          .watchSingleOrNull()
+          .map((row) => row?.periodKey);
+
   /// The amount a new entry starts with: the source's latest earlier period
   /// (`YYYY-MM` keys sort as text), otherwise the source's current amount.
   Future<int> _defaultAmountMinor(

@@ -9,4 +9,9 @@ abstract interface class PeriodBudgetRepository {
   Stream<PeriodBudget> watch(String periodKey);
 
   Future<void> setAddUnallocatedToSavings(String periodKey, bool value);
+
+  /// Budgets with keys from [fromKey] to [toKey], both included. Read only:
+  /// never creates one, so a period without a row has none in the list (its
+  /// default applies).
+  Stream<List<PeriodBudget>> watchInKeyRange(String fromKey, String toKey);
 }

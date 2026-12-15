@@ -185,6 +185,15 @@ Charts:
 
 Everything updates immediately when any transaction, income, or allocation changes.
 
+Rules:
+
+- Total Income is the large card at the top. Total Spent counts Spending and Rate × quantity categories only. Total Saved counts Savings categories. Savings is never counted as spending, in the cards or in the spending chart.
+- **Active periods.** A period counts only if it has income above zero or at least one transaction. Empty months (for example ones created just by browsing to them) never count toward totals, and their plan is not counted as budget.
+- **Range limits.** A range never ends after today's period and never starts before the first active period, so "Last 6 periods" with data in only two periods shows two periods. Inactive periods inside a range stay on the charts as zeros, so time is not skipped. A custom range picks a From and a To month, from 24 periods back up to today's period, with From not after To.
+- An archived category appears only if it has an allocation or transactions in a period of the range, after the active categories, marked "Archived".
+- The chosen range is the Overview's own: it does not change the period shown on Budget and Activity, and it stays when switching tabs.
+- If no period has any data yet, the Overview says so instead of showing zeros.
+
 ### 6.9 Settings
 
 - Currency (default PHP)

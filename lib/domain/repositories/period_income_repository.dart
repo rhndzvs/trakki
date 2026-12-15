@@ -8,6 +8,12 @@ import '../models/period_income.dart';
 abstract interface class PeriodIncomeRepository {
   Stream<List<PeriodIncome>> watchForPeriod(String periodKey);
 
+  /// Entries with keys from [fromKey] to [toKey], both included.
+  Stream<List<PeriodIncome>> watchInKeyRange(String fromKey, String toKey);
+
+  /// The smallest key with a live entry, or null when there is none.
+  Stream<String?> watchEarliestKey();
+
   /// Makes sure every source whose first and last period include
   /// [periodKey] has an entry for it. A new entry copies the amount from the
   /// source's latest earlier period, or uses the source's current amount if
