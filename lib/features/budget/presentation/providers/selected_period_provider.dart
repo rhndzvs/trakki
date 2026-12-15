@@ -12,9 +12,10 @@ class SelectedPeriod {
     required this.offset,
   });
 
-  /// How far back and ahead the user may go from today's period.
+  /// How far back the user may go from today's period. They can never go
+  /// past it: a future period would be set up with today's plan and rates
+  /// and then keep them, even after the user changes those later.
   static const int maxBack = 24;
-  static const int maxForward = 12;
 
   final BudgetPeriod period;
 
@@ -26,7 +27,7 @@ class SelectedPeriod {
 
   bool get isCurrent => offset == 0;
   bool get canGoBack => offset > -maxBack;
-  bool get canGoForward => offset < maxForward;
+  bool get canGoForward => offset < 0;
 }
 
 /// Starts on the period containing today (the phone's local day). Not

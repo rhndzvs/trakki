@@ -278,7 +278,7 @@ Bottom navigation with four tabs, plus one add button.
 **Budget.** `MonthSwitcher` on top. A card with income sources (editable workdays, calculated income). A card with allocations (percent or fixed, calculated amount beside each). An "Unallocated" row that is always visible, with an "Add to savings" toggle. A list of `CategoryTile`s with progress. Over-allocation shows a `WarningBanner` at the top.
 
 What is built so far:
-- `MonthSwitcher`, from 24 periods back to 12 ahead, with a "Back to this period" text button when away from today's period.
+- `MonthSwitcher`, from 24 periods back up to today's period (the next arrow is disabled there; future months cannot be opened), with a "Back to this period" text button when away from today's period.
 - Over-allocation banner: "Your budget is ₱X over your income. Lower an allocation to fix it.", with X from `overAllocatedBy`.
 - A summary card: Unallocated as the headline (`display`), then Total income and Total allocated, then the `AppSwitchTile` "Add leftover to savings" ("Leftover money is added to your savings target."), saved for the viewed period only. With no savings category it is off and disabled, with the helper "Add a savings category to use this."
 - Income: one block per source (archived sources only if they have a row for the period, read-only). Each block has the daily rate or monthly amount as an `AmountField` ("Changes this period only. Later periods start from this rate."), workdays as a `CountField` for per-day sources, and "Income this period" as a `CalculatedField`. Valid edits save right away; invalid input shows an error and is not saved. One-off income transactions show as a "One-off income" `CalculatedField`.

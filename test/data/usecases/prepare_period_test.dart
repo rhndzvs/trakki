@@ -6,6 +6,7 @@ import 'package:trakki/data/repositories/local_allocation_repository.dart';
 import 'package:trakki/data/repositories/local_category_repository.dart';
 import 'package:trakki/data/repositories/local_income_source_repository.dart';
 import 'package:trakki/data/repositories/local_period_income_repository.dart';
+import 'package:trakki/data/repositories/local_settings_repository.dart';
 import 'package:trakki/domain/models/allocation.dart';
 import 'package:trakki/domain/models/category.dart';
 import 'package:trakki/domain/models/income_source.dart';
@@ -42,14 +43,22 @@ void main() {
       uuid: const Uuid(),
     );
     final runner = DriftTransactionRunner(db);
+    // Today is Nov 3, 2026 with start day 1, so 2026-11 is the current
+    // period and 2026-12 is in the future.
     prepare = PreparePeriod(
       transactions: runner,
+      settings: LocalSettingsRepository(
+        db,
+        clock: clock.call,
+        uuid: const Uuid(),
+      ),
       periodIncome: LocalPeriodIncomeRepository(
         db,
         clock: clock.call,
         uuid: const Uuid(),
       ),
       allocations: allocations,
+      clock: clock.call,
     );
     save = SaveAllocation(transactions: runner, allocations: allocations);
   });
@@ -71,6 +80,51 @@ void main() {
           .toList();
 
   group('PreparePeriod', () {
+    test('does nothing for a future period', () async {
+      await sources.add(
+        name: 'Internship',
+        payModel: PayModel.perDay,
+        amount: const Money(70000),
+      );
+      final c = await commute();
+      await save(
+        periodKey: '2026-11',
+        categoryId: c.id,
+        mode: AllocationMode.fixed,
+        value: 176000,
+      );
+
+      for (final key in ['2026-12', '2027-01', '2027-11']) {
+        expect((await prepare(key)).copiedFrom, isNull, reason: key);
+        expect(await rowsFor(key), isEmpty, reason: key);
+      }
+      expect(await db.select(db.periodIncomeTable).get(), isEmpty);
+    });
+
+    test('the current and earlier periods are still set up', () async {
+      await sources.add(
+        name: 'Internship',
+        payModel: PayModel.perDay,
+        amount: const Money(70000),
+      );
+      final c = await commute();
+      await save(
+        periodKey: '2026-11',
+        categoryId: c.id,
+        mode: AllocationMode.fixed,
+        value: 176000,
+      );
+
+      expect((await prepare('2026-11')).copiedFrom, isNull);
+      expect((await prepare('2026-10')).copiedFrom, '2026-11');
+      expect((await prepare('2025-12')).copiedFrom, '2026-10');
+      expect(await rowsFor('2025-12'), hasLength(1));
+      final incomeKeys = (await db.select(db.periodIncomeTable).get())
+          .map((r) => r.periodKey)
+          .toSet();
+      expect(incomeKeys, {'2026-11', '2026-10', '2025-12'});
+    });
+
     test('creates income rows and copies the nearest plan once', () async {
       await sources.add(
         name: 'Internship',

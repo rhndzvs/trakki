@@ -109,6 +109,7 @@ Each period has its own allocation for each category.
 - If income later drops (for example, fewer workdays) and an existing plan becomes over-allocated, show a warning banner on the budget screen and the dashboard. While a plan is already over, a change that makes the amount over smaller is allowed, so the user can fix it one step at a time. A change that keeps it the same or makes it bigger is blocked.
 - New periods copy a plan by default, so the user does not rebuild it every month. The user can edit freely.
   - The copy happens the first time a period with no plan is opened.
+  - Only the current period and past ones can be opened. Future months cannot be browsed and are never set up ahead of time (no plan copy, no income entries). Otherwise they would keep today's plan and rates even after the user changes them. A new month gets its plan and income when it becomes the current period.
   - It copies from the nearest period that has a plan, before or after. On a tie, the earlier period wins.
   - Quantities (such as onsite days) start empty, and archived categories are skipped.
   - A short message says which period the plan came from.

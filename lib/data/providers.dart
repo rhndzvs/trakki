@@ -127,8 +127,10 @@ final finishOnboardingProvider = Provider<FinishOnboarding>(
 final preparePeriodProvider = Provider<PreparePeriod>(
   (ref) => PreparePeriod(
     transactions: ref.watch(transactionRunnerProvider),
+    settings: ref.watch(settingsRepositoryProvider),
     periodIncome: ref.watch(periodIncomeRepositoryProvider),
     allocations: ref.watch(allocationRepositoryProvider),
+    clock: ref.watch(clockProvider),
   ),
 );
 

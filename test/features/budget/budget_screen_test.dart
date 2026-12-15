@@ -285,15 +285,6 @@ void main() {
     expect(fieldValue(tester, 'Workdays').text, '');
     expect(find.text('₱16,000.00'), findsNothing);
 
-    // December copies November, its latest earlier period.
-    await tester.tap(find.byTooltip('Next period'));
-    await settle(tester);
-    await tester.tap(find.byTooltip('Next period'));
-    await settle(tester);
-    expect(find.text('Dec 3 - Jan 2, 2027'), findsOneWidget);
-    expect(await rowAmount(tester, '2026-12'), 80000);
-    expect(fieldValue(tester, 'Daily rate').text, '800.00');
-
     await tester.tap(find.text('Back to this period'));
     await settle(tester);
     expect(find.text('Nov 3 - Dec 2, 2026'), findsOneWidget);
@@ -547,10 +538,16 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('arrows stop 24 periods back and 12 ahead', (tester) async {
+  testWidgets('arrows stop 24 periods back and at the current period', (
+    tester,
+  ) async {
     useScreen(tester);
     await onboard(tester);
     await openBudget(tester);
+
+    // Today's period is the latest: the next arrow starts disabled.
+    expect(find.text('Nov 3 - Dec 2, 2026'), findsOneWidget);
+    expect(arrow(tester, 'Next period').onPressed, isNull);
 
     for (var i = 0; i < 24; i++) {
       expect(arrow(tester, 'Previous period').onPressed, isNotNull);
@@ -561,17 +558,28 @@ void main() {
     expect(arrow(tester, 'Previous period').onPressed, isNull);
     expect(find.text('Nov 3 - Dec 2, 2024'), findsOneWidget);
 
+    expect(arrow(tester, 'Next period').onPressed, isNotNull);
+
+    // One back from today, next works once and then stops on today.
     await tester.tap(find.text('Back to this period'));
     await tester.pump();
-    for (var i = 0; i < 12; i++) {
-      expect(arrow(tester, 'Next period').onPressed, isNotNull);
-      await tester.tap(find.byTooltip('Next period'));
-      await tester.pump();
-    }
+    await tester.tap(find.byTooltip('Previous period'));
     await settle(tester);
+    expect(arrow(tester, 'Next period').onPressed, isNotNull);
+    await tester.tap(find.byTooltip('Next period'));
+    await settle(tester);
+    expect(find.text('Nov 3 - Dec 2, 2026'), findsOneWidget);
     expect(arrow(tester, 'Next period').onPressed, isNull);
-    expect(arrow(tester, 'Previous period').onPressed, isNotNull);
-    expect(find.text('Nov 3 - Dec 2, 2027'), findsOneWidget);
+    expect(find.text('Back to this period'), findsNothing);
+
+    // No future period was ever set up.
+    final futureIncome = await run(
+      tester,
+      () async => (await db.select(db.periodIncomeTable).get()).where(
+        (r) => r.periodKey.compareTo('2026-11') > 0,
+      ),
+    );
+    expect(futureIncome, isEmpty);
     await close(tester);
   });
 
