@@ -38,7 +38,15 @@ abstract final class PeriodSummaryCalculator {
       allocations,
       income,
     );
-    final left = BudgetCalculator.unallocated(income, allocatedTotal);
+    final isOver = BudgetCalculator.isOverAllocated(
+      period.key,
+      allocations,
+      income,
+    );
+    final left = BudgetCalculator.displayUnallocated(
+      BudgetCalculator.unallocated(income, allocatedTotal),
+      isOverAllocated: isOver,
+    );
 
     final sorted = [...categories]
       ..sort((a, b) {
@@ -64,8 +72,12 @@ abstract final class PeriodSummaryCalculator {
       totalIncome: income,
       totalAllocated: allocatedTotal,
       unallocated: left,
-      isOverAllocated: BudgetCalculator.isOverAllocated(left),
-      overAllocatedBy: BudgetCalculator.overAllocatedBy(left),
+      isOverAllocated: isOver,
+      overAllocatedBy: BudgetCalculator.overAllocatedBy(
+        period.key,
+        allocations,
+        income,
+      ),
       lines: lines,
     );
   }

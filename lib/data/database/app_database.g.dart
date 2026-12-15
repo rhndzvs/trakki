@@ -1088,6 +1088,17 @@ class $PeriodIncomeTableTable extends PeriodIncomeTable
       'REFERENCES income_sources (id)',
     ),
   );
+  static const VerificationMeta _amountMinorMeta = const VerificationMeta(
+    'amountMinor',
+  );
+  @override
+  late final GeneratedColumn<int> amountMinor = GeneratedColumn<int>(
+    'amount_minor',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
   static const VerificationMeta _unitsMeta = const VerificationMeta('units');
   @override
   late final GeneratedColumn<int> units = GeneratedColumn<int>(
@@ -1105,6 +1116,7 @@ class $PeriodIncomeTableTable extends PeriodIncomeTable
     deletedAt,
     periodKey,
     incomeSourceId,
+    amountMinor,
     units,
   ];
   @override
@@ -1165,6 +1177,17 @@ class $PeriodIncomeTableTable extends PeriodIncomeTable
     } else if (isInserting) {
       context.missing(_incomeSourceIdMeta);
     }
+    if (data.containsKey('amount_minor')) {
+      context.handle(
+        _amountMinorMeta,
+        amountMinor.isAcceptableOrUnknown(
+          data['amount_minor']!,
+          _amountMinorMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMinorMeta);
+    }
     if (data.containsKey('units')) {
       context.handle(
         _unitsMeta,
@@ -1204,6 +1227,10 @@ class $PeriodIncomeTableTable extends PeriodIncomeTable
         DriftSqlType.string,
         data['${effectivePrefix}income_source_id'],
       )!,
+      amountMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount_minor'],
+      )!,
       units: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}units'],
@@ -1234,7 +1261,11 @@ class PeriodIncomeRow extends DataClass implements Insertable<PeriodIncomeRow> {
   final String periodKey;
   final String incomeSourceId;
 
-  /// Workdays for `per_day` sources. Null for `fixed`.
+  /// The source's pay for this period in centavos: the fixed amount, or the
+  /// daily rate for `per_day`. An input the user can edit, not a total.
+  final int amountMinor;
+
+  /// Workdays for `per_day` sources. Null for `fixed`, or not entered yet.
   final int? units;
   const PeriodIncomeRow({
     required this.id,
@@ -1243,6 +1274,7 @@ class PeriodIncomeRow extends DataClass implements Insertable<PeriodIncomeRow> {
     this.deletedAt,
     required this.periodKey,
     required this.incomeSourceId,
+    required this.amountMinor,
     this.units,
   });
   @override
@@ -1256,6 +1288,7 @@ class PeriodIncomeRow extends DataClass implements Insertable<PeriodIncomeRow> {
     }
     map['period_key'] = Variable<String>(periodKey);
     map['income_source_id'] = Variable<String>(incomeSourceId);
+    map['amount_minor'] = Variable<int>(amountMinor);
     if (!nullToAbsent || units != null) {
       map['units'] = Variable<int>(units);
     }
@@ -1272,6 +1305,7 @@ class PeriodIncomeRow extends DataClass implements Insertable<PeriodIncomeRow> {
           : Value(deletedAt),
       periodKey: Value(periodKey),
       incomeSourceId: Value(incomeSourceId),
+      amountMinor: Value(amountMinor),
       units: units == null && nullToAbsent
           ? const Value.absent()
           : Value(units),
@@ -1290,6 +1324,7 @@ class PeriodIncomeRow extends DataClass implements Insertable<PeriodIncomeRow> {
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
       periodKey: serializer.fromJson<String>(json['periodKey']),
       incomeSourceId: serializer.fromJson<String>(json['incomeSourceId']),
+      amountMinor: serializer.fromJson<int>(json['amountMinor']),
       units: serializer.fromJson<int?>(json['units']),
     );
   }
@@ -1303,6 +1338,7 @@ class PeriodIncomeRow extends DataClass implements Insertable<PeriodIncomeRow> {
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
       'periodKey': serializer.toJson<String>(periodKey),
       'incomeSourceId': serializer.toJson<String>(incomeSourceId),
+      'amountMinor': serializer.toJson<int>(amountMinor),
       'units': serializer.toJson<int?>(units),
     };
   }
@@ -1314,6 +1350,7 @@ class PeriodIncomeRow extends DataClass implements Insertable<PeriodIncomeRow> {
     Value<DateTime?> deletedAt = const Value.absent(),
     String? periodKey,
     String? incomeSourceId,
+    int? amountMinor,
     Value<int?> units = const Value.absent(),
   }) => PeriodIncomeRow(
     id: id ?? this.id,
@@ -1322,6 +1359,7 @@ class PeriodIncomeRow extends DataClass implements Insertable<PeriodIncomeRow> {
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
     periodKey: periodKey ?? this.periodKey,
     incomeSourceId: incomeSourceId ?? this.incomeSourceId,
+    amountMinor: amountMinor ?? this.amountMinor,
     units: units.present ? units.value : this.units,
   );
   PeriodIncomeRow copyWithCompanion(PeriodIncomeTableCompanion data) {
@@ -1334,6 +1372,9 @@ class PeriodIncomeRow extends DataClass implements Insertable<PeriodIncomeRow> {
       incomeSourceId: data.incomeSourceId.present
           ? data.incomeSourceId.value
           : this.incomeSourceId,
+      amountMinor: data.amountMinor.present
+          ? data.amountMinor.value
+          : this.amountMinor,
       units: data.units.present ? data.units.value : this.units,
     );
   }
@@ -1347,6 +1388,7 @@ class PeriodIncomeRow extends DataClass implements Insertable<PeriodIncomeRow> {
           ..write('deletedAt: $deletedAt, ')
           ..write('periodKey: $periodKey, ')
           ..write('incomeSourceId: $incomeSourceId, ')
+          ..write('amountMinor: $amountMinor, ')
           ..write('units: $units')
           ..write(')'))
         .toString();
@@ -1360,6 +1402,7 @@ class PeriodIncomeRow extends DataClass implements Insertable<PeriodIncomeRow> {
     deletedAt,
     periodKey,
     incomeSourceId,
+    amountMinor,
     units,
   );
   @override
@@ -1372,6 +1415,7 @@ class PeriodIncomeRow extends DataClass implements Insertable<PeriodIncomeRow> {
           other.deletedAt == this.deletedAt &&
           other.periodKey == this.periodKey &&
           other.incomeSourceId == this.incomeSourceId &&
+          other.amountMinor == this.amountMinor &&
           other.units == this.units);
 }
 
@@ -1382,6 +1426,7 @@ class PeriodIncomeTableCompanion extends UpdateCompanion<PeriodIncomeRow> {
   final Value<DateTime?> deletedAt;
   final Value<String> periodKey;
   final Value<String> incomeSourceId;
+  final Value<int> amountMinor;
   final Value<int?> units;
   final Value<int> rowid;
   const PeriodIncomeTableCompanion({
@@ -1391,6 +1436,7 @@ class PeriodIncomeTableCompanion extends UpdateCompanion<PeriodIncomeRow> {
     this.deletedAt = const Value.absent(),
     this.periodKey = const Value.absent(),
     this.incomeSourceId = const Value.absent(),
+    this.amountMinor = const Value.absent(),
     this.units = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -1401,13 +1447,15 @@ class PeriodIncomeTableCompanion extends UpdateCompanion<PeriodIncomeRow> {
     this.deletedAt = const Value.absent(),
     required String periodKey,
     required String incomeSourceId,
+    required int amountMinor,
     this.units = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        createdAt = Value(createdAt),
        updatedAt = Value(updatedAt),
        periodKey = Value(periodKey),
-       incomeSourceId = Value(incomeSourceId);
+       incomeSourceId = Value(incomeSourceId),
+       amountMinor = Value(amountMinor);
   static Insertable<PeriodIncomeRow> custom({
     Expression<String>? id,
     Expression<DateTime>? createdAt,
@@ -1415,6 +1463,7 @@ class PeriodIncomeTableCompanion extends UpdateCompanion<PeriodIncomeRow> {
     Expression<DateTime>? deletedAt,
     Expression<String>? periodKey,
     Expression<String>? incomeSourceId,
+    Expression<int>? amountMinor,
     Expression<int>? units,
     Expression<int>? rowid,
   }) {
@@ -1425,6 +1474,7 @@ class PeriodIncomeTableCompanion extends UpdateCompanion<PeriodIncomeRow> {
       if (deletedAt != null) 'deleted_at': deletedAt,
       if (periodKey != null) 'period_key': periodKey,
       if (incomeSourceId != null) 'income_source_id': incomeSourceId,
+      if (amountMinor != null) 'amount_minor': amountMinor,
       if (units != null) 'units': units,
       if (rowid != null) 'rowid': rowid,
     });
@@ -1437,6 +1487,7 @@ class PeriodIncomeTableCompanion extends UpdateCompanion<PeriodIncomeRow> {
     Value<DateTime?>? deletedAt,
     Value<String>? periodKey,
     Value<String>? incomeSourceId,
+    Value<int>? amountMinor,
     Value<int?>? units,
     Value<int>? rowid,
   }) {
@@ -1447,6 +1498,7 @@ class PeriodIncomeTableCompanion extends UpdateCompanion<PeriodIncomeRow> {
       deletedAt: deletedAt ?? this.deletedAt,
       periodKey: periodKey ?? this.periodKey,
       incomeSourceId: incomeSourceId ?? this.incomeSourceId,
+      amountMinor: amountMinor ?? this.amountMinor,
       units: units ?? this.units,
       rowid: rowid ?? this.rowid,
     );
@@ -1473,6 +1525,9 @@ class PeriodIncomeTableCompanion extends UpdateCompanion<PeriodIncomeRow> {
     if (incomeSourceId.present) {
       map['income_source_id'] = Variable<String>(incomeSourceId.value);
     }
+    if (amountMinor.present) {
+      map['amount_minor'] = Variable<int>(amountMinor.value);
+    }
     if (units.present) {
       map['units'] = Variable<int>(units.value);
     }
@@ -1491,6 +1546,7 @@ class PeriodIncomeTableCompanion extends UpdateCompanion<PeriodIncomeRow> {
           ..write('deletedAt: $deletedAt, ')
           ..write('periodKey: $periodKey, ')
           ..write('incomeSourceId: $incomeSourceId, ')
+          ..write('amountMinor: $amountMinor, ')
           ..write('units: $units, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -4698,6 +4754,7 @@ typedef $$PeriodIncomeTableTableCreateCompanionBuilder =
       Value<DateTime?> deletedAt,
       required String periodKey,
       required String incomeSourceId,
+      required int amountMinor,
       Value<int?> units,
       Value<int> rowid,
     });
@@ -4709,6 +4766,7 @@ typedef $$PeriodIncomeTableTableUpdateCompanionBuilder =
       Value<DateTime?> deletedAt,
       Value<String> periodKey,
       Value<String> incomeSourceId,
+      Value<int> amountMinor,
       Value<int?> units,
       Value<int> rowid,
     });
@@ -4779,6 +4837,11 @@ class $$PeriodIncomeTableTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<int> get amountMinor => $composableBuilder(
+    column: $table.amountMinor,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<int> get units => $composableBuilder(
     column: $table.units,
     builder: (column) => ColumnFilters(column),
@@ -4842,6 +4905,11 @@ class $$PeriodIncomeTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get amountMinor => $composableBuilder(
+    column: $table.amountMinor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get units => $composableBuilder(
     column: $table.units,
     builder: (column) => ColumnOrderings(column),
@@ -4894,6 +4962,11 @@ class $$PeriodIncomeTableTableAnnotationComposer
 
   GeneratedColumn<String> get periodKey =>
       $composableBuilder(column: $table.periodKey, builder: (column) => column);
+
+  GeneratedColumn<int> get amountMinor => $composableBuilder(
+    column: $table.amountMinor,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get units =>
       $composableBuilder(column: $table.units, builder: (column) => column);
@@ -4962,6 +5035,7 @@ class $$PeriodIncomeTableTableTableManager
                 Value<DateTime?> deletedAt = const Value.absent(),
                 Value<String> periodKey = const Value.absent(),
                 Value<String> incomeSourceId = const Value.absent(),
+                Value<int> amountMinor = const Value.absent(),
                 Value<int?> units = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PeriodIncomeTableCompanion(
@@ -4971,6 +5045,7 @@ class $$PeriodIncomeTableTableTableManager
                 deletedAt: deletedAt,
                 periodKey: periodKey,
                 incomeSourceId: incomeSourceId,
+                amountMinor: amountMinor,
                 units: units,
                 rowid: rowid,
               ),
@@ -4982,6 +5057,7 @@ class $$PeriodIncomeTableTableTableManager
                 Value<DateTime?> deletedAt = const Value.absent(),
                 required String periodKey,
                 required String incomeSourceId,
+                required int amountMinor,
                 Value<int?> units = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PeriodIncomeTableCompanion.insert(
@@ -4991,6 +5067,7 @@ class $$PeriodIncomeTableTableTableManager
                 deletedAt: deletedAt,
                 periodKey: periodKey,
                 incomeSourceId: incomeSourceId,
+                amountMinor: amountMinor,
                 units: units,
                 rowid: rowid,
               ),

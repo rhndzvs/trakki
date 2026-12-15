@@ -64,22 +64,27 @@ IncomeSource fixedSource(String id, int minor, {bool archived = false}) =>
       archived: archived,
     );
 
-IncomeSource perDaySource(String id, int rateMinor) => IncomeSource(
-  id: id,
-  name: id,
-  payModel: PayModel.perDay,
-  amount: Money(rateMinor),
-  archived: false,
-);
+IncomeSource perDaySource(String id, int rateMinor, {bool archived = false}) =>
+    IncomeSource(
+      id: id,
+      name: id,
+      payModel: PayModel.perDay,
+      amount: Money(rateMinor),
+      archived: archived,
+    );
 
-PeriodIncome workdays(
-  String sourceId,
-  int? units, {
+/// A source's saved pay for one period: [amountMinor] is the fixed amount or
+/// the daily rate for that period only.
+PeriodIncome incomeRow(
+  String sourceId, {
+  required int amountMinor,
+  int? units,
   String periodKey = '2026-11',
 }) => PeriodIncome(
   id: 'pi-$sourceId-$periodKey',
   periodKey: periodKey,
   incomeSourceId: sourceId,
+  amount: Money(amountMinor),
   units: units,
 );
 

@@ -55,16 +55,75 @@ abstract final class BudgetCalculator {
     return total;
   }
 
-  /// Income minus allocated. Negative means over-allocated. Each allocation is
-  /// rounded on its own, so a one-centavo difference lands here.
+  /// Income minus the rounded allocations: the plain difference. Each
+  /// allocation is rounded on its own, so this can drift by a centavo or so.
+  /// Screens show [displayUnallocated] instead.
   static Money unallocated(Money totalIncome, Money totalAllocated) =>
       totalIncome - totalAllocated;
 
-  static bool isOverAllocated(Money unallocated) => unallocated.isNegative;
+  /// [raw] from [unallocated], clamped at zero when the plan is not
+  /// over-allocated. Rounding drift must never show as negative money on a
+  /// valid plan. When the plan is over, [raw] is returned as is; the exact
+  /// excess is [overAllocatedBy].
+  static Money displayUnallocated(Money raw, {required bool isOverAllocated}) =>
+      !isOverAllocated && raw.isNegative ? Money.zero : raw;
 
-  /// How much the plan exceeds income. Zero when it does not.
-  static Money overAllocatedBy(Money unallocated) =>
-      unallocated.isNegative ? -unallocated : Money.zero;
+  /// Whether the exact plan, before any rounding, is more than income.
+  ///
+  /// A plan whose percentages add up to 100% or less with no fixed amounts is
+  /// never flagged, whatever the income.
+  static bool isOverAllocated(
+    String periodKey,
+    List<Allocation> allocations,
+    Money totalIncome,
+  ) => _exactExcess(periodKey, allocations, totalIncome) > 0;
+
+  /// How much the exact plan exceeds income, rounded up to whole centavos.
+  /// Zero when it does not exceed income.
+  static Money overAllocatedBy(
+    String periodKey,
+    List<Allocation> allocations,
+    Money totalIncome,
+  ) {
+    final excess = _exactExcess(periodKey, allocations, totalIncome);
+    if (excess <= 0) {
+      return Money.zero;
+    }
+    return Money((excess + _basisPointsPerWhole - 1) ~/ _basisPointsPerWhole);
+  }
+
+  static const int _basisPointsPerWhole = 10000;
+
+  /// Exact plan minus income, in ten-thousandths of a centavo, so nothing is
+  /// rounded before the comparison:
+  ///
+  ///   fixed×10000 + income×percentBasisPoints − income×10000
+  ///
+  /// Integer math only. Stays inside 64-bit range for any realistic budget
+  /// (income × total basis points below about 9.2e18).
+  static int _exactExcess(
+    String periodKey,
+    List<Allocation> allocations,
+    Money totalIncome,
+  ) {
+    var fixedMinor = 0;
+    var percentBasisPoints = 0;
+    for (final a in allocations) {
+      if (a.periodKey != periodKey) {
+        continue;
+      }
+      switch (a.mode) {
+        case AllocationMode.fixed:
+          fixedMinor += a.value;
+        case AllocationMode.percent:
+          percentBasisPoints += a.value;
+      }
+    }
+    final income = totalIncome.minor;
+    return fixedMinor * _basisPointsPerWhole +
+        income * percentBasisPoints -
+        income * _basisPointsPerWhole;
+  }
 
   /// The first savings category by sort order, or null if there is none.
   /// Only this one receives the unallocated bonus.

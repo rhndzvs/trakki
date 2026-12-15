@@ -116,6 +116,8 @@ void main() {
     await repo.archive(a.id);
     expect((await repo.watchActive().first).map((s) => s.id), [b.id]);
     expect((await row(a.id)).archived, isTrue);
+    // watchAll still includes it, for past periods.
+    expect((await repo.watchAll().first).map((s) => s.id), [a.id, b.id]);
 
     await repo.unarchive(a.id);
     expect((await repo.watchActive().first).map((s) => s.id), [a.id, b.id]);

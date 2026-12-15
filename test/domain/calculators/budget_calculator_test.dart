@@ -69,13 +69,19 @@ void main() {
   });
 
   group('totals', () {
+    bool isOver(List<Allocation> allocations, Money totalIncome) =>
+        BudgetCalculator.isOverAllocated('2026-11', allocations, totalIncome);
+
+    Money overBy(List<Allocation> allocations, Money totalIncome) =>
+        BudgetCalculator.overAllocatedBy('2026-11', allocations, totalIncome);
+
     test('no allocations: everything is unallocated', () {
       final allocated = BudgetCalculator.totalAllocated('2026-11', [], income);
       final left = BudgetCalculator.unallocated(income, allocated);
       expect(allocated, Money.zero);
       expect(left, income);
-      expect(BudgetCalculator.isOverAllocated(left), isFalse);
-      expect(BudgetCalculator.overAllocatedBy(left), Money.zero);
+      expect(isOver([], income), isFalse);
+      expect(overBy([], income), Money.zero);
     });
 
     test('percent allocations over 100% are over-allocated by the excess', () {
@@ -88,35 +94,37 @@ void main() {
       final left = BudgetCalculator.unallocated(income, allocated);
       expect(allocated, const Money(1540000));
       expect(left, const Money(-140000));
-      expect(BudgetCalculator.isOverAllocated(left), isTrue);
-      expect(BudgetCalculator.overAllocatedBy(left), const Money(140000));
+      expect(isOver(allocations, income), isTrue);
+      expect(overBy(allocations, income), const Money(140000));
     });
 
     test('a fixed allocation larger than income is over-allocated', () {
-      final allocated = BudgetCalculator.totalAllocated('2026-11', [
-        fixed('rent', 1500000),
-      ], income);
-      final left = BudgetCalculator.unallocated(income, allocated);
-      expect(BudgetCalculator.overAllocatedBy(left), const Money(100000));
+      final allocations = [fixed('rent', 1500000)];
+      expect(isOver(allocations, income), isTrue);
+      expect(overBy(allocations, income), const Money(100000));
     });
 
     test('exactly 100% is not over-allocated', () {
-      final allocated = BudgetCalculator.totalAllocated('2026-11', [
-        percent('a', 10000),
-      ], income);
-      final left = BudgetCalculator.unallocated(income, allocated);
-      expect(left, Money.zero);
-      expect(BudgetCalculator.isOverAllocated(left), isFalse);
+      final allocations = [percent('a', 10000)];
+      final allocated = BudgetCalculator.totalAllocated(
+        '2026-11',
+        allocations,
+        income,
+      );
+      expect(BudgetCalculator.unallocated(income, allocated), Money.zero);
+      expect(isOver(allocations, income), isFalse);
     });
 
     test('zero income with fixed allocations is over-allocated', () {
-      final allocated = BudgetCalculator.totalAllocated('2026-11', [
-        fixed('c', 176000),
-        percent('s', 3000),
-      ], Money.zero);
-      final left = BudgetCalculator.unallocated(Money.zero, allocated);
+      final allocations = [fixed('c', 176000), percent('s', 3000)];
+      final allocated = BudgetCalculator.totalAllocated(
+        '2026-11',
+        allocations,
+        Money.zero,
+      );
       expect(allocated, const Money(176000));
-      expect(BudgetCalculator.overAllocatedBy(left), const Money(176000));
+      expect(isOver(allocations, Money.zero), isTrue);
+      expect(overBy(allocations, Money.zero), const Money(176000));
     });
 
     test('one-centavo rounding difference lands in unallocated', () {
@@ -136,17 +144,42 @@ void main() {
       expect(BudgetCalculator.unallocated(tiny, allocated), const Money(1));
     });
 
-    test('rounding can also push allocated one centavo over income', () {
-      // 50% of 1 centavo rounds up to 1, twice.
+    test('rounding drift over income is not over-allocation', () {
+      // 50% of 1 centavo rounds up to 1, twice: the rounded total is 2.
       const oneCentavo = Money(1);
-      final allocated = BudgetCalculator.totalAllocated('2026-11', [
-        percent('a', 5000),
-        percent('b', 5000),
-      ], oneCentavo);
+      final allocations = [percent('a', 5000), percent('b', 5000)];
+      final allocated = BudgetCalculator.totalAllocated(
+        '2026-11',
+        allocations,
+        oneCentavo,
+      );
+      final raw = BudgetCalculator.unallocated(oneCentavo, allocated);
       expect(allocated, const Money(2));
+      expect(raw, const Money(-1));
+      // The exact plan is 100% of income, so it is valid.
+      expect(isOver(allocations, oneCentavo), isFalse);
+      expect(overBy(allocations, oneCentavo), Money.zero);
+      // And the drift is never shown as negative money.
       expect(
-        BudgetCalculator.unallocated(oneCentavo, allocated),
-        const Money(-1),
+        BudgetCalculator.displayUnallocated(raw, isOverAllocated: false),
+        Money.zero,
+      );
+    });
+
+    test('displayUnallocated keeps a real shortfall when over', () {
+      expect(
+        BudgetCalculator.displayUnallocated(
+          const Money(-500),
+          isOverAllocated: true,
+        ),
+        const Money(-500),
+      );
+      expect(
+        BudgetCalculator.displayUnallocated(
+          const Money(700),
+          isOverAllocated: false,
+        ),
+        const Money(700),
       );
     });
 
@@ -156,6 +189,113 @@ void main() {
         percent('a', 9000, periodKey: '2026-12'),
       ], income);
       expect(allocated, const Money(420000));
+    });
+  });
+
+  group('exact over-allocation', () {
+    bool isOver(List<Allocation> allocations, int incomeMinor) =>
+        BudgetCalculator.isOverAllocated(
+          '2026-11',
+          allocations,
+          Money(incomeMinor),
+        );
+
+    Money overBy(List<Allocation> allocations, int incomeMinor) =>
+        BudgetCalculator.overAllocatedBy(
+          '2026-11',
+          allocations,
+          Money(incomeMinor),
+        );
+
+    test('1 centavo split 50/50 is not over-allocated', () {
+      expect(isOver([percent('a', 5000), percent('b', 5000)], 1), isFalse);
+    });
+
+    final validPlans = <String, List<int>>{
+      '50/50': [5000, 5000],
+      '33.33/33.33/33.34': [3333, 3333, 3334],
+      '33.33 × 3 (99.99%)': [3333, 3333, 3333],
+    };
+
+    validPlans.forEach((name, basisPoints) {
+      test('$name is never flagged for any income 0 to 2000 centavos', () {
+        final allocations = [
+          for (var i = 0; i < basisPoints.length; i++)
+            percent('c$i', basisPoints[i]),
+        ];
+        for (var incomeMinor = 0; incomeMinor <= 2000; incomeMinor++) {
+          final income = Money(incomeMinor);
+          final raw = BudgetCalculator.unallocated(
+            income,
+            BudgetCalculator.totalAllocated('2026-11', allocations, income),
+          );
+          final over = isOver(allocations, incomeMinor);
+          expect(over, isFalse, reason: 'income $incomeMinor');
+          expect(
+            overBy(allocations, incomeMinor),
+            Money.zero,
+            reason: 'income $incomeMinor',
+          );
+          expect(
+            BudgetCalculator.displayUnallocated(raw, isOverAllocated: over),
+            isNot(lessThan(Money.zero)),
+            reason: 'income $incomeMinor',
+          );
+        }
+      });
+    });
+
+    test('100.01% on a large income is flagged with the exact excess', () {
+      // ₱1,000,000,000.00 × 0.01% = ₱100,000.00
+      const billionPesos = 100000000000;
+      final allocations = [percent('a', 10001)];
+      expect(isOver(allocations, billionPesos), isTrue);
+      expect(overBy(allocations, billionPesos), const Money(10000000));
+    });
+
+    test('100.01% of 1 centavo is flagged, rounded up to 1 centavo', () {
+      final allocations = [percent('a', 10001)];
+      expect(isOver(allocations, 1), isTrue);
+      expect(overBy(allocations, 1), const Money(1));
+    });
+
+    test('a fixed amount larger than income: exact difference', () {
+      final allocations = [fixed('rent', 1400001)];
+      expect(isOver(allocations, 1400000), isTrue);
+      expect(overBy(allocations, 1400000), const Money(1));
+    });
+
+    test('a fixed amount equal to income is not over', () {
+      expect(isOver([fixed('rent', 1400000)], 1400000), isFalse);
+    });
+
+    test('fixed plus percent: exact sum is compared, excess rounded up', () {
+      // 100 + 70% of 333 = 100 + 233.1 = 333.1 > 333.
+      final allocations = [fixed('f', 100), percent('p', 7000)];
+      expect(isOver(allocations, 333), isTrue);
+      expect(overBy(allocations, 333), const Money(1));
+      // 100 + 70% of 334 = 333.8 <= 334.
+      expect(isOver(allocations, 334), isFalse);
+    });
+
+    test('Intern plan with 10 workdays is over by the exact amount', () {
+      // 176,000 + 80% of 700,000 = 736,000, over by 36,000.
+      final allocations = [
+        fixed('commute', 176000),
+        percent('savings', 3000),
+        percent('wants', 2000),
+        percent('family', 3000),
+      ];
+      expect(isOver(allocations, 700000), isTrue);
+      expect(overBy(allocations, 700000), const Money(36000));
+    });
+
+    test('allocations from other periods are ignored', () {
+      final allocations = [
+        percent('a', 10000),
+        percent('a', 9000, periodKey: '2026-12'),
+      ];
+      expect(isOver(allocations, 1400000), isFalse);
     });
   });
 

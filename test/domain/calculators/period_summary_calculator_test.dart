@@ -42,7 +42,7 @@ PeriodSummary summarize({
   categories: categories ?? internCategories,
   allocations: allocations ?? internAllocations(),
   sources: [perDaySource('job', 70000)],
-  periodIncomes: [workdays('job', workdayCount)],
+  periodIncomes: [incomeRow('job', amountMinor: 70000, units: workdayCount)],
   periodBudget: periodBudget ?? budget(),
   transactions: transactions,
 );
@@ -223,10 +223,45 @@ void main() {
   test('a category with no allocation has allocated zero', () {
     final s = summarize(
       allocations: [percent('savings', 3000)],
-      transactions: [expense('wants', 0 + 1, day(2026, 11, 10))],
+      transactions: [expense('wants', 1, day(2026, 11, 10))],
     );
     final line = lineFor(s, 'wants');
     expect(line.allocated, Money.zero);
     expect(line.status, CategoryStatus.over);
+  });
+
+  test('rounding drift is not over-allocation and never shows negative', () {
+    // Income of 1 centavo split 50/50: each half rounds up to 1 centavo.
+    final s = PeriodSummaryCalculator.calculate(
+      period: nov,
+      today: day(2026, 11, 20),
+      categories: [category('a', sortOrder: 0), category('b', sortOrder: 1)],
+      allocations: [percent('a', 5000), percent('b', 5000)],
+      sources: [fixedSource('tip', 1)],
+      periodIncomes: [incomeRow('tip', amountMinor: 1)],
+      periodBudget: budget(),
+      transactions: const [],
+    );
+    expect(s.totalIncome, const Money(1));
+    expect(s.totalAllocated, const Money(2));
+    expect(s.isOverAllocated, isFalse);
+    expect(s.overAllocatedBy, Money.zero);
+    expect(s.unallocated, Money.zero);
+  });
+
+  test('changing the source default does not change this period', () {
+    // Same saved period row, source default raised to ₱800/day.
+    final s = PeriodSummaryCalculator.calculate(
+      period: nov,
+      today: day(2026, 11, 20),
+      categories: internCategories,
+      allocations: internAllocations(),
+      sources: [perDaySource('job', 80000, archived: true)],
+      periodIncomes: [incomeRow('job', amountMinor: 70000, units: 20)],
+      periodBudget: budget(),
+      transactions: const [],
+    );
+    expect(s.totalIncome, const Money(1400000));
+    expect(lineFor(s, 'savings').target, const Money(524000));
   });
 }

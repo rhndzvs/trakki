@@ -31,6 +31,14 @@ class LocalIncomeSourceRepository implements IncomeSourceRepository {
           .map((rows) => rows.map((r) => r.toDomain()).toList());
 
   @override
+  Stream<List<IncomeSource>> watchAll() =>
+      (_db.select(_table)
+            ..where((t) => t.deletedAt.isNull())
+            ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]))
+          .watch()
+          .map((rows) => rows.map((r) => r.toDomain()).toList());
+
+  @override
   Future<IncomeSource?> getById(String id) async {
     final row = await (_db.select(
       _table,

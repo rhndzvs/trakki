@@ -48,7 +48,9 @@ class PeriodSummary {
   final Money totalIncome;
   final Money totalAllocated;
 
-  /// Negative when over-allocated.
+  /// Income minus the rounded allocations. Never below zero unless the plan
+  /// is over-allocated; then it may differ from [overAllocatedBy] by a few
+  /// centavos of rounding, so error messages use [overAllocatedBy].
   final Money unallocated;
   final bool isOverAllocated;
 

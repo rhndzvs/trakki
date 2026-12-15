@@ -6,42 +6,55 @@ import 'test_fixtures.dart';
 
 void main() {
   group('incomeForSource', () {
-    test('fixed source gives its amount', () {
+    test('fixed source gives the amount saved for the period', () {
       expect(
-        IncomeCalculator.incomeForSource(fixedSource('s', 500000), nov, []),
+        IncomeCalculator.incomeForSource(fixedSource('s', 500000), nov, [
+          incomeRow('s', amountMinor: 500000),
+        ]),
         const Money(500000),
       );
     });
 
-    test('per-day source gives rate × workdays (PRD 6.5: 700 × 20)', () {
+    test('per-day source gives the period rate × workdays (PRD 6.5)', () {
       expect(
         IncomeCalculator.incomeForSource(perDaySource('s', 70000), nov, [
-          workdays('s', 20),
+          incomeRow('s', amountMinor: 70000, units: 20),
         ]),
         const Money(1400000),
       );
     });
 
-    test('per-day source with no workday entry gives zero', () {
+    test('uses the period amount, never the source\'s current amount', () {
+      // The source's default changed to 80000 after this period was saved.
+      expect(
+        IncomeCalculator.incomeForSource(perDaySource('s', 80000), nov, [
+          incomeRow('s', amountMinor: 70000, units: 20),
+        ]),
+        const Money(1400000),
+      );
+      expect(
+        IncomeCalculator.incomeForSource(fixedSource('f', 999999), nov, [
+          incomeRow('f', amountMinor: 500000),
+        ]),
+        const Money(500000),
+      );
+    });
+
+    test('a source with no entry for the period contributes zero', () {
+      expect(
+        IncomeCalculator.incomeForSource(fixedSource('s', 500000), nov, []),
+        Money.zero,
+      );
       expect(
         IncomeCalculator.incomeForSource(perDaySource('s', 70000), nov, []),
         Money.zero,
       );
     });
 
-    test('per-day source with null units gives zero', () {
+    test('per-day entry with empty workdays gives zero', () {
       expect(
         IncomeCalculator.incomeForSource(perDaySource('s', 70000), nov, [
-          workdays('s', null),
-        ]),
-        Money.zero,
-      );
-    });
-
-    test('per-day source only uses this period\'s entry', () {
-      expect(
-        IncomeCalculator.incomeForSource(perDaySource('s', 70000), nov, [
-          workdays('s', 22, periodKey: '2026-12'),
+          incomeRow('s', amountMinor: 70000),
         ]),
         Money.zero,
       );
@@ -50,16 +63,25 @@ void main() {
     test('zero workdays gives zero', () {
       expect(
         IncomeCalculator.incomeForSource(perDaySource('s', 70000), nov, [
-          workdays('s', 0),
+          incomeRow('s', amountMinor: 70000, units: 0),
         ]),
         Money.zero,
       );
     });
 
-    test('a workday entry for another source is not used', () {
+    test('only this period\'s entry is used', () {
       expect(
         IncomeCalculator.incomeForSource(perDaySource('s', 70000), nov, [
-          workdays('other', 20),
+          incomeRow('s', amountMinor: 70000, units: 22, periodKey: '2026-12'),
+        ]),
+        Money.zero,
+      );
+    });
+
+    test('an entry for another source is not used', () {
+      expect(
+        IncomeCalculator.incomeForSource(perDaySource('s', 70000), nov, [
+          incomeRow('other', amountMinor: 70000, units: 20),
         ]),
         Money.zero,
       );
@@ -71,7 +93,10 @@ void main() {
       final total = IncomeCalculator.totalIncome(
         period: nov,
         sources: [perDaySource('job', 70000), fixedSource('allowance', 200000)],
-        periodIncomes: [workdays('job', 20)],
+        periodIncomes: [
+          incomeRow('job', amountMinor: 70000, units: 20),
+          incomeRow('allowance', amountMinor: 200000),
+        ],
         transactions: [income(50000, day(2026, 11, 15))],
       );
       expect(total, const Money(1400000 + 200000 + 50000));
@@ -81,7 +106,7 @@ void main() {
       final total = IncomeCalculator.totalIncome(
         period: nov,
         sources: [fixedSource('s', 100000)],
-        periodIncomes: [],
+        periodIncomes: [incomeRow('s', amountMinor: 100000)],
         transactions: [expense('wants', 30000, day(2026, 11, 15))],
       );
       expect(total, const Money(100000));
@@ -114,16 +139,30 @@ void main() {
       );
     });
 
-    // Current behavior, on purpose: the caller decides which sources apply.
-    // See the summary note about archived fixed sources and history.
-    test('counts archived sources it is given', () {
+    test('an archived source with an entry still counts', () {
       final total = IncomeCalculator.totalIncome(
         period: nov,
-        sources: [fixedSource('old', 300000, archived: true)],
-        periodIncomes: [],
+        sources: [
+          fixedSource('old', 300000, archived: true),
+          perDaySource('gig', 50000, archived: true),
+        ],
+        periodIncomes: [
+          incomeRow('old', amountMinor: 300000),
+          incomeRow('gig', amountMinor: 50000, units: 4),
+        ],
         transactions: [],
       );
-      expect(total, const Money(300000));
+      expect(total, const Money(500000));
+    });
+
+    test('an entry whose source is not given contributes zero', () {
+      final total = IncomeCalculator.totalIncome(
+        period: nov,
+        sources: [],
+        periodIncomes: [incomeRow('unknown', amountMinor: 300000)],
+        transactions: [],
+      );
+      expect(total, Money.zero);
     });
   });
 }

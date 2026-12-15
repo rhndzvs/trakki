@@ -6,6 +6,10 @@ abstract interface class IncomeSourceRepository {
   /// Sources that are not archived, oldest first.
   Stream<List<IncomeSource>> watchActive();
 
+  /// All sources including archived ones, oldest first. Past periods need
+  /// archived sources so their saved income still counts.
+  Stream<List<IncomeSource>> watchAll();
+
   Future<IncomeSource?> getById(String id);
 
   Future<IncomeSource> add({
@@ -16,9 +20,11 @@ abstract interface class IncomeSourceRepository {
 
   Future<void> rename(String id, String name);
 
-  /// Sets the fixed amount or the daily rate, depending on the pay model.
+  /// Sets the default fixed amount or daily rate, depending on the pay model.
+  /// Only periods created afterwards use it; existing periods keep their own.
   Future<void> changeAmount(String id, Money amount);
 
+  /// Hides the source from new periods. Existing periods keep counting it.
   Future<void> archive(String id);
 
   Future<void> unarchive(String id);

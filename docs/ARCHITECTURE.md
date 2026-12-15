@@ -192,13 +192,16 @@ The base columns live in one Drift mixin (`BaseColumns`). Timestamps are written
 | amount_minor | int | Fixed amount per period, or daily rate for `per_day` |
 | archived | bool | |
 
-**period_income** (units for each income source in each period)
+**period_income** (each income source's pay in each period: a snapshot)
 
 | Column | Type | Notes |
 |---|---|---|
 | period_key | text | `YYYY-MM`, see 8 |
 | income_source_id | text | FK |
-| units | int, nullable | Number of workdays for `per_day`. Null for `fixed`. |
+| amount_minor | int, not null, CHECK `>= 0` | This period's pay: the fixed amount, or the daily rate for `per_day`. An input the user can edit, not a stored total. |
+| units | int, nullable | Number of workdays for `per_day`. Null for `fixed`, or not entered yet. |
+
+Each period keeps its own `amount_minor`. Changing a source's default amount, or archiving the source, never touches existing rows, so past periods keep their income. `ensurePeriod(periodKey)` creates a row for every active (not archived) source that has none. It copies the amount from that source's latest earlier period, or uses the source's current amount if there is no earlier one. Units start empty. `setUnits` and `setAmount` create a missing row the same way.
 
 **categories**
 
@@ -249,6 +252,7 @@ Index `transactions(occurred_on)` and `transactions(category_id, occurred_on)`.
 
 - Drift schema version starts at 1. Every change bumps the version and adds a migration step.
 - Never edit a migration that has shipped.
+- Schema version 1 has not shipped yet, and no device has created the database. Until the first release, version 1 is edited in place (for example, `period_income.amount_minor` was added this way) with no migration step. From the first release on, the rules above apply.
 - Use Drift's schema verification tests once the first release is out.
 
 ## 8. Budget periods
@@ -270,20 +274,35 @@ All of these are pure functions in `domain/calculators/`, one class per area, ea
 
 ```
 incomeFor(source, period):
-  fixed    -> source.amount
-  per_day  -> source.amount * period_income.units
+  row = period_income for (period.key, source.id)
+  no row   -> 0
+  fixed    -> row.amount
+  per_day  -> row.amount * row.units        # empty units -> 0
+  # source.amount is never read here; it is only the default for new periods
 
 totalIncome(period) =
-    sum(incomeFor(source, period) for each active source)
+    sum(incomeFor(source, period) for each source given, archived included)
   + sum(income transactions in period)
 
 allocatedAmount(allocation, totalIncome):
-  percent -> totalIncome.percent(value)
+  percent -> totalIncome.percent(value)      # rounded per allocation
   fixed   -> Money(value)
 
-totalAllocated = sum(allocatedAmount)
-unallocated    = totalIncome - totalAllocated
-isOverAllocated = unallocated < 0
+totalAllocated = sum(allocatedAmount)        # rounded amounts
+rawUnallocated = totalIncome - totalAllocated
+
+# Over-allocation is decided exactly, before any rounding, by cross-multiplying:
+#   F = sum of fixed values (centavos), P = sum of percent basis points, I = income
+excess          = F*10000 + I*P - I*10000    # in 1/10000 of a centavo
+isOverAllocated = excess > 0
+overAllocatedBy = ceil(excess / 10000) if excess > 0 else 0   # whole centavos, rounded up
+# Percentages adding up to 100% or less, with no fixed amounts, are never flagged.
+
+unallocated (shown) =
+  0              if not isOverAllocated and rawUnallocated < 0   # rounding drift, never shown as negative
+  rawUnallocated otherwise
+# When over-allocated, rawUnallocated can differ from -overAllocatedBy by a few
+# centavos of rounding. Error messages use overAllocatedBy.
 
 savingsTarget(savingsCategory) =
   allocatedAmount(savingsCategory)
@@ -313,7 +332,7 @@ status(category, period, today):          # integer math only, no double
     otherwise                 -> onTarget
 ```
 
-`today` is passed in, so calculators never read the clock. `PeriodSummaryCalculator` combines all of the above into one `PeriodSummary` for the Budget screen. Calculators use only the lists they are given: callers leave out soft-deleted rows and choose which categories and sources to pass. `IncomeCalculator` counts every source it is given, archived or not.
+`today` is passed in, so calculators never read the clock. `PeriodSummaryCalculator` combines all of the above into one `PeriodSummary` for the Budget screen. Calculators use only the lists they are given: callers leave out soft-deleted rows and choose which categories and sources to pass. `IncomeCalculator` counts every source it is given, archived or not, and uses the source only for its pay model. Callers pass all sources (`watchAll()`), so a past period keeps counting a source that was archived later.
 
 Edge cases the tests must cover:
 

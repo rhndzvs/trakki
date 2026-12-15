@@ -3,7 +3,9 @@ import 'package:drift/drift.dart';
 import 'base_columns.dart';
 import 'income_sources_table.dart';
 
-/// Units (workdays) for each income source in each period.
+/// Each income source's pay for one period: a snapshot of its amount (or
+/// daily rate) plus the workdays. Past periods keep their own amount when the
+/// source's default changes or the source is archived.
 @DataClassName('PeriodIncomeRow')
 @TableIndex.sql(
   'CREATE UNIQUE INDEX period_income_period_source_live '
@@ -19,6 +21,13 @@ class PeriodIncomeTable extends Table with BaseColumns {
 
   TextColumn get incomeSourceId => text().references(IncomeSourcesTable, #id)();
 
-  /// Workdays for `per_day` sources. Null for `fixed`.
+  /// The source's pay for this period in centavos: the fixed amount, or the
+  /// daily rate for `per_day`. An input the user can edit, not a total.
+  IntColumn get amountMinor => integer()();
+
+  /// Workdays for `per_day` sources. Null for `fixed`, or not entered yet.
   IntColumn get units => integer().nullable()();
+
+  @override
+  List<String> get customConstraints => ['CHECK (amount_minor >= 0)'];
 }

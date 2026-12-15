@@ -89,6 +89,7 @@ extension PeriodIncomeRowMapper on PeriodIncomeRow {
     id: id,
     periodKey: periodKey,
     incomeSourceId: incomeSourceId,
+    amount: Money(amountMinor),
     units: units,
   );
 }
