@@ -59,4 +59,37 @@ void main() {
     expect(body.left, screen.left + AppSpacing.screenPadding);
     expect(body.right, screen.right - AppSpacing.screenPadding);
   });
+
+  group('contentBottomPadding', () {
+    double? found;
+    final probe = Builder(
+      builder: (context) {
+        found = AppScaffold.contentBottomPadding(context);
+        return const SizedBox();
+      },
+    );
+
+    setUp(() => found = null);
+
+    testWidgets('gives the Add button clearance under a scaffold with it, '
+        'also to a screen nested inside', (tester) async {
+      await _pumpWithInsets(
+        tester,
+        AppScaffold(
+          padding: EdgeInsets.zero,
+          floatingActionButton: FloatingActionButton(
+            onPressed: () {},
+            child: const SizedBox(),
+          ),
+          body: AppScaffold(body: probe),
+        ),
+      );
+      expect(found, AppSpacing.addButtonClearance);
+    });
+
+    testWidgets('is 0 without an Add button', (tester) async {
+      await _pumpWithInsets(tester, AppScaffold(body: probe));
+      expect(found, 0);
+    });
+  });
 }

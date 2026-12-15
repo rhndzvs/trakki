@@ -34,9 +34,22 @@ class AppScaffold extends StatelessWidget {
   /// screens, such as the tab shell.
   final EdgeInsetsGeometry padding;
 
+  /// Bottom padding for scrolling content in this screen, so its last item
+  /// can scroll fully clear of the floating Add button.
+  ///
+  /// [AppSpacing.addButtonClearance] inside any [AppScaffold] that shows a
+  /// floating action button (the tab shell passes this down to the tab
+  /// screen in its body), and 0 everywhere else.
+  static double contentBottomPadding(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<_AddButtonClearance>()
+          ?.bottom ??
+      0;
+
   @override
   Widget build(BuildContext context) {
     final heading = title;
+    final content = Padding(padding: padding, child: body);
     return Scaffold(
       backgroundColor: AppElevation.level0,
       appBar: heading == null
@@ -59,10 +72,27 @@ class AppScaffold extends StatelessWidget {
       // Scaffold already removes the insets an app bar or navigation bar
       // covers, so SafeArea only adds what is still exposed.
       body: SafeArea(
-        child: Padding(padding: padding, child: body),
+        child: floatingActionButton == null
+            ? content
+            : _AddButtonClearance(
+                bottom: AppSpacing.addButtonClearance,
+                child: content,
+              ),
       ),
       floatingActionButton: floatingActionButton,
       bottomNavigationBar: bottomNavigationBar,
     );
   }
+}
+
+/// Carries the Add button clearance down to the screens inside a scaffold
+/// that shows the button. Read through [AppScaffold.contentBottomPadding].
+class _AddButtonClearance extends InheritedWidget {
+  const _AddButtonClearance({required this.bottom, required super.child});
+
+  final double bottom;
+
+  @override
+  bool updateShouldNotify(_AddButtonClearance oldWidget) =>
+      bottom != oldWidget.bottom;
 }

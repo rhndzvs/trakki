@@ -15,6 +15,14 @@ abstract final class AppSpacing {
   static const double cardGap = md;
   static const double sectionGap = xl;
   static const double minTouchTarget = 48;
+
+  /// Size of the floating Add button (Material's standard FAB).
+  static const double addButtonSize = 56;
+
+  /// Extra bottom padding for scrolling content on screens with the Add
+  /// button: the margin under the button, the button, and a gap above it.
+  /// The button sits above the tab bar, so this clears both.
+  static const double addButtonClearance = lg + addButtonSize + lg;
 }
 
 /// Icon sizes from DESIGN.md section 7. Use only these three.

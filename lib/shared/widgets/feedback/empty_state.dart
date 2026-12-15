@@ -6,6 +6,7 @@ import '../../../app/theme/app_text_styles.dart';
 import '../buttons/app_button.dart';
 import '../display/app_icon.dart';
 import '../display/app_icons.dart';
+import '../navigation/app_scaffold.dart';
 
 /// What a screen shows when there is nothing to show yet. Says what to do
 /// next, and can offer one action.
@@ -31,9 +32,16 @@ class EmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     final heading = title;
     final label = actionLabel;
+    // As a whole screen's content, leave room for the Add button so it never
+    // sits on the message. Inside a list, the list already leaves that room.
+    final insideList = Scrollable.maybeOf(context) != null;
+    final clearance = insideList
+        ? 0.0
+        : AppScaffold.contentBottomPadding(context);
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.xl),
+        padding: const EdgeInsets.all(AppSpacing.xl)
+            .copyWith(bottom: AppSpacing.xl + clearance),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

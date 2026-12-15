@@ -123,28 +123,29 @@ class _Row extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The label takes all the room the amount does not need, and wraps
+    // rather than being cut off. The amount keeps its natural width at the
+    // right edge, capped at half the row so a huge number never squeezes
+    // the label.
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: AppTextStyles.body,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+      child: LayoutBuilder(
+        builder: (context, constraints) => Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Expanded(child: Text(label, style: AppTextStyles.body)),
+            const SizedBox(width: AppSpacing.sm),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: constraints.maxWidth / 2),
+              child: MoneyText(
+                amount,
+                formatter: view.formatter,
+                textAlign: TextAlign.end,
+              ),
             ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Flexible(
-            flex: 2,
-            child: MoneyText(
-              amount,
-              formatter: view.formatter,
-              textAlign: TextAlign.end,
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

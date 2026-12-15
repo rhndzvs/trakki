@@ -109,7 +109,9 @@ class _BudgetList extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListView(
       // Room for the Add button, so it never covers the last tile.
-      padding: const EdgeInsets.only(bottom: AppSpacing.xxxl * 2),
+      padding: EdgeInsets.only(
+        bottom: AppScaffold.contentBottomPadding(context),
+      ),
       children: [
         SummaryCard(view: view),
         const SizedBox(height: AppSpacing.sectionGap),
