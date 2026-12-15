@@ -1,0 +1,130 @@
+import 'package:drift/drift.dart';
+import 'package:uuid/uuid.dart';
+
+import '../../core/money/money.dart';
+import '../../core/utils/clock.dart';
+import '../../domain/models/category.dart';
+import '../../domain/repositories/category_repository.dart';
+import '../database/app_database.dart';
+import 'row_mappers.dart';
+
+class LocalCategoryRepository implements CategoryRepository {
+  LocalCategoryRepository(
+    this._db, {
+    required this._clock,
+    required this._uuid,
+  });
+
+  final AppDatabase _db;
+  final Clock _clock;
+  final Uuid _uuid;
+
+  $CategoriesTableTable get _table => _db.categoriesTable;
+
+  SimpleSelectStatement<$CategoriesTableTable, CategoryRow> _live() =>
+      _db.select(_table)
+        ..where((t) => t.deletedAt.isNull())
+        ..orderBy([
+          (t) => OrderingTerm.asc(t.sortOrder),
+          (t) => OrderingTerm.asc(t.createdAt),
+        ]);
+
+  @override
+  Stream<List<Category>> watchActive() =>
+      (_live()..where((t) => t.archived.equals(false))).watch().map(
+        (rows) => rows.map((r) => r.toDomain()).toList(),
+      );
+
+  @override
+  Stream<List<Category>> watchAll() =>
+      _live().watch().map((rows) => rows.map((r) => r.toDomain()).toList());
+
+  @override
+  Future<Category?> getById(String id) async {
+    final row = await (_db.select(
+      _table,
+    )..where((t) => t.id.equals(id) & t.deletedAt.isNull())).getSingleOrNull();
+    return row?.toDomain();
+  }
+
+  @override
+  Future<Category> add({
+    required String name,
+    required CategoryKind kind,
+    required String iconKey,
+    required String colorKey,
+    Money? unitRate,
+    String? unitLabel,
+  }) => _db.transaction(() async {
+    final maxOrder = _table.sortOrder.max();
+    final current =
+        await (_db.selectOnly(_table)
+              ..addColumns([maxOrder])
+              ..where(_table.deletedAt.isNull()))
+            .map((r) => r.read(maxOrder))
+            .getSingle();
+    final now = _clock().toUtc();
+    final row = await _db
+        .into(_table)
+        .insertReturning(
+          CategoriesTableCompanion.insert(
+            id: _uuid.v4(),
+            createdAt: now,
+            updatedAt: now,
+            name: name,
+            kind: categoryKindToDb[kind]!,
+            iconKey: iconKey,
+            colorKey: colorKey,
+            unitRateMinor: Value(unitRate?.minor),
+            unitLabel: Value(unitLabel),
+            sortOrder: (current ?? -1) + 1,
+          ),
+        );
+    return row.toDomain();
+  });
+
+  /// Updates one live row and stamps `updated_at`.
+  Future<void> _write(String id, CategoriesTableCompanion changes) async {
+    final count =
+        await (_db.update(_table)
+              ..where((t) => t.id.equals(id) & t.deletedAt.isNull()))
+            .write(changes.copyWith(updatedAt: Value(_clock().toUtc())));
+    if (count == 0) {
+      throw StateError('No category with id $id');
+    }
+  }
+
+  @override
+  Future<void> rename(String id, String name) =>
+      _write(id, CategoriesTableCompanion(name: Value(name)));
+
+  @override
+  Future<void> recolor(String id, String colorKey) =>
+      _write(id, CategoriesTableCompanion(colorKey: Value(colorKey)));
+
+  @override
+  Future<void> changeIcon(String id, String iconKey) =>
+      _write(id, CategoriesTableCompanion(iconKey: Value(iconKey)));
+
+  @override
+  Future<void> reorder(List<String> idsInOrder) => _db.transaction(() async {
+    for (var i = 0; i < idsInOrder.length; i++) {
+      await _write(
+        idsInOrder[i],
+        CategoriesTableCompanion(sortOrder: Value(i)),
+      );
+    }
+  });
+
+  @override
+  Future<void> archive(String id) =>
+      _write(id, const CategoriesTableCompanion(archived: Value(true)));
+
+  @override
+  Future<void> unarchive(String id) =>
+      _write(id, const CategoriesTableCompanion(archived: Value(false)));
+
+  @override
+  Future<void> delete(String id) =>
+      _write(id, CategoriesTableCompanion(deletedAt: Value(_clock().toUtc())));
+}

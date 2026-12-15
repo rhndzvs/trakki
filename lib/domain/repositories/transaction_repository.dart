@@ -1,0 +1,33 @@
+import '../../core/money/money.dart';
+import '../models/budget_period.dart';
+import '../models/transaction.dart';
+
+/// Writes throw `TransactionValidationException` when a rule is broken.
+abstract interface class TransactionRepository {
+  /// Transactions on days [from] to [to], both included. Newest first.
+  Stream<List<Transaction>> watchInRange(DateTime from, DateTime to);
+
+  Stream<List<Transaction>> watchInPeriod(BudgetPeriod period);
+
+  Stream<List<Transaction>> watchForCategoryInRange(
+    String categoryId,
+    DateTime from,
+    DateTime to,
+  );
+
+  Future<Transaction?> getById(String id);
+
+  Future<Transaction> add({
+    required TransactionType type,
+    required Money amount,
+    required DateTime occurredOn,
+    String? categoryId,
+    String? incomeSourceId,
+    String? note,
+  });
+
+  Future<void> update(Transaction transaction);
+
+  /// Soft delete.
+  Future<void> delete(String id);
+}

@@ -70,19 +70,21 @@ lib/
     money/
       money.dart              # Money value type (int centavos)
       money_formatter.dart
-    utils/                    # date helpers, extensions
+    utils/                    # clock.dart (injectable clock), date_only.dart, extensions
     constants/
   domain/
     models/                   # Category, IncomeSource, Allocation, Transaction, BudgetPeriod...
     repositories/             # abstract interfaces
     calculators/              # pure calculation logic
+    validators/               # pure input validators (see 11)
   data/
     database/
       app_database.dart       # Drift database
       tables/
-      daos/
+      daos/                   # optional; repositories query the database directly until queries grow
     repositories/             # implementations of domain interfaces
     seed/                     # starter templates
+    providers.dart            # Riverpod providers for the database and repositories (typed to domain interfaces)
   shared/
     widgets/                  # REUSABLE UI COMPONENTS (see 5)
   features/
@@ -169,9 +171,11 @@ Every table has these base columns:
 | `updated_at` | datetime (UTC) | Set on every write |
 | `deleted_at` | datetime, nullable | Soft delete. Normal queries filter `deleted_at IS NULL`. |
 
+The base columns live in one Drift mixin (`BaseColumns`). Timestamps are written in UTC and stored as ISO-8601 text. Generated row classes use a `Row` suffix (`TransactionRow`, `CategoryRow`) so they never clash with domain models or Drift's own `Transaction`. Database CHECK constraints back up the main rules: `amount_minor > 0` on transactions and `period_start_day BETWEEN 1 AND 28` on settings.
+
 ### Tables
 
-**app_settings** (single row)
+**app_settings** (single live row, still with a UUID `id`, created with defaults on first read)
 
 | Column | Type | Notes |
 |---|---|---|
@@ -226,7 +230,7 @@ Every table has these base columns:
 | value | int | Basis points if `percent`, minor units if `fixed` |
 | units | int, nullable | Quantity for `rate_quantity` categories (for example onsite days) |
 
-Unique on `(period_key, category_id)`.
+Unique on `(period_key, category_id)` among live rows only: a partial unique index `WHERE deleted_at IS NULL`, so a soft-deleted row never blocks a new one. `period_budgets.period_key` and `period_income (period_key, income_source_id)` use the same kind of index.
 
 **transactions**
 
@@ -236,7 +240,7 @@ Unique on `(period_key, category_id)`.
 | amount_minor | int | Always positive. `type` gives the direction. |
 | category_id | text, nullable | Required for expenses. Null for income. |
 | income_source_id | text, nullable | Optional for income |
-| occurred_on | date | Decides the period |
+| occurred_on | text `YYYY-MM-DD` | Decides the period. Stored as a date string, not a timestamp, so time zones can never move a transaction to another day. Sorts correctly as text. |
 | note | text, nullable | |
 
 Index `transactions(occurred_on)` and `transactions(category_id, occurred_on)`.

@@ -1,0 +1,17 @@
+import '../models/app_settings.dart';
+
+abstract interface class SettingsRepository {
+  /// Emits the settings now and after every change. Creates the default row
+  /// on first use.
+  Stream<AppSettings> watch();
+
+  Future<AppSettings> get();
+
+  /// Changes only the fields that are given. Throws [RangeError] if
+  /// [periodStartDay] is outside 1 to 28.
+  Future<AppSettings> update({
+    String? currencyCode,
+    int? periodStartDay,
+    bool? onboardingDone,
+  });
+}
