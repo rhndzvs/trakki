@@ -53,4 +53,19 @@ void main() {
       isSemantics(label: 'Income', value: '₱1.00', isReadOnly: true),
     );
   });
+
+  testWidgets('text: shows a read-only value that is not money', (
+    tester,
+  ) async {
+    await pumpInApp(
+      tester,
+      const CalculatedField.text(label: 'Kind', text: 'Per-unit cost'),
+    );
+    expect(find.text('Per-unit cost'), findsOneWidget);
+    expect(find.byType(EditableText), findsNothing);
+    expect(
+      tester.getSemantics(find.byType(CalculatedField)),
+      isSemantics(label: 'Kind', value: 'Per-unit cost', isReadOnly: true),
+    );
+  });
 }

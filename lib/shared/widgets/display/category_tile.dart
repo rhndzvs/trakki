@@ -90,9 +90,20 @@ class CategoryTile extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: AppSpacing.xs),
-                    StatusChip(
-                      label: notSet ? 'Not set' : statusLabel(line, formatter),
-                      status: notSet ? null : line.status,
+                    Wrap(
+                      spacing: AppSpacing.xs,
+                      runSpacing: AppSpacing.xs,
+                      children: [
+                        StatusChip(
+                          label: notSet
+                              ? 'Not set'
+                              : statusLabel(line, formatter),
+                          status: notSet ? null : line.status,
+                        ),
+                        // Shown only in periods it still has history in.
+                        if (category.archived)
+                          const StatusChip(label: 'Archived', status: null),
+                      ],
                     ),
                   ],
                 ),

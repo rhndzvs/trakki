@@ -16,6 +16,9 @@ abstract final class AppSpacing {
   static const double sectionGap = xl;
   static const double minTouchTarget = 48;
 
+  /// Minimum height of a list row (`AppListTile`).
+  static const double listTileMinHeight = 56;
+
   /// Size of the floating Add button (Material's standard FAB).
   static const double addButtonSize = 56;
 

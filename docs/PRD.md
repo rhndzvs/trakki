@@ -93,7 +93,9 @@ Each category has a name, an icon, a color, and a **kind**:
 
 Rules:
 
-- Users can add, rename, recolor, reorder, and archive categories. Archived categories keep their history.
+- Users can add, rename, recolor, change the icon of, reorder, archive, and restore categories in Settings. A name is at most 30 characters; a unit label (for example "onsite day") at most 20.
+- A category's kind is chosen when it is created and cannot change, because it decides how its history is counted.
+- Archived categories keep their history. A period still shows an archived category on Budget (labelled "Archived") when it has an allocation or transactions in that period, so the lines always add up to the totals. Activity keeps a filter for it while it has transactions in the period. It is not offered for new transactions, not copied into new plans, and not shown anywhere else. Restoring puts it at the end of the list. There is no permanent delete in v1.
 - Categories are shared across periods, but each period has its own allocations.
 - A Rate × quantity category has a default rate, but each period keeps its own rate (for example ₱220 per onsite day). The user can change it in the category's budget sheet for one period. A new period starts from the last rate the user set. Changing the rate, or the default, never changes the cost of past periods.
 - At least one Savings-kind category is recommended but not required.

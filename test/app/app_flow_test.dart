@@ -225,7 +225,13 @@ void main() {
     await _settle(tester);
     expect(find.byTooltip('Add transaction'), findsNothing);
 
-    await tester.tap(find.text('Budget'));
+    // The Budget tab, not the "Budget" section on Settings.
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Budget'),
+      ),
+    );
     await _settle(tester);
     expect(find.byTooltip('Add transaction'), findsOneWidget);
     await closeApp(tester);

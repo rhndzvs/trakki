@@ -1,22 +1,100 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_spacing.dart';
+import '../../../../core/money/currencies.dart';
+import '../../../../data/providers.dart';
+import '../../../../domain/models/app_settings.dart';
+import '../../../../shared/widgets/cards/app_card.dart';
+import '../../../../shared/widgets/display/app_icon.dart';
 import '../../../../shared/widgets/display/app_icons.dart';
+import '../../../../shared/widgets/display/app_list_tile.dart';
+import '../../../../shared/widgets/display/section_header.dart';
 import '../../../../shared/widgets/feedback/empty_state.dart';
 import '../../../../shared/widgets/navigation/app_scaffold.dart';
+import '../providers/settings_providers.dart';
+import '../widgets/currency_sheet.dart';
+import '../widgets/start_day_sheet.dart';
 
-/// Placeholder until Settings is built.
-class SettingsScreen extends StatelessWidget {
+/// Settings: categories and preferences (DESIGN.md section 10).
+class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
+  static const String categoriesPath = '/settings/categories';
+
   @override
-  Widget build(BuildContext context) {
-    return const AppScaffold(
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(settingsStreamProvider);
+    return AppScaffold(
       title: 'Settings',
-      body: EmptyState(
-        icon: AppIcons.gearSix,
-        title: 'Settings are on their way',
-        message: 'Categories, income sources, and preferences will live here.',
-      ),
+      body: switch (settings) {
+        AsyncValue(:final value?) => _SettingsList(settings: value),
+        AsyncValue(hasError: true) => EmptyState(
+          icon: AppIcons.warning,
+          message: "We couldn't load your settings. Please try again.",
+          actionLabel: 'Try again',
+          onAction: () => ref.invalidate(settingsStreamProvider),
+        ),
+        _ => const Center(child: CircularProgressIndicator()),
+      },
+    );
+  }
+}
+
+class _SettingsList extends ConsumerWidget {
+  const _SettingsList({required this.settings});
+
+  final AppSettings settings;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final lists = ref.watch(categoryListsProvider).value;
+    final currency = Currencies.byCode(settings.currencyCode);
+    const chevron = AppIcon(
+      AppIcons.caretRight,
+      size: AppIconSize.inline,
+      color: AppColors.textSecondary,
+    );
+    return ListView(
+      padding: const EdgeInsets.only(bottom: AppSpacing.xl),
+      children: [
+        const SectionHeader(title: 'Budget'),
+        const SizedBox(height: AppSpacing.sm),
+        AppCard(
+          child: AppListTile(
+            leading: const AppIcon(AppIcons.squaresFour),
+            title: 'Categories',
+            subtitle: lists == null ? null : '${lists.active.length} active',
+            trailing: chevron,
+            onTap: () => context.push(SettingsScreen.categoriesPath),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sectionGap),
+        const SectionHeader(title: 'Preferences'),
+        const SizedBox(height: AppSpacing.sm),
+        AppCard(
+          child: Column(
+            children: [
+              AppListTile(
+                leading: const AppIcon(AppIcons.coins),
+                title: 'Currency',
+                subtitle: '${currency.code} · ${currency.symbol}',
+                trailing: chevron,
+                onTap: () => CurrencySheet.open(context),
+              ),
+              AppListTile(
+                leading: const AppIcon(AppIcons.calendarBlank),
+                title: 'Month starts on',
+                subtitle: 'Day ${settings.periodStartDay}',
+                trailing: chevron,
+                onTap: () => StartDaySheet.open(context),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

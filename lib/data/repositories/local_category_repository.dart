@@ -59,13 +59,7 @@ class LocalCategoryRepository implements CategoryRepository {
   }) {
     InputValidators.ensure(InputValidators.name(name));
     return _db.transaction(() async {
-      final maxOrder = _table.sortOrder.max();
-      final current =
-          await (_db.selectOnly(_table)
-                ..addColumns([maxOrder])
-                ..where(_table.deletedAt.isNull()))
-              .map((r) => r.read(maxOrder))
-              .getSingle();
+      final next = await _nextSortOrder();
       final now = _clock().toUtc();
       final row = await _db
           .into(_table)
@@ -80,7 +74,7 @@ class LocalCategoryRepository implements CategoryRepository {
               colorKey: colorKey,
               unitRateMinor: Value(unitRate?.minor),
               unitLabel: Value(unitLabel),
-              sortOrder: (current ?? -1) + 1,
+              sortOrder: next,
             ),
           );
       return row.toDomain();
@@ -127,8 +121,42 @@ class LocalCategoryRepository implements CategoryRepository {
       _write(id, const CategoriesTableCompanion(archived: Value(true)));
 
   @override
-  Future<void> unarchive(String id) =>
-      _write(id, const CategoriesTableCompanion(archived: Value(false)));
+  Future<void> setDefaults(String id, {Money? unitRate, String? unitLabel}) {
+    if (unitRate != null) {
+      InputValidators.ensure(InputValidators.nonNegativeAmount(unitRate));
+    }
+    return _write(
+      id,
+      CategoriesTableCompanion(
+        unitRateMinor: Value(unitRate?.minor),
+        unitLabel: Value(unitLabel?.trim()),
+      ),
+    );
+  }
+
+  @override
+  Future<void> unarchive(String id) => _db.transaction(() async {
+    final next = await _nextSortOrder();
+    await _write(
+      id,
+      CategoriesTableCompanion(
+        archived: const Value(false),
+        sortOrder: Value(next),
+      ),
+    );
+  });
+
+  /// One past the highest sort order among live categories.
+  Future<int> _nextSortOrder() async {
+    final maxOrder = _table.sortOrder.max();
+    final current =
+        await (_db.selectOnly(_table)
+              ..addColumns([maxOrder])
+              ..where(_table.deletedAt.isNull()))
+            .map((r) => r.read(maxOrder))
+            .getSingle();
+    return (current ?? -1) + 1;
+  }
 
   @override
   Future<void> delete(String id) =>

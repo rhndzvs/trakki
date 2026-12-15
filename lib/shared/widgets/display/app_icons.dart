@@ -117,6 +117,43 @@ abstract final class AppIcons {
     fontPackage: _package,
   );
 
+  /// Back button on sub-screens.
+  static const IconData arrowLeft = IconData(
+    0xe058,
+    fontFamily: _regular,
+    fontPackage: _package,
+    matchTextDirection: true,
+  );
+
+  /// Drag handle on reorderable rows.
+  static const IconData dotsSixVertical = IconData(
+    0xeae2,
+    fontFamily: _regular,
+    fontPackage: _package,
+  );
+  static const IconData archive = IconData(
+    0xe00c,
+    fontFamily: _regular,
+    fontPackage: _package,
+  );
+
+  /// Restore an archived item.
+  static const IconData arrowCounterClockwise = IconData(
+    0xe038,
+    fontFamily: _regular,
+    fontPackage: _package,
+  );
+  static const IconData caretDown = IconData(
+    0xe136,
+    fontFamily: _regular,
+    fontPackage: _package,
+  );
+  static const IconData caretUp = IconData(
+    0xe13c,
+    fontFamily: _regular,
+    fontPackage: _package,
+  );
+
   /// Income in transaction lists.
   static const IconData coins = IconData(
     0xe78e,

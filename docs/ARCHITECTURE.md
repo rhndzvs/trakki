@@ -79,10 +79,10 @@ lib/
   domain/
     models/                   # Category, IncomeSource, Allocation, Transaction, BudgetPeriod...
     repositories/             # abstract interfaces
-    calculators/              # pure calculation logic
+    calculators/              # pure calculation logic, including period_categories.dart (which categories a period shows, see 9)
     validators/               # pure input validators (see 11)
     templates/                # starter template definitions and the TemplateApplier interface
-    usecases/                 # multi-repository actions: finish_onboarding.dart, prepare_period.dart, save_allocation.dart, transaction_actions.dart
+    usecases/                 # multi-repository actions: category_actions.dart, finish_onboarding.dart, prepare_period.dart, save_allocation.dart, transaction_actions.dart
   data/
     database/
       app_database.dart       # Drift database
@@ -101,7 +101,8 @@ lib/
     budget/
     transactions/
     dashboard/
-    settings/
+    settings/                 # settings_screen, categories_screen (/settings/categories), category_sheet,
+                              # currency_sheet, start_day_sheet, providers/settings_providers.dart
       # each feature has:
       #   presentation/screens/
       #   presentation/widgets/     (feature-only widgets)
@@ -226,6 +227,8 @@ Each period keeps its own `amount_minor`. Changing a source's default amount, or
 | unit_label | text, nullable | For example "onsite day" |
 | sort_order | int | |
 | archived | bool | |
+
+`kind` never changes after a category is created. `add` puts a new category at the end of the sort order, and so does `unarchive` (restore). `reorder(ids)` rewrites the order 0 to n−1 in one transaction. `setDefaults(id, unitRate, unitLabel)` changes a `rate_quantity` category's default rate and unit label (the rate must be 0 or more); like any default, it never touches the rate already stored on a period's allocation.
 
 **period_budgets**
 
@@ -360,6 +363,12 @@ status(category, period, today):          # integer math only, no double
 
 `today` is passed in, so calculators never read the clock. `PeriodSummaryCalculator` combines all of the above into one `PeriodSummary` for the Budget screen. Besides the totals and one `CategoryLine` per category (with `hasAllocation`, so "not set" differs from an allocation of zero), it has `incomeLines` (each source's entry and income for the period: every active source, plus archived sources that have an entry) and `oneOffIncome` (income transactions in the period, already part of the total), so every number on the screen comes from one result. Calculators use only the lists they are given: callers leave out soft-deleted rows and choose which categories and sources to pass. `IncomeCalculator` counts every source it is given, archived or not, and uses the source only for its pay model. Callers pass all sources (`watchAll()`), so a past period keeps counting a source that was archived later.
 
+Which categories a period shows comes from `PeriodCategories` (`domain/calculators/period_categories.dart`), never from `watchActive()`:
+
+- `forPeriod(all, periodKey, allocations, transactions)` (Budget): every active category, plus each archived one that has an allocation or a transaction in the period. Allocations always count in the totals, so their lines must be shown too, and the leftover bonus stays on the same Savings category it went to before the archive.
+- `forActivityFilter(all, transactions)` (Activity chips): active categories that can have transactions (not rate × quantity), plus archived ones with a transaction in the period. An allocation alone would give a filter that never matches anything.
+- Both sort by `sortOrder`. Callers pass all categories (`watchAll()`).
+
 Edge cases the tests must cover:
 
 - Zero income (percent allocations resolve to zero, no divide-by-zero).
@@ -405,6 +414,11 @@ Edge cases the tests must cover:
   - `activityFilterProvider` (auto-disposed `Notifier`) holds All, Income, or one category. It watches the viewed period's key, so it goes back to All when the period changes.
   - `transactionFormProvider` gives the add and edit sheet the currency, all categories in `sortOrder`, today, and the earliest date (the start of the oldest period that can be opened).
 - **Transactions are written through the `TransactionActions` use case** (`domain/usecases/transaction_actions.dart`): `add`, `edit`, and `delete` (a soft delete). Each runs in one `TransactionRunner` transaction that loads the category, checks every rule against `DateOnly.today(clock)`, and only then writes. A blank note is saved as null. Editing keeps `incomeSourceId` only while the transaction stays income. The Budget screen needs nothing extra: it already counts transactions through `PeriodSummaryCalculator`.
+- **Settings** (`features/settings/`):
+  - `/settings/categories` is a child of the settings route inside the `ShellRoute`, so the tab bar stays. `AppTab.forLocation` maps it to Settings, so the Add button stays hidden.
+  - `categoryListsProvider` splits `watchAll()` into active and archived lists, each in `sortOrder`. `settingsCurrencyProvider` gives the saved currency.
+  - **Categories are written through the `CategoryActions` use case** (`domain/usecases/category_actions.dart`): `add`, `edit` (name, icon, color, and the per-unit defaults; a different kind is refused), `archive`, `restore`, and `reorder` (the ids must be exactly the active categories, or nothing is written). Each checks `CategoryValidator` first and writes in one `TransactionRunner` transaction. The Categories screen shows a new order right away and goes back to the saved order if `reorder` fails.
+  - Currency and start day are written with `SettingsRepository.update`. Every screen builds its `MoneyFormatter` from the saved currency, so a change shows everywhere at once. Changing the start day keeps every `period_key`; `selectedPeriodProvider` goes back to today's period.
 
 ## 11. Validation
 
@@ -418,6 +432,7 @@ Edge cases the tests must cover:
   5. the trimmed note is at most 200 characters (`maxNoteLength`).
   
   `TransactionActions.check` runs the same check in the sheet, so Save is enabled exactly when the write would succeed. The repository keeps its own basic checks (amount, and category against type) as a backstop.
+- Categories are checked by `CategoryValidator.check` (`domain/validators/category_validator.dart`): the trimmed name is not empty and at most 30 characters; the icon and color keys are in their registries; a `rate_quantity` category has a default rate of 0 or more and a unit label that is not empty and at most 20 characters. `CategoryActions` also refuses a changed kind (`kindChanged`) and a reorder list that is not exactly the active ids (`orderMismatch`). `CategoryActions.check` runs the same check in the sheet, so Save is enabled exactly when the write would succeed.
 - Over-allocation is checked before saving by `PlanChecker` (`domain/calculators/plan_check.dart`), a pure function built on `BudgetCalculator`. It returns a `PlanCheck` with the new totals, `overAllocatedBy`, and `allowed`. A change is allowed when its value is valid and the plan is not over afterwards. On a plan that is already over, a change that lowers `overAllocatedBy` is also allowed. A change that leaves mode and value as they are is always allowed, so saving only a quantity is never blocked. The allocation sheet disables Save when `allowed` is false.
 
 ## 12. Sync readiness (v1.2)

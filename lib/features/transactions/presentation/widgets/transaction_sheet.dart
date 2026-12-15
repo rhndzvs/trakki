@@ -51,8 +51,7 @@ class TransactionSheet extends ConsumerStatefulWidget {
   }
 
   static const String noCategoriesMessage =
-      'No categories to spend from yet. You will be able to add categories '
-      'in Settings soon.';
+      'No categories to spend from yet. Add one in Settings.';
 
   /// The friendly message for a broken rule, shown under its field.
   static String messageFor(TransactionValidationError error) => switch (error) {

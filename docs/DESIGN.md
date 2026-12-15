@@ -228,11 +228,14 @@ Every reusable component lives in `lib/shared/widgets/`. This is the full list. 
 | `AppSegmentedControl` | Pick one of 2 or 3 options (built) | 48 dp, `surface2` track, selected option in `primaryContainer` with a filled check icon (never color alone), announced as selected in a group |
 | `AppSwitchTile` | On/off setting with a label (built) | Label, optional helper text, Material 3 `Switch` (colors from the theme). The whole row toggles it, 48 dp minimum. Null `onChanged` disables it |
 | `DateField` | Date picker field (built) | Looks like an editable field (white, pencil icon) and shows the date as `DateFormatter.day` ("Nov 3, 2026"). Tapping opens the platform date picker, limited by optional `firstDate` and `lastDate`. Reports a calendar day (`DateOnly`). Never takes focus, so it always shows `value` |
-| `CalculatedField` | Read-only calculated value (built) | See section 6. Shows `Money` through `MoneyText`, `surface2` box, calculator icon, read-only semantics, optional helper text |
+| `CalculatedField` | Read-only calculated value (built) | See section 6. Shows `Money` through `MoneyText`, `surface2` box, calculator icon, read-only semantics, optional helper text. `CalculatedField.text` shows a read-only value that is not money (such as a category's kind) in the same style |
+| `IconPicker` | Pick a category icon (built) | Grid of the 16 registry icons (section 7), each a 48 dp square. Selected: `primaryContainer` fill plus a filled check (never color alone). Each is announced by name ("Game controller") and selected state |
+| `ColorPicker` | Pick a category color (built) | The 8 category colors (section 2.5) as 48 dp circles. Selected: a `textPrimary` check on a `surface0` disc, readable on every swatch. Each is announced by name and selected state |
 | `MoneyText` | Formats and displays `Money` (built) | The only way to show money. Takes a text style token, optional color and formatter. Tabular figures, single line with ellipsis. `signed: true` puts "+" before positive amounts (negative ones always show "-"), so direction is in the text, not only the color |
 | `CategoryIcon` | A category's round icon (built) | Icon (`inline`) in its category color on a `surface2` circle (`xxl`). Takes the saved icon and color keys; unknown keys fall back. `CategoryIcon.custom` for a non-category icon (income). Used by `CategoryTile` and `TransactionTile` |
 | `SectionHeader` | Section title with optional action (built) | `title` style, marked as a heading for screen readers. The action is a text `AppButton` |
-| `CategoryTile` | Icon, name, allocated, actual, progress (built) | Used on budget screen and dashboard. Takes a `CategoryLine` and a formatter, does no math. Category icon in its category color on a `surface2` circle, name (2 lines), `StatusChip` with the section 11 text, `AppProgressBar`, then Allocated (Target for savings), Spent / Saved / Actual, and Left (To go for savings, never below zero). No allocation and nothing spent shows "Not set". Optional `onTap` |
+| `CategoryTile` | Icon, name, allocated, actual, progress (built) | Used on budget screen and dashboard. Takes a `CategoryLine` and a formatter, does no math. Category icon in its category color on a `surface2` circle, name (2 lines), `StatusChip` with the section 11 text, `AppProgressBar`, then Allocated (Target for savings), Spent / Saved / Actual, and Left (To go for savings, never below zero). No allocation and nothing spent shows "Not set". An archived category also shows a neutral "Archived" `StatusChip` (no icon, no status color). Optional `onTap` |
+| `AppListTile` | One row in a settings list (built) | Optional leading widget, title, optional subtitle (`textSecondary`), optional trailing widget. 56 dp minimum (`listTileMinHeight`), one line each with ellipsis. With `onTap`, the whole row is pressable with the pressed overlay. Sits inside an `AppCard`, no border |
 | `TransactionTile` | One transaction row (built) | `CategoryIcon` (income: `coins` in `primary`), the note or else the category name ("Income" for income), then "Category · Nov 3, 2026", and the signed amount through `MoneyText` ("-₱250.00", income "+₱1,000.00" in `success`). Text ends with ellipsis; the amount never takes more than half the row. Optional `onTap`, 48 dp minimum |
 | `AppProgressBar` | Progress toward an allocation (built) | Track `surface2`, fill uses status color, `radiusFull`, 8 dp tall. Fill clamped to 0–100%; animates with `AppMotion` |
 | `StatusChip` | Small label such as Over budget or On track (built) | Icon plus text. Background is the status container (`surface2` for neutral states), text `textPrimary`, icon in the status color. Colors and icons come from `StatusStyle` (section 11). No status: neutral label without an icon |
@@ -293,21 +296,45 @@ What is built so far:
   - Save (with loading state) writes to the viewed period only and closes the sheet. If it fails, a banner says "We couldn't save that. Please try again."
 - Plan copy: opening a period with no plan copies the nearest period's plan, then a snackbar says "Plan copied from Nov 3 - Dec 2, 2026. Edit anything you like." It shows once, on whichever tab (Budget or Activity) opened the period first.
 - Status wording: savings still in progress that has reached its target says "Target reached" (neutral style), never a negative "to go".
-- Empty states for no income sources and no categories; the whole screen has loading and error states.
+- Archived categories: a period still shows an archived category that has an allocation or transactions in it, with its numbers and an "Archived" label, so the lines always add up to the totals. Tapping it still opens its allocation. Archived categories with neither are not shown.
+- Empty states for no income sources and no categories ("No categories yet. Add some in Settings."); the whole screen has loading and error states.
 
 **Activity.** The same period header as Budget (`MonthSwitcher` and "Back to this period"). Both tabs share the viewed period, so switching tabs keeps it.
-- Filter chips (`AppChoiceChip`, one row that scrolls sideways): All, Income, then one per active category in `sortOrder`. Rate × quantity categories have no chip, because they never have transactions. Pick one at a time. The filter goes back to All when the period changes.
+- Filter chips (`AppChoiceChip`, one row that scrolls sideways): All, Income, then one per active category in `sortOrder`, plus archived categories that have transactions in the period. Rate × quantity categories have no chip, because they never have transactions. Pick one at a time. The filter goes back to All when the period changes.
 - A totals line: Spent (expenses, savings deposits left out), Saved (only when there are deposits), and Income, all through `MoneyText`, for what the filter shows.
 - Transactions grouped by day: newest day first, under a small date header ("Nov 3, 2026", `label` style), newest first within a day. Each row is a `TransactionTile`; tapping it opens the edit sheet.
 - No transactions in the period: `EmptyState` "No expenses yet. Tap + to log your first one.". A filter with no matches: "Nothing here for this filter." with a "Show all" action. Loading and error states. The list ends with the Add button clearance.
 
 **Add transaction sheet.** Opened by the Add button on Overview, Budget, and Activity, or by tapping a transaction (edit mode).
 - Order: a large `AmountField` ("Amount"), then `AppSegmentedControl` Expense / Income, then the category as `AppChoiceChip`s with each category's icon (expenses only), then `DateField` "Date" (default today, no later than today, as early as the oldest period that can be opened), then "Note (optional)" (up to 200 characters, three lines).
-- Category choices: active categories in `sortOrder`, without rate × quantity ones. When editing, the transaction's own category stays offered even if it was archived since. With nothing to choose: `EmptyState` "No categories to spend from yet. You will be able to add categories in Settings soon." Income still works.
+- Category choices: active categories in `sortOrder`, without rate × quantity ones. When editing, the transaction's own category stays offered even if it was archived since. With nothing to choose: `EmptyState` "No categories to spend from yet. Add one in Settings." Income still works.
 - Title: "Add expense", "Add income", or "Add to savings" when a Savings category is picked. In edit mode: "Edit expense", "Edit income", "Edit savings deposit".
 - Save is pinned at the bottom (`AppSheetBody` footer) and stays disabled until the transaction is valid. Field errors: "Enter an amount greater than 0.", "Choose a category.", "Pick today or an earlier day.", "Keep the note to 200 characters or fewer.". Saving closes the sheet with the snackbar "Added" or "Saved changes". If it fails, a banner says nothing was changed.
 - Edit mode adds a text button Delete. It asks inside the sheet ("Delete this transaction? This can't be undone." with Keep it / Delete), then removes it (a soft delete), closes, and shows "Deleted".
 - The form starts from the transaction once; data saved elsewhere never overwrites what the user is typing.
+
+**Settings.** No Add button. Two groups, each a `SectionHeader` over an `AppCard` of `AppListTile`s:
+- Budget: "Categories" with the active count ("4 active"), which opens the Categories screen.
+- Preferences: "Currency" ("PHP · ₱") and "Month starts on" ("Day 3"), each opening a sheet.
+- Loading and error states.
+
+**Categories** (`/settings/categories`, inside the tab shell so the tab bar stays; back button in the app bar, no Add button).
+- A tonal "Add category" button on top, then the active categories in `sortOrder`. Each row is an `AppCard` with `CategoryIcon`, name, kind ("Spending", "Savings", "Per-unit cost"), and a drag handle (`dotsSixVertical`, 48 dp, announced "Reorder <name>"). Tapping a row opens the category sheet.
+- Dropping a row shows the new order right away and saves it. If saving fails, the list goes back to the saved order and a snackbar says "Couldn't save the new order."
+- Archived categories sit in a collapsed "Archived" section at the bottom ("N hidden from new budgets"), shown only when there are any. Each has a "Restore" text button; a restored category goes to the end of the list ("<name> restored").
+- Empty state: "No categories yet. Add one to start planning." Loading and error states.
+
+**Category sheet** (`AppSheetBody`, Save pinned in the footer).
+- Title "Add category" or "Edit category".
+- Kind: when adding, an `AppSegmentedControl` Spending / Savings / Per-unit cost. When editing, a `CalculatedField.text` "Kind": the kind cannot change, because it decides how the category's history is counted.
+- "Name" (up to 30 characters), then "Icon" (`IconPicker`) and "Color" (`ColorPicker`). New categories start with `wallet` and `pink`.
+- Per-unit cost adds an `AmountField` "Default cost per unit" and an `AppTextField` "Unit name" (hint "onsite day", up to 20 characters), with the helper "Used when a new period has no earlier rate. Periods that already have a rate keep it."
+- Save stays disabled until the category is valid. Errors: "Enter a name.", "Keep the name to 30 characters or fewer.", "Enter a cost of 0 or more.", "Enter a unit name.", "Keep the unit name to 20 characters or fewer.". Snackbars "Category added" or "Saved changes"; a failed save shows a banner.
+- Edit mode adds a text button Archive. It asks inside the sheet ("Archive this category? Its history stays and you can restore it later." with Keep it / Archive), then closes with "Archived". There is no permanent delete.
+
+**Currency sheet.** The currencies as `ChoiceTile`s (the saved one selected), with the note "Changing the currency only changes the symbol. Amounts are not converted." Tapping one saves it and closes with "Currency set to USD".
+
+**Month starts on sheet.** A `CountField` "Day of the month" (1 to 28) with the helper "The day each budget month begins, like a payday." When the day differs from the saved one, a warning `WarningBanner`: "Your months will start on day X. Existing budgets stay, but transactions near the month edges may move to a different month." Save (disabled until the day changes) saves it and closes with "Months now start on day X". Budget and Activity go back to today's period.
 
 ## 11. Status and feedback
 

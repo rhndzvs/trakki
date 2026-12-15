@@ -343,10 +343,7 @@ void main() {
     await tester.tap(find.byTooltip('Add transaction'));
     await h.settle(tester);
     expect(
-      find.text(
-        'No categories to spend from yet. You will be able to add '
-        'categories in Settings soon.',
-      ),
+      find.text('No categories to spend from yet. Add one in Settings.'),
       findsOneWidget,
     );
     // Income still works.

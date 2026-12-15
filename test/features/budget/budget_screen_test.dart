@@ -72,6 +72,10 @@ class _ReversedCategories implements CategoryRepository {
       _inner.changeIcon(id, iconKey);
 
   @override
+  Future<void> setDefaults(String id, {Money? unitRate, String? unitLabel}) =>
+      _inner.setDefaults(id, unitRate: unitRate, unitLabel: unitLabel);
+
+  @override
   Future<void> reorder(List<String> idsInOrder) => _inner.reorder(idsInOrder);
 
   @override
@@ -598,10 +602,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.text(
-        'No categories yet. You will be able to add categories in Settings '
-        'soon.',
-      ),
+      find.text('No categories yet. Add some in Settings.'),
       findsOneWidget,
     );
     await close(tester);

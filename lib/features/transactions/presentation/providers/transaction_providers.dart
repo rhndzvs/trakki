@@ -5,6 +5,7 @@ import '../../../../core/money/money_formatter.dart';
 import '../../../../core/utils/date_only.dart';
 import '../../../../data/providers.dart';
 import '../../../../domain/calculators/activity_calculator.dart';
+import '../../../../domain/calculators/period_categories.dart';
 import '../../../../domain/models/budget_period.dart';
 import '../../../../domain/models/category.dart';
 import '../../../../domain/models/transaction.dart';
@@ -200,7 +201,11 @@ final activityViewProvider = Provider.autoDispose<AsyncValue<ActivityView>>((
         categories: all,
         filter: filter,
       ),
-      filterCategories: loggableCategories(all),
+      // Archived categories with transactions this period stay filterable.
+      filterCategories: PeriodCategories.forActivityFilter(
+        all: all,
+        transactions: transactions.requireValue,
+      ),
       categories: all,
       formatter: MoneyFormatter(
         symbol: Currencies.byCode(settings.requireValue.currencyCode).symbol,

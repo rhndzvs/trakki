@@ -14,6 +14,7 @@ import '../domain/repositories/settings_repository.dart';
 import '../domain/repositories/transaction_repository.dart';
 import '../domain/repositories/transaction_runner.dart';
 import '../domain/templates/template_applier.dart';
+import '../domain/usecases/category_actions.dart';
 import '../domain/usecases/finish_onboarding.dart';
 import '../domain/usecases/prepare_period.dart';
 import '../domain/usecases/save_allocation.dart';
@@ -141,6 +142,13 @@ final transactionActionsProvider = Provider<TransactionActions>(
     repository: ref.watch(transactionRepositoryProvider),
     categories: ref.watch(categoryRepositoryProvider),
     clock: ref.watch(clockProvider),
+  ),
+);
+
+final categoryActionsProvider = Provider<CategoryActions>(
+  (ref) => CategoryActions(
+    transactions: ref.watch(transactionRunnerProvider),
+    categories: ref.watch(categoryRepositoryProvider),
   ),
 );
 

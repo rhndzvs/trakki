@@ -199,6 +199,13 @@ void main() {
       tester,
       () => h.data.read(categoryRepositoryProvider).archive(savings),
     );
+    // An archived category with a plan in the period still belongs to it
+    // (PeriodCategories), so remove the plan too.
+    await h.run(
+      tester,
+      () =>
+          h.data.read(allocationRepositoryProvider).remove('2026-11', savings),
+    );
     await h.open(tester);
 
     expect(find.text('Add a savings category to use this.'), findsOneWidget);

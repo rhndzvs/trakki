@@ -4,6 +4,7 @@ import '../../../../core/money/currencies.dart';
 import '../../../../core/money/money_formatter.dart';
 import '../../../../core/utils/date_only.dart';
 import '../../../../data/providers.dart';
+import '../../../../domain/calculators/period_categories.dart';
 import '../../../../domain/calculators/period_summary.dart';
 import '../../../../domain/calculators/period_summary_calculator.dart';
 import '../../../../domain/models/allocation.dart';
@@ -46,8 +47,10 @@ class BudgetView {
       summary.lines.any((l) => l.category.kind == CategoryKind.savings);
 }
 
-final _activeCategoriesProvider = StreamProvider.autoDispose<List<Category>>(
-  (ref) => ref.watch(categoryRepositoryProvider).watchActive(),
+/// All categories, archived included: [PeriodCategories] picks the ones the
+/// period shows, so archiving never changes a past period.
+final _allCategoriesProvider = StreamProvider.autoDispose<List<Category>>(
+  (ref) => ref.watch(categoryRepositoryProvider).watchAll(),
 );
 
 /// All sources, archived ones included, so a past period keeps counting
@@ -104,7 +107,7 @@ final budgetSummaryProvider = Provider.autoDispose<AsyncValue<BudgetView>>((
   }
 
   final settings = ref.watch(settingsStreamProvider);
-  final categories = ref.watch(_activeCategoriesProvider);
+  final categories = ref.watch(_allCategoriesProvider);
   final sources = ref.watch(_allSourcesProvider);
   final allocations = ref.watch(_allocationsProvider(period.key));
   final periodIncome = ref.watch(_periodIncomeProvider(period.key));
@@ -139,7 +142,12 @@ final budgetSummaryProvider = Provider.autoDispose<AsyncValue<BudgetView>>((
       summary: PeriodSummaryCalculator.calculate(
         period: period,
         today: DateOnly.today(ref.watch(clockProvider)),
-        categories: categories.requireValue,
+        categories: PeriodCategories.forPeriod(
+          all: categories.requireValue,
+          periodKey: period.key,
+          allocations: allocations.requireValue,
+          transactions: transactions.requireValue,
+        ),
         allocations: allocations.requireValue,
         sources: sources.requireValue,
         periodIncomes: periodIncome.requireValue,

@@ -29,9 +29,7 @@ class CategoriesSection extends StatelessWidget {
         if (lines.isEmpty)
           const EmptyState(
             icon: AppIcons.squaresFour,
-            message:
-                'No categories yet. You will be able to add categories in '
-                'Settings soon.',
+            message: 'No categories yet. Add some in Settings.',
           )
         else
           for (final (index, line) in lines.indexed) ...[

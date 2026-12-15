@@ -16,24 +16,42 @@ import '../display/money_text.dart';
 class CalculatedField extends StatelessWidget {
   const CalculatedField({
     required this.label,
-    required this.value,
+    required Money this.value,
     super.key,
     this.formatter = const MoneyFormatter(),
     this.helperText,
-  });
+  }) : text = null;
+
+  /// A read-only value that is not money, such as a category's kind, which
+  /// can't change once it is created. Same look as a calculated amount.
+  const CalculatedField.text({
+    required this.label,
+    required String this.text,
+    super.key,
+    this.helperText,
+  }) : value = null,
+       formatter = const MoneyFormatter();
 
   final String label;
-  final Money value;
+
+  /// The amount; null for [CalculatedField.text].
+  final Money? value;
+
+  /// The text; null for a money value.
+  final String? text;
   final MoneyFormatter formatter;
   final String? helperText;
+
+  String get _shown => text ?? formatter.format(value!);
 
   @override
   Widget build(BuildContext context) {
     final helper = helperText;
+    final amount = value;
     return Semantics(
       readOnly: true,
       label: label,
-      value: formatter.format(value),
+      value: _shown,
       hint: helper,
       excludeSemantics: true,
       child: Column(
@@ -62,12 +80,21 @@ class CalculatedField extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: MoneyText(
-                    value,
-                    style: AppTextStyles.bodyStrong,
-                    color: AppColors.textSecondary,
-                    formatter: formatter,
-                  ),
+                  child: amount == null
+                      ? Text(
+                          _shown,
+                          style: AppTextStyles.bodyStrong.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        )
+                      : MoneyText(
+                          amount,
+                          style: AppTextStyles.bodyStrong,
+                          color: AppColors.textSecondary,
+                          formatter: formatter,
+                        ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 const AppIcon(

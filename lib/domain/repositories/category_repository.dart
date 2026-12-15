@@ -26,12 +26,18 @@ abstract interface class CategoryRepository {
 
   Future<void> changeIcon(String id, String iconKey);
 
+  /// Sets a rate × quantity category's default rate and unit label. The
+  /// default is only used for an allocation with no rate of its own, so
+  /// periods that already have a rate keep it.
+  Future<void> setDefaults(String id, {Money? unitRate, String? unitLabel});
+
   /// Sets the sort order to match [idsInOrder].
   Future<void> reorder(List<String> idsInOrder);
 
   /// Hides the category from active lists. Its history stays.
   Future<void> archive(String id);
 
+  /// Brings the category back, at the end of the sort order.
   Future<void> unarchive(String id);
 
   /// Soft delete.
