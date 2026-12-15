@@ -37,9 +37,7 @@ class IncomeSection extends StatelessWidget {
         if (summary.incomeLines.isEmpty)
           const EmptyState(
             icon: AppIcons.wallet,
-            message:
-                'No income yet. You will be able to add an income source in '
-                'Settings soon.',
+            message: 'No income yet. Add an income source in Settings.',
           )
         else
           AppCard(

@@ -581,6 +581,28 @@ class $IncomeSourcesTableTable extends IncomeSourcesTable
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _startsInPeriodMeta = const VerificationMeta(
+    'startsInPeriod',
+  );
+  @override
+  late final GeneratedColumn<String> startsInPeriod = GeneratedColumn<String>(
+    'starts_in_period',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _endsInPeriodMeta = const VerificationMeta(
+    'endsInPeriod',
+  );
+  @override
+  late final GeneratedColumn<String> endsInPeriod = GeneratedColumn<String>(
+    'ends_in_period',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -591,6 +613,8 @@ class $IncomeSourcesTableTable extends IncomeSourcesTable
     payModel,
     amountMinor,
     archived,
+    startsInPeriod,
+    endsInPeriod,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -664,6 +688,26 @@ class $IncomeSourcesTableTable extends IncomeSourcesTable
         archived.isAcceptableOrUnknown(data['archived']!, _archivedMeta),
       );
     }
+    if (data.containsKey('starts_in_period')) {
+      context.handle(
+        _startsInPeriodMeta,
+        startsInPeriod.isAcceptableOrUnknown(
+          data['starts_in_period']!,
+          _startsInPeriodMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_startsInPeriodMeta);
+    }
+    if (data.containsKey('ends_in_period')) {
+      context.handle(
+        _endsInPeriodMeta,
+        endsInPeriod.isAcceptableOrUnknown(
+          data['ends_in_period']!,
+          _endsInPeriodMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -705,6 +749,14 @@ class $IncomeSourcesTableTable extends IncomeSourcesTable
         DriftSqlType.bool,
         data['${effectivePrefix}archived'],
       )!,
+      startsInPeriod: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}starts_in_period'],
+      )!,
+      endsInPeriod: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ends_in_period'],
+      ),
     );
   }
 
@@ -734,6 +786,14 @@ class IncomeSourceRow extends DataClass implements Insertable<IncomeSourceRow> {
   /// Fixed amount per period, or the daily rate for `per_day`. Centavos.
   final int amountMinor;
   final bool archived;
+
+  /// The first period (`YYYY-MM`) the source earns in. Periods before it
+  /// never get a `period_income` row.
+  final String startsInPeriod;
+
+  /// The last period the source earns in, set when it is archived. Null
+  /// while it is active. Keys compare as text.
+  final String? endsInPeriod;
   const IncomeSourceRow({
     required this.id,
     required this.createdAt,
@@ -743,6 +803,8 @@ class IncomeSourceRow extends DataClass implements Insertable<IncomeSourceRow> {
     required this.payModel,
     required this.amountMinor,
     required this.archived,
+    required this.startsInPeriod,
+    this.endsInPeriod,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -757,6 +819,10 @@ class IncomeSourceRow extends DataClass implements Insertable<IncomeSourceRow> {
     map['pay_model'] = Variable<String>(payModel);
     map['amount_minor'] = Variable<int>(amountMinor);
     map['archived'] = Variable<bool>(archived);
+    map['starts_in_period'] = Variable<String>(startsInPeriod);
+    if (!nullToAbsent || endsInPeriod != null) {
+      map['ends_in_period'] = Variable<String>(endsInPeriod);
+    }
     return map;
   }
 
@@ -772,6 +838,10 @@ class IncomeSourceRow extends DataClass implements Insertable<IncomeSourceRow> {
       payModel: Value(payModel),
       amountMinor: Value(amountMinor),
       archived: Value(archived),
+      startsInPeriod: Value(startsInPeriod),
+      endsInPeriod: endsInPeriod == null && nullToAbsent
+          ? const Value.absent()
+          : Value(endsInPeriod),
     );
   }
 
@@ -789,6 +859,8 @@ class IncomeSourceRow extends DataClass implements Insertable<IncomeSourceRow> {
       payModel: serializer.fromJson<String>(json['payModel']),
       amountMinor: serializer.fromJson<int>(json['amountMinor']),
       archived: serializer.fromJson<bool>(json['archived']),
+      startsInPeriod: serializer.fromJson<String>(json['startsInPeriod']),
+      endsInPeriod: serializer.fromJson<String?>(json['endsInPeriod']),
     );
   }
   @override
@@ -803,6 +875,8 @@ class IncomeSourceRow extends DataClass implements Insertable<IncomeSourceRow> {
       'payModel': serializer.toJson<String>(payModel),
       'amountMinor': serializer.toJson<int>(amountMinor),
       'archived': serializer.toJson<bool>(archived),
+      'startsInPeriod': serializer.toJson<String>(startsInPeriod),
+      'endsInPeriod': serializer.toJson<String?>(endsInPeriod),
     };
   }
 
@@ -815,6 +889,8 @@ class IncomeSourceRow extends DataClass implements Insertable<IncomeSourceRow> {
     String? payModel,
     int? amountMinor,
     bool? archived,
+    String? startsInPeriod,
+    Value<String?> endsInPeriod = const Value.absent(),
   }) => IncomeSourceRow(
     id: id ?? this.id,
     createdAt: createdAt ?? this.createdAt,
@@ -824,6 +900,8 @@ class IncomeSourceRow extends DataClass implements Insertable<IncomeSourceRow> {
     payModel: payModel ?? this.payModel,
     amountMinor: amountMinor ?? this.amountMinor,
     archived: archived ?? this.archived,
+    startsInPeriod: startsInPeriod ?? this.startsInPeriod,
+    endsInPeriod: endsInPeriod.present ? endsInPeriod.value : this.endsInPeriod,
   );
   IncomeSourceRow copyWithCompanion(IncomeSourcesTableCompanion data) {
     return IncomeSourceRow(
@@ -837,6 +915,12 @@ class IncomeSourceRow extends DataClass implements Insertable<IncomeSourceRow> {
           ? data.amountMinor.value
           : this.amountMinor,
       archived: data.archived.present ? data.archived.value : this.archived,
+      startsInPeriod: data.startsInPeriod.present
+          ? data.startsInPeriod.value
+          : this.startsInPeriod,
+      endsInPeriod: data.endsInPeriod.present
+          ? data.endsInPeriod.value
+          : this.endsInPeriod,
     );
   }
 
@@ -850,7 +934,9 @@ class IncomeSourceRow extends DataClass implements Insertable<IncomeSourceRow> {
           ..write('name: $name, ')
           ..write('payModel: $payModel, ')
           ..write('amountMinor: $amountMinor, ')
-          ..write('archived: $archived')
+          ..write('archived: $archived, ')
+          ..write('startsInPeriod: $startsInPeriod, ')
+          ..write('endsInPeriod: $endsInPeriod')
           ..write(')'))
         .toString();
   }
@@ -865,6 +951,8 @@ class IncomeSourceRow extends DataClass implements Insertable<IncomeSourceRow> {
     payModel,
     amountMinor,
     archived,
+    startsInPeriod,
+    endsInPeriod,
   );
   @override
   bool operator ==(Object other) =>
@@ -877,7 +965,9 @@ class IncomeSourceRow extends DataClass implements Insertable<IncomeSourceRow> {
           other.name == this.name &&
           other.payModel == this.payModel &&
           other.amountMinor == this.amountMinor &&
-          other.archived == this.archived);
+          other.archived == this.archived &&
+          other.startsInPeriod == this.startsInPeriod &&
+          other.endsInPeriod == this.endsInPeriod);
 }
 
 class IncomeSourcesTableCompanion extends UpdateCompanion<IncomeSourceRow> {
@@ -889,6 +979,8 @@ class IncomeSourcesTableCompanion extends UpdateCompanion<IncomeSourceRow> {
   final Value<String> payModel;
   final Value<int> amountMinor;
   final Value<bool> archived;
+  final Value<String> startsInPeriod;
+  final Value<String?> endsInPeriod;
   final Value<int> rowid;
   const IncomeSourcesTableCompanion({
     this.id = const Value.absent(),
@@ -899,6 +991,8 @@ class IncomeSourcesTableCompanion extends UpdateCompanion<IncomeSourceRow> {
     this.payModel = const Value.absent(),
     this.amountMinor = const Value.absent(),
     this.archived = const Value.absent(),
+    this.startsInPeriod = const Value.absent(),
+    this.endsInPeriod = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   IncomeSourcesTableCompanion.insert({
@@ -910,13 +1004,16 @@ class IncomeSourcesTableCompanion extends UpdateCompanion<IncomeSourceRow> {
     required String payModel,
     required int amountMinor,
     this.archived = const Value.absent(),
+    required String startsInPeriod,
+    this.endsInPeriod = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        createdAt = Value(createdAt),
        updatedAt = Value(updatedAt),
        name = Value(name),
        payModel = Value(payModel),
-       amountMinor = Value(amountMinor);
+       amountMinor = Value(amountMinor),
+       startsInPeriod = Value(startsInPeriod);
   static Insertable<IncomeSourceRow> custom({
     Expression<String>? id,
     Expression<DateTime>? createdAt,
@@ -926,6 +1023,8 @@ class IncomeSourcesTableCompanion extends UpdateCompanion<IncomeSourceRow> {
     Expression<String>? payModel,
     Expression<int>? amountMinor,
     Expression<bool>? archived,
+    Expression<String>? startsInPeriod,
+    Expression<String>? endsInPeriod,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -937,6 +1036,8 @@ class IncomeSourcesTableCompanion extends UpdateCompanion<IncomeSourceRow> {
       if (payModel != null) 'pay_model': payModel,
       if (amountMinor != null) 'amount_minor': amountMinor,
       if (archived != null) 'archived': archived,
+      if (startsInPeriod != null) 'starts_in_period': startsInPeriod,
+      if (endsInPeriod != null) 'ends_in_period': endsInPeriod,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -950,6 +1051,8 @@ class IncomeSourcesTableCompanion extends UpdateCompanion<IncomeSourceRow> {
     Value<String>? payModel,
     Value<int>? amountMinor,
     Value<bool>? archived,
+    Value<String>? startsInPeriod,
+    Value<String?>? endsInPeriod,
     Value<int>? rowid,
   }) {
     return IncomeSourcesTableCompanion(
@@ -961,6 +1064,8 @@ class IncomeSourcesTableCompanion extends UpdateCompanion<IncomeSourceRow> {
       payModel: payModel ?? this.payModel,
       amountMinor: amountMinor ?? this.amountMinor,
       archived: archived ?? this.archived,
+      startsInPeriod: startsInPeriod ?? this.startsInPeriod,
+      endsInPeriod: endsInPeriod ?? this.endsInPeriod,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -992,6 +1097,12 @@ class IncomeSourcesTableCompanion extends UpdateCompanion<IncomeSourceRow> {
     if (archived.present) {
       map['archived'] = Variable<bool>(archived.value);
     }
+    if (startsInPeriod.present) {
+      map['starts_in_period'] = Variable<String>(startsInPeriod.value);
+    }
+    if (endsInPeriod.present) {
+      map['ends_in_period'] = Variable<String>(endsInPeriod.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1009,6 +1120,8 @@ class IncomeSourcesTableCompanion extends UpdateCompanion<IncomeSourceRow> {
           ..write('payModel: $payModel, ')
           ..write('amountMinor: $amountMinor, ')
           ..write('archived: $archived, ')
+          ..write('startsInPeriod: $startsInPeriod, ')
+          ..write('endsInPeriod: $endsInPeriod, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4335,6 +4448,8 @@ typedef $$IncomeSourcesTableTableCreateCompanionBuilder =
       required String payModel,
       required int amountMinor,
       Value<bool> archived,
+      required String startsInPeriod,
+      Value<String?> endsInPeriod,
       Value<int> rowid,
     });
 typedef $$IncomeSourcesTableTableUpdateCompanionBuilder =
@@ -4347,6 +4462,8 @@ typedef $$IncomeSourcesTableTableUpdateCompanionBuilder =
       Value<String> payModel,
       Value<int> amountMinor,
       Value<bool> archived,
+      Value<String> startsInPeriod,
+      Value<String?> endsInPeriod,
       Value<int> rowid,
     });
 
@@ -4455,6 +4572,16 @@ class $$IncomeSourcesTableTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get startsInPeriod => $composableBuilder(
+    column: $table.startsInPeriod,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get endsInPeriod => $composableBuilder(
+    column: $table.endsInPeriod,
+    builder: (column) => ColumnFilters(column),
+  );
+
   Expression<bool> periodIncomeTableRefs(
     Expression<bool> Function($$PeriodIncomeTableTableFilterComposer f) f,
   ) {
@@ -4554,6 +4681,16 @@ class $$IncomeSourcesTableTableOrderingComposer
     column: $table.archived,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get startsInPeriod => $composableBuilder(
+    column: $table.startsInPeriod,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get endsInPeriod => $composableBuilder(
+    column: $table.endsInPeriod,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$IncomeSourcesTableTableAnnotationComposer
@@ -4590,6 +4727,16 @@ class $$IncomeSourcesTableTableAnnotationComposer
 
   GeneratedColumn<bool> get archived =>
       $composableBuilder(column: $table.archived, builder: (column) => column);
+
+  GeneratedColumn<String> get startsInPeriod => $composableBuilder(
+    column: $table.startsInPeriod,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get endsInPeriod => $composableBuilder(
+    column: $table.endsInPeriod,
+    builder: (column) => column,
+  );
 
   Expression<T> periodIncomeTableRefs<T extends Object>(
     Expression<T> Function($$PeriodIncomeTableTableAnnotationComposer a) f,
@@ -4688,6 +4835,8 @@ class $$IncomeSourcesTableTableTableManager
                 Value<String> payModel = const Value.absent(),
                 Value<int> amountMinor = const Value.absent(),
                 Value<bool> archived = const Value.absent(),
+                Value<String> startsInPeriod = const Value.absent(),
+                Value<String?> endsInPeriod = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => IncomeSourcesTableCompanion(
                 id: id,
@@ -4698,6 +4847,8 @@ class $$IncomeSourcesTableTableTableManager
                 payModel: payModel,
                 amountMinor: amountMinor,
                 archived: archived,
+                startsInPeriod: startsInPeriod,
+                endsInPeriod: endsInPeriod,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -4710,6 +4861,8 @@ class $$IncomeSourcesTableTableTableManager
                 required String payModel,
                 required int amountMinor,
                 Value<bool> archived = const Value.absent(),
+                required String startsInPeriod,
+                Value<String?> endsInPeriod = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => IncomeSourcesTableCompanion.insert(
                 id: id,
@@ -4720,6 +4873,8 @@ class $$IncomeSourcesTableTableTableManager
                 payModel: payModel,
                 amountMinor: amountMinor,
                 archived: archived,
+                startsInPeriod: startsInPeriod,
+                endsInPeriod: endsInPeriod,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

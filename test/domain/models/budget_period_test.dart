@@ -111,4 +111,26 @@ void main() {
       expect(() => BudgetPeriod.fromKey('2026-11', 29), throwsRangeError);
     });
   });
+
+  group('key helpers', () {
+    test('monthsBetween counts months across years, negative backwards', () {
+      expect(BudgetPeriod.monthsBetween('2026-09', '2026-11'), 2);
+      expect(BudgetPeriod.monthsBetween('2024-11', '2026-11'), 24);
+      expect(BudgetPeriod.monthsBetween('2026-11', '2026-11'), 0);
+      expect(BudgetPeriod.monthsBetween('2027-01', '2026-12'), -1);
+    });
+
+    test('nextKey rolls over the year', () {
+      expect(BudgetPeriod.nextKey('2026-11'), '2026-12');
+      expect(BudgetPeriod.nextKey('2026-12'), '2027-01');
+    });
+
+    test('bad keys are refused', () {
+      expect(() => BudgetPeriod.nextKey('2026-13'), throwsFormatException);
+      expect(
+        () => BudgetPeriod.monthsBetween('26-11', '2026-11'),
+        throwsFormatException,
+      );
+    });
+  });
 }

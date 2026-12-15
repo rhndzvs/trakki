@@ -34,6 +34,7 @@ void main() {
       name: '  Internship ',
       payModel: PayModel.perDay,
       amount: const Money(70000),
+      startsInPeriod: '2026-11',
     );
 
     expect(await repo.getById(s.id), s);
@@ -47,6 +48,7 @@ void main() {
       name: 'Allowance',
       payModel: PayModel.fixed,
       amount: const Money(500000),
+      startsInPeriod: '2026-11',
     );
     clock.advance();
     await repo.rename(s.id, 'Monthly allowance');
@@ -63,13 +65,19 @@ void main() {
   group('validation', () {
     test('empty name on add and rename', () async {
       expect(
-        () => repo.add(name: ' ', payModel: PayModel.fixed, amount: Money.zero),
+        () => repo.add(
+          name: ' ',
+          payModel: PayModel.fixed,
+          amount: Money.zero,
+          startsInPeriod: '2026-11',
+        ),
         throwsInputValidation(ValidationError.nameEmpty),
       );
       final s = await repo.add(
         name: 'Job',
         payModel: PayModel.fixed,
         amount: Money.zero,
+        startsInPeriod: '2026-11',
       );
       expect(
         () => repo.rename(s.id, ''),
@@ -84,6 +92,7 @@ void main() {
           name: 'Job',
           payModel: PayModel.fixed,
           amount: const Money(-1),
+          startsInPeriod: '2026-11',
         ),
         throwsInputValidation(ValidationError.amountNegative),
       );
@@ -92,6 +101,7 @@ void main() {
         name: 'Job',
         payModel: PayModel.fixed,
         amount: Money.zero,
+        startsInPeriod: '2026-11',
       );
       expect(
         () => repo.changeAmount(s.id, const Money(-5)),
@@ -105,22 +115,55 @@ void main() {
       name: 'A',
       payModel: PayModel.fixed,
       amount: Money.zero,
+      startsInPeriod: '2026-11',
     );
     clock.advance();
     final b = await repo.add(
       name: 'B',
       payModel: PayModel.fixed,
       amount: Money.zero,
+      startsInPeriod: '2026-11',
     );
 
-    await repo.archive(a.id);
+    await repo.archive(a.id, endsInPeriod: '2026-12');
     expect((await repo.watchActive().first).map((s) => s.id), [b.id]);
     expect((await row(a.id)).archived, isTrue);
+    expect((await row(a.id)).endsInPeriod, '2026-12');
+    expect((await row(a.id)).startsInPeriod, '2026-11');
     // watchAll still includes it, for past periods.
     expect((await repo.watchAll().first).map((s) => s.id), [a.id, b.id]);
 
-    await repo.unarchive(a.id);
+    await repo.unarchive(a.id, startsInPeriod: '2027-03');
     expect((await repo.watchActive().first).map((s) => s.id), [a.id, b.id]);
+    final restored = await repo.getById(a.id);
+    expect(restored!.startsInPeriod, '2027-03');
+    expect(restored.endsInPeriod, isNull);
+  });
+
+  test('a last period before the first is refused by the database', () async {
+    final a = await repo.add(
+      name: 'A',
+      payModel: PayModel.fixed,
+      amount: Money.zero,
+      startsInPeriod: '2026-11',
+    );
+    await expectLater(
+      repo.archive(a.id, endsInPeriod: '2026-10'),
+      throwsA(anything),
+    );
+    expect((await row(a.id)).endsInPeriod, isNull);
+  });
+
+  test('a start key that is not YYYY-MM is refused', () async {
+    expect(
+      () => repo.add(
+        name: 'A',
+        payModel: PayModel.fixed,
+        amount: Money.zero,
+        startsInPeriod: '2026-13',
+      ),
+      throwsFormatException,
+    );
   });
 
   test('soft delete hides the source but keeps the row', () async {
@@ -128,6 +171,7 @@ void main() {
       name: 'Old',
       payModel: PayModel.fixed,
       amount: Money.zero,
+      startsInPeriod: '2026-11',
     );
     await repo.delete(s.id);
 

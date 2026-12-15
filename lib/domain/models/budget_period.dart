@@ -19,8 +19,29 @@ abstract class BudgetPeriod with _$BudgetPeriod {
     required int startDay,
   }) = _BudgetPeriod;
 
-  /// The period whose key is [key], for example `2026-11`.
-  factory BudgetPeriod.fromKey(String key, int startDay) {
+  /// How many periods before today's the app lets the user open or pick.
+  static const int maxPeriodsBack = 24;
+
+  /// Months from [fromKey] to [toKey]: `2026-09` to `2026-11` is 2, and
+  /// negative when [toKey] is earlier.
+  static int monthsBetween(String fromKey, String toKey) =>
+      _monthIndex(toKey) - _monthIndex(fromKey);
+
+  /// The key one month after [key]: `2026-12` → `2027-01`.
+  static String nextKey(String key) {
+    final index = _monthIndex(key) + 1;
+    final year = index ~/ 12;
+    final month = index % 12 + 1;
+    return '${year.toString().padLeft(4, '0')}-'
+        '${month.toString().padLeft(2, '0')}';
+  }
+
+  static int _monthIndex(String key) {
+    final (year, month) = _parseKey(key);
+    return year * 12 + month - 1;
+  }
+
+  static (int, int) _parseKey(String key) {
     final match = RegExp(r'^(\d{4})-(\d{2})$').firstMatch(key);
     if (match == null) {
       throw FormatException('Expected YYYY-MM', key);
@@ -29,7 +50,13 @@ abstract class BudgetPeriod with _$BudgetPeriod {
     if (month < 1 || month > 12) {
       throw FormatException('Month must be 01 to 12', key);
     }
-    return BudgetPeriod._forMonth(int.parse(match.group(1)!), month, startDay);
+    return (int.parse(match.group(1)!), month);
+  }
+
+  /// The period whose key is [key], for example `2026-11`.
+  factory BudgetPeriod.fromKey(String key, int startDay) {
+    final (year, month) = _parseKey(key);
+    return BudgetPeriod._forMonth(year, month, startDay);
   }
 
   /// The period that [date] falls in, given the user's [startDay].

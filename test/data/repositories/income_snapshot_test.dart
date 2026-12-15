@@ -48,6 +48,7 @@ void main() {
       name: 'Internship',
       payModel: PayModel.perDay,
       amount: const Money(70000),
+      startsInPeriod: '2026-11',
     );
     await periods.ensurePeriod('2026-11');
     await periods.setUnits('2026-11', job.id, 20);
@@ -71,6 +72,7 @@ void main() {
       name: 'Allowance',
       payModel: PayModel.fixed,
       amount: const Money(500000),
+      startsInPeriod: '2026-11',
     );
     await sources.changeAmount(allowance.id, const Money(600000));
 
@@ -84,17 +86,19 @@ void main() {
       name: 'Allowance',
       payModel: PayModel.fixed,
       amount: const Money(500000),
+      startsInPeriod: '2026-11',
     );
     final job = await sources.add(
       name: 'Internship',
       payModel: PayModel.perDay,
       amount: const Money(70000),
+      startsInPeriod: '2026-11',
     );
     await periods.ensurePeriod('2026-11');
     await periods.setUnits('2026-11', job.id, 20);
     expect(await incomeFor('2026-11'), const Money(1900000));
 
-    await sources.archive(allowance.id);
+    await sources.archive(allowance.id, endsInPeriod: '2026-11');
 
     expect(await incomeFor('2026-11'), const Money(1900000));
     // New periods leave the archived source out.
@@ -108,13 +112,14 @@ void main() {
       name: 'Internship',
       payModel: PayModel.perDay,
       amount: const Money(70000),
+      startsInPeriod: '2026-11',
     );
     await periods.ensurePeriod('2026-11');
     await periods.setUnits('2026-11', job.id, 20);
     final before = await db.select(db.periodIncomeTable).get();
 
     await sources.changeAmount(job.id, const Money(90000));
-    await sources.archive(job.id);
+    await sources.archive(job.id, endsInPeriod: '2026-11');
 
     final after = await db.select(db.periodIncomeTable).get();
     expect(after, before);

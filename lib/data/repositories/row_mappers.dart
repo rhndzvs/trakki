@@ -81,6 +81,8 @@ extension IncomeSourceRowMapper on IncomeSourceRow {
     payModel: _fromDb(payModelToDb, payModel),
     amount: Money(amountMinor),
     archived: archived,
+    startsInPeriod: startsInPeriod,
+    endsInPeriod: endsInPeriod,
   );
 }
 

@@ -9,6 +9,7 @@ import 'package:trakki/domain/models/income_source.dart';
 import 'package:trakki/domain/templates/starter_template.dart';
 import 'package:trakki/domain/templates/starter_templates.dart';
 import 'package:trakki/domain/usecases/finish_onboarding.dart';
+import 'package:trakki/domain/usecases/income_actions.dart';
 import 'package:trakki/features/budget/presentation/screens/budget_screen.dart';
 import 'package:trakki/shared/widgets/display/category_tile.dart';
 import 'package:trakki/shared/widgets/inputs/app_text_field.dart';
@@ -83,6 +84,26 @@ class BudgetHarness {
         income: income,
       ),
     ),
+  );
+
+  /// Adds [income] the way Settings does, starting in [startsInPeriod], so
+  /// it has a row in every period from then through 2026-11.
+  Future<void> addIncome(
+    WidgetTester tester, {
+    required String startsInPeriod,
+    IncomeDraft income = internship,
+  }) => run(
+    tester,
+    () => data
+        .read(incomeActionsProvider)
+        .add(
+          IncomeSourceDraft(
+            name: income.name,
+            payModel: income.payModel,
+            amount: income.amount,
+            startsInPeriod: startsInPeriod,
+          ),
+        ),
   );
 
   Future<String> categoryId(WidgetTester tester, String name) => run(

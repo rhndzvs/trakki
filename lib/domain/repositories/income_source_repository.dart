@@ -12,10 +12,14 @@ abstract interface class IncomeSourceRepository {
 
   Future<IncomeSource?> getById(String id);
 
+  /// [startsInPeriod] is the first period (`YYYY-MM`) the source earns in.
+  /// Only creates the source: `IncomeActions.add` also gives it its
+  /// `period_income` rows.
   Future<IncomeSource> add({
     required String name,
     required PayModel payModel,
     required Money amount,
+    required String startsInPeriod,
   });
 
   Future<void> rename(String id, String name);
@@ -24,10 +28,13 @@ abstract interface class IncomeSourceRepository {
   /// Only periods created afterwards use it; existing periods keep their own.
   Future<void> changeAmount(String id, Money amount);
 
-  /// Hides the source from new periods. Existing periods keep counting it.
-  Future<void> archive(String id);
+  /// Archives the source with [endsInPeriod] as its last period. Periods up
+  /// to it keep their rows and income; later periods never get a row.
+  Future<void> archive(String id, {required String endsInPeriod});
 
-  Future<void> unarchive(String id);
+  /// Makes the source active again from [startsInPeriod] on, with no last
+  /// period. Existing rows are kept; periods in between stay empty.
+  Future<void> unarchive(String id, {required String startsInPeriod});
 
   /// Soft delete.
   Future<void> delete(String id);

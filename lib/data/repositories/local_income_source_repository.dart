@@ -3,6 +3,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../core/money/money.dart';
 import '../../core/utils/clock.dart';
+import '../../domain/models/budget_period.dart';
 import '../../domain/models/income_source.dart';
 import '../../domain/repositories/income_source_repository.dart';
 import '../../domain/validators/input_validators.dart';
@@ -51,9 +52,12 @@ class LocalIncomeSourceRepository implements IncomeSourceRepository {
     required String name,
     required PayModel payModel,
     required Money amount,
+    required String startsInPeriod,
   }) async {
     InputValidators.ensure(InputValidators.name(name));
     InputValidators.ensure(InputValidators.nonNegativeAmount(amount));
+    // Throws a FormatException for anything that is not YYYY-MM.
+    BudgetPeriod.monthsBetween(startsInPeriod, startsInPeriod);
     final now = _clock().toUtc();
     final row = await _db
         .into(_table)
@@ -65,6 +69,7 @@ class LocalIncomeSourceRepository implements IncomeSourceRepository {
             name: name.trim(),
             payModel: payModelToDb[payModel]!,
             amountMinor: amount.minor,
+            startsInPeriod: startsInPeriod,
           ),
         );
     return row.toDomain();
@@ -86,12 +91,23 @@ class LocalIncomeSourceRepository implements IncomeSourceRepository {
   }
 
   @override
-  Future<void> archive(String id) =>
-      _write(id, const IncomeSourcesTableCompanion(archived: Value(true)));
+  Future<void> archive(String id, {required String endsInPeriod}) => _write(
+    id,
+    IncomeSourcesTableCompanion(
+      archived: const Value(true),
+      endsInPeriod: Value(endsInPeriod),
+    ),
+  );
 
   @override
-  Future<void> unarchive(String id) =>
-      _write(id, const IncomeSourcesTableCompanion(archived: Value(false)));
+  Future<void> unarchive(String id, {required String startsInPeriod}) => _write(
+    id,
+    IncomeSourcesTableCompanion(
+      archived: const Value(false),
+      startsInPeriod: Value(startsInPeriod),
+      endsInPeriod: const Value(null),
+    ),
+  );
 
   @override
   Future<void> delete(String id) => _write(

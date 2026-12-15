@@ -64,6 +64,7 @@ IncomeSource fixedSource(String id, int minor, {bool archived = false}) =>
       payModel: PayModel.fixed,
       amount: Money(minor),
       archived: archived,
+      startsInPeriod: '2026-01',
     );
 
 IncomeSource perDaySource(String id, int rateMinor, {bool archived = false}) =>
@@ -73,6 +74,7 @@ IncomeSource perDaySource(String id, int rateMinor, {bool archived = false}) =>
       payModel: PayModel.perDay,
       amount: Money(rateMinor),
       archived: archived,
+      startsInPeriod: '2026-01',
     );
 
 /// A source's saved pay for one period: [amountMinor] is the fixed amount or

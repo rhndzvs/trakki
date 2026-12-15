@@ -14,6 +14,7 @@ import 'package:trakki/domain/repositories/category_repository.dart';
 import 'package:trakki/domain/templates/starter_template.dart';
 import 'package:trakki/domain/templates/starter_templates.dart';
 import 'package:trakki/domain/usecases/finish_onboarding.dart';
+import 'package:trakki/domain/usecases/income_actions.dart';
 import 'package:trakki/features/budget/presentation/screens/budget_screen.dart';
 import 'package:trakki/shared/widgets/display/category_tile.dart';
 import 'package:trakki/shared/widgets/inputs/app_text_field.dart';
@@ -248,7 +249,8 @@ void main() {
   ) async {
     useScreen(tester);
     await onboard(tester);
-    // Added after onboarding, so no period has a row for it yet.
+    // Added straight to the repository after onboarding, so no period has
+    // a row for it yet. It started in January, so October may get one.
     final source = await run(
       tester,
       () => data
@@ -257,6 +259,7 @@ void main() {
             name: 'Internship',
             payModel: PayModel.perDay,
             amount: const Money(70000),
+            startsInPeriod: '2026-01',
           ),
     );
     expect(await rowAmount(tester, '2026-11'), isNull);
@@ -376,10 +379,20 @@ void main() {
     tester,
   ) async {
     useScreen(tester);
-    await onboard(tester, income: internship);
+    await onboard(tester);
+    // Started in October, so October and November both have a row.
     await run(
       tester,
-      () => data.read(periodIncomeRepositoryProvider).ensurePeriod('2026-10'),
+      () => data
+          .read(incomeActionsProvider)
+          .add(
+            const IncomeSourceDraft(
+              name: 'Internship',
+              payModel: PayModel.perDay,
+              amount: Money(70000),
+              startsInPeriod: '2026-10',
+            ),
+          ),
     );
     await openBudget(tester);
 
@@ -595,10 +608,7 @@ void main() {
     await openBudget(tester);
 
     expect(
-      find.text(
-        'No income yet. You will be able to add an income source in '
-        'Settings soon.',
-      ),
+      find.text('No income yet. Add an income source in Settings.'),
       findsOneWidget,
     );
     expect(

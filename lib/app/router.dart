@@ -7,6 +7,7 @@ import '../features/budget/presentation/screens/budget_screen.dart';
 import '../features/dashboard/presentation/screens/overview_screen.dart';
 import '../features/onboarding/presentation/screens/onboarding_screen.dart';
 import '../features/settings/presentation/screens/categories_screen.dart';
+import '../features/settings/presentation/screens/income_sources_screen.dart';
 import '../features/settings/presentation/screens/settings_screen.dart';
 import '../features/shell/presentation/app_shell.dart';
 import '../features/shell/presentation/app_tab.dart';
@@ -106,6 +107,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: 'categories',
                 pageBuilder: (context, state) =>
                     _page(state, const CategoriesScreen()),
+              ),
+              GoRoute(
+                path: 'income',
+                pageBuilder: (context, state) =>
+                    _page(state, const IncomeSourcesScreen()),
               ),
             ],
           ),

@@ -83,6 +83,7 @@ class FinishOnboarding {
         name: income.name,
         payModel: income.payModel,
         amount: income.amount,
+        startsInPeriod: periodKey,
       );
     }
     await _periodIncome.ensurePeriod(periodKey);

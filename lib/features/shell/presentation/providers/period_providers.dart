@@ -27,7 +27,7 @@ class SelectedPeriod {
   /// How far back the user may go from today's period. They can never go
   /// past it: a future period would be set up with today's plan and rates
   /// and then keep them, even after the user changes those later.
-  static const int maxBack = 24;
+  static const int maxBack = BudgetPeriod.maxPeriodsBack;
 
   final BudgetPeriod period;
 

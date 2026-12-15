@@ -7,6 +7,10 @@ enum ValidationError {
   percentOutOfRange,
   fixedNegative,
   unitsOutOfRange,
+
+  /// A period income row for a period before the source's first period or
+  /// after its last one.
+  outsideSourcePeriods,
 }
 
 /// Thrown by repositories when input breaks a rule. The UI turns [error]

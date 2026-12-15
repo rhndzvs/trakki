@@ -249,6 +249,7 @@ void main() {
             name: 'Allowance',
             payModel: PayModel.fixed,
             amount: const Money(500000),
+            startsInPeriod: '2026-11',
           ),
     );
 

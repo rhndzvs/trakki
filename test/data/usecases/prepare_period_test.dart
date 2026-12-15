@@ -85,6 +85,7 @@ void main() {
         name: 'Internship',
         payModel: PayModel.perDay,
         amount: const Money(70000),
+        startsInPeriod: '2025-01',
       );
       final c = await commute();
       await save(
@@ -106,6 +107,7 @@ void main() {
         name: 'Internship',
         payModel: PayModel.perDay,
         amount: const Money(70000),
+        startsInPeriod: '2025-01',
       );
       final c = await commute();
       await save(
@@ -130,6 +132,7 @@ void main() {
         name: 'Internship',
         payModel: PayModel.perDay,
         amount: const Money(70000),
+        startsInPeriod: '2025-01',
       );
       final c = await commute();
       await save(

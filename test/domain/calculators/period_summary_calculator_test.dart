@@ -297,10 +297,12 @@ void main() {
       expect(s.incomeLines[1].income, const Money(500000));
     });
 
-    test('an active source with no entry still gets a zero line', () {
+    // Entries exist only from a source's first to its last period, so an
+    // active source with none here started later: no line, no income.
+    test('an active source with no entry gets no line', () {
       final s = withSources([fixedSource('new', 100000)], const []);
-      expect(s.incomeLines.single.entry, isNull);
-      expect(s.incomeLines.single.income, Money.zero);
+      expect(s.incomeLines, isEmpty);
+      expect(s.totalIncome, Money.zero);
     });
 
     test('an archived source shows only if it has an entry this period', () {

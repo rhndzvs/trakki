@@ -68,9 +68,12 @@ abstract final class PeriodSummaryCalculator {
         ),
     ];
 
+    // A source counts in a period only through its entry, and entries exist
+    // only from its first to its last period. So a source that started
+    // later (or ended earlier) shows no line here, archived or not.
     final incomeLines = [
       for (final source in sources)
-        if (!source.archived || _hasEntry(source, period, periodIncomes))
+        if (_hasEntry(source, period, periodIncomes))
           IncomeLine(
             source: source,
             entry: _entryFor(source, period, periodIncomes),

@@ -297,7 +297,7 @@ What is built so far:
 - Plan copy: opening a period with no plan copies the nearest period's plan, then a snackbar says "Plan copied from Nov 3 - Dec 2, 2026. Edit anything you like." It shows once, on whichever tab (Budget or Activity) opened the period first.
 - Status wording: savings still in progress that has reached its target says "Target reached" (neutral style), never a negative "to go".
 - Archived categories: a period still shows an archived category that has an allocation or transactions in it, with its numbers and an "Archived" label, so the lines always add up to the totals. Tapping it still opens its allocation. Archived categories with neither are not shown.
-- Empty states for no income sources and no categories ("No categories yet. Add some in Settings."); the whole screen has loading and error states.
+- Empty states for no income ("No income yet. Add an income source in Settings.") and no categories ("No categories yet. Add some in Settings."); the whole screen has loading and error states.
 
 **Activity.** The same period header as Budget (`MonthSwitcher` and "Back to this period"). Both tabs share the viewed period, so switching tabs keeps it.
 - Filter chips (`AppChoiceChip`, one row that scrolls sideways): All, Income, then one per active category in `sortOrder`, plus archived categories that have transactions in the period. Rate × quantity categories have no chip, because they never have transactions. Pick one at a time. The filter goes back to All when the period changes.
@@ -314,9 +314,20 @@ What is built so far:
 - The form starts from the transaction once; data saved elsewhere never overwrites what the user is typing.
 
 **Settings.** No Add button. Two groups, each a `SectionHeader` over an `AppCard` of `AppListTile`s:
-- Budget: "Categories" with the active count ("4 active"), which opens the Categories screen.
+- Budget: "Income sources" and then "Categories", each with its active count ("1 active", "4 active"), opening its own screen.
 - Preferences: "Currency" ("PHP · ₱") and "Month starts on" ("Day 3"), each opening a sheet.
 - Loading and error states.
+
+**Income sources** (`/settings/income`, inside the tab shell so the tab bar stays; back button in the app bar, no Add button).
+- A tonal "Add income source" button on top, then the active sources, oldest first. Each is an `AppCard` with an `AppListTile`: the income icon (`coins` in `primary`, as on income transactions), the name, "Per day · Since Nov 3, 2026" (pay model and the first day of the period it started in), and on the right its income this period through `MoneyText` (only when it has an entry this period; never more than half the row). Tapping one opens the edit sheet.
+- Archived sources sit in a collapsed "Archived" section ("N not added to new months"), shown only when there are any, each with a "Restore" text button ("<name> restored").
+- Empty state: "No income sources yet. Add one to start budgeting." Loading and error states. The list ends with `sectionGap` plus `AppScaffold.contentBottomPadding` (0 here).
+
+**Income source sheet** (`AppSheetBody`, Save pinned in the footer).
+- Adding ("Add income source"): "Name" (up to 30 characters), an `AppSegmentedControl` "Fixed amount" / "Per day", an `AmountField` "Amount each month" or "Daily rate", then "Started in": a `MonthSwitcher` from 24 periods back up to today's period (default today's; the next arrow is disabled there) with the helper "Pick an earlier month to include past income."
+- Editing ("Edit income source"): "Name" only, and a `CalculatedField.text` "Pay model" with the helper "To change the amount for a month, open that month on the Budget tab." There is no amount field, because every period keeps its own amount.
+- Save stays disabled until every field is valid. Errors: "Enter a name.", "Keep the name to 30 characters or fewer.", "Enter an amount greater than 0.". Snackbars "Income source added" or "Saved changes"; a failed save shows a banner and changes nothing.
+- Edit mode adds a text button Archive. It asks inside the sheet ("Archive this income source? This and past months keep their income. It will not be added to new months." with Keep it / Archive), then closes with "Archived".
 
 **Categories** (`/settings/categories`, inside the tab shell so the tab bar stays; back button in the app bar, no Add button).
 - A tonal "Add category" button on top, then the active categories in `sortOrder`. Each row is an `AppCard` with `CategoryIcon`, name, kind ("Spending", "Savings", "Per-unit cost"), and a drag handle (`dotsSixVertical`, 48 dp, announced "Reorder <name>"). Tapping a row opens the category sheet.

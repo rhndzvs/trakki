@@ -75,8 +75,9 @@ class PeriodSummary {
   /// Source income plus [oneOffIncome].
   final Money totalIncome;
 
-  /// One per active source, plus archived sources that have an entry for
-  /// the period. In the order the sources were given.
+  /// One per source that has an entry for the period, archived or not. A
+  /// source has entries only from its first to its last period. In the
+  /// order the sources were given.
   final List<IncomeLine> incomeLines;
 
   /// Income transactions in the period. Already part of [totalIncome].

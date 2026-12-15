@@ -82,7 +82,7 @@ lib/
     calculators/              # pure calculation logic, including period_categories.dart (which categories a period shows, see 9)
     validators/               # pure input validators (see 11)
     templates/                # starter template definitions and the TemplateApplier interface
-    usecases/                 # multi-repository actions: category_actions.dart, finish_onboarding.dart, prepare_period.dart, save_allocation.dart, transaction_actions.dart
+    usecases/                 # multi-repository actions: category_actions.dart, finish_onboarding.dart, income_actions.dart, prepare_period.dart, save_allocation.dart, transaction_actions.dart
   data/
     database/
       app_database.dart       # Drift database
@@ -101,8 +101,9 @@ lib/
     budget/
     transactions/
     dashboard/
-    settings/                 # settings_screen, categories_screen (/settings/categories), category_sheet,
-                              # currency_sheet, start_day_sheet, providers/settings_providers.dart
+    settings/                 # settings_screen, income_sources_screen (/settings/income), income_source_sheet,
+                              # categories_screen (/settings/categories), category_sheet, currency_sheet,
+                              # start_day_sheet, providers/settings_providers.dart, providers/income_source_providers.dart
       # each feature has:
       #   presentation/screens/
       #   presentation/widgets/     (feature-only widgets)
@@ -201,8 +202,12 @@ The base columns live in one Drift mixin (`BaseColumns`). Timestamps are written
 |---|---|---|
 | name | text | |
 | pay_model | text | `fixed` or `per_day` |
-| amount_minor | int | Fixed amount per period, or daily rate for `per_day` |
+| amount_minor | int | Fixed amount per period, or daily rate for `per_day`. Only the default for a source's first row |
 | archived | bool | |
+| starts_in_period | text, not null | The first period (`YYYY-MM`) the source earns in |
+| ends_in_period | text, nullable, CHECK `IS NULL OR >= starts_in_period` | The last period it earns in, set when it is archived. Null while active |
+
+A source earns only from `starts_in_period` through `ends_in_period` (or with no end while it is active). Keys are zero-padded `YYYY-MM`, so comparing the text compares the months (`"2026-09" < "2026-11"`); `BudgetPeriod.monthsBetween` and `nextKey` do month math on keys. The pay model never changes after a source is created.
 
 **period_income** (each income source's pay in each period: a snapshot)
 
@@ -213,7 +218,13 @@ The base columns live in one Drift mixin (`BaseColumns`). Timestamps are written
 | amount_minor | int, not null, CHECK `>= 0` | This period's pay: the fixed amount, or the daily rate for `per_day`. An input the user can edit, not a stored total. |
 | units | int, nullable | Number of workdays for `per_day`. Null for `fixed`, or not entered yet. |
 
-Each period keeps its own `amount_minor`. Changing a source's default amount, or archiving the source, never touches existing rows, so past periods keep their income. `ensurePeriod(periodKey)` creates a row for every active (not archived) source that has none. It copies the amount from that source's latest earlier period, or uses the source's current amount if there is no earlier one. Units start empty. `setUnits` and `setAmount` create a missing row the same way.
+Each period keeps its own `amount_minor`. Changing a source's default amount, or archiving the source, never touches existing rows, so past periods keep their income. `ensurePeriod(periodKey)` creates a row for every source whose first and last period include `periodKey` and that has none (`starts_in_period <= periodKey` and `ends_in_period` null or `>= periodKey`); a source added today never gets a row in an earlier month. It copies the amount from that source's latest earlier period, or uses the source's current amount if there is no earlier one. Units start empty. Calling it twice creates nothing new. `ensureSource(sourceId, fromKey, toKey)` does the same for one source over a range of periods, oldest first, so each new row copies the one before. `setUnits` and `setAmount` change any existing row, but create a missing one only inside the source's range (`ValidationError.outsideSourcePeriods` otherwise).
+
+Sources change through `IncomeActions` (see 10):
+
+- **Add:** creates the source with the chosen first period, then `ensureSource` from it through today's period, in one transaction. A fixed source counts its amount in each of those periods; a per-day source adds nothing until workdays are entered.
+- **Archive:** sets `archived` and `ends_in_period` to today's period. Existing rows are never touched, so this and past periods keep their income.
+- **Restore:** clears `ends_in_period`, sets `starts_in_period` to today's period, and creates today's row. The periods between the archive and today stay empty: the app cannot know what was earned then, and a fixed source would invent its full amount in each of them. Income from that time can be logged as a one-off income transaction. Rows from before the archive keep counting.
 
 **categories**
 
@@ -277,7 +288,7 @@ Index `transactions(occurred_on)` and `transactions(category_id, occurred_on)`.
 
 - Drift schema version starts at 1. Every change bumps the version and adds a migration step.
 - Never edit a migration that has shipped.
-- Schema version 1 has not shipped yet, and no device has created the database. Until the first release, version 1 is edited in place (for example, `period_income.amount_minor` and `allocations.unit_rate_minor` were added this way) with no migration step. From the first release on, the rules above apply.
+- Schema version 1 has not shipped yet, and no device has created the database. Until the first release, version 1 is edited in place (for example, `period_income.amount_minor`, `allocations.unit_rate_minor`, and `income_sources.starts_in_period` / `ends_in_period` were added this way) with no migration step. From the first release on, the rules above apply.
 - Use Drift's schema verification tests once the first release is out.
 
 ## 8. Budget periods
@@ -291,8 +302,9 @@ A period is a month-long window decided by `period_start_day` (S).
 - With S = 1 this is a normal calendar month.
 - If the user changes S later, existing keys keep working but ranges shift. Show a warning before the change is applied.
 - The latest period the app works with is the one containing today (`DateOnly.today(clock)`). Later periods are never shown or set up: no `period_income` rows and no copied allocations are written for them. A row written early would freeze today's rate and plan into that month. `PreparePeriod` checks this itself, so no caller can set up a future period.
+- Each income source covers only the periods from its first to its last (`starts_in_period`, `ends_in_period`, see 7). A new source can start in today's period or up to 24 periods earlier (`BudgetPeriod.maxPeriodsBack`, the same limit as browsing back), never later.
 
-`BudgetPeriod` is a domain model with `key`, `start`, `end`, and helper methods `previous()`, `next()`, and `containing(DateTime, startDay)`.
+`BudgetPeriod` is a domain model with `key`, `start`, `end`, and helper methods `previous()`, `next()`, and `containing(DateTime, startDay)`. For keys alone it has `monthsBetween(fromKey, toKey)`, `nextKey(key)`, and `maxPeriodsBack` (24).
 
 ## 9. Calculation rules
 
@@ -361,7 +373,7 @@ status(category, period, today):          # integer math only, no double
     otherwise                 -> onTarget
 ```
 
-`today` is passed in, so calculators never read the clock. `PeriodSummaryCalculator` combines all of the above into one `PeriodSummary` for the Budget screen. Besides the totals and one `CategoryLine` per category (with `hasAllocation`, so "not set" differs from an allocation of zero), it has `incomeLines` (each source's entry and income for the period: every active source, plus archived sources that have an entry) and `oneOffIncome` (income transactions in the period, already part of the total), so every number on the screen comes from one result. Calculators use only the lists they are given: callers leave out soft-deleted rows and choose which categories and sources to pass. `IncomeCalculator` counts every source it is given, archived or not, and uses the source only for its pay model. Callers pass all sources (`watchAll()`), so a past period keeps counting a source that was archived later.
+`today` is passed in, so calculators never read the clock. `PeriodSummaryCalculator` combines all of the above into one `PeriodSummary` for the Budget screen. Besides the totals and one `CategoryLine` per category (with `hasAllocation`, so "not set" differs from an allocation of zero), it has `incomeLines` (each source's entry and income for the period: every source that has an entry, archived or not; a source counts in a period only through its entry, and entries exist only from its first to its last period, so a source that started later shows no line) and `oneOffIncome` (income transactions in the period, already part of the total), so every number on the screen comes from one result. Calculators use only the lists they are given: callers leave out soft-deleted rows and choose which categories and sources to pass. `IncomeCalculator` counts every source it is given, archived or not, and uses the source only for its pay model. Callers pass all sources (`watchAll()`), so a past period keeps counting a source that was archived later.
 
 Which categories a period shows comes from `PeriodCategories` (`domain/calculators/period_categories.dart`), never from `watchActive()`:
 
@@ -415,8 +427,10 @@ Edge cases the tests must cover:
   - `transactionFormProvider` gives the add and edit sheet the currency, all categories in `sortOrder`, today, and the earliest date (the start of the oldest period that can be opened).
 - **Transactions are written through the `TransactionActions` use case** (`domain/usecases/transaction_actions.dart`): `add`, `edit`, and `delete` (a soft delete). Each runs in one `TransactionRunner` transaction that loads the category, checks every rule against `DateOnly.today(clock)`, and only then writes. A blank note is saved as null. Editing keeps `incomeSourceId` only while the transaction stays income. The Budget screen needs nothing extra: it already counts transactions through `PeriodSummaryCalculator`.
 - **Settings** (`features/settings/`):
-  - `/settings/categories` is a child of the settings route inside the `ShellRoute`, so the tab bar stays. `AppTab.forLocation` maps it to Settings, so the Add button stays hidden.
+  - `/settings/income` and `/settings/categories` are children of the settings route inside the `ShellRoute`, so the tab bar stays. `AppTab.forLocation` maps them to Settings, so the Add button stays hidden.
   - `categoryListsProvider` splits `watchAll()` into active and archived lists, each in `sortOrder`. `settingsCurrencyProvider` gives the saved currency.
+  - `incomeSourceListsProvider` (`providers/income_source_providers.dart`) gives active and archived sources, oldest first, each with its first period and its income in today's period (`IncomeCalculator`, null when it has no row there). `incomeFormProvider` gives the add sheet today's period and the currency symbol.
+  - **Income sources are written through the `IncomeActions` use case** (`domain/usecases/income_actions.dart`): `add`, `rename`, `archive`, and `restore` (rules in 7). Each runs in one `TransactionRunner` transaction and reads today's period from the start day and `DateOnly.today(clock)`. There is no way to change the pay model, and the amount for a month is changed only on the Budget tab, because each period keeps its own.
   - **Categories are written through the `CategoryActions` use case** (`domain/usecases/category_actions.dart`): `add`, `edit` (name, icon, color, and the per-unit defaults; a different kind is refused), `archive`, `restore`, and `reorder` (the ids must be exactly the active categories, or nothing is written). Each checks `CategoryValidator` first and writes in one `TransactionRunner` transaction. The Categories screen shows a new order right away and goes back to the saved order if `reorder` fails.
   - Currency and start day are written with `SettingsRepository.update`. Every screen builds its `MoneyFormatter` from the saved currency, so a change shows everywhere at once. Changing the start day keeps every `period_key`; `selectedPeriodProvider` goes back to today's period.
 
@@ -432,6 +446,7 @@ Edge cases the tests must cover:
   5. the trimmed note is at most 200 characters (`maxNoteLength`).
   
   `TransactionActions.check` runs the same check in the sheet, so Save is enabled exactly when the write would succeed. The repository keeps its own basic checks (amount, and category against type) as a backstop.
+- Income sources are checked by `IncomeValidator` (`domain/validators/income_validator.dart`): the trimmed name is not empty and at most 30 characters; on create the amount is more than zero and the first period is not after today's period and not more than 24 periods before it. `IncomeActions.check` runs the same check in the sheet. The repository keeps its own basic checks (name not empty, amount not negative, a `YYYY-MM` key) as a backstop.
 - Categories are checked by `CategoryValidator.check` (`domain/validators/category_validator.dart`): the trimmed name is not empty and at most 30 characters; the icon and color keys are in their registries; a `rate_quantity` category has a default rate of 0 or more and a unit label that is not empty and at most 20 characters. `CategoryActions` also refuses a changed kind (`kindChanged`) and a reorder list that is not exactly the active ids (`orderMismatch`). `CategoryActions.check` runs the same check in the sheet, so Save is enabled exactly when the write would succeed.
 - Over-allocation is checked before saving by `PlanChecker` (`domain/calculators/plan_check.dart`), a pure function built on `BudgetCalculator`. It returns a `PlanCheck` with the new totals, `overAllocatedBy`, and `allowed`. A change is allowed when its value is valid and the plan is not over afterwards. On a plan that is already over, a change that lowers `overAllocatedBy` is also allowed. A change that leaves mode and value as they are is always allowed, so saving only a quantity is never blocked. The allocation sheet disables Save when `allowed` is false.
 

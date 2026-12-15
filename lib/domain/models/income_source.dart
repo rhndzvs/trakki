@@ -23,5 +23,19 @@ abstract class IncomeSource with _$IncomeSource {
     /// [PayModel.perDay].
     required Money amount,
     required bool archived,
+
+    /// The first period (`YYYY-MM`) the source earns in.
+    required String startsInPeriod,
+
+    /// The last period it earns in. Set when archived, null while active.
+    String? endsInPeriod,
   }) = _IncomeSource;
+
+  const IncomeSource._();
+
+  /// Whether [periodKey] is inside the source's first and last period.
+  /// Keys are `YYYY-MM`, so comparing the text compares the months.
+  bool covers(String periodKey) =>
+      startsInPeriod.compareTo(periodKey) <= 0 &&
+      (endsInPeriod == null || periodKey.compareTo(endsInPeriod!) <= 0);
 }

@@ -33,6 +33,13 @@ class _FailingPeriodIncome implements PeriodIncomeRepository {
   }
 
   @override
+  Future<List<PeriodIncome>> ensureSource(
+    String incomeSourceId, {
+    required String fromKey,
+    required String toKey,
+  }) => _inner.ensureSource(incomeSourceId, fromKey: fromKey, toKey: toKey);
+
+  @override
   Stream<List<PeriodIncome>> watchForPeriod(String periodKey) =>
       _inner.watchForPeriod(periodKey);
 

@@ -33,6 +33,7 @@ void main() {
               name: 'Internship',
               payModel: PayModel.perDay,
               amount: const Money(70000),
+              startsInPeriod: '2026-01',
             ))
             .id;
   });
@@ -159,17 +160,19 @@ void main() {
       },
     );
 
-    test('skips archived and deleted sources', () async {
+    test('skips sources that ended earlier and deleted sources', () async {
       final archived = await sources.add(
         name: 'Old job',
         payModel: PayModel.fixed,
         amount: const Money(500000),
+        startsInPeriod: '2026-01',
       );
-      await sources.archive(archived.id);
+      await sources.archive(archived.id, endsInPeriod: '2026-10');
       final deleted = await sources.add(
         name: 'Gone',
         payModel: PayModel.fixed,
         amount: const Money(100000),
+        startsInPeriod: '2026-01',
       );
       await sources.delete(deleted.id);
 
@@ -203,12 +206,134 @@ void main() {
         name: 'Allowance',
         payModel: PayModel.fixed,
         amount: const Money(200000),
+        startsInPeriod: '2026-11',
       );
 
       final created = await repo.ensurePeriod('2026-11');
 
       expect(created.single.incomeSourceId, allowance.id);
       expect(created.single.amount, const Money(200000));
+    });
+
+    test('respects the first and the last period', () async {
+      final later = await sources.add(
+        name: 'Later',
+        payModel: PayModel.fixed,
+        amount: const Money(100000),
+        startsInPeriod: '2026-11',
+      );
+      final ended = await sources.add(
+        name: 'Ended',
+        payModel: PayModel.fixed,
+        amount: const Money(100000),
+        startsInPeriod: '2026-09',
+      );
+      await sources.archive(ended.id, endsInPeriod: '2026-10');
+
+      Future<Set<String>> sourcesIn(String key) async => {
+        for (final e in await repo.ensurePeriod(key)) e.incomeSourceId,
+      };
+
+      // Before Later starts: only the main source and Ended.
+      expect(await sourcesIn('2026-10'), {sourceId, ended.id});
+      // Ended's last period was October.
+      expect(await sourcesIn('2026-11'), {sourceId, later.id});
+      // Before Ended started.
+      expect(await sourcesIn('2026-08'), {sourceId});
+      // Calling again creates nothing.
+      expect(await repo.ensurePeriod('2026-10'), isEmpty);
+      expect(await repo.ensurePeriod('2026-11'), isEmpty);
+    });
+  });
+
+  group('ensureSource', () {
+    late LocalIncomeSourceRepository sources;
+
+    setUp(() {
+      sources = LocalIncomeSourceRepository(
+        db,
+        clock: clock.call,
+        uuid: const Uuid(),
+      );
+    });
+
+    test('fills every period in the range, oldest first', () async {
+      final job = await sources.add(
+        name: 'Job',
+        payModel: PayModel.fixed,
+        amount: const Money(500000),
+        startsInPeriod: '2026-10',
+      );
+      // An existing December entry with its own amount is kept.
+      await repo.setAmount('2026-12', job.id, const Money(550000));
+
+      final created = await repo.ensureSource(
+        job.id,
+        fromKey: '2026-10',
+        toKey: '2027-01',
+      );
+
+      expect(
+        [for (final e in created) e.periodKey],
+        ['2026-10', '2026-11', '2027-01'],
+      );
+      expect(created.first.amount, const Money(500000));
+      // January copies December, the latest earlier period.
+      expect(created.last.amount, const Money(550000));
+      expect(created.every((e) => e.units == null), isTrue);
+      expect(
+        await repo.ensureSource(job.id, fromKey: '2026-10', toKey: '2027-01'),
+        isEmpty,
+      );
+    });
+  });
+
+  group('outside the source range', () {
+    late LocalIncomeSourceRepository sources;
+
+    setUp(() {
+      sources = LocalIncomeSourceRepository(
+        db,
+        clock: clock.call,
+        uuid: const Uuid(),
+      );
+    });
+
+    test('a missing entry is never created, an existing one changes', () async {
+      final job = await sources.add(
+        name: 'Job',
+        payModel: PayModel.perDay,
+        amount: const Money(70000),
+        startsInPeriod: '2026-11',
+      );
+      await repo.ensurePeriod('2026-11');
+
+      expect(
+        () => repo.setUnits('2026-10', job.id, 5),
+        throwsInputValidation(ValidationError.outsideSourcePeriods),
+      );
+      expect(
+        () => repo.setAmount('2026-10', job.id, const Money(1)),
+        throwsInputValidation(ValidationError.outsideSourcePeriods),
+      );
+
+      // Restored later: November's row is outside the new range but stays
+      // editable.
+      await sources.archive(job.id, endsInPeriod: '2026-11');
+      await sources.unarchive(job.id, startsInPeriod: '2027-02');
+      await repo.setUnits('2026-11', job.id, 20);
+      final nov = (await repo.watchForPeriod('2026-11').first).singleWhere(
+        (e) => e.incomeSourceId == job.id,
+      );
+      expect(nov.units, 20);
+      expect(
+        () => repo.setUnits('2026-12', job.id, 5),
+        throwsInputValidation(ValidationError.outsideSourcePeriods),
+      );
+      expect(
+        (await allRows()).where((r) => r.incomeSourceId == job.id),
+        hasLength(1),
+      );
     });
   });
 

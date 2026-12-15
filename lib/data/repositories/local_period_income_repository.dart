@@ -3,6 +3,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../core/money/money.dart';
 import '../../core/utils/clock.dart';
+import '../../domain/models/budget_period.dart';
 import '../../domain/models/period_income.dart';
 import '../../domain/repositories/period_income_repository.dart';
 import '../../domain/validators/input_validators.dart';
@@ -64,6 +65,10 @@ class LocalPeriodIncomeRepository implements PeriodIncomeRepository {
     if (previous != null) {
       return previous.amountMinor;
     }
+    return (await _source(incomeSourceId)).amountMinor;
+  }
+
+  Future<IncomeSourceRow> _source(String incomeSourceId) async {
     final source =
         await (_db.select(
               _db.incomeSourcesTable,
@@ -72,7 +77,15 @@ class LocalPeriodIncomeRepository implements PeriodIncomeRepository {
     if (source == null) {
       throw StateError('No income source with id $incomeSourceId');
     }
-    return source.amountMinor;
+    return source;
+  }
+
+  /// A missing entry may only be created inside the source's first and last
+  /// period, so a stray write can never add income the source never earned.
+  Future<void> _ensureCovers(String periodKey, String incomeSourceId) async {
+    if (!(await _source(incomeSourceId)).toDomain().covers(periodKey)) {
+      throw const ValidationException(ValidationError.outsideSourcePeriods);
+    }
   }
 
   Future<PeriodIncomeRow> _insert({
@@ -103,24 +116,60 @@ class LocalPeriodIncomeRepository implements PeriodIncomeRepository {
       );
 
   @override
-  Future<List<PeriodIncome>> ensurePeriod(
-    String periodKey,
-  ) => _db.transaction(() async {
-    final sources =
-        await (_db.select(_db.incomeSourcesTable)
-              ..where((t) => t.deletedAt.isNull() & t.archived.equals(false))
-              ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]))
-            .get();
+  Future<List<PeriodIncome>> ensurePeriod(String periodKey) =>
+      _db.transaction(() async {
+        // Keys are YYYY-MM, so comparing the text compares the months.
+        final sources =
+            await (_db.select(_db.incomeSourcesTable)
+                  ..where(
+                    (t) =>
+                        t.deletedAt.isNull() &
+                        t.startsInPeriod.isSmallerOrEqualValue(periodKey) &
+                        (t.endsInPeriod.isNull() |
+                            t.endsInPeriod.isBiggerOrEqualValue(periodKey)),
+                  )
+                  ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]))
+                .get();
+        final created = <PeriodIncome>[];
+        for (final source in sources) {
+          final existing = await _liveEntry(
+            periodKey,
+            source.id,
+          ).getSingleOrNull();
+          if (existing != null) {
+            continue;
+          }
+          final row = await _insert(
+            periodKey: periodKey,
+            incomeSourceId: source.id,
+            amountMinor: await _defaultAmountMinor(periodKey, source.id),
+          );
+          created.add(row.toDomain());
+        }
+        return created;
+      });
+
+  @override
+  Future<List<PeriodIncome>> ensureSource(
+    String incomeSourceId, {
+    required String fromKey,
+    required String toKey,
+  }) => _db.transaction(() async {
+    await _source(incomeSourceId);
     final created = <PeriodIncome>[];
-    for (final source in sources) {
-      final existing = await _liveEntry(periodKey, source.id).getSingleOrNull();
-      if (existing != null) {
+    // Oldest first, so each new entry copies the one just made before it.
+    for (
+      var key = fromKey;
+      key.compareTo(toKey) <= 0;
+      key = BudgetPeriod.nextKey(key)
+    ) {
+      if (await _liveEntry(key, incomeSourceId).getSingleOrNull() != null) {
         continue;
       }
       final row = await _insert(
-        periodKey: periodKey,
-        incomeSourceId: source.id,
-        amountMinor: await _defaultAmountMinor(periodKey, source.id),
+        periodKey: key,
+        incomeSourceId: incomeSourceId,
+        amountMinor: await _defaultAmountMinor(key, incomeSourceId),
       );
       created.add(row.toDomain());
     }
@@ -146,6 +195,7 @@ class LocalPeriodIncomeRepository implements PeriodIncomeRepository {
         );
         return existing.copyWith(amountMinor: amount.minor).toDomain();
       }
+      await _ensureCovers(periodKey, incomeSourceId);
       final row = await _insert(
         periodKey: periodKey,
         incomeSourceId: incomeSourceId,
@@ -174,6 +224,7 @@ class LocalPeriodIncomeRepository implements PeriodIncomeRepository {
         );
         return existing.copyWith(units: Value(units)).toDomain();
       }
+      await _ensureCovers(periodKey, incomeSourceId);
       final row = await _insert(
         periodKey: periodKey,
         incomeSourceId: incomeSourceId,

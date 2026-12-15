@@ -303,7 +303,9 @@ void main() {
 
   testWidgets('editing one period leaves the other unchanged', (tester) async {
     h.useTallPhone(tester);
-    await h.onboard(tester);
+    // The income source started in October, so October has income too.
+    await h.onboard(tester, income: null);
+    await h.addIncome(tester, startsInPeriod: '2026-10');
     await h.open(tester);
     await tester.tap(find.byTooltip('Previous period'));
     await h.settle(tester);

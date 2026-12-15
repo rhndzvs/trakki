@@ -78,6 +78,10 @@ Rules:
 - Monthly income is calculated automatically and shown as a read-only field.
 - One-off income (a gift, a freelance gig) is logged as an income transaction and counts toward that period's total income.
 - A period's total income is the sum of all source income plus one-off income transactions in that period.
+- **First and last period.** Each source counts only from the month it started in until the month it was archived. Adding a source today never adds income to earlier months. When adding a source, the user picks the month it started in: today's period or up to 24 periods back, never later. Picking an earlier month gives each month from then on its own entry: a fixed source counts its amount in each, and a per-day source adds nothing until workdays are entered for that month.
+- **Archiving** keeps the income of the current and past months, and the source is not added to new months.
+- **Restoring** makes the source count again from the current month on. The months between archiving and restoring stay empty, because the app cannot know what was earned then. Income from that time can be logged as a one-off income transaction.
+- Sources are managed in Settings: add, rename, archive, and restore. The name is at most 30 characters, and the amount must be more than zero. The pay model cannot change after a source is created. A month's amount (fixed amount or daily rate) is changed on the Budget tab for that month only. There is no permanent delete in v1.
 
 Not in v1: hourly pay, tiered pay, per-day rate overrides, and a daily work log. These come later (Section 9).
 

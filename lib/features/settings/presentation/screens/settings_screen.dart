@@ -14,6 +14,7 @@ import '../../../../shared/widgets/display/app_list_tile.dart';
 import '../../../../shared/widgets/display/section_header.dart';
 import '../../../../shared/widgets/feedback/empty_state.dart';
 import '../../../../shared/widgets/navigation/app_scaffold.dart';
+import '../providers/income_source_providers.dart';
 import '../providers/settings_providers.dart';
 import '../widgets/currency_sheet.dart';
 import '../widgets/start_day_sheet.dart';
@@ -23,6 +24,7 @@ class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
   static const String categoriesPath = '/settings/categories';
+  static const String incomePath = '/settings/income';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -51,6 +53,7 @@ class _SettingsList extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final lists = ref.watch(categoryListsProvider).value;
+    final sources = ref.watch(incomeSourceListsProvider).value;
     final currency = Currencies.byCode(settings.currencyCode);
     const chevron = AppIcon(
       AppIcons.caretRight,
@@ -63,12 +66,27 @@ class _SettingsList extends ConsumerWidget {
         const SectionHeader(title: 'Budget'),
         const SizedBox(height: AppSpacing.sm),
         AppCard(
-          child: AppListTile(
-            leading: const AppIcon(AppIcons.squaresFour),
-            title: 'Categories',
-            subtitle: lists == null ? null : '${lists.active.length} active',
-            trailing: chevron,
-            onTap: () => context.push(SettingsScreen.categoriesPath),
+          child: Column(
+            children: [
+              AppListTile(
+                leading: const AppIcon(AppIcons.wallet),
+                title: 'Income sources',
+                subtitle: sources == null
+                    ? null
+                    : '${sources.active.length} active',
+                trailing: chevron,
+                onTap: () => context.push(SettingsScreen.incomePath),
+              ),
+              AppListTile(
+                leading: const AppIcon(AppIcons.squaresFour),
+                title: 'Categories',
+                subtitle: lists == null
+                    ? null
+                    : '${lists.active.length} active',
+                trailing: chevron,
+                onTap: () => context.push(SettingsScreen.categoriesPath),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: AppSpacing.sectionGap),
