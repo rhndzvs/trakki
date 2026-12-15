@@ -25,7 +25,7 @@ final savings = category('savings', kind: CategoryKind.savings, sortOrder: 1);
 final internCategories = [familySupport, commute, wants, savings];
 
 List<Allocation> internAllocations({int? onsiteDays = 8}) => [
-  fixed('commute', 176000, units: onsiteDays),
+  fixed('commute', 176000, units: onsiteDays, unitRate: const Money(22000)),
   percent('savings', 3000),
   percent('wants', 2000),
   percent('family', 3000),

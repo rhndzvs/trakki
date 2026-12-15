@@ -28,6 +28,10 @@ abstract class Allocation with _$Allocation {
 
     /// Quantity for rate × quantity categories, for example onsite days.
     int? units,
+
+    /// This period's price per unit, for rate × quantity categories only.
+    /// The category's own rate is just the default for new allocations.
+    Money? unitRate,
   }) = _Allocation;
 
   /// The amount, for fixed allocations only.

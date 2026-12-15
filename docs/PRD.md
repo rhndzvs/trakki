@@ -89,12 +89,13 @@ Each category has a name, an icon, a color, and a **kind**:
 |---|---|---|
 | Spending | Money going out. Actual comes from transactions. Warn when actual goes over the allocation. | Wants, Family Support |
 | Savings | Money set aside. Actual comes from transactions. Warn only when the user is behind, never for saving "too much". | Savings |
-| Rate × quantity | Actual is a fixed rate times a quantity the user enters for the period. No transactions needed. Warn when actual goes over the allocation. | Commute (₱220 × onsite days) |
+| Rate × quantity | Actual is the period's rate times a quantity the user enters for the period. No transactions needed. Warn when actual goes over the allocation. | Commute (₱220 × onsite days) |
 
 Rules:
 
 - Users can add, rename, recolor, reorder, and archive categories. Archived categories keep their history.
 - Categories are shared across periods, but each period has its own allocations.
+- A Rate × quantity category has a default rate, but each period keeps its own rate (for example ₱220 per onsite day). The user can change it in the category's budget sheet for one period. A new period starts from the last rate the user set. Changing the rate, or the default, never changes the cost of past periods.
 - At least one Savings-kind category is recommended but not required.
 
 ### 6.4 Budget allocation
@@ -121,7 +122,7 @@ This is the original internship setup, kept as a template:
 
 | Category | Kind | Default allocation |
 |---|---|---|
-| Commute | Rate × quantity (₱220 per onsite day) | Fixed ₱1,760 |
+| Commute | Rate × quantity (starts at ₱220 per onsite day; the rate can be changed for each period) | Fixed ₱1,760 |
 | Savings | Savings | 30% plus unallocated |
 | Wants | Spending | 20% |
 | Family Support | Spending | 30% |

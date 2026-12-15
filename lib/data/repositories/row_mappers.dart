@@ -110,5 +110,6 @@ extension AllocationRowMapper on AllocationRow {
     mode: _fromDb(allocationModeToDb, mode),
     value: value,
     units: units,
+    unitRate: unitRateMinor == null ? null : Money(unitRateMinor!),
   );
 }

@@ -27,4 +27,14 @@ class AllocationsTable extends Table with BaseColumns {
 
   /// Quantity for `rate_quantity` categories, for example onsite days.
   IntColumn get units => integer().nullable()();
+
+  /// This period's price per unit, for `rate_quantity` categories only (for
+  /// example 22000 for ₱220 per onsite day). A snapshot: changing the
+  /// category's default rate never touches it, so past costs stay put.
+  IntColumn get unitRateMinor => integer().nullable()();
+
+  @override
+  List<String> get customConstraints => [
+    'CHECK (unit_rate_minor IS NULL OR unit_rate_minor >= 0)',
+  ];
 }

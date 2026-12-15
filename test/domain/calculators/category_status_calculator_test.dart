@@ -60,8 +60,33 @@ void main() {
       final actual = CategoryStatusCalculator.actual(
         category: commute,
         period: nov,
-        allocation: fixed('commute', 176000, units: 8),
+        allocation: fixed(
+          'commute',
+          176000,
+          units: 8,
+          unitRate: const Money(22000),
+        ),
         transactions: [expense('commute', 50000, day(2026, 11, 10))],
+      );
+      expect(actual, const Money(176000));
+    });
+
+    test('rate × quantity uses the allocation rate, never the category', () {
+      // The category's default moved to ₱250; this period was priced at ₱220.
+      final actual = CategoryStatusCalculator.actual(
+        category: category(
+          'commute',
+          kind: CategoryKind.rateQuantity,
+          unitRate: const Money(25000),
+        ),
+        period: nov,
+        allocation: fixed(
+          'commute',
+          176000,
+          units: 8,
+          unitRate: const Money(22000),
+        ),
+        transactions: const [],
       );
       expect(actual, const Money(176000));
     });
@@ -73,7 +98,7 @@ void main() {
           CategoryStatusCalculator.actual(
             category: commute,
             period: nov,
-            allocation: fixed('commute', 176000),
+            allocation: fixed('commute', 176000, unitRate: const Money(22000)),
             transactions: [],
           ),
           Money.zero,
@@ -87,11 +112,13 @@ void main() {
           ),
           Money.zero,
         );
+        // The category has a default rate, but this period has none: the
+        // default is never used as a fallback here.
         expect(
           CategoryStatusCalculator.actual(
-            category: category('broken', kind: CategoryKind.rateQuantity),
+            category: commute,
             period: nov,
-            allocation: fixed('broken', 100, units: 5),
+            allocation: fixed('commute', 100, units: 5),
             transactions: [],
           ),
           Money.zero,

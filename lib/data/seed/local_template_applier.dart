@@ -36,6 +36,8 @@ class LocalTemplateApplier implements TemplateApplier {
             categoryId: category.id,
             mode: item.allocationMode,
             value: item.allocationValue,
+            // The first period's price, for rate × quantity categories.
+            unitRate: item.unitRate,
           );
         }
       });

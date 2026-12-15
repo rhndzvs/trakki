@@ -46,6 +46,7 @@ Allocation fixed(
   int minor, {
   String periodKey = '2026-11',
   int? units,
+  Money? unitRate,
 }) => Allocation(
   id: 'a-$categoryId-$periodKey',
   periodKey: periodKey,
@@ -53,6 +54,7 @@ Allocation fixed(
   mode: AllocationMode.fixed,
   value: minor,
   units: units,
+  unitRate: unitRate,
 );
 
 IncomeSource fixedSource(String id, int minor, {bool archived = false}) =>

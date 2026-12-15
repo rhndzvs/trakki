@@ -222,7 +222,7 @@ Each period keeps its own `amount_minor`. Changing a source's default amount, or
 | kind | text | `spending`, `savings`, `rate_quantity` |
 | icon_key | text | Key into the icon registry |
 | color_key | text | Key into the category palette |
-| unit_rate_minor | int, nullable | Only for `rate_quantity` (for example 22000 for ₱220) |
+| unit_rate_minor | int, nullable | Only for `rate_quantity` (for example 22000 for ₱220). The **default** rate only: it is copied onto a new allocation that has no rate yet, and never read when calculating a cost |
 | unit_label | text, nullable | For example "onsite day" |
 | sort_order | int | |
 | archived | bool | |
@@ -243,13 +243,19 @@ Each period keeps its own `amount_minor`. Changing a source's default amount, or
 | mode | text | `percent` or `fixed` |
 | value | int | Basis points if `percent`, minor units if `fixed` |
 | units | int, nullable | Quantity for `rate_quantity` categories (for example onsite days) |
+| unit_rate_minor | int, nullable, CHECK `IS NULL OR >= 0` | This period's price per unit, for `rate_quantity` categories only (null for other kinds). A snapshot, like `period_income.amount_minor`: changing the category's default rate never touches it, so past periods keep their cost. An input the user can edit, not a stored total |
 
 Unique on `(period_key, category_id)` among live rows only: a partial unique index `WHERE deleted_at IS NULL`, so a soft-deleted row never blocks a new one. `period_budgets.period_key` and `period_income (period_key, income_source_id)` use the same kind of index.
 
 Plan copying uses two `AllocationRepository` methods:
 
 - `findNearestPeriodWithAllocations(periodKey)` returns the closest period key, counted in months, that has at least one live allocation on a live, non-archived category. The period itself counts (distance 0). On a tie the earlier period wins. It returns null when no period has one.
-- `copyAllocations(from, to)` copies live allocations on live, non-archived categories with new ids and empty `units`. It does nothing if the target already has a live allocation.
+- `copyAllocations(from, to)` copies live allocations on live, non-archived categories with new ids and empty `units`. Each copy keeps its source's `unit_rate_minor` (the category default if the source has none), so a new period starts from the last rate the user set. It does nothing if the target already has a live allocation.
+
+The commute rate is written by two more methods:
+
+- `set(..., unitRate)`: for a `rate_quantity` category it stores the given rate. Without one it keeps the row's existing rate, and a row with no rate yet takes the category's default. Other kinds always store null. A negative rate is refused.
+- `setUnitRate(periodKey, categoryId, rate)`: changes only that period's allocation. The rate must be 0 or more. If the period has no allocation for the category, it creates one as **fixed ₱0 with empty units** and that rate: the price is known but nothing is planned, so the plan stays the user's choice and the screen shows ₱0 allocated. The app always saves the allocation first (`SaveAllocation`), so this is only a safe default.
 
 **transactions**
 
@@ -268,7 +274,7 @@ Index `transactions(occurred_on)` and `transactions(category_id, occurred_on)`.
 
 - Drift schema version starts at 1. Every change bumps the version and adds a migration step.
 - Never edit a migration that has shipped.
-- Schema version 1 has not shipped yet, and no device has created the database. Until the first release, version 1 is edited in place (for example, `period_income.amount_minor` was added this way) with no migration step. From the first release on, the rules above apply.
+- Schema version 1 has not shipped yet, and no device has created the database. Until the first release, version 1 is edited in place (for example, `period_income.amount_minor` and `allocations.unit_rate_minor` were added this way) with no migration step. From the first release on, the rules above apply.
 - Use Drift's schema verification tests once the first release is out.
 
 ## 8. Budget periods
@@ -328,7 +334,10 @@ savingsTarget(savingsCategory) =
 
 actual(category, period):
   spending / savings -> sum(expense transactions in category and period)
-  rate_quantity      -> category.unit_rate * allocation.units
+  rate_quantity      -> allocation.unit_rate * allocation.units
+                        # no allocation, no rate, or no units -> 0
+                        # category.unit_rate is never read here; it is only the
+                        # default for new allocations, so past costs never change
 
 remaining(category) = allocated(or target) - actual        # can be negative
 

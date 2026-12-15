@@ -2821,6 +2821,17 @@ class $AllocationsTableTable extends AllocationsTable
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _unitRateMinorMeta = const VerificationMeta(
+    'unitRateMinor',
+  );
+  @override
+  late final GeneratedColumn<int> unitRateMinor = GeneratedColumn<int>(
+    'unit_rate_minor',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2832,6 +2843,7 @@ class $AllocationsTableTable extends AllocationsTable
     mode,
     value,
     units,
+    unitRateMinor,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2910,6 +2922,15 @@ class $AllocationsTableTable extends AllocationsTable
         units.isAcceptableOrUnknown(data['units']!, _unitsMeta),
       );
     }
+    if (data.containsKey('unit_rate_minor')) {
+      context.handle(
+        _unitRateMinorMeta,
+        unitRateMinor.isAcceptableOrUnknown(
+          data['unit_rate_minor']!,
+          _unitRateMinorMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -2955,6 +2976,10 @@ class $AllocationsTableTable extends AllocationsTable
         DriftSqlType.int,
         data['${effectivePrefix}units'],
       ),
+      unitRateMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}unit_rate_minor'],
+      ),
     );
   }
 
@@ -2987,6 +3012,11 @@ class AllocationRow extends DataClass implements Insertable<AllocationRow> {
 
   /// Quantity for `rate_quantity` categories, for example onsite days.
   final int? units;
+
+  /// This period's price per unit, for `rate_quantity` categories only (for
+  /// example 22000 for ₱220 per onsite day). A snapshot: changing the
+  /// category's default rate never touches it, so past costs stay put.
+  final int? unitRateMinor;
   const AllocationRow({
     required this.id,
     required this.createdAt,
@@ -2997,6 +3027,7 @@ class AllocationRow extends DataClass implements Insertable<AllocationRow> {
     required this.mode,
     required this.value,
     this.units,
+    this.unitRateMinor,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3013,6 +3044,9 @@ class AllocationRow extends DataClass implements Insertable<AllocationRow> {
     map['value'] = Variable<int>(value);
     if (!nullToAbsent || units != null) {
       map['units'] = Variable<int>(units);
+    }
+    if (!nullToAbsent || unitRateMinor != null) {
+      map['unit_rate_minor'] = Variable<int>(unitRateMinor);
     }
     return map;
   }
@@ -3032,6 +3066,9 @@ class AllocationRow extends DataClass implements Insertable<AllocationRow> {
       units: units == null && nullToAbsent
           ? const Value.absent()
           : Value(units),
+      unitRateMinor: unitRateMinor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(unitRateMinor),
     );
   }
 
@@ -3050,6 +3087,7 @@ class AllocationRow extends DataClass implements Insertable<AllocationRow> {
       mode: serializer.fromJson<String>(json['mode']),
       value: serializer.fromJson<int>(json['value']),
       units: serializer.fromJson<int?>(json['units']),
+      unitRateMinor: serializer.fromJson<int?>(json['unitRateMinor']),
     );
   }
   @override
@@ -3065,6 +3103,7 @@ class AllocationRow extends DataClass implements Insertable<AllocationRow> {
       'mode': serializer.toJson<String>(mode),
       'value': serializer.toJson<int>(value),
       'units': serializer.toJson<int?>(units),
+      'unitRateMinor': serializer.toJson<int?>(unitRateMinor),
     };
   }
 
@@ -3078,6 +3117,7 @@ class AllocationRow extends DataClass implements Insertable<AllocationRow> {
     String? mode,
     int? value,
     Value<int?> units = const Value.absent(),
+    Value<int?> unitRateMinor = const Value.absent(),
   }) => AllocationRow(
     id: id ?? this.id,
     createdAt: createdAt ?? this.createdAt,
@@ -3088,6 +3128,9 @@ class AllocationRow extends DataClass implements Insertable<AllocationRow> {
     mode: mode ?? this.mode,
     value: value ?? this.value,
     units: units.present ? units.value : this.units,
+    unitRateMinor: unitRateMinor.present
+        ? unitRateMinor.value
+        : this.unitRateMinor,
   );
   AllocationRow copyWithCompanion(AllocationsTableCompanion data) {
     return AllocationRow(
@@ -3102,6 +3145,9 @@ class AllocationRow extends DataClass implements Insertable<AllocationRow> {
       mode: data.mode.present ? data.mode.value : this.mode,
       value: data.value.present ? data.value.value : this.value,
       units: data.units.present ? data.units.value : this.units,
+      unitRateMinor: data.unitRateMinor.present
+          ? data.unitRateMinor.value
+          : this.unitRateMinor,
     );
   }
 
@@ -3116,7 +3162,8 @@ class AllocationRow extends DataClass implements Insertable<AllocationRow> {
           ..write('categoryId: $categoryId, ')
           ..write('mode: $mode, ')
           ..write('value: $value, ')
-          ..write('units: $units')
+          ..write('units: $units, ')
+          ..write('unitRateMinor: $unitRateMinor')
           ..write(')'))
         .toString();
   }
@@ -3132,6 +3179,7 @@ class AllocationRow extends DataClass implements Insertable<AllocationRow> {
     mode,
     value,
     units,
+    unitRateMinor,
   );
   @override
   bool operator ==(Object other) =>
@@ -3145,7 +3193,8 @@ class AllocationRow extends DataClass implements Insertable<AllocationRow> {
           other.categoryId == this.categoryId &&
           other.mode == this.mode &&
           other.value == this.value &&
-          other.units == this.units);
+          other.units == this.units &&
+          other.unitRateMinor == this.unitRateMinor);
 }
 
 class AllocationsTableCompanion extends UpdateCompanion<AllocationRow> {
@@ -3158,6 +3207,7 @@ class AllocationsTableCompanion extends UpdateCompanion<AllocationRow> {
   final Value<String> mode;
   final Value<int> value;
   final Value<int?> units;
+  final Value<int?> unitRateMinor;
   final Value<int> rowid;
   const AllocationsTableCompanion({
     this.id = const Value.absent(),
@@ -3169,6 +3219,7 @@ class AllocationsTableCompanion extends UpdateCompanion<AllocationRow> {
     this.mode = const Value.absent(),
     this.value = const Value.absent(),
     this.units = const Value.absent(),
+    this.unitRateMinor = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   AllocationsTableCompanion.insert({
@@ -3181,6 +3232,7 @@ class AllocationsTableCompanion extends UpdateCompanion<AllocationRow> {
     required String mode,
     required int value,
     this.units = const Value.absent(),
+    this.unitRateMinor = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        createdAt = Value(createdAt),
@@ -3199,6 +3251,7 @@ class AllocationsTableCompanion extends UpdateCompanion<AllocationRow> {
     Expression<String>? mode,
     Expression<int>? value,
     Expression<int>? units,
+    Expression<int>? unitRateMinor,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3211,6 +3264,7 @@ class AllocationsTableCompanion extends UpdateCompanion<AllocationRow> {
       if (mode != null) 'mode': mode,
       if (value != null) 'value': value,
       if (units != null) 'units': units,
+      if (unitRateMinor != null) 'unit_rate_minor': unitRateMinor,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3225,6 +3279,7 @@ class AllocationsTableCompanion extends UpdateCompanion<AllocationRow> {
     Value<String>? mode,
     Value<int>? value,
     Value<int?>? units,
+    Value<int?>? unitRateMinor,
     Value<int>? rowid,
   }) {
     return AllocationsTableCompanion(
@@ -3237,6 +3292,7 @@ class AllocationsTableCompanion extends UpdateCompanion<AllocationRow> {
       mode: mode ?? this.mode,
       value: value ?? this.value,
       units: units ?? this.units,
+      unitRateMinor: unitRateMinor ?? this.unitRateMinor,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3271,6 +3327,9 @@ class AllocationsTableCompanion extends UpdateCompanion<AllocationRow> {
     if (units.present) {
       map['units'] = Variable<int>(units.value);
     }
+    if (unitRateMinor.present) {
+      map['unit_rate_minor'] = Variable<int>(unitRateMinor.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3289,6 +3348,7 @@ class AllocationsTableCompanion extends UpdateCompanion<AllocationRow> {
           ..write('mode: $mode, ')
           ..write('value: $value, ')
           ..write('units: $units, ')
+          ..write('unitRateMinor: $unitRateMinor, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -5937,6 +5997,7 @@ typedef $$AllocationsTableTableCreateCompanionBuilder =
       required String mode,
       required int value,
       Value<int?> units,
+      Value<int?> unitRateMinor,
       Value<int> rowid,
     });
 typedef $$AllocationsTableTableUpdateCompanionBuilder =
@@ -5950,6 +6011,7 @@ typedef $$AllocationsTableTableUpdateCompanionBuilder =
       Value<String> mode,
       Value<int> value,
       Value<int?> units,
+      Value<int?> unitRateMinor,
       Value<int> rowid,
     });
 
@@ -6030,6 +6092,11 @@ class $$AllocationsTableTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<int> get unitRateMinor => $composableBuilder(
+    column: $table.unitRateMinor,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$CategoriesTableTableFilterComposer get categoryId {
     final $$CategoriesTableTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -6103,6 +6170,11 @@ class $$AllocationsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get unitRateMinor => $composableBuilder(
+    column: $table.unitRateMinor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$CategoriesTableTableOrderingComposer get categoryId {
     final $$CategoriesTableTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -6159,6 +6231,11 @@ class $$AllocationsTableTableAnnotationComposer
 
   GeneratedColumn<int> get units =>
       $composableBuilder(column: $table.units, builder: (column) => column);
+
+  GeneratedColumn<int> get unitRateMinor => $composableBuilder(
+    column: $table.unitRateMinor,
+    builder: (column) => column,
+  );
 
   $$CategoriesTableTableAnnotationComposer get categoryId {
     final $$CategoriesTableTableAnnotationComposer composer = $composerBuilder(
@@ -6223,6 +6300,7 @@ class $$AllocationsTableTableTableManager
                 Value<String> mode = const Value.absent(),
                 Value<int> value = const Value.absent(),
                 Value<int?> units = const Value.absent(),
+                Value<int?> unitRateMinor = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AllocationsTableCompanion(
                 id: id,
@@ -6234,6 +6312,7 @@ class $$AllocationsTableTableTableManager
                 mode: mode,
                 value: value,
                 units: units,
+                unitRateMinor: unitRateMinor,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -6247,6 +6326,7 @@ class $$AllocationsTableTableTableManager
                 required String mode,
                 required int value,
                 Value<int?> units = const Value.absent(),
+                Value<int?> unitRateMinor = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AllocationsTableCompanion.insert(
                 id: id,
@@ -6258,6 +6338,7 @@ class $$AllocationsTableTableTableManager
                 mode: mode,
                 value: value,
                 units: units,
+                unitRateMinor: unitRateMinor,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

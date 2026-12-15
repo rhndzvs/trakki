@@ -1,8 +1,10 @@
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../core/money/money.dart';
 import '../../core/utils/clock.dart';
 import '../../domain/models/allocation.dart';
+import '../../domain/models/category.dart';
 import '../../domain/repositories/allocation_repository.dart';
 import '../../domain/validators/input_validators.dart';
 import '../database/app_database.dart';
@@ -38,30 +40,61 @@ class LocalAllocationRepository implements AllocationRepository {
           .watch()
           .map((rows) => rows.map((r) => r.toDomain()).toList());
 
+  Future<AllocationRow?> _live(String periodKey, String categoryId) =>
+      (_db.select(
+        _table,
+      )..where((t) => _liveIn(t, periodKey, categoryId))).getSingleOrNull();
+
+  /// The category's default rate, or null when it is not rate × quantity
+  /// (only those categories ever store a rate).
+  Future<({bool isRate, int? defaultRate})> _rateInfo(String categoryId) async {
+    final category = await (_db.select(
+      _db.categoriesTable,
+    )..where((c) => c.id.equals(categoryId))).getSingleOrNull();
+    final isRate =
+        category?.kind == categoryKindToDb[CategoryKind.rateQuantity];
+    return (
+      isRate: isRate,
+      defaultRate: isRate ? category!.unitRateMinor : null,
+    );
+  }
+
   @override
   Future<Allocation> set({
     required String periodKey,
     required String categoryId,
     required AllocationMode mode,
     required int value,
+    Money? unitRate,
   }) {
     InputValidators.ensure(InputValidators.allocationValue(mode, value));
+    if (unitRate != null) {
+      InputValidators.ensure(InputValidators.nonNegativeAmount(unitRate));
+    }
     return _db.transaction(() async {
       final now = _clock().toUtc();
-      final existing = await (_db.select(
-        _table,
-      )..where((t) => _liveIn(t, periodKey, categoryId))).getSingleOrNull();
+      final existing = await _live(periodKey, categoryId);
+      final info = await _rateInfo(categoryId);
+      // Given rate, else the row's own, else the category default.
+      final rate = info.isRate
+          ? unitRate?.minor ?? existing?.unitRateMinor ?? info.defaultRate
+          : null;
       if (existing != null) {
         final changes = AllocationsTableCompanion(
           mode: Value(allocationModeToDb[mode]!),
           value: Value(value),
+          unitRateMinor: Value(rate),
           updatedAt: Value(now),
         );
         await (_db.update(
           _table,
         )..where((t) => t.id.equals(existing.id))).write(changes);
         return existing
-            .copyWith(mode: allocationModeToDb[mode], value: value)
+            .copyWith(
+              mode: allocationModeToDb[mode],
+              value: value,
+              unitRateMinor: Value(rate),
+            )
             .toDomain();
       }
       final row = await _db
@@ -75,9 +108,46 @@ class LocalAllocationRepository implements AllocationRepository {
               categoryId: categoryId,
               mode: allocationModeToDb[mode]!,
               value: value,
+              unitRateMinor: Value(rate),
             ),
           );
       return row.toDomain();
+    });
+  }
+
+  @override
+  Future<void> setUnitRate(String periodKey, String categoryId, Money rate) {
+    InputValidators.ensure(InputValidators.nonNegativeAmount(rate));
+    return _db.transaction(() async {
+      final now = _clock().toUtc();
+      final existing = await _live(periodKey, categoryId);
+      if (existing != null) {
+        await (_db.update(
+          _table,
+        )..where((t) => t.id.equals(existing.id))).write(
+          AllocationsTableCompanion(
+            unitRateMinor: Value(rate.minor),
+            updatedAt: Value(now),
+          ),
+        );
+        return;
+      }
+      // No plan yet: record the price with a ₱0 fixed plan, so nothing is
+      // planned for the user (see the interface).
+      await _db
+          .into(_table)
+          .insert(
+            AllocationsTableCompanion.insert(
+              id: _uuid.v4(),
+              createdAt: now,
+              updatedAt: now,
+              periodKey: periodKey,
+              categoryId: categoryId,
+              mode: allocationModeToDb[AllocationMode.fixed]!,
+              value: 0,
+              unitRateMinor: Value(rate.minor),
+            ),
+          );
     });
   }
 
@@ -181,13 +251,13 @@ class LocalAllocationRepository implements AllocationRepository {
                         categories.archived.equals(false),
                   )
                   ..orderBy([OrderingTerm.asc(_table.createdAt)]))
-                .map((r) => r.readTable(_table))
+                .map((r) => (r.readTable(_table), r.readTable(categories)))
                 .get();
 
         final now = _clock().toUtc();
         await _db.batch((batch) {
           batch.insertAll(_table, [
-            for (final source in sources)
+            for (final (source, category) in sources)
               AllocationsTableCompanion.insert(
                 id: _uuid.v4(),
                 createdAt: now,
@@ -199,6 +269,13 @@ class LocalAllocationRepository implements AllocationRepository {
                 // Quantities (onsite days) change every period, so the user
                 // enters them fresh.
                 units: const Value(null),
+                // The price carries over: a new period starts from the last
+                // rate the user set, not from the category default.
+                unitRateMinor: Value(
+                  category.kind == categoryKindToDb[CategoryKind.rateQuantity]
+                      ? source.unitRateMinor ?? category.unitRateMinor
+                      : null,
+                ),
               ),
           ]);
         });

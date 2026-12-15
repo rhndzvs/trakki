@@ -1,3 +1,4 @@
+import '../../core/money/money.dart';
 import '../models/allocation.dart';
 import '../repositories/allocation_repository.dart';
 import '../repositories/transaction_runner.dart';
@@ -14,8 +15,9 @@ class SaveAllocation {
   final AllocationRepository _allocations;
 
   /// Writes the allocation (creating it if missing). When [setUnits] is
-  /// true, also writes [units]; the allocation exists by then, so the
-  /// quantity always has a row to go on.
+  /// true, also writes [units], and when [unitRate] is given, this period's
+  /// price per unit. The allocation exists by then, so both always have a
+  /// row to go on.
   Future<void> call({
     required String periodKey,
     required String categoryId,
@@ -23,6 +25,7 @@ class SaveAllocation {
     required int value,
     bool setUnits = false,
     int? units,
+    Money? unitRate,
   }) => _transactions.run(() async {
     await _allocations.set(
       periodKey: periodKey,
@@ -32,6 +35,9 @@ class SaveAllocation {
     );
     if (setUnits) {
       await _allocations.setUnits(periodKey, categoryId, units);
+    }
+    if (unitRate != null) {
+      await _allocations.setUnitRate(periodKey, categoryId, unitRate);
     }
   });
 }

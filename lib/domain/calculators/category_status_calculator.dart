@@ -31,8 +31,10 @@ enum CategoryStatus {
 /// Actual, remaining, progress, and status for one category (PRD.md 6.7).
 abstract final class CategoryStatusCalculator {
   /// Spending and savings: expense transactions in the category and period.
-  /// Rate × quantity: unit rate × the allocation's units; transactions are
-  /// ignored. Missing rate or units means zero.
+  /// Rate × quantity: the allocation's own rate × its units; transactions
+  /// are ignored. The category's rate is never read: it is only the default
+  /// for new allocations, so changing it cannot rewrite past periods.
+  /// No allocation, rate, or units means zero.
   static Money actual({
     required Category category,
     required BudgetPeriod period,
@@ -40,7 +42,7 @@ abstract final class CategoryStatusCalculator {
     required List<Transaction> transactions,
   }) {
     if (category.kind == CategoryKind.rateQuantity) {
-      final rate = category.unitRate;
+      final rate = allocation?.unitRate;
       final units = allocation?.units;
       return rate == null || units == null ? Money.zero : rate.times(units);
     }
