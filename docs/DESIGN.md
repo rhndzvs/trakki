@@ -363,7 +363,7 @@ What is built so far:
 
 **Currency sheet.** The currencies as `ChoiceTile`s (the saved one selected), with the note "Changing the currency only changes the symbol. Amounts are not converted." Tapping one saves it and closes with "Currency set to USD".
 
-**Month starts on sheet.** A `CountField` "Day of the month" (1 to 28) with the helper "The day each budget month begins, like a payday." When the day differs from the saved one, a warning `WarningBanner`: "Your months will start on day X. Existing budgets stay, but transactions near the month edges may move to a different month." Save (disabled until the day changes, and while the field shows an error; the warning is hidden then too) saves it and closes with "Months now start on day X". Budget and Activity go back to today's period.
+**Month starts on sheet.** A `CountField` "Day of the month" (1 to 28) with the helper "The day each budget month begins, like a payday." When the day differs from the saved one, a warning `WarningBanner`: "Your months will start on day X. Existing budgets stay, but transactions near the month edges may move to a different month. Workdays and onsite days you entered for this month stay with the old month, so this month starts empty." Save (disabled until the day changes, and while the field shows an error; the warning is hidden then too) saves it and closes with "Months now start on day X". Budget and Activity go back to today's period.
 
 ## 11. Status and feedback
 

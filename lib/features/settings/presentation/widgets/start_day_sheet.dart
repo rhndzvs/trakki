@@ -28,7 +28,9 @@ class StartDaySheet extends ConsumerStatefulWidget {
 
   static String warning(int day) =>
       'Your months will start on day $day. Existing budgets stay, but '
-      'transactions near the month edges may move to a different month.';
+      'transactions near the month edges may move to a different month. '
+      'Workdays and onsite days you entered for this month stay with the old '
+      'month, so this month starts empty.';
 
   @override
   ConsumerState<StartDaySheet> createState() => _StartDaySheetState();

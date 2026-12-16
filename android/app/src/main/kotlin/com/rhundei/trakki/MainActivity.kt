@@ -1,4 +1,4 @@
-package com.example.trakki
+package com.rhundei.trakki
 
 import io.flutter.embedding.android.FlutterActivity
 

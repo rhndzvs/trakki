@@ -112,8 +112,10 @@ test/
   core/
   domain/calculators/
   shared/widgets/
+  data/database/              # schema_test.dart; generated/ holds drift_dev's schema helpers (see 7, Migrations)
   features/
   support/                    # app_test_cleanup.dart: widget-test tear-downs (AGENTS.md, Testing)
+drift_schemas/                # one saved schema dump per shipped schema version
 assets/
   fonts/                      # Plus Jakarta Sans
   images/
@@ -301,10 +303,17 @@ Index `transactions(occurred_on)` and `transactions(category_id, occurred_on)`.
 
 ### Migrations
 
-- Drift schema version starts at 1. Every change bumps the version and adds a migration step.
-- Never edit a migration that has shipped.
-- Schema version 1 has not shipped yet, and no device has created the database. Until the first release, version 1 is edited in place (for example, `period_income.amount_minor`, `allocations.unit_rate_minor`, and `income_sources.starts_in_period` / `ends_in_period` were added this way) with no migration step. From the first release on, the rules above apply.
-- Use Drift's schema verification tests once the first release is out.
+- Schema version 1 is the shipped schema, saved in `drift_schemas/drift_schema_v1.json`. Never edit a shipped schema version or a migration that has shipped.
+- Every schema change, from now on:
+  1. bumps `schemaVersion` in `app_database.dart`;
+  2. adds a migration step for it in `MigrationStrategy.onUpgrade`;
+  3. saves a new dump and regenerates the test helpers:
+     ```
+     dart run drift_dev schema dump lib/data/database/app_database.dart drift_schemas/
+     dart run drift_dev schema generate drift_schemas/ test/data/database/generated/
+     ```
+  4. adds a test that opens the previous version with data in it (`SchemaVerifier.startAt`), migrates it, checks the schema with `migrateAndValidate`, and checks the data survived.
+- `test/data/database/schema_test.dart` fails when the newest dump's version is not `schemaVersion`, or when the live tables differ from the dump of their version. A table change without a version bump and a new dump never passes.
 
 ## 8. Budget periods
 
@@ -513,9 +522,30 @@ Plan for later:
 ## 14. Android setup
 
 - Target Android first. Use Flutter's default `minSdk` unless a package needs higher.
-- Application ID: TBD (suggested `com.trakki.app`).
+- Application ID and namespace: `com.rhundei.trakki` (`MainActivity` lives in `android/app/src/main/kotlin/com/rhundei/trakki/`). The launcher label is "Trakki". The version comes from `pubspec.yaml`.
 - Release builds are signed with a keystore that is never committed to git.
-- Keep iOS folders in the repo, but do not support them until v2.
+- The app asks for no permissions. It is offline, so it does not need `INTERNET` (only the debug and profile manifests have it, for Flutter's tooling). The merged release manifest has one entry, `com.rhundei.trakki.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, which AndroidX adds so only the app itself can reach its own internal receivers. Users never see it; do not remove it.
+- No R8 keep rules are needed. sqlite3 is a native library (`libsqlite3.so`) loaded through Dart FFI, so R8 does not touch it. `path_provider_android` (used by drift_flutter to find the database folder) calls only Android and Java system classes through `jni`, and the `jni` packages ship their own keep rules.
+- Keep iOS folders in the repo, but do not support them until v2. The iOS, macOS, and Linux folders still use the template ID `com.example.trakki`; change it when those platforms are set up.
+
+### Release signing
+
+`android/app/build.gradle.kts` reads the signing details from `android/key.properties`. If that file does not exist, the release build is signed with the debug key (Gradle prints a warning), so builds and CI still work without secrets. A debug-signed build cannot be published.
+
+1. Make the keystore once, **outside the repo** (for example in `C:\Users\<you>\keys\`):
+   ```
+   keytool -genkey -v -keystore C:\Users\<you>\keys\trakki-upload.jks -storetype JKS -keyalg RSA -keysize 2048 -validity 10000 -alias trakki
+   ```
+   `keytool` comes with the JDK (Android Studio has one in its `jbr\bin` folder).
+2. Create `android/key.properties` (ignored by git, never commit it):
+   ```
+   storePassword=<keystore password>
+   keyPassword=<key password>
+   keyAlias=trakki
+   storeFile=C:/Users/<you>/keys/trakki-upload.jks
+   ```
+   `storeFile` is relative to `android/app/` unless it is an absolute path. Use forward slashes.
+3. **Back up the keystore file and both passwords** somewhere safe and separate (a password manager plus an offline copy). If they are lost, the app can never be updated under the same ID.
 
 ## 15. Decisions log
 

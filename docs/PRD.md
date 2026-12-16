@@ -252,4 +252,4 @@ Rules:
 1. **Period start day.** The internship runs Nov 3 to May 3, which fits six periods that start on the 3rd. Confirm that is how she wants her months counted.
 2. **Per-day pay.** Confirm the daily rate is the same every day. If it varies by day or by hours, the per-day rate override moves up from v2.
 3. **Commute logging.** v1 uses a monthly onsite-days field. If she would rather tick off each commute day, that becomes a daily log feature.
-4. **Package name and app icon.** Final application ID, and a piggy-bank logo.
+4. **App icon.** A piggy-bank logo. (The application ID is decided: `com.rhundei.trakki`.)

@@ -42,6 +42,7 @@ These come from the architecture. Do not break them.
 6. **Show money only through `MoneyText` or `MoneyFormatter`.** Never build a money string by hand.
 7. **Savings is not an expense.** Saving less than the target is a problem. Saving more is not. Never show an "over budget" warning for savings.
 8. **Nothing is hardcoded to an internship.** Names, rates, dates, and categories come from user data or templates.
+9. **Never edit a shipped schema version.** Schema version 1 has shipped. Every schema change bumps `schemaVersion`, adds a migration step, saves a new dump in `drift_schemas/`, and adds a test that migrates from the previous version with data in it (see `docs/ARCHITECTURE.md` section 7, Migrations).
 
 ## Reusable components
 
