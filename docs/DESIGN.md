@@ -247,7 +247,7 @@ Every reusable component lives in `lib/shared/widgets/`. This is the full list. 
 | `EmptyState` | Illustration, message, and one action (built) | Piggy theme: icon (default `piggyBank`) on a `primaryContainer` circle, optional title, message, optional tonal action. As a screen's whole content it leaves room for the Add button at the bottom; inside a list it does not, because the list already does |
 | `MonthSwitcher` | Previous, current, next period selector (built) | Takes the period's first and last day and two callbacks; a null callback disables that arrow. Label like "Nov 3 - Dec 2, 2026" from `DateFormatter.range`. Arrows are 48 dp `AppIconButton`s labelled "Previous period" and "Next period" |
 | `AppBottomSheet` | Modal sheet (built) | `AppBottomSheet.show(context, title, child)`. `radiusLg`, `surface1` over the scrim, no shadow, drag handle, safe-area padding. Scrolls, and moves above the keyboard. For a title or buttons that change with the form, `AppBottomSheet.showBody(context, builder)` with an `AppSheetBody(title, child, footer)`: the optional `footer` stays pinned below the scrolling content. Returns the value the sheet is closed with |
-| `AppSnackbar` | Brief confirmations (built) | `AppSnackbar.show(context, message)`. Look comes from the theme: `textPrimary` background, `surface0` text, floating, no shadow |
+| `AppSnackbar` | Brief confirmations (built) | `AppSnackbar.show(context, message)`, or `AppSnackbar.showOn(messenger, message)` with a `ScaffoldMessenger` looked up before an `await` (for example when the sheet that started it has closed). A new message replaces the one showing. Look comes from the theme: `textPrimary` background, `surface0` text, floating, no shadow |
 | `AppIcon` | Phosphor icon wrapper (built) | Takes an `AppIcons` icon and an `AppIconSize` token. Color comes from the theme unless given |
 
 Component rules:
@@ -277,7 +277,7 @@ Bottom navigation with four tabs, plus one add button.
 **Startup.** While settings load, a plain `surface0` screen with a small spinner and nothing else, so neither onboarding nor the app flashes. If settings cannot load, an `EmptyState` with "Try again".
 
 **Onboarding.** Four steps with step dots on top and a back button (hidden on the first step; the system back gesture also steps back). The main button is pinned at the bottom.
-1. Welcome: `piggyBank` on a `primaryContainer` circle (logo placeholder), "Welcome to Trakki", one line, and "Get started".
+1. Welcome: `piggyBank` on a `primaryContainer` circle (logo placeholder), "Welcome to Trakki", one line, and "Get started". Under it, a text button "I already have a backup" (loading while the file is read) opens the file picker and then the restore sheet, without "Back up current data first" (there is nothing to keep yet). After a restore the app opens on Overview. A file that cannot be restored shows a danger `WarningBanner` above the buttons and stays on Welcome; cancelling the picker does nothing.
 2. Basics: currency as `ChoiceTile`s (PHP selected), and the budget month start day as a −/+ stepper (1 to 28) with one sentence explaining it.
 3. Template: Blank, 50/30/20, and Intern starter as `ChoiceTile`s with a one-line description each.
 4. Income (optional): name, pay model (Fixed or Per day, Per day pre-selected for Intern starter), and an `AmountField` labelled "Amount each month" or "Daily rate". "Start tracking" (with loading state) and a "Skip for now" text button. If saving fails, a `WarningBanner` says nothing was saved.
@@ -331,10 +331,20 @@ What is built so far:
 - Edit mode adds a text button Delete. It asks inside the sheet ("Delete this transaction? This can't be undone." with Keep it / Delete), then removes it (a soft delete), closes, and shows "Deleted".
 - The form starts from the transaction once; data saved elsewhere never overwrites what the user is typing.
 
-**Settings.** No Add button. Two groups, each a `SectionHeader` over an `AppCard` of `AppListTile`s:
+**Settings.** No Add button. Three groups, each a `SectionHeader` over an `AppCard` of `AppListTile`s:
 - Budget: "Income sources" and then "Categories", each with its active count ("1 active", "4 active"), opening its own screen.
 - Preferences: "Currency" ("PHP · ₱") and "Month starts on" ("Day 3"), each opening a sheet.
+- Data: "Back up data" (`uploadSimple`), "Restore from backup" (`downloadSimple`), and "Export transactions (CSV)" (`fileCsv`), each with `caretRight`. While one is working, that row shows a small spinner (announced "Working") instead of the caret, and all three ignore taps. Under the card, a `bodySmall` `textSecondary` line: "This file is not encrypted. Keep it somewhere private, like your own cloud storage." The words "JSON" and file formats are never shown (only "CSV", in the row name).
+  - Back up and CSV open the share sheet, then show the snackbar "Backup file ready" or "Transactions file ready". Closing the share sheet without choosing an app shows nothing. No transactions: snackbar "No transactions to export yet.".
+  - Restore opens the system file picker. Cancelling does nothing. A file that cannot be restored shows a danger `WarningBanner` under the note, for example "This isn't a Trakki backup file. Nothing was changed.", "This backup was made by a newer version of Trakki. Update the app, then try again.", "This file is too big to be a Trakki backup. Nothing was changed.", or "This backup file is damaged or incomplete. Nothing was changed.". A good file opens the restore sheet.
+  - Failures: "We couldn't make the backup file. Please try again." and "We couldn't make the transactions file. Please try again." in the same banner.
 - Loading and error states.
+
+**Restore sheet** (`features/backup/presentation/widgets/restore_preview_sheet.dart`, `AppSheetBody`, buttons pinned in the footer). Used by Settings and the Welcome step.
+- Title "Restore backup", then "Made on Nov 20, 2026" (`DateFormatter.day`, local day), then `CalculatedField.text`s "Transactions", "Categories", and "Income sources" with the counts in the file.
+- A danger `WarningBanner`: "Restoring replaces everything on this phone. This cannot be undone. Back up first if you want to keep what is here."
+- From Settings only: the "not encrypted" line, and a tonal "Back up current data first" button above the primary "Replace all data". Backing up first keeps the sheet open and confirms inside it with a `checkCircle` (`success`) and "Backup file ready", not a snackbar, which would cover the buttons. Opening the sheet hides any snackbar for the same reason.
+- "Replace all data" shows its loading state, and both buttons are disabled while anything is working. On success the sheet closes, the snackbar says "Backup restored", and Budget, Activity, and Overview go back to today's period. On failure a danger banner in the sheet says "We couldn't restore that backup, so nothing was changed. Please try again."
 
 **Income sources** (`/settings/income`, inside the tab shell so the tab bar stays; back button in the app bar, no Add button).
 - A tonal "Add income source" button on top, then the active sources, oldest first. Each is an `AppCard` with an `AppListTile`: the income icon (`coins` in `primary`, as on income transactions), the name, "Per day · Since Nov 3, 2026" (pay model and the first day of the period it started in), and on the right its income this period through `MoneyText` (only when it has an entry this period; never more than half the row). Tapping one opens the edit sheet.

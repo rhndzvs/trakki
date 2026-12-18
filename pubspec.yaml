@@ -23,6 +23,11 @@ dependencies:
   intl: 0.20.3
   uuid: 4.7.0
   freezed_annotation: 3.1.0
+  # Backup and CSV export (ARCHITECTURE.md, Backup and restore). Only
+  # lib/data/backup/platform_backup_file_service.dart imports these three.
+  share_plus: 13.3.1
+  file_picker: 13.4.1
+  path_provider: 2.1.6
 
 dev_dependencies:
   flutter_test:

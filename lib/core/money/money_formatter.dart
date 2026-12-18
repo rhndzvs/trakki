@@ -34,6 +34,16 @@ class MoneyFormatter {
   String formatSigned(Money money) =>
       money.isPositive ? '+${format(money)}' : format(money);
 
+  /// A plain decimal for files such as CSV: `1760.00`, `-12.50`. No symbol
+  /// and no thousands separator, so spreadsheets read it as a number.
+  /// Integer math only.
+  static String plain(Money money) {
+    final absMinor = money.minor.abs();
+    final whole = absMinor ~/ _minorPerMajor;
+    final cents = (absMinor % _minorPerMajor).toString().padLeft(2, '0');
+    return '${money.isNegative ? '-' : ''}$whole.$cents';
+  }
+
   /// Short text for chart axes, rounded to whole units: `₱900`, `₱1.5k`,
   /// `₱15k`, `₱1.2M`. Below 10k and 10M it keeps one decimal when it is
   /// not zero. Integer math only. Exact amounts use [format].

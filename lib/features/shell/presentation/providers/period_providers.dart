@@ -12,9 +12,11 @@ import '../../../../domain/usecases/prepare_period.dart';
 /// copy of the nearest plan if it has none (`PreparePeriod`). Watched by
 /// the screens' data providers, never called from a widget's build logic.
 final periodSetupProvider = FutureProvider.autoDispose
-    .family<PreparedPeriod, String>(
-      (ref, periodKey) => ref.read(preparePeriodProvider)(periodKey),
-    );
+    .family<PreparedPeriod, String>((ref, periodKey) {
+      // A restore replaces the data, so the period is set up again.
+      ref.watch(dataEpochProvider);
+      return ref.read(preparePeriodProvider)(periodKey);
+    });
 
 /// The period being viewed, and how far it is from today's period.
 class SelectedPeriod {
@@ -44,7 +46,8 @@ class SelectedPeriod {
 
 /// Starts on the period containing today (the phone's local day). Not
 /// auto-disposed, so the choice survives switching tabs. Rebuilds, and so
-/// goes back to today's period, if the start day changes.
+/// goes back to today's period, if the start day changes or a backup is
+/// restored.
 ///
 /// Only used inside the shell, where the router has already loaded the
 /// settings.
@@ -56,6 +59,8 @@ final selectedPeriodProvider =
 class SelectedPeriodNotifier extends Notifier<SelectedPeriod> {
   @override
   SelectedPeriod build() {
+    // Back to today's period after a restore, too.
+    ref.watch(dataEpochProvider);
     final startDay = ref.watch(
       settingsStreamProvider.select((s) => s.requireValue.periodStartDay),
     );

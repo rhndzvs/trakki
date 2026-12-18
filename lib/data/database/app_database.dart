@@ -29,8 +29,12 @@ class AppDatabase extends _$AppDatabase {
   /// The on-device database file.
   factory AppDatabase.open() => AppDatabase(driftDatabase(name: 'trakki'));
 
+  /// Also written into backups, and used to refuse a backup made by a
+  /// newer schema.
+  static const int currentSchemaVersion = 1;
+
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => currentSchemaVersion;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(

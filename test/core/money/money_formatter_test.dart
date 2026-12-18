@@ -62,5 +62,17 @@ void main() {
       expect(c(2500000000), '₱25M');
       expect(c(-1500000), '-₱15k');
     });
+
+    test('plain gives a spreadsheet number: dot, no symbol, no separator', () {
+      String p(int minor) => MoneyFormatter.plain(Money(minor));
+      expect(p(0), '0.00');
+      expect(p(1), '0.01');
+      expect(p(99), '0.99');
+      expect(p(100), '1.00');
+      expect(p(176000), '1760.00');
+      expect(p(123456), '1234.56');
+      expect(p(123456789012345), '1234567890123.45');
+      expect(p(-1250), '-12.50');
+    });
   });
 }

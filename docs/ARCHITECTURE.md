@@ -29,6 +29,9 @@ Related docs: PRD.md, DESIGN.md, AGENTS.md
 | Models | `freezed` for immutable models | Optional. Plain immutable classes are fine for small models. |
 | IDs | `uuid` (v4) | |
 | Formatting | `intl` | Currency and date formatting |
+| Sharing files | `share_plus` 13.3.1 | Opens the Android share sheet for a backup or CSV file (see 16) |
+| Picking files | `file_picker` 13.4.1 | Picks a backup to restore with the system document picker. `file_selector` 1.1.0 was tried first and dropped: its release build fails on Flutter 3.50 (Android lint crashes in `file_selector_android`) |
+| Cache folder | `path_provider` 2.1.6 | Where export files are written (the app cache). Already came in through drift_flutter |
 | Tests | `flutter_test`, `mocktail` | |
 | Later: backend | Supabase (Postgres, Auth, RLS) | Not in v1.0 |
 | Later: auth | Google and email sign-in via Supabase | Guest stays the default |
@@ -75,27 +78,35 @@ lib/
       money_parser.dart       # typed text to Money, integer math only
       currencies.dart         # the fixed currency list (code, symbol, name)
     utils/                    # clock.dart (injectable clock), date_only.dart, date_formatter.dart (the one date format), percent_parser.dart (typed percent to basis points, integer math), extensions
-    constants/
+    constants/                # app_info.dart (AppInfo.version, kept equal to pubspec.yaml by a test)
   domain/
+    backup/                   # backup format (backup_document.dart), parser and validator (backup_parser.dart),
+                              # upgrade steps (backup_upgrades.dart), transactions_csv.dart, file names, and the
+                              # BackupReader, BackupWriter, and BackupFileService interfaces (see 16)
     models/                   # Category, IncomeSource, Allocation, Transaction, BudgetPeriod...
     repositories/             # abstract interfaces
     calculators/              # pure calculation logic, including period_categories.dart (which categories a period shows, see 9)
     validators/               # pure input validators (see 11)
     templates/                # starter template definitions and the TemplateApplier interface
-    usecases/                 # multi-repository actions: category_actions.dart, change_start_day.dart, finish_onboarding.dart, income_actions.dart, prepare_period.dart, save_allocation.dart, transaction_actions.dart
+    usecases/                 # multi-repository actions: category_actions.dart, change_start_day.dart, create_backup.dart, export_transactions_csv.dart, finish_onboarding.dart, income_actions.dart, prepare_period.dart, restore_backup.dart, save_allocation.dart, transaction_actions.dart
   data/
+    backup/                   # backup_exporter.dart (BackupReader), backup_restorer.dart (BackupWriter, the one hard delete),
+                              # platform_backup_file_service.dart (the only file that imports share_plus, file_picker, path_provider)
     database/
       app_database.dart       # Drift database
       tables/                 # no DAOs: repositories query the database directly
     repositories/             # implementations of domain interfaces
     seed/                     # local_template_applier.dart (applies a template in one transaction)
     drift_transaction_runner.dart  # implements the domain TransactionRunner
-    providers.dart            # Riverpod providers for the database, repositories (typed to domain interfaces), use cases, and the settings stream
+    providers.dart            # Riverpod providers for the database, repositories (typed to domain interfaces), use cases, the settings stream,
+                              # the backup services, and dataEpochProvider (see 10)
   shared/
     widgets/                  # REUSABLE UI COMPONENTS (see 5)
   features/
     shell/                    # startup screen, bottom-navigation shell, tab list, and the viewed period
                               # shared by Budget and Activity (providers/period_providers.dart, widgets/period_header.dart)
+    backup/                   # used by Settings and the Welcome step: providers/backup_flow_provider.dart (busy and error
+                              # state), widgets/restore_preview_sheet.dart, backup_messages.dart (every line of copy)
     onboarding/
     income/
     budget/
@@ -103,7 +114,8 @@ lib/
     dashboard/
     settings/                 # settings_screen, income_sources_screen (/settings/income), income_source_sheet,
                               # categories_screen (/settings/categories), category_sheet, currency_sheet,
-                              # start_day_sheet, providers/settings_providers.dart, providers/income_source_providers.dart
+                              # start_day_sheet, data_section (the Data group), providers/settings_providers.dart,
+                              # providers/income_source_providers.dart
       # each feature has:
       #   presentation/screens/
       #   presentation/widgets/     (feature-only widgets)
@@ -111,10 +123,13 @@ lib/
 test/
   core/
   domain/calculators/
+  domain/backup/              # parser rules, CSV, file names; backup_fixtures.dart builds valid files to break
   shared/widgets/
+  data/backup/                # round trip, replace, all or nothing, refusals, 5,000-row timing, package import guard
   data/database/              # schema_test.dart; generated/ holds drift_dev's schema helpers (see 7, Migrations)
   features/
-  support/                    # app_test_cleanup.dart: widget-test tear-downs (AGENTS.md, Testing)
+  support/                    # app_test_cleanup.dart: widget-test tear-downs (AGENTS.md, Testing);
+                              # fake_backup_file_service.dart: records shares, returns a chosen file text
 drift_schemas/                # one saved schema dump per shipped schema version
 assets/
   fonts/                      # Plus Jakarta Sans
@@ -188,7 +203,7 @@ Every table has these base columns:
 | `id` | text (UUID v4) | Primary key, generated on the client |
 | `created_at` | datetime (UTC) | |
 | `updated_at` | datetime (UTC) | Set on every write |
-| `deleted_at` | datetime, nullable | Soft delete. Normal queries filter `deleted_at IS NULL`. |
+| `deleted_at` | datetime, nullable | Soft delete. Normal queries filter `deleted_at IS NULL`. The only hard delete is a backup restore, which replaces every row (see 16). |
 
 The base columns live in one Drift mixin (`BaseColumns`). Timestamps are written in UTC and stored as ISO-8601 text. Generated row classes use a `Row` suffix (`TransactionRow`, `CategoryRow`) so they never clash with domain models or Drift's own `Transaction`. Database CHECK constraints back up the main rules: `amount_minor > 0` on transactions and `period_start_day BETWEEN 1 AND 28` on settings.
 
@@ -312,7 +327,8 @@ Index `transactions(occurred_on)` and `transactions(category_id, occurred_on)`.
      dart run drift_dev schema dump lib/data/database/app_database.dart drift_schemas/
      dart run drift_dev schema generate drift_schemas/ test/data/database/generated/
      ```
-  4. adds a test that opens the previous version with data in it (`SchemaVerifier.startAt`), migrates it, checks the schema with `migrateAndValidate`, and checks the data survived.
+  4. adds a test that opens the previous version with data in it (`SchemaVerifier.startAt`), migrates it, checks the schema with `migrateAndValidate`, and checks the data survived;
+  5. adds a backup upgrade step from the previous version in `BackupUpgrades.schemaSteps` (see 16), so older backup files still restore. A test fails without it.
 - `test/data/database/schema_test.dart` fails when the newest dump's version is not `schemaVersion`, or when the live tables differ from the dump of their version. A table change without a version bump and a new dump never passes.
 
 ## 8. Budget periods
@@ -479,6 +495,8 @@ Edge cases the tests cover: the PRD 6.5 reference case equals its `PeriodSummary
   - **Categories are written through the `CategoryActions` use case** (`domain/usecases/category_actions.dart`): `add`, `edit` (name, icon, color, and the per-unit defaults; a different kind is refused), `archive`, `restore`, and `reorder` (the ids must be exactly the active categories, or nothing is written). Each checks `CategoryValidator` first and writes in one `TransactionRunner` transaction. The Categories screen shows a new order right away and goes back to the saved order if `reorder` fails.
   - Currency is written with `SettingsRepository.update`. Every screen builds its `MoneyFormatter` from the saved currency, so a change shows everywhere at once.
   - **The start day is written through the `ChangeStartDay` use case** (`domain/usecases/change_start_day.dart`, rules in 8), never with `SettingsRepository.update` alone. It keeps every `period_key`, moves source bounds that are after today's new period back to it, and removes untouched later income rows, all in one transaction. `selectedPeriodProvider` goes back to today's period.
+  - The Data group (`data_section.dart`) and the Welcome step's "I already have a backup" both use `features/backup/` (see 16).
+- **Refresh after a restore: `dataEpochProvider`** (`data/providers.dart`, a `Notifier<int>`). Drift streams update by themselves, but providers that are not auto-disposed keep their state. A successful restore calls `dataReplaced()`, which adds 1, and every such provider watches it, so it rebuilds: `selectedPeriodProvider` (back to today's period), `dashboardRangeProvider` (This period), `periodSetupProvider` and `currentPeriodReadyProvider` (run again for the restored data), and `activityFilterProvider` (All). **A new provider that keeps state across screens must watch `dataEpochProvider` too.**
 
 ## 11. Validation
 
@@ -525,6 +543,7 @@ Plan for later:
 - Application ID and namespace: `com.rhundei.trakki` (`MainActivity` lives in `android/app/src/main/kotlin/com/rhundei/trakki/`). The launcher label is "Trakki". The version comes from `pubspec.yaml`.
 - Release builds are signed with a keystore that is never committed to git.
 - The app asks for no permissions. It is offline, so it does not need `INTERNET` (only the debug and profile manifests have it, for Flutter's tooling). The merged release manifest has one entry, `com.rhundei.trakki.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, which AndroidX adds so only the app itself can reach its own internal receivers. Users never see it; do not remove it.
+- **What the file packages add to the release manifest** (checked on the merged release manifest, Flutter 3.50.2): no permissions at all, so still no `INTERNET` and no storage permission (`READ_/WRITE_EXTERNAL_STORAGE`, `READ_MEDIA_*`, `MANAGE_EXTERNAL_STORAGE`). `file_picker` adds `<queries>` for `GET_CONTENT`, `OPEN_DOCUMENT`, `OPEN_DOCUMENT_TREE`, and `CREATE_DOCUMENT`, which only let the app find the system picker (not permissions). `share_plus` adds a non-exported `FileProvider` (`com.rhundei.trakki.flutter.share_provider`, which hands the file to the chosen app) and a non-exported receiver (`SharePlusPendingIntent`, which reports which app was chosen). `path_provider` adds nothing. None of them needs a lint workaround or Gradle override; do not add one.
 - No R8 keep rules are needed. sqlite3 is a native library (`libsqlite3.so`) loaded through Dart FFI, so R8 does not touch it. `path_provider_android` (used by drift_flutter to find the database folder) calls only Android and Java system classes through `jni`, and the `jni` packages ship their own keep rules.
 - Keep iOS folders in the repo, but do not support them until v2. The iOS, macOS, and Linux folders still use the template ID `com.example.trakki`; change it when those platforms are set up.
 
@@ -558,3 +577,61 @@ Plan for later:
 | Derived totals | One source of truth, no drift between screens |
 | Bundled fonts | The app must work offline |
 | Supabase later | Postgres suits finance data better than a document store |
+| Backup restore replaces, never merges | Merging two phones' data needs sync rules (12); replacing is easy to explain and to test |
+| `file_picker` over `file_selector` | `file_selector` 1.1.0's Android release build fails on Flutter 3.50 (lint crash) |
+
+## 16. Backup and restore
+
+A backup is one file the user saves anywhere (Drive, Files, a chat with themselves) and can restore on this phone or another one. It is how data moves between phones until sync (12) exists. A CSV export of transactions is for spreadsheets only and cannot be restored.
+
+### The backup file
+
+- Plain JSON text, **not encrypted**. The UI says so next to every place that makes one.
+- Top level: `"format": "trakki-backup"`, `"formatVersion"` (1), `"schemaVersion"` (the database schema it came from, now 1), `"appVersion"` (`AppInfo.version`), `"exportedAt"` (UTC ISO-8601), and `"tables"`: one list per table (`app_settings`, `income_sources`, `period_income`, `categories`, `period_budgets`, `allocations`, `transactions`).
+- Rows use the database column names (snake_case) and keep their `id`, `created_at`, and `updated_at`, so a restored phone has the same records as the old one (and sync can match them later).
+- **Live rows only.** Soft-deleted rows are left out and `deleted_at` is never written, so a deleted transaction does not come back.
+- **Inputs only, never totals.** Money is integer centavos and percentages are basis points; there are no `double`s. Nothing calculated (category totals, unallocated, dashboard numbers) is in the file: it is all calculated again after a restore.
+- Classes: `BackupDocument` and one row class per table (`domain/backup/backup_document.dart`).
+- File name: `trakki-backup-YYYY-MM-DD.json` from the phone's local day (`BackupFileNames`).
+
+### Checking a file
+
+`BackupParser.parse` (`domain/backup/backup_parser.dart`) never throws. It returns `BackupValid(document)` or `BackupInvalid(problem, detail)`, and refuses:
+
+- a file over 20 MB (`BackupFormat.maxBytes`, counted in UTF-8 bytes, and also checked before reading); a leading BOM is allowed;
+- text that is not JSON, or JSON without the `trakki-backup` marker;
+- a newer `formatVersion` or `schemaVersion` than the app knows ("update the app"), or a version below 1;
+- a missing table; a missing field or one of the wrong type; an unknown enum value;
+- duplicate ids in a table, and duplicates of a live unique key (one budget per period, one allocation per period and category, one income row per period and source), so an insert can never fail on an index;
+- a row that points at a missing category or income source;
+- a negative amount where the database forbids one, a transaction amount of 0 or less, a percent above 100%, units outside 0 to 31, a bad `YYYY-MM` key or `YYYY-MM-DD` date, a bad timestamp, `ends_in_period` before `starts_in_period`, an expense without a category or an income with one;
+- not exactly one settings row, an unknown currency, a start day outside 1 to 28;
+- a name, unit label, or note longer than the app allows.
+
+Unknown icon and color keys are accepted, because screens already fall back; otherwise a backup from a newer app with a new icon would fail here. `BackupMessages.forProblem` turns each problem into one plain sentence that ends "Nothing was changed."
+
+**Older files: upgrade steps.** `BackupUpgrades.schemaSteps` and `formatSteps` (`domain/backup/backup_upgrades.dart`) map a version `n` to a function that turns the raw JSON of version `n` into `n + 1`. The parser runs them from the file's version up to the current one before checking any row. Both maps are empty now. A test fails when a version between 1 and the current one has no step, so **every future schema bump (7, Migrations) also adds a backup upgrade step**.
+
+### Restoring
+
+- `RestoreBackup.pick()` asks `BackupFileService` for a file and parses it: `RestorePicked` (with a `BackupPreview`: counts, `exportedAt`, `appVersion`), `RestoreCancelled`, or `RestoreRefused(problem)`. Nothing is written yet.
+- `RestoreBackup.restore(document)` calls `BackupWriter.replaceAll` (`data/backup/backup_restorer.dart`) in **one Drift transaction**: it deletes every row of all seven tables (children first), then inserts the file's rows (parents first). A failure anywhere rolls back, so the old data stays exactly as it was.
+- **This is the one hard delete in the app.** Everywhere else deleting means `deleted_at`. Soft-deleted rows are removed too, so they cannot clash with the restored rows.
+- A restore always saves `onboarding_done = true`: a restored phone counts as set up, so the router opens the shell (this is how the Welcome step's restore finishes).
+- After the transaction, outside it, `PreparePeriod` runs for today's period (from the restored start day). If that fails, the restore stays (`RestoreDone.periodPrepared` is false), and the shell sets the period up again as usual.
+- Then the screen calls `dataEpochProvider.dataReplaced()` (see 10) and shows "Backup restored".
+- Restore always replaces. It never merges.
+
+### Making a backup and the CSV
+
+- `BackupReader.readAll` (`data/backup/backup_exporter.dart`) reads all seven tables in one transaction, live rows only, ordered by `created_at` then `id`.
+- `CreateBackup` encodes it and shares it as `application/json`.
+- `ExportTransactionsCsv` builds `TransactionsCsv.build` from the same read and shares it as `text/csv` (`trakki-transactions-YYYY-MM-DD.csv`). With no transactions it shares nothing and returns `empty`.
+- The CSV: UTF-8 with a BOM (so spreadsheet apps read ₱), CRLF line ends, header `Date,Type,Category,Amount,Note`, oldest first (`occurred_on`, then `created_at`). Amount is a plain decimal from `MoneyFormatter.plain` ("1760.00", integer math, no symbol or separators), always positive; Type says the direction. Archived categories keep their name; income has an empty Category. Fields are quoted RFC 4180 style. **Formula guard:** a Category or Note that starts with `=`, `+`, `-`, `@`, tab, or carriage return gets a leading `'`, so a spreadsheet never runs it as a formula. Date and Amount are never changed.
+
+### Files on the phone
+
+- `BackupFileService` (`domain/backup/backup_file_service.dart`) is the only way to share or pick a file. `PlatformBackupFileService` (`data/backup/platform_backup_file_service.dart`) is the only file that imports `share_plus`, `file_picker`, or `path_provider`; a test fails if any other file does. Tests use `test/support/fake_backup_file_service.dart`.
+- **Share:** first delete leftover `trakki-backup-*` and `trakki-transactions-*` files, then write the new file to `<app cache>/exports/` and open the share sheet. The file is **not** deleted right after, because the app it was sent to may still be reading it. `exportLeftoversCleanupProvider` (started once by `TrakkiApp`) also deletes leftovers on every app start; errors there are ignored.
+- **Pick:** the system document picker (`OPEN_DOCUMENT`), no storage permission. `file_picker` copies the file into the cache; `FilePicker.clearTemporaryFiles()` runs in a `finally` after every pick (picked, cancelled, too large, unreadable). A file over 20 MB is refused before it is read; text that is not UTF-8 counts as "not a Trakki backup".
+- Nothing is written outside the app's cache, and the app still asks for no permissions (see 14).

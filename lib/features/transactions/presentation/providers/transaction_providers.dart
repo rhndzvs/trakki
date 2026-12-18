@@ -119,6 +119,8 @@ class ActivityFilterNotifier extends Notifier<ActivityFilter> {
   ActivityFilter build() {
     // Watching the key rebuilds this, back to "All", when it changes.
     ref.watch(selectedPeriodProvider.select((s) => s.period.key));
+    // A restore can remove the filtered category, even in the same period.
+    ref.watch(dataEpochProvider);
     return const AllActivity();
   }
 

@@ -36,7 +36,7 @@ These come from the architecture. Do not break them.
 
 1. **Money is an integer.** Use the `Money` type (centavos). Never use `double` or `num` for money. Percentages are basis points (30% = 3000). The one exception: `ChartScale` in `lib/shared/widgets/charts/chart_style.dart` turns centavos into `double` for chart plot positions only, because fl_chart needs it. Chart labels and tooltips still come from `Money`.
 2. **Never store totals.** Category totals, remaining balances, unallocated amounts, and dashboard numbers are calculated from transactions and allocations.
-3. **Every table has** `id` (UUID), `created_at`, `updated_at`, and `deleted_at`. Deleting means setting `deleted_at`. Queries ignore deleted rows.
+3. **Every table has** `id` (UUID), `created_at`, `updated_at`, and `deleted_at`. Deleting means setting `deleted_at`. Queries ignore deleted rows. The one exception is a backup restore (`BackupRestorer`), which hard deletes every row and replaces it in one transaction. Nothing else may hard delete.
 4. **Calculations go in `domain/calculators/`** as pure Dart with unit tests. Do not put math in widgets.
 5. **Layers:** presentation uses domain, data implements domain. Only `data/` imports Drift. `domain/` imports no Flutter.
 6. **Show money only through `MoneyText` or `MoneyFormatter`.** Never build a money string by hand.
@@ -83,6 +83,9 @@ This is the most important UI rule.
 - Save the month start day only through `ChangeStartDay`, never `SettingsRepository.update` alone, so income sources keep counting in today's period when its key changes.
 - Write categories only through `CategoryActions`, so every rule (name length, fixed kind, exact reorder list) is checked before the write.
 - Set system bar styles only through `AppSystemBars`. Do not add a per-screen `SystemUiOverlayStyle`.
+- Share and pick files only through `BackupFileService`, used by the backup use cases (`CreateBackup`, `RestoreBackup`, `ExportTransactionsCsv`). Only `lib/data/backup/platform_backup_file_service.dart` may import `share_plus`, `file_picker`, or `path_provider`; a test enforces it. Files go only to the app cache, and the app asks for no permissions.
+- A provider that keeps state across screens (not auto-disposed) watches `dataEpochProvider`, so it resets after a backup restore.
+- Every schema change also adds a backup upgrade step in `BackupUpgrades.schemaSteps` (see `docs/ARCHITECTURE.md` section 16); a test fails without it.
 
 ## Code style
 

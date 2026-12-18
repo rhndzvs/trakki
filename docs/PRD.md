@@ -56,6 +56,7 @@ Primary persona: an intern who gets paid per day worked, supports family, commut
 - First run asks for: currency (default PHP), budget period start day (default 1), and a starter template.
 - The start day comes with one sentence: it is the day each budget month begins, like a payday.
 - Last, it offers to add one income source (name, pay model, and amount or daily rate). This step is optional and can be skipped. Choosing the Intern starter pre-selects the Per day pay model.
+- The Welcome screen also offers "I already have a backup". Restoring a backup file there skips the other steps and opens the app with the restored data (see 6.10). A file that cannot be restored shows why and keeps the user on Welcome.
 - Finishing is all or nothing: if saving fails, nothing is saved and the user can try again.
 - Templates in v1:
   - **Blank:** no categories.
@@ -199,8 +200,20 @@ Rules:
 - Currency (default PHP)
 - Budget period start day
 - Manage categories and income sources
-- Export data as CSV (v1.1)
+- Data: back up, restore from a backup, and export transactions as CSV (see 6.10)
 - About, app version
+
+### 6.10 Backup, restore, and CSV export
+
+- **Back up data** makes one file with everything in the app and opens the phone's share sheet, so the user can save it to their own cloud storage, Files, or send it to themselves. The file name has the date, for example `trakki-backup-2026-11-20.json`.
+- The file is **not encrypted**. The app says so next to the backup and restore buttons: "This file is not encrypted. Keep it somewhere private, like your own cloud storage."
+- **Restore from backup** lets the user pick a backup file. Before anything changes, a preview shows when the backup was made and how many transactions, categories, and income sources it has, with the warning "Restoring replaces everything on this phone. This cannot be undone. Back up first if you want to keep what is here." The user can back up the current data first from the same sheet, then choose "Replace all data".
+- A restore **replaces all data**; it never merges. It is all or nothing: if anything fails, the phone keeps exactly what it had. Deleted transactions are not in a backup, so they do not come back.
+- A file that is not a Trakki backup, is damaged, is over 20 MB, or comes from a newer app version is refused with a plain message, and nothing changes.
+- After a restore, every tab shows the restored data, and Budget, Activity, and Overview go back to today's period.
+- **Export transactions (CSV)** makes a spreadsheet file of every transaction (Date, Type, Category, Amount, Note), oldest first, and opens the share sheet. With no transactions it says "No transactions to export yet." A CSV cannot be restored.
+- All of this works offline and needs no permissions.
+- Not included: encryption, automatic or scheduled backups, a "last backed up" date, cloud upload, importing a CSV, merging two backups, and other file formats.
 
 ## 7. Formatting rules
 
@@ -222,8 +235,8 @@ Rules:
 
 | Milestone | Contents |
 |---|---|
-| **MVP (v1.0)** | Guest mode, onboarding with templates, income sources (fixed and per day), categories with three kinds, monthly allocation with validation, transactions, category tracking with warnings, dashboard with 4 charts and date range, settings |
-| **v1.1** | CSV export, dark mode, recurring transactions, per-period notes |
+| **MVP (v1.0)** | Guest mode, onboarding with templates, income sources (fixed and per day), categories with three kinds, monthly allocation with validation, transactions, category tracking with warnings, dashboard with 4 charts and date range, settings, backup and restore with a file, CSV export of transactions |
+| **v1.1** | Dark mode, recurring transactions, per-period notes |
 | **v1.2** | Optional sign-in, cloud backup and sync, guest-to-account migration |
 | **v2** | iOS, hourly and tiered pay, daily work log with per-day rate override, reminders, spending insights |
 
@@ -233,6 +246,7 @@ Rules:
 - Signing in adds cloud backup and sync across devices.
 - When a guest signs in, their local data is uploaded to their account. Nothing is lost.
 - The v1.0 data model is built for this (UUIDs, timestamps, soft deletes).
+- Until then, a backup file (6.10) is the way to keep data safe and to move it to a new phone. It keeps every record's id, so sync can match them later.
 
 ## 11. Acceptance criteria (MVP)
 

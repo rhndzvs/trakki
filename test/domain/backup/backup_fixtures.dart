@@ -1,0 +1,124 @@
+import 'dart:convert';
+
+import 'package:trakki/domain/backup/backup_document.dart';
+
+/// Raw backup files for parser tests. Each call returns a fresh map, so a
+/// test can break one field and encode it.
+
+const String _t = '2026-11-03T09:00:00.000Z';
+
+JsonMap _base(String id) => {'id': id, 'created_at': _t, 'updated_at': _t};
+
+JsonMap settingsRow({String id = 'settings-1'}) => {
+  ..._base(id),
+  'currency_code': 'PHP',
+  'period_start_day': 3,
+  'onboarding_done': true,
+};
+
+JsonMap sourceRow({String id = 'src-1'}) => {
+  ..._base(id),
+  'name': 'Internship',
+  'pay_model': 'per_day',
+  'amount_minor': 70000,
+  'archived': false,
+  'starts_in_period': '2026-11',
+  'ends_in_period': null,
+};
+
+JsonMap periodIncomeRow({String id = 'pi-1', String sourceId = 'src-1'}) => {
+  ..._base(id),
+  'period_key': '2026-11',
+  'income_source_id': sourceId,
+  'amount_minor': 70000,
+  'units': 20,
+};
+
+JsonMap categoryRow({
+  String id = 'cat-1',
+  String name = 'Wants',
+  String kind = 'spending',
+}) => {
+  ..._base(id),
+  'name': name,
+  'kind': kind,
+  'icon_key': 'shoppingBag',
+  'color_key': 'lilac',
+  'unit_rate_minor': null,
+  'unit_label': null,
+  'sort_order': 0,
+  'archived': false,
+};
+
+JsonMap budgetRow({String id = 'pb-1'}) => {
+  ..._base(id),
+  'period_key': '2026-11',
+  'add_unallocated_to_savings': true,
+};
+
+JsonMap allocationRow({String id = 'al-1', String categoryId = 'cat-1'}) => {
+  ..._base(id),
+  'period_key': '2026-11',
+  'category_id': categoryId,
+  'mode': 'percent',
+  'value': 2000,
+  'units': null,
+  'unit_rate_minor': null,
+};
+
+JsonMap expenseRow({String id = 'tx-1', String? categoryId = 'cat-1'}) => {
+  ..._base(id),
+  'type': 'expense',
+  'amount_minor': 25000,
+  'category_id': categoryId,
+  'income_source_id': null,
+  'occurred_on': '2026-11-05',
+  'note': 'Lunch',
+};
+
+JsonMap incomeRow({String id = 'tx-2'}) => {
+  ..._base(id),
+  'type': 'income',
+  'amount_minor': 100000,
+  'category_id': null,
+  'income_source_id': 'src-1',
+  'occurred_on': '2026-11-06',
+  'note': null,
+};
+
+JsonMap _file(Map<String, List<JsonMap>> tables) => {
+  'format': 'trakki-backup',
+  'formatVersion': 1,
+  'schemaVersion': 1,
+  'appVersion': '1.0.0+1',
+  'exportedAt': '2026-11-20T12:00:00.000Z',
+  'tables': tables,
+};
+
+/// Settings only, every other table empty: a valid file.
+JsonMap minimalFile() => _file({
+  'app_settings': [settingsRow()],
+  'income_sources': [],
+  'period_income': [],
+  'categories': [],
+  'period_budgets': [],
+  'allocations': [],
+  'transactions': [],
+});
+
+/// A row in every table, with every reference in place: a valid file.
+JsonMap fullFile() => _file({
+  'app_settings': [settingsRow()],
+  'income_sources': [sourceRow()],
+  'period_income': [periodIncomeRow()],
+  'categories': [categoryRow()],
+  'period_budgets': [budgetRow()],
+  'allocations': [allocationRow()],
+  'transactions': [expenseRow(), incomeRow()],
+});
+
+/// The rows of [table] in a file, to change in place.
+List<JsonMap> rowsIn(JsonMap file, String table) =>
+    ((file['tables']! as JsonMap)[table]! as List).cast<JsonMap>();
+
+String encode(JsonMap file) => jsonEncode(file);

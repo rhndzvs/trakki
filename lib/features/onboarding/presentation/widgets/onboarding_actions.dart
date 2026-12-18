@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../shared/widgets/buttons/app_button.dart';
 import '../../../../shared/widgets/feedback/warning_banner.dart';
+import '../../../backup/presentation/providers/backup_flow_provider.dart';
+import '../../../backup/presentation/widgets/restore_preview_sheet.dart';
 import '../providers/onboarding_controller.dart';
 import '../providers/onboarding_state.dart';
 
@@ -16,9 +18,12 @@ class OnboardingActions extends ConsumerWidget {
     final state = ref.watch(onboardingControllerProvider);
     final controller = ref.read(onboardingControllerProvider.notifier);
 
+    if (state.isFirstStep) {
+      return _WelcomeActions(onGetStarted: controller.next);
+    }
     if (state.step != OnboardingStep.income) {
       return AppButton(
-        label: state.isFirstStep ? 'Get started' : 'Continue',
+        label: 'Continue',
         onPressed: controller.next,
         expand: true,
       );
@@ -49,6 +54,56 @@ class OnboardingActions extends ConsumerWidget {
           onPressed: state.isSubmitting
               ? null
               : () => controller.finish(skipIncome: true),
+          expand: true,
+        ),
+      ],
+    );
+  }
+}
+
+/// "Get started", and "I already have a backup": the way back after a lost
+/// or reset phone. A good backup is restored and the router opens the app
+/// by itself (the settings then say onboarding is done). A bad one shows
+/// why here, and the user stays on Welcome.
+class _WelcomeActions extends ConsumerWidget {
+  const _WelcomeActions({required this.onGetStarted});
+
+  final VoidCallback onGetStarted;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final flow = ref.watch(backupFlowProvider);
+    final busy = flow.busy != null;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (flow.error case final error?) ...[
+          WarningBanner(message: error),
+          const SizedBox(height: AppSpacing.md),
+        ],
+        AppButton(
+          label: 'Get started',
+          onPressed: busy
+              ? null
+              : () {
+                  ref.read(backupFlowProvider.notifier).clearError();
+                  onGetStarted();
+                },
+          expand: true,
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        AppButton(
+          label: 'I already have a backup',
+          variant: AppButtonVariant.text,
+          isLoading: flow.busy == BackupTask.restore,
+          onPressed: busy
+              ? null
+              : () => RestorePreviewSheet.pickAndOpen(
+                  context,
+                  ref,
+                  offerBackupFirst: false,
+                ),
           expand: true,
         ),
       ],

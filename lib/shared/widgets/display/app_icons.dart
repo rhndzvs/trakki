@@ -143,6 +143,23 @@ abstract final class AppIcons {
     fontFamily: _regular,
     fontPackage: _package,
   );
+
+  /// Settings, Data: back up, restore, and export.
+  static const IconData uploadSimple = IconData(
+    0xe4c0,
+    fontFamily: _regular,
+    fontPackage: _package,
+  );
+  static const IconData downloadSimple = IconData(
+    0xe20c,
+    fontFamily: _regular,
+    fontPackage: _package,
+  );
+  static const IconData fileCsv = IconData(
+    0xeb1c,
+    fontFamily: _regular,
+    fontPackage: _package,
+  );
   static const IconData caretDown = IconData(
     0xe136,
     fontFamily: _regular,

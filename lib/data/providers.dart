@@ -3,6 +3,8 @@ import 'package:uuid/uuid.dart';
 
 import '../core/utils/clock.dart';
 import '../core/utils/date_only.dart';
+import '../domain/backup/backup_file_service.dart';
+import '../domain/backup/backup_store.dart';
 import '../domain/models/app_settings.dart';
 import '../domain/models/budget_period.dart';
 import '../domain/repositories/allocation_repository.dart';
@@ -16,11 +18,17 @@ import '../domain/repositories/transaction_runner.dart';
 import '../domain/templates/template_applier.dart';
 import '../domain/usecases/category_actions.dart';
 import '../domain/usecases/change_start_day.dart';
+import '../domain/usecases/create_backup.dart';
+import '../domain/usecases/export_transactions_csv.dart';
 import '../domain/usecases/finish_onboarding.dart';
 import '../domain/usecases/income_actions.dart';
 import '../domain/usecases/prepare_period.dart';
+import '../domain/usecases/restore_backup.dart';
 import '../domain/usecases/save_allocation.dart';
 import '../domain/usecases/transaction_actions.dart';
+import 'backup/backup_exporter.dart';
+import 'backup/backup_restorer.dart';
+import 'backup/platform_backup_file_service.dart';
 import 'database/app_database.dart';
 import 'drift_transaction_runner.dart';
 import 'repositories/local_allocation_repository.dart';
@@ -188,9 +196,10 @@ final settingsStreamProvider = StreamProvider<AppSettings>(
 );
 
 /// Makes sure the period containing today has its income rows. Not
-/// auto-disposed, so it runs once per app start, when the shell first opens.
-/// Returns the period key.
+/// auto-disposed, so it runs once per app start, when the shell first opens,
+/// and again after a restore ([dataEpochProvider]). Returns the period key.
 final currentPeriodReadyProvider = FutureProvider<String>((ref) async {
+  ref.watch(dataEpochProvider);
   final settings = await ref.read(settingsRepositoryProvider).get();
   final period = BudgetPeriod.containing(
     DateOnly.today(ref.read(clockProvider)),
@@ -198,4 +207,73 @@ final currentPeriodReadyProvider = FutureProvider<String>((ref) async {
   );
   await ref.read(periodIncomeRepositoryProvider).ensurePeriod(period.key);
   return period.key;
+});
+
+/// Goes up by one each time all data is replaced (a restore). Providers
+/// that are not auto-disposed and hold state built from the data watch it,
+/// so they start over instead of showing the old data's choices: the
+/// viewed period, the Overview range, and period setup.
+final dataEpochProvider = NotifierProvider<DataEpochNotifier, int>(
+  DataEpochNotifier.new,
+);
+
+class DataEpochNotifier extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void dataReplaced() => state++;
+}
+
+/// Tests override this with a fake. Screens never use it directly; they go
+/// through the backup use cases.
+final backupFileServiceProvider = Provider<BackupFileService>(
+  (ref) => const PlatformBackupFileService(),
+);
+
+final backupReaderProvider = Provider<BackupReader>(
+  (ref) => BackupExporter(
+    ref.watch(appDatabaseProvider),
+    clock: ref.watch(clockProvider),
+  ),
+);
+
+final backupWriterProvider = Provider<BackupWriter>(
+  (ref) => BackupRestorer(ref.watch(appDatabaseProvider)),
+);
+
+final createBackupProvider = Provider<CreateBackup>(
+  (ref) => CreateBackup(
+    reader: ref.watch(backupReaderProvider),
+    files: ref.watch(backupFileServiceProvider),
+    clock: ref.watch(clockProvider),
+  ),
+);
+
+final exportTransactionsCsvProvider = Provider<ExportTransactionsCsv>(
+  (ref) => ExportTransactionsCsv(
+    reader: ref.watch(backupReaderProvider),
+    files: ref.watch(backupFileServiceProvider),
+    clock: ref.watch(clockProvider),
+  ),
+);
+
+final restoreBackupProvider = Provider<RestoreBackup>(
+  (ref) => RestoreBackup(
+    files: ref.watch(backupFileServiceProvider),
+    writer: ref.watch(backupWriterProvider),
+    prepareCurrentPeriod: (key) => ref.read(preparePeriodProvider)(key),
+    clock: ref.watch(clockProvider),
+    currentSchemaVersion: AppDatabase.currentSchemaVersion,
+  ),
+);
+
+/// Removes backup and CSV files left in the cache by earlier exports. Not
+/// auto-disposed, so it runs once per app start (started by `TrakkiApp`).
+/// A failure only means a leftover file stays until next time.
+final exportLeftoversCleanupProvider = FutureProvider<void>((ref) async {
+  try {
+    await ref.read(backupFileServiceProvider).deleteLeftovers();
+  } on Object {
+    // Nothing the user can do about it, and nothing breaks.
+  }
 });

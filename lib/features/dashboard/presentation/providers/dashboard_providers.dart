@@ -42,6 +42,8 @@ final dashboardRangeProvider =
 class DashboardRangeNotifier extends Notifier<DashboardRange> {
   @override
   DashboardRange build() {
+    // Back to This period after a restore.
+    ref.watch(dataEpochProvider);
     ref.listen(_currentKeyProvider, (_, currentKey) {
       final range = state;
       if (currentKey != null && range is CustomRange) {
