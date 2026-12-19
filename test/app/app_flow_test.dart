@@ -114,7 +114,7 @@ void main() {
     usePhoneScreen(tester);
     await _launch(tester, db);
 
-    await _tap(tester, 'Get started');
+    await _tap(tester, 'Skip');
     expect(find.text('The basics'), findsOneWidget);
     await _tap(tester, 'Continue');
 
@@ -153,7 +153,7 @@ void main() {
   testWidgets('a second app start skips onboarding', (tester) async {
     usePhoneScreen(tester);
     await _launch(tester, db);
-    await _tap(tester, 'Get started');
+    await _tap(tester, 'Skip');
     await _tap(tester, 'Continue');
     await _tap(tester, 'Continue');
     await _tap(tester, 'Skip for now');
@@ -172,7 +172,7 @@ void main() {
   ) async {
     usePhoneScreen(tester);
     await _launch(tester, db);
-    await _tap(tester, 'Get started');
+    await _tap(tester, 'Skip');
     await _tap(tester, 'Continue');
     await _tap(tester, 'Continue');
 
@@ -192,14 +192,18 @@ void main() {
   testWidgets('the back button returns to the previous step', (tester) async {
     usePhoneScreen(tester);
     await _launch(tester, db);
-    await _tap(tester, 'Get started');
+    await _tap(tester, 'Skip');
     await _tap(tester, 'Continue');
     expect(find.text('Pick a starting plan'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Back'));
     await _settle(tester);
-
     expect(find.text('The basics'), findsOneWidget);
+
+    // Basics goes back to the tour, on the page the user left (page 1).
+    await tester.tap(find.byTooltip('Back'));
+    await _settle(tester);
+    expect(find.text('Welcome to Trakki'), findsOneWidget);
     await closeApp(tester);
   });
 

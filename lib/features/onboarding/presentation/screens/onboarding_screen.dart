@@ -12,15 +12,15 @@ import '../widgets/income_step.dart';
 import '../widgets/onboarding_actions.dart';
 import '../widgets/step_dots.dart';
 import '../widgets/template_step.dart';
-import '../widgets/welcome_step.dart';
+import '../widgets/tour/intro_tour.dart';
 
-/// First-run setup: welcome, basics, template, and optional income. When it
-/// finishes, the router sees `onboardingDone` and opens the app.
+/// First run: the intro tour, then basics, template, and optional income.
+/// When it finishes, the router sees `onboardingDone` and opens the app.
 class OnboardingScreen extends ConsumerWidget {
   const OnboardingScreen({super.key});
 
   static Widget _stepBody(OnboardingStep step) => switch (step) {
-    OnboardingStep.welcome => const WelcomeStep(),
+    OnboardingStep.tour => const IntroTour(),
     OnboardingStep.basics => const BasicsStep(),
     OnboardingStep.template => const TemplateStep(),
     OnboardingStep.income => const IncomeStep(),
@@ -29,11 +29,14 @@ class OnboardingScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final step = ref.watch(onboardingControllerProvider.select((s) => s.step));
+    final isFirst = ref.watch(
+      onboardingControllerProvider.select((s) => s.isFirstStep),
+    );
     final controller = ref.read(onboardingControllerProvider.notifier);
-    final isFirst = step == OnboardingStep.welcome;
+    final isTour = step == OnboardingStep.tour;
 
-    // The system back gesture steps back through the flow instead of
-    // closing the app, until the first step.
+    // The system back gesture steps back through the tour pages and the
+    // steps instead of closing the app, until tour page 1.
     return PopScope(
       canPop: isFirst,
       onPopInvokedWithResult: (didPop, _) {
@@ -42,46 +45,61 @@ class OnboardingScreen extends ConsumerWidget {
         }
       },
       child: AppScaffold(
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        // The tour pads each page itself, so swipes run edge to edge.
+        padding: isTour
+            ? EdgeInsets.zero
+            : const EdgeInsets.symmetric(horizontal: AppSpacing.screenPadding),
+        body: isTour ? const IntroTour() : _SetupStep(step: step),
+      ),
+    );
+  }
+}
+
+/// Basics, Template, or Income, under the back button and step dots.
+class _SetupStep extends ConsumerWidget {
+  const _SetupStep({required this.step});
+
+  final OnboardingStep step;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final controller = ref.read(onboardingControllerProvider.notifier);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
           children: [
-            Row(
-              children: [
-                SizedBox.square(
-                  dimension: AppSpacing.minTouchTarget,
-                  child: isFirst
-                      ? null
-                      : AppIconButton(
-                          icon: AppIcons.caretLeft,
-                          semanticLabel: 'Back',
-                          onPressed: controller.back,
-                        ),
-                ),
-                Expanded(
-                  child: StepDots(
-                    current: step.index,
-                    count: OnboardingStep.values.length,
-                  ),
-                ),
-                const SizedBox.square(dimension: AppSpacing.minTouchTarget),
-              ],
-            ),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
-                child: KeyedSubtree(
-                  key: ValueKey(step),
-                  child: _stepBody(step),
-                ),
+            SizedBox.square(
+              dimension: AppSpacing.minTouchTarget,
+              child: AppIconButton(
+                icon: AppIcons.caretLeft,
+                semanticLabel: 'Back',
+                onPressed: controller.back,
               ),
             ),
-            const Padding(
-              padding: EdgeInsets.only(bottom: AppSpacing.lg),
-              child: OnboardingActions(),
+            Expanded(
+              child: StepDots(
+                current: OnboardingStep.setupSteps.indexOf(step),
+                count: OnboardingStep.setupSteps.length,
+              ),
             ),
+            const SizedBox.square(dimension: AppSpacing.minTouchTarget),
           ],
         ),
-      ),
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
+            child: KeyedSubtree(
+              key: ValueKey(step),
+              child: OnboardingScreen._stepBody(step),
+            ),
+          ),
+        ),
+        const Padding(
+          padding: EdgeInsets.only(bottom: AppSpacing.lg),
+          child: OnboardingActions(),
+        ),
+      ],
     );
   }
 }

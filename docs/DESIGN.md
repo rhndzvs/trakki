@@ -146,6 +146,7 @@ Layout rules:
 - Gap between sections: `xl` (24).
 - Minimum touch target: 48 × 48 dp.
 - Room for the Add button: on screens that show the floating Add button (Overview, Budget, Activity), scrolling content ends with extra bottom padding `addButtonClearance` (88 = `lg` margin + the 56 dp button + `lg` gap). The last item can then scroll fully clear of the button and the tab bar. The value comes from `AppScaffold.contentBottomPadding(context)`, so screens without the button (Settings, onboarding) get 0. A screen's main scrolling list uses it as its bottom padding. `EmptyState` adds it by itself when it is a screen's whole content.
+- A lone, centered button (the tour's "Get started") is at most `maxSingleButtonWidth` (280) wide. The intro tour's sizes live in `AppTourSize` (`app_spacing.dart`).
 - Label and value rows (such as Total income): the label takes the free width and wraps; it is never cut off. The value keeps its natural width, right-aligned at the row's end, and never takes more than half the row.
 - Content stays in one column on phones. Do not build multi-column layouts for v1.
 
@@ -246,6 +247,7 @@ Every reusable component lives in `lib/shared/widgets/`. This is the full list. 
 | `StatusChip` | Small label such as Over budget or On track (built) | Icon plus text. Background is the status container (`surface2` for neutral states), text `textPrimary`, icon in the status color. Colors and icons come from `StatusStyle` (section 11). No status: neutral label without an icon. Label centered with `labelHeightBehavior` (section 3) |
 | `WarningBanner` | Inline warning or error message (built) | Uses status containers. Tones `warning` and `danger`, each with its own icon. Announced when it appears |
 | `EmptyState` | Illustration, message, and one action (built) | Piggy theme: icon (default `piggyBank`) on a `primaryContainer` circle, optional title, message, optional tonal action. As a screen's whole content it leaves room for the Add button at the bottom; inside a list it does not, because the list already does |
+| `AppPageIndicator` | Dots for swipeable pages (built) | 8 dp (`pageDot`) dots in `primarySoft`; the current page is a 24 dp (`pageDotActive`) pill in `primary`, so it differs by shape as well as color. The width animates with `AppMotion` (none with reduce motion). Announced as "Page 2 of 3". Not interactive. Used by the onboarding intro tour |
 | `MonthSwitcher` | Previous, current, next period selector (built) | Takes the period's first and last day and two callbacks; a null callback disables that arrow. Label like "Nov 3 - Dec 2, 2026" from `DateFormatter.range`. Arrows are 48 dp `AppIconButton`s labelled "Previous period" and "Next period" |
 | `AppBottomSheet` | Modal sheet (built) | `AppBottomSheet.show(context, title, child)`. `radiusLg`, `surface1` over the scrim, no shadow, drag handle, safe-area padding. Scrolls, and moves above the keyboard. For a title or buttons that change with the form, `AppBottomSheet.showBody(context, builder)` with an `AppSheetBody(title, child, footer)`: the optional `footer` stays pinned below the scrolling content. Returns the value the sheet is closed with |
 | `AppSnackbar` | Brief confirmations (built) | `AppSnackbar.show(context, message)`, or `AppSnackbar.showOn(messenger, message)` with a `ScaffoldMessenger` looked up before an `await` (for example when the sheet that started it has closed). A new message replaces the one showing. Look comes from the theme: `textPrimary` background, `surface0` text, floating, no shadow |
@@ -277,11 +279,27 @@ Bottom navigation with four tabs, plus one add button.
 
 **Startup.** While settings load, a plain `surface0` screen with a small spinner and nothing else, so neither onboarding nor the app flashes. If settings cannot load, an `EmptyState` with "Try again".
 
-**Onboarding.** Four steps with step dots on top and a back button (hidden on the first step; the system back gesture also steps back). The main button is pinned at the bottom.
-1. Welcome: `piggyBank` on a `primaryContainer` circle (logo placeholder), "Welcome to Trakki", one line, and "Get started". Under it, a text button "I already have a backup" (loading while the file is read) opens the file picker and then the restore sheet, without "Back up current data first" (there is nothing to keep yet). After a restore the app opens on Overview. A file that cannot be restored shows a danger `WarningBanner` above the buttons and stays on Welcome; cancelling the picker does nothing.
-2. Basics: currency as `ChoiceTile`s (PHP selected), and the budget month start day as a −/+ stepper (1 to 28) with one sentence explaining it.
-3. Template: Blank, 50/30/20, and Intern starter as `ChoiceTile`s with a one-line description each.
-4. Income (optional): name, pay model (Fixed or Per day, Per day pre-selected for Intern starter), and an `AmountField` labelled "Amount each month" or "Daily rate". "Start tracking" (with loading state) and a "Skip for now" text button. If saving fails, a `WarningBanner` says nothing was saved.
+**Onboarding.** An intro tour of three pages, then three setup steps (Basics, Template, Income).
+
+*Intro tour* (`features/onboarding/presentation/widgets/tour/`). A `PageView`: swipe, tap Next, or tap Skip. Nothing about it is saved; closing the app mid-onboarding starts again on page 1.
+- Each page: an illustration in the middle (between the status bar and the title), a heading (`headline`, announced as a heading) and a description (`body`), both centered. The illustration area keeps its shape and shrinks first on small screens and large text; if the page still does not fit, it scrolls. The controls below never scroll away.
+- Copy:
+  1. "Welcome to Trakki" / "A simple way to plan your money, track what you spend, and watch your savings grow." Under it, the text button "I already have a backup".
+  2. "Plan every peso" / "Split your income into categories like savings, wants and family support, each with its own budget."
+  3. "Track as you go" / "Log an expense in a few taps and see right away how each category is doing."
+- `AppPageIndicator` centered above the bottom row on every page ("Page 1 of 3").
+- Pages 1 and 2: "Skip" (text `AppButton`) on the bottom left, "Next" (primary) on the bottom right; at large text they share the row. Page 3: only "Get started" (primary), centered, at most `maxSingleButtonWidth` (280) wide. Skip and Get started open Basics; Next moves one page (200 ms, `easeOutCubic`; a jump with reduce motion).
+- Back: the system back gesture on pages 2 and 3 goes to the previous page; on page 1 it leaves the app. Back on Basics (button or gesture) returns to the tour on the page the user left.
+- Illustrations (decorative: no taps, skipped by screen readers, text scale held at 1.0 inside, drawn on a fixed `AppTourSize.canvas` and scaled to fit). Amounts are fixed demo values from the PRD 6.5 reference case, shown through `MoneyText`:
+  1. A piggy bank drawn in code (`PiggyBank` and `PiggyPainter`, a logo placeholder in `primarySoft`, `primary`, and `primaryContainer`). Three peso coins drop into its slot one after another and the pig dips a little as each lands.
+  2. A "Total income" card (₱14,000.00), then Commute, Savings, Wants, and Family Support (Intern starter icons and colors) appear one by one, each counting up to its amount (₱1,760.00, ₱4,200.00, ₱2,800.00, ₱4,200.00) while its bar fills to its share. Then "Unallocated" ₱1,040.00 fades in.
+  3. Wants ("On track" the whole time) and Savings, with an empty "Today" list. The "+" pulses, "Lunch" (−₱350.00, Wants) slides in, the Wants bar grows and Left counts down to ₱2,450.00. Then a ₱500.00 savings deposit slides in on top and Savings moves forward. No warning look anywhere.
+- "I already have a backup" (loading while the file is read) opens the file picker and then the restore sheet, without "Back up current data first" (there is nothing to keep yet). After a restore the app opens on Overview. A file that cannot be restored shows a danger `WarningBanner` above the button and stays where it is; cancelling the picker does nothing.
+
+*Setup steps.* Step dots on top count only these three, with a back button; the main button is pinned at the bottom.
+1. Basics: currency as `ChoiceTile`s (PHP selected), and the budget month start day as a −/+ stepper (1 to 28) with one sentence explaining it. Under "Continue", the small text button "I already have a backup" (the same flow as on tour page 1, because Skip jumps past that page).
+2. Template: Blank, 50/30/20, and Intern starter as `ChoiceTile`s with a one-line description each.
+3. Income (optional): name, pay model (Fixed or Per day, Per day pre-selected for Intern starter), and an `AmountField` labelled "Amount each month" or "Daily rate". "Start tracking" (with loading state) and a "Skip for now" text button. If saving fails, a `WarningBanner` says nothing was saved.
 
 **Overview.** Date range selector on top. A big total-income or net figure, then KPI cards in a two-column grid, then the four chart cards stacked vertically.
 
@@ -341,7 +359,7 @@ What is built so far:
   - Failures: "We couldn't make the backup file. Please try again." and "We couldn't make the transactions file. Please try again." in the same banner.
 - Loading and error states.
 
-**Restore sheet** (`features/backup/presentation/widgets/restore_preview_sheet.dart`, `AppSheetBody`, buttons pinned in the footer). Used by Settings and the Welcome step.
+**Restore sheet** (`features/backup/presentation/widgets/restore_preview_sheet.dart`, `AppSheetBody`, buttons pinned in the footer). Used by Settings and onboarding (tour page 1 and Basics).
 - Title "Restore backup", then "Made on Nov 20, 2026" (`DateFormatter.day`, local day), then `CalculatedField.text`s "Transactions", "Categories", and "Income sources" with the counts in the file.
 - A danger `WarningBanner`: "Restoring replaces everything on this phone. This cannot be undone. Back up first if you want to keep what is here."
 - From Settings only: the "not encrypted" line, and a tonal "Back up current data first" button above the primary "Replace all data". Backing up first keeps the sheet open and confirms inside it with a `checkCircle` (`success`) and "Backup file ready", not a snackbar, which would cover the buttons. Opening the sheet hides any snackbar for the same reason.
@@ -414,8 +432,9 @@ As built (`lib/shared/widgets/charts/`):
 ## 13. Motion
 
 - Duration 200 ms, `Curves.easeOutCubic`. Tokens: `AppMotion` in `app_motion.dart`.
-- Animate progress bars, number changes, and sheet transitions. Nothing else.
+- Animate progress bars, number changes, and sheet transitions. Nothing else, with one exception below.
 - Respect the system "reduce motion" setting: `AppMotion.durationFor(context)` gives zero when it is on.
+- **The onboarding intro tour is the one place with looping illustration animations** (section 10). Each is built in Flutter code (no animation files or packages) and played by `TourPlayback`: one `AnimationController` per page over `AppMotion.illustrationCycle` (5 s: about 3.5 s playing, then 1.5 s holding the finished frame), then it replays. It runs only on the current page and while the app is in the foreground; it stops and rewinds when the page changes, the app goes to the background, or the widget is disposed. With reduce motion on, nothing runs and each page shows its finished frame. Progress becomes a whole step from 0 to 100 (`TourSteps`) before any amount is worked out, so money never passes through a `double` and the finished frame is exact. Charts stay unanimated.
 
 ## 14. Voice and copy
 

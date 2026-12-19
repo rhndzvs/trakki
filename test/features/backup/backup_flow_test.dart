@@ -248,46 +248,65 @@ void main() {
     });
   });
 
-  group('Welcome', () {
-    testWidgets('"I already have a backup" restores and opens the app', (
-      tester,
-    ) async {
-      await launch(tester);
-      expect(find.text('Welcome to Trakki'), findsOneWidget);
+  group('Intro tour and Basics', () {
+    /// Where "I already have a backup" is tapped from, and the text that
+    /// proves the user is still there.
+    final places = {
+      'tour page 1': (
+        open: (WidgetTester tester) async {},
+        marker: 'Welcome to Trakki',
+      ),
+      'Basics': (
+        open: (WidgetTester tester) => tapButton(tester, 'Skip'),
+        marker: 'The basics',
+      ),
+    };
 
-      files.nextPick = _otherPhoneBackup();
-      await tapButton(tester, 'I already have a backup');
-      expect(find.text('Restore backup'), findsOneWidget);
-      expect(find.text('Back up current data first'), findsNothing);
-      expect(find.text(BackupMessages.replaceWarning), findsOneWidget);
+    for (final MapEntry(key: place, value: (:open, :marker))
+        in places.entries) {
+      testWidgets('"I already have a backup" on $place restores and opens '
+          'the app', (tester) async {
+        await launch(tester);
+        await open(tester);
+        expect(find.text(marker), findsOneWidget);
 
-      await tapButton(tester, 'Replace all data');
-      expect(find.byType(AppShell), findsOneWidget);
-      expect(find.text('Welcome to Trakki'), findsNothing);
-      expect(find.text('₱15,000.00'), findsWidgets);
+        files.nextPick = _otherPhoneBackup();
+        await tapButton(tester, 'I already have a backup');
+        expect(find.text('Restore backup'), findsOneWidget);
+        expect(find.text('Back up current data first'), findsNothing);
+        expect(find.text(BackupMessages.replaceWarning), findsOneWidget);
 
-      await goTo(tester, 'Activity');
-      expect(find.text('Lunch'), findsOneWidget);
-    });
+        await tapButton(tester, 'Replace all data');
+        expect(find.byType(AppShell), findsOneWidget);
+        expect(find.text(marker), findsNothing);
+        expect(find.text('₱15,000.00'), findsWidgets);
 
-    testWidgets('a bad file stays on Welcome with the reason', (tester) async {
-      await launch(tester);
-      files.nextPick = '{"format": "someone-else"}';
+        await goTo(tester, 'Activity');
+        expect(find.text('Lunch'), findsOneWidget);
+      });
 
-      await tapButton(tester, 'I already have a backup');
-      expect(find.text('Welcome to Trakki'), findsOneWidget);
-      expect(
-        find.text("This isn't a Trakki backup file. Nothing was changed."),
-        findsOneWidget,
-      );
-      expect(find.byType(AppShell), findsNothing);
+      testWidgets('a bad file on $place stays there with the reason', (
+        tester,
+      ) async {
+        await launch(tester);
+        await open(tester);
+        files.nextPick = '{"format": "someone-else"}';
 
-      // Cancelling the picker next time is not an error, and clears nothing
-      // it should not.
-      files.nextPick = null;
-      await tapButton(tester, 'I already have a backup');
-      expect(find.text('Welcome to Trakki'), findsOneWidget);
-      expect(find.byType(AppShell), findsNothing);
-    });
+        await tapButton(tester, 'I already have a backup');
+        expect(find.text(marker), findsOneWidget);
+        expect(
+          find.text("This isn't a Trakki backup file. Nothing was changed."),
+          findsOneWidget,
+        );
+        expect(find.byType(AppShell), findsNothing);
+
+        // Cancelling the picker next time is not an error, and clears
+        // nothing it should not.
+        files.nextPick = null;
+        await tapButton(tester, 'I already have a backup');
+        expect(find.text(marker), findsOneWidget);
+        expect(find.byType(AppShell), findsNothing);
+      });
+    }
   });
 }

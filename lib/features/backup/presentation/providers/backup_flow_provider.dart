@@ -18,8 +18,8 @@ class BackupFlowState {
   final String? error;
 }
 
-/// Back up, export, and pick a backup to restore, for Settings and the
-/// Welcome step (ARCHITECTURE.md, Backup and restore). Goes only through
+/// Back up, export, and pick a backup to restore, for Settings and
+/// onboarding (ARCHITECTURE.md, Backup and restore). Goes only through
 /// the use cases, never the file packages. Auto-disposed: the screen that
 /// shows it keeps it alive.
 final backupFlowProvider =

@@ -26,6 +26,39 @@ abstract final class AppSpacing {
   /// button: the margin under the button, the button, and a gap above it.
   /// The button sits above the tab bar, so this clears both.
   static const double addButtonClearance = lg + addButtonSize + lg;
+
+  /// Widest a lone, centered button gets (the tour's "Get started").
+  static const double maxSingleButtonWidth = 280;
+
+  /// Page indicator dot, and the wider pill of the current page.
+  static const double pageDot = sm;
+  static const double pageDotActive = xl;
+}
+
+/// Sizes of the onboarding intro tour (DESIGN.md section 10).
+abstract final class AppTourSize {
+  /// Every demo is drawn on this fixed canvas, then scaled to fit, so it
+  /// keeps its shape on any screen.
+  static const Size canvas = Size(320, 360);
+
+  /// The demo area's height range. It shrinks first when space runs out.
+  static const double demoMaxHeight = 300;
+  static const double demoMinHeight = 120;
+
+  /// Height kept for the heading, description, and backup button at text
+  /// scale 1. Multiplied by the text scale, so large text shrinks the demo.
+  static const double textReserve = 220;
+
+  /// The placeholder piggy bank and its coins.
+  static const Size piggy = Size(200, 150);
+  static const double coin = AppSpacing.xxl;
+
+  /// How far each coin falls, and how far the pig dips when one lands.
+  static const double coinDrop = 120;
+  static const double bounce = 6;
+
+  /// The pulsing "+" on the track demo.
+  static const double addButton = AppSpacing.addButtonSize;
 }
 
 /// Icon sizes from DESIGN.md section 7. Use only these three.

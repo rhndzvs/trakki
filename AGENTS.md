@@ -86,6 +86,7 @@ This is the most important UI rule.
 - Set system bar styles only through `AppSystemBars`. Do not add a per-screen `SystemUiOverlayStyle`.
 - Share and pick files only through `BackupFileService`, used by the backup use cases (`CreateBackup`, `RestoreBackup`, `ExportTransactionsCsv`). Only `lib/data/backup/platform_backup_file_service.dart` may import `share_plus`, `file_picker`, or `path_provider`; a test enforces it. Files go only to the app cache, and the app asks for no permissions.
 - A provider that keeps state across screens (not auto-disposed) watches `dataEpochProvider`, so it resets after a backup restore.
+- Illustration animations (the onboarding intro tour only) run only while visible: they stop when their page is not current, when the app goes to the background, and on dispose. With reduce motion they show the finished frame and run nothing. Progress becomes a whole step first (`TourSteps`); never put a `double` through `Money`.
 - Every schema change also adds a backup upgrade step in `BackupUpgrades.schemaSteps` (see `docs/ARCHITECTURE.md` section 16); a test fails without it.
 
 ## Code style

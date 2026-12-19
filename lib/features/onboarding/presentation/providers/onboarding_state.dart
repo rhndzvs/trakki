@@ -8,7 +8,16 @@ import '../../../../domain/templates/starter_templates.dart';
 
 part 'onboarding_state.freezed.dart';
 
-enum OnboardingStep { welcome, basics, template, income }
+/// The intro tour, then the three setup steps.
+enum OnboardingStep {
+  tour,
+  basics,
+  template,
+  income;
+
+  /// The setup steps the step dots count (the tour has its own dots).
+  static const List<OnboardingStep> setupSteps = [basics, template, income];
+}
 
 /// What is wrong with the optional income input, if anything.
 enum IncomeFieldError { nameEmpty, amountMissing }
@@ -18,7 +27,12 @@ abstract class OnboardingState with _$OnboardingState {
   const OnboardingState._();
 
   const factory OnboardingState({
-    @Default(OnboardingStep.welcome) OnboardingStep step,
+    @Default(OnboardingStep.tour) OnboardingStep step,
+
+    /// The intro tour page (0 to [tourPageCount] - 1). Kept while the user
+    /// is on the setup steps, so going back returns to the page they left.
+    /// Never saved: a new app start begins on page 1 again.
+    @Default(0) int tourPage,
     @Default(AppSettings.defaultCurrencyCode) String currencyCode,
     @Default(AppSettings.defaultPeriodStartDay) int periodStartDay,
     @Default(StarterTemplates.blank) StarterTemplate template,
@@ -47,5 +61,10 @@ abstract class OnboardingState with _$OnboardingState {
         : null;
   }
 
-  bool get isFirstStep => step == OnboardingStep.welcome;
+  static const int tourPageCount = 3;
+
+  bool get isLastTourPage => tourPage == tourPageCount - 1;
+
+  /// The very start: back leaves the app from here.
+  bool get isFirstStep => step == OnboardingStep.tour && tourPage == 0;
 }

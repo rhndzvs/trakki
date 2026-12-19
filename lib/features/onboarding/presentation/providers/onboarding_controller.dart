@@ -21,6 +21,8 @@ class OnboardingController extends Notifier<OnboardingState> {
   @override
   OnboardingState build() => const OnboardingState();
 
+  /// Moves to the next step. From the tour (Skip or Get started) this opens
+  /// Basics, whatever tour page is showing.
   void next() {
     const steps = OnboardingStep.values;
     if (state.step.index < steps.length - 1) {
@@ -28,10 +30,27 @@ class OnboardingController extends Notifier<OnboardingState> {
     }
   }
 
-  /// Returns false when already on the first step, so the caller can leave.
+  /// The tour's Next button.
+  void nextTourPage() => showTourPage(state.tourPage + 1);
+
+  /// The tour page now showing, from a swipe or a button.
+  void showTourPage(int page) {
+    final clamped = page.clamp(0, OnboardingState.tourPageCount - 1);
+    if (clamped != state.tourPage) {
+      state = state.copyWith(tourPage: clamped);
+    }
+  }
+
+  /// One step back: the previous tour page, or the previous step. Basics
+  /// goes back to the tour page the user left. Returns false at the very
+  /// start, so the caller can leave.
   bool back() {
     if (state.isFirstStep || state.isSubmitting) {
       return false;
+    }
+    if (state.step == OnboardingStep.tour) {
+      state = state.copyWith(tourPage: state.tourPage - 1);
+      return true;
     }
     state = state.copyWith(
       step: OnboardingStep.values[state.step.index - 1],

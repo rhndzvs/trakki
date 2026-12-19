@@ -105,9 +105,13 @@ lib/
   features/
     shell/                    # startup screen, bottom-navigation shell, tab list, and the viewed period
                               # shared by Budget and Activity (providers/period_providers.dart, widgets/period_header.dart)
-    backup/                   # used by Settings and the Welcome step: providers/backup_flow_provider.dart (busy and error
+    backup/                   # used by Settings and onboarding: providers/backup_flow_provider.dart (busy and error
                               # state), widgets/restore_preview_sheet.dart, backup_messages.dart (every line of copy)
-    onboarding/
+    onboarding/               # presentation/providers: onboarding_controller.dart (steps and the intro tour page,
+                              # never saved); widgets: the setup steps, restore_backup_button.dart, and tour/
+                              # (intro_tour, tour_page, tour_controls, tour_playback (the one looping controller),
+                              # tour_steps (progress to whole steps, integer money), tour_demo_data, tour_demo_frame,
+                              # tour_category_row, welcome_demo, plan_demo, track_demo, piggy_bank, piggy_painter)
     income/
     budget/
     transactions/
@@ -156,7 +160,8 @@ shared/widgets/
                  transaction_tile.dart, app_progress_bar.dart,
                  status_chip.dart, status_style.dart
   feedback/      warning_banner.dart, empty_state.dart, app_snackbar.dart
-  navigation/    month_switcher.dart, app_bottom_sheet.dart, app_scaffold.dart
+  navigation/    month_switcher.dart, app_bottom_sheet.dart, app_scaffold.dart,
+                 app_page_indicator.dart
 ```
 
 **Rules:**
@@ -495,7 +500,7 @@ Edge cases the tests cover: the PRD 6.5 reference case equals its `PeriodSummary
   - **Categories are written through the `CategoryActions` use case** (`domain/usecases/category_actions.dart`): `add`, `edit` (name, icon, color, and the per-unit defaults; a different kind is refused), `archive`, `restore`, and `reorder` (the ids must be exactly the active categories, or nothing is written). Each checks `CategoryValidator` first and writes in one `TransactionRunner` transaction. The Categories screen shows a new order right away and goes back to the saved order if `reorder` fails.
   - Currency is written with `SettingsRepository.update`. Every screen builds its `MoneyFormatter` from the saved currency, so a change shows everywhere at once.
   - **The start day is written through the `ChangeStartDay` use case** (`domain/usecases/change_start_day.dart`, rules in 8), never with `SettingsRepository.update` alone. It keeps every `period_key`, moves source bounds that are after today's new period back to it, and removes untouched later income rows, all in one transaction. `selectedPeriodProvider` goes back to today's period.
-  - The Data group (`data_section.dart`) and the Welcome step's "I already have a backup" both use `features/backup/` (see 16).
+  - The Data group (`data_section.dart`) and onboarding's "I already have a backup" (tour page 1 and Basics) both use `features/backup/` (see 16).
 - **Refresh after a restore: `dataEpochProvider`** (`data/providers.dart`, a `Notifier<int>`). Drift streams update by themselves, but providers that are not auto-disposed keep their state. A successful restore calls `dataReplaced()`, which adds 1, and every such provider watches it, so it rebuilds: `selectedPeriodProvider` (back to today's period), `dashboardRangeProvider` (This period), `periodSetupProvider` and `currentPeriodReadyProvider` (run again for the restored data), and `activityFilterProvider` (All). **A new provider that keeps state across screens must watch `dataEpochProvider` too.**
 
 ## 11. Validation
@@ -617,7 +622,7 @@ Unknown icon and color keys are accepted, because screens already fall back; oth
 - `RestoreBackup.pick()` asks `BackupFileService` for a file and parses it: `RestorePicked` (with a `BackupPreview`: counts, `exportedAt`, `appVersion`), `RestoreCancelled`, or `RestoreRefused(problem)`. Nothing is written yet.
 - `RestoreBackup.restore(document)` calls `BackupWriter.replaceAll` (`data/backup/backup_restorer.dart`) in **one Drift transaction**: it deletes every row of all seven tables (children first), then inserts the file's rows (parents first). A failure anywhere rolls back, so the old data stays exactly as it was.
 - **This is the one hard delete in the app.** Everywhere else deleting means `deleted_at`. Soft-deleted rows are removed too, so they cannot clash with the restored rows.
-- A restore always saves `onboarding_done = true`: a restored phone counts as set up, so the router opens the shell (this is how the Welcome step's restore finishes).
+- A restore always saves `onboarding_done = true`: a restored phone counts as set up, so the router opens the shell (this is how a restore during onboarding finishes).
 - After the transaction, outside it, `PreparePeriod` runs for today's period (from the restored start day). If that fails, the restore stays (`RestoreDone.periodPrepared` is false), and the shell sets the period up again as usual.
 - Then the screen calls `dataEpochProvider.dataReplaced()` (see 10) and shows "Backup restored".
 - Restore always replaces. It never merges.

@@ -15,7 +15,10 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$OnboardingState {
 
- OnboardingStep get step; String get currencyCode; int get periodStartDay; StarterTemplate get template; String get incomeName; PayModel get payModel; Money? get incomeAmount;/// Field errors stay hidden until the user first tries to finish.
+ OnboardingStep get step;/// The intro tour page (0 to [tourPageCount] - 1). Kept while the user
+/// is on the setup steps, so going back returns to the page they left.
+/// Never saved: a new app start begins on page 1 again.
+ int get tourPage; String get currencyCode; int get periodStartDay; StarterTemplate get template; String get incomeName; PayModel get payModel; Money? get incomeAmount;/// Field errors stay hidden until the user first tries to finish.
  bool get showIncomeErrors; bool get isSubmitting; bool get submitFailed;
 /// Create a copy of OnboardingState
 /// with the given fields replaced by the non-null parameter values.
@@ -28,20 +31,20 @@ $OnboardingStateCopyWith<OnboardingState> get copyWith => _$OnboardingStateCopyW
 @override
 bool operator ==(Object other) {
   final _this = this as OnboardingState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is OnboardingState&&(identical(other.step, _this.step) || other.step == _this.step)&&(identical(other.currencyCode, _this.currencyCode) || other.currencyCode == _this.currencyCode)&&(identical(other.periodStartDay, _this.periodStartDay) || other.periodStartDay == _this.periodStartDay)&&(identical(other.template, _this.template) || other.template == _this.template)&&(identical(other.incomeName, _this.incomeName) || other.incomeName == _this.incomeName)&&(identical(other.payModel, _this.payModel) || other.payModel == _this.payModel)&&(identical(other.incomeAmount, _this.incomeAmount) || other.incomeAmount == _this.incomeAmount)&&(identical(other.showIncomeErrors, _this.showIncomeErrors) || other.showIncomeErrors == _this.showIncomeErrors)&&(identical(other.isSubmitting, _this.isSubmitting) || other.isSubmitting == _this.isSubmitting)&&(identical(other.submitFailed, _this.submitFailed) || other.submitFailed == _this.submitFailed));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is OnboardingState&&(identical(other.step, _this.step) || other.step == _this.step)&&(identical(other.tourPage, _this.tourPage) || other.tourPage == _this.tourPage)&&(identical(other.currencyCode, _this.currencyCode) || other.currencyCode == _this.currencyCode)&&(identical(other.periodStartDay, _this.periodStartDay) || other.periodStartDay == _this.periodStartDay)&&(identical(other.template, _this.template) || other.template == _this.template)&&(identical(other.incomeName, _this.incomeName) || other.incomeName == _this.incomeName)&&(identical(other.payModel, _this.payModel) || other.payModel == _this.payModel)&&(identical(other.incomeAmount, _this.incomeAmount) || other.incomeAmount == _this.incomeAmount)&&(identical(other.showIncomeErrors, _this.showIncomeErrors) || other.showIncomeErrors == _this.showIncomeErrors)&&(identical(other.isSubmitting, _this.isSubmitting) || other.isSubmitting == _this.isSubmitting)&&(identical(other.submitFailed, _this.submitFailed) || other.submitFailed == _this.submitFailed));
 }
 
 
 @override
 int get hashCode {
   final _this = this as OnboardingState;
-  return Object.hash(runtimeType,_this.step,_this.currencyCode,_this.periodStartDay,_this.template,_this.incomeName,_this.payModel,_this.incomeAmount,_this.showIncomeErrors,_this.isSubmitting,_this.submitFailed);
+  return Object.hash(runtimeType,_this.step,_this.tourPage,_this.currencyCode,_this.periodStartDay,_this.template,_this.incomeName,_this.payModel,_this.incomeAmount,_this.showIncomeErrors,_this.isSubmitting,_this.submitFailed);
 }
 
 @override
 String toString() {
   final _this = this as OnboardingState;
-  return 'OnboardingState(step: ${_this.step}, currencyCode: ${_this.currencyCode}, periodStartDay: ${_this.periodStartDay}, template: ${_this.template}, incomeName: ${_this.incomeName}, payModel: ${_this.payModel}, incomeAmount: ${_this.incomeAmount}, showIncomeErrors: ${_this.showIncomeErrors}, isSubmitting: ${_this.isSubmitting}, submitFailed: ${_this.submitFailed})';
+  return 'OnboardingState(step: ${_this.step}, tourPage: ${_this.tourPage}, currencyCode: ${_this.currencyCode}, periodStartDay: ${_this.periodStartDay}, template: ${_this.template}, incomeName: ${_this.incomeName}, payModel: ${_this.payModel}, incomeAmount: ${_this.incomeAmount}, showIncomeErrors: ${_this.showIncomeErrors}, isSubmitting: ${_this.isSubmitting}, submitFailed: ${_this.submitFailed})';
 }
 
 
@@ -52,7 +55,7 @@ abstract mixin class $OnboardingStateCopyWith<$Res>  {
   factory $OnboardingStateCopyWith(OnboardingState value, $Res Function(OnboardingState) _then) = _$OnboardingStateCopyWithImpl;
 @useResult
 $Res call({
- OnboardingStep step, String currencyCode, int periodStartDay, StarterTemplate template, String incomeName, PayModel payModel, Money? incomeAmount, bool showIncomeErrors, bool isSubmitting, bool submitFailed
+ OnboardingStep step, int tourPage, String currencyCode, int periodStartDay, StarterTemplate template, String incomeName, PayModel payModel, Money? incomeAmount, bool showIncomeErrors, bool isSubmitting, bool submitFailed
 });
 
 
@@ -69,10 +72,11 @@ class _$OnboardingStateCopyWithImpl<$Res>
 
 /// Create a copy of OnboardingState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? step = null,Object? currencyCode = null,Object? periodStartDay = null,Object? template = null,Object? incomeName = null,Object? payModel = null,Object? incomeAmount = freezed,Object? showIncomeErrors = null,Object? isSubmitting = null,Object? submitFailed = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? step = null,Object? tourPage = null,Object? currencyCode = null,Object? periodStartDay = null,Object? template = null,Object? incomeName = null,Object? payModel = null,Object? incomeAmount = freezed,Object? showIncomeErrors = null,Object? isSubmitting = null,Object? submitFailed = null,}) {
   return _then(OnboardingState(
 step: null == step ? _self.step : step // ignore: cast_nullable_to_non_nullable
-as OnboardingStep,currencyCode: null == currencyCode ? _self.currencyCode : currencyCode // ignore: cast_nullable_to_non_nullable
+as OnboardingStep,tourPage: null == tourPage ? _self.tourPage : tourPage // ignore: cast_nullable_to_non_nullable
+as int,currencyCode: null == currencyCode ? _self.currencyCode : currencyCode // ignore: cast_nullable_to_non_nullable
 as String,periodStartDay: null == periodStartDay ? _self.periodStartDay : periodStartDay // ignore: cast_nullable_to_non_nullable
 as int,template: null == template ? _self.template : template // ignore: cast_nullable_to_non_nullable
 as StarterTemplate,incomeName: null == incomeName ? _self.incomeName : incomeName // ignore: cast_nullable_to_non_nullable
@@ -166,10 +170,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( OnboardingStep step,  String currencyCode,  int periodStartDay,  StarterTemplate template,  String incomeName,  PayModel payModel,  Money? incomeAmount,  bool showIncomeErrors,  bool isSubmitting,  bool submitFailed)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( OnboardingStep step,  int tourPage,  String currencyCode,  int periodStartDay,  StarterTemplate template,  String incomeName,  PayModel payModel,  Money? incomeAmount,  bool showIncomeErrors,  bool isSubmitting,  bool submitFailed)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _OnboardingState() when $default != null:
-return $default(_that.step,_that.currencyCode,_that.periodStartDay,_that.template,_that.incomeName,_that.payModel,_that.incomeAmount,_that.showIncomeErrors,_that.isSubmitting,_that.submitFailed);case _:
+return $default(_that.step,_that.tourPage,_that.currencyCode,_that.periodStartDay,_that.template,_that.incomeName,_that.payModel,_that.incomeAmount,_that.showIncomeErrors,_that.isSubmitting,_that.submitFailed);case _:
   return orElse();
 
 }
@@ -187,10 +191,10 @@ return $default(_that.step,_that.currencyCode,_that.periodStartDay,_that.templat
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( OnboardingStep step,  String currencyCode,  int periodStartDay,  StarterTemplate template,  String incomeName,  PayModel payModel,  Money? incomeAmount,  bool showIncomeErrors,  bool isSubmitting,  bool submitFailed)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( OnboardingStep step,  int tourPage,  String currencyCode,  int periodStartDay,  StarterTemplate template,  String incomeName,  PayModel payModel,  Money? incomeAmount,  bool showIncomeErrors,  bool isSubmitting,  bool submitFailed)  $default,) {final _that = this;
 switch (_that) {
 case _OnboardingState():
-return $default(_that.step,_that.currencyCode,_that.periodStartDay,_that.template,_that.incomeName,_that.payModel,_that.incomeAmount,_that.showIncomeErrors,_that.isSubmitting,_that.submitFailed);case _:
+return $default(_that.step,_that.tourPage,_that.currencyCode,_that.periodStartDay,_that.template,_that.incomeName,_that.payModel,_that.incomeAmount,_that.showIncomeErrors,_that.isSubmitting,_that.submitFailed);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -207,10 +211,10 @@ return $default(_that.step,_that.currencyCode,_that.periodStartDay,_that.templat
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( OnboardingStep step,  String currencyCode,  int periodStartDay,  StarterTemplate template,  String incomeName,  PayModel payModel,  Money? incomeAmount,  bool showIncomeErrors,  bool isSubmitting,  bool submitFailed)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( OnboardingStep step,  int tourPage,  String currencyCode,  int periodStartDay,  StarterTemplate template,  String incomeName,  PayModel payModel,  Money? incomeAmount,  bool showIncomeErrors,  bool isSubmitting,  bool submitFailed)?  $default,) {final _that = this;
 switch (_that) {
 case _OnboardingState() when $default != null:
-return $default(_that.step,_that.currencyCode,_that.periodStartDay,_that.template,_that.incomeName,_that.payModel,_that.incomeAmount,_that.showIncomeErrors,_that.isSubmitting,_that.submitFailed);case _:
+return $default(_that.step,_that.tourPage,_that.currencyCode,_that.periodStartDay,_that.template,_that.incomeName,_that.payModel,_that.incomeAmount,_that.showIncomeErrors,_that.isSubmitting,_that.submitFailed);case _:
   return null;
 
 }
@@ -222,10 +226,14 @@ return $default(_that.step,_that.currencyCode,_that.periodStartDay,_that.templat
 
 
 class _OnboardingState extends OnboardingState {
-  const _OnboardingState({this.step = OnboardingStep.welcome, this.currencyCode = AppSettings.defaultCurrencyCode, this.periodStartDay = AppSettings.defaultPeriodStartDay, this.template = StarterTemplates.blank, this.incomeName = '', this.payModel = PayModel.fixed, this.incomeAmount, this.showIncomeErrors = false, this.isSubmitting = false, this.submitFailed = false}): super._();
+  const _OnboardingState({this.step = OnboardingStep.tour, this.tourPage = 0, this.currencyCode = AppSettings.defaultCurrencyCode, this.periodStartDay = AppSettings.defaultPeriodStartDay, this.template = StarterTemplates.blank, this.incomeName = '', this.payModel = PayModel.fixed, this.incomeAmount, this.showIncomeErrors = false, this.isSubmitting = false, this.submitFailed = false}): super._();
   
 
 @override@JsonKey() final  OnboardingStep step;
+/// The intro tour page (0 to [tourPageCount] - 1). Kept while the user
+/// is on the setup steps, so going back returns to the page they left.
+/// Never saved: a new app start begins on page 1 again.
+@override@JsonKey() final  int tourPage;
 @override@JsonKey() final  String currencyCode;
 @override@JsonKey() final  int periodStartDay;
 @override@JsonKey() final  StarterTemplate template;
@@ -247,18 +255,18 @@ _$OnboardingStateCopyWith<_OnboardingState> get copyWith => __$OnboardingStateCo
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _OnboardingState&&(identical(other.step, step) || other.step == step)&&(identical(other.currencyCode, currencyCode) || other.currencyCode == currencyCode)&&(identical(other.periodStartDay, periodStartDay) || other.periodStartDay == periodStartDay)&&(identical(other.template, template) || other.template == template)&&(identical(other.incomeName, incomeName) || other.incomeName == incomeName)&&(identical(other.payModel, payModel) || other.payModel == payModel)&&(identical(other.incomeAmount, incomeAmount) || other.incomeAmount == incomeAmount)&&(identical(other.showIncomeErrors, showIncomeErrors) || other.showIncomeErrors == showIncomeErrors)&&(identical(other.isSubmitting, isSubmitting) || other.isSubmitting == isSubmitting)&&(identical(other.submitFailed, submitFailed) || other.submitFailed == submitFailed));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _OnboardingState&&(identical(other.step, step) || other.step == step)&&(identical(other.tourPage, tourPage) || other.tourPage == tourPage)&&(identical(other.currencyCode, currencyCode) || other.currencyCode == currencyCode)&&(identical(other.periodStartDay, periodStartDay) || other.periodStartDay == periodStartDay)&&(identical(other.template, template) || other.template == template)&&(identical(other.incomeName, incomeName) || other.incomeName == incomeName)&&(identical(other.payModel, payModel) || other.payModel == payModel)&&(identical(other.incomeAmount, incomeAmount) || other.incomeAmount == incomeAmount)&&(identical(other.showIncomeErrors, showIncomeErrors) || other.showIncomeErrors == showIncomeErrors)&&(identical(other.isSubmitting, isSubmitting) || other.isSubmitting == isSubmitting)&&(identical(other.submitFailed, submitFailed) || other.submitFailed == submitFailed));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,step,currencyCode,periodStartDay,template,incomeName,payModel,incomeAmount,showIncomeErrors,isSubmitting,submitFailed);
+    return Object.hash(runtimeType,step,tourPage,currencyCode,periodStartDay,template,incomeName,payModel,incomeAmount,showIncomeErrors,isSubmitting,submitFailed);
 }
 
 @override
 String toString() {
-    return 'OnboardingState(step: $step, currencyCode: $currencyCode, periodStartDay: $periodStartDay, template: $template, incomeName: $incomeName, payModel: $payModel, incomeAmount: $incomeAmount, showIncomeErrors: $showIncomeErrors, isSubmitting: $isSubmitting, submitFailed: $submitFailed)';
+    return 'OnboardingState(step: $step, tourPage: $tourPage, currencyCode: $currencyCode, periodStartDay: $periodStartDay, template: $template, incomeName: $incomeName, payModel: $payModel, incomeAmount: $incomeAmount, showIncomeErrors: $showIncomeErrors, isSubmitting: $isSubmitting, submitFailed: $submitFailed)';
 }
 
 
@@ -269,7 +277,7 @@ abstract mixin class _$OnboardingStateCopyWith<$Res> implements $OnboardingState
   factory _$OnboardingStateCopyWith(_OnboardingState value, $Res Function(_OnboardingState) _then) = __$OnboardingStateCopyWithImpl;
 @override @useResult
 $Res call({
- OnboardingStep step, String currencyCode, int periodStartDay, StarterTemplate template, String incomeName, PayModel payModel, Money? incomeAmount, bool showIncomeErrors, bool isSubmitting, bool submitFailed
+ OnboardingStep step, int tourPage, String currencyCode, int periodStartDay, StarterTemplate template, String incomeName, PayModel payModel, Money? incomeAmount, bool showIncomeErrors, bool isSubmitting, bool submitFailed
 });
 
 
@@ -286,10 +294,11 @@ class __$OnboardingStateCopyWithImpl<$Res>
 
 /// Create a copy of OnboardingState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? step = null,Object? currencyCode = null,Object? periodStartDay = null,Object? template = null,Object? incomeName = null,Object? payModel = null,Object? incomeAmount = freezed,Object? showIncomeErrors = null,Object? isSubmitting = null,Object? submitFailed = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? step = null,Object? tourPage = null,Object? currencyCode = null,Object? periodStartDay = null,Object? template = null,Object? incomeName = null,Object? payModel = null,Object? incomeAmount = freezed,Object? showIncomeErrors = null,Object? isSubmitting = null,Object? submitFailed = null,}) {
   return _then(_OnboardingState(
 step: null == step ? _self.step : step // ignore: cast_nullable_to_non_nullable
-as OnboardingStep,currencyCode: null == currencyCode ? _self.currencyCode : currencyCode // ignore: cast_nullable_to_non_nullable
+as OnboardingStep,tourPage: null == tourPage ? _self.tourPage : tourPage // ignore: cast_nullable_to_non_nullable
+as int,currencyCode: null == currencyCode ? _self.currencyCode : currencyCode // ignore: cast_nullable_to_non_nullable
 as String,periodStartDay: null == periodStartDay ? _self.periodStartDay : periodStartDay // ignore: cast_nullable_to_non_nullable
 as int,template: null == template ? _self.template : template // ignore: cast_nullable_to_non_nullable
 as StarterTemplate,incomeName: null == incomeName ? _self.incomeName : incomeName // ignore: cast_nullable_to_non_nullable

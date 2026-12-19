@@ -29,11 +29,11 @@ class RestorePreviewSheet extends ConsumerStatefulWidget {
 
   final RestorePicked picked;
 
-  /// Shows "Back up current data first". Off on the Welcome step, where
+  /// Shows "Back up current data first". Off in onboarding, where
   /// there is nothing to keep yet.
   final bool offerBackupFirst;
 
-  /// The restore flow for Settings and the Welcome step: the file picker,
+  /// The restore flow for Settings and onboarding: the file picker,
   /// the check, then this sheet for a good file. A cancelled picker does
   /// nothing; a bad file leaves its reason in `backupFlowProvider`.
   static Future<void> pickAndOpen(
