@@ -106,6 +106,28 @@ void main() {
     expect(_rows(csv).map((r) => r.split(',').last), ['a', 'b', 'c']);
   });
 
+  test('same date and same logged time: ordered by id, whatever the input '
+      'order', () {
+    final rows = [
+      for (final id in ['c-id', 'a-id', 'd-id', 'b-id'])
+        _expense(id: id, note: id),
+    ];
+    final expected = ['a-id', 'b-id', 'c-id', 'd-id'];
+    for (var i = 0; i < rows.length; i++) {
+      final input = [...rows.skip(i), ...rows.take(i)];
+      final notes = _rows(
+        TransactionsCsv.build(input, _categories),
+      ).map((r) => r.split(',').last);
+      expect(notes, expected, reason: 'rotation $i');
+      expect(
+        _rows(TransactionsCsv.build(input.reversed.toList(), _categories))
+            .map((r) => r.split(',').last),
+        expected,
+        reason: 'rotation $i reversed',
+      );
+    }
+  });
+
   test('archived categories keep their name', () {
     final csv = TransactionsCsv.build([
       _expense(categoryId: 'old'),

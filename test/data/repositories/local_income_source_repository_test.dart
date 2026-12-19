@@ -29,6 +29,23 @@ void main() {
     db.incomeSourcesTable,
   )..where((t) => t.id.equals(id))).getSingle();
 
+  test('sources added at the same moment come back in id order, not in '
+      'the order they were added', () async {
+    // The clock does not move, so every created_at ties.
+    final added = [
+      for (final name in ['A', 'B', 'C', 'D', 'E'])
+        await repo.add(
+          name: name,
+          payModel: PayModel.fixed,
+          amount: Money.zero,
+          startsInPeriod: '2026-11',
+        ),
+    ];
+    final byId = [for (final s in added) s.id]..sort();
+    expect((await repo.watchAll().first).map((s) => s.id), byId);
+    expect((await repo.watchActive().first).map((s) => s.id), byId);
+  });
+
   test('adds a per-day source and reads it back', () async {
     final s = await repo.add(
       name: '  Internship ',

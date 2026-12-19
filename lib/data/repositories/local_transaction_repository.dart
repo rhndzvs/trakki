@@ -43,6 +43,7 @@ class LocalTransactionRepository implements TransactionRepository {
       ..orderBy([
         (t) => OrderingTerm.desc(t.occurredOn),
         (t) => OrderingTerm.desc(t.createdAt),
+        (t) => OrderingTerm.desc(t.id),
       ]);
     if (categoryId != null) {
       query.where((t) => t.categoryId.equals(categoryId));

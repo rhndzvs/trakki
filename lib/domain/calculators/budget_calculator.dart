@@ -1,6 +1,7 @@
 import '../../core/money/money.dart';
 import '../models/allocation.dart';
 import '../models/category.dart';
+import '../models/category_order.dart';
 import '../models/period_budget.dart';
 
 /// Allocated amounts, unallocated, and the savings target (PRD.md 6.4).
@@ -125,15 +126,17 @@ abstract final class BudgetCalculator {
         income * _basisPointsPerWhole;
   }
 
-  /// The first savings category by sort order, or null if there is none.
-  /// Only this one receives the unallocated bonus.
+  /// The first savings category in display order ([compareCategories]), or
+  /// null if there is none. Only this one receives the unallocated bonus.
+  /// The full order (not sort order alone) decides ties, so the bonus never
+  /// depends on the order the list was read in.
   static Category? bonusSavingsCategory(List<Category> categories) {
     Category? first;
     for (final c in categories) {
       if (c.kind != CategoryKind.savings) {
         continue;
       }
-      if (first == null || c.sortOrder < first.sortOrder) {
+      if (first == null || compareCategories(c, first) < 0) {
         first = c;
       }
     }

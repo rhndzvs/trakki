@@ -8,6 +8,7 @@ import '../../../../domain/calculators/activity_calculator.dart';
 import '../../../../domain/calculators/period_categories.dart';
 import '../../../../domain/models/budget_period.dart';
 import '../../../../domain/models/category.dart';
+import '../../../../domain/models/category_order.dart';
 import '../../../../domain/models/transaction.dart';
 import '../../../shell/presentation/providers/period_providers.dart';
 
@@ -17,9 +18,10 @@ final _allCategoriesProvider = StreamProvider.autoDispose<List<Category>>(
   (ref) => ref.watch(categoryRepositoryProvider).watchAll(),
 );
 
-/// Categories sorted by `sortOrder`. Never relies on repository order.
+/// Categories sorted by `sortOrder` (then name and id, [compareCategories]).
+/// Never relies on repository order.
 List<Category> _sorted(Iterable<Category> categories) =>
-    [...categories]..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+    [...categories]..sort(compareCategories);
 
 /// Categories an expense can be logged in: active, and not rate ×
 /// quantity (that kind counts rate × quantity and ignores transactions).

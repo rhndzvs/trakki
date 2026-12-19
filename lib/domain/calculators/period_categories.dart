@@ -1,5 +1,6 @@
 import '../models/allocation.dart';
 import '../models/category.dart';
+import '../models/category_order.dart';
 import '../models/transaction.dart';
 
 /// Which categories a period shows (ARCHITECTURE.md section 9).
@@ -11,7 +12,7 @@ abstract final class PeriodCategories {
   /// Every active category, plus each archived one that has an allocation
   /// for [periodKey] or a transaction in [transactions]. [transactions]
   /// must already be the period's live transactions. Sorted by sort order
-  /// (then name), never by repository order.
+  /// (then name and id, [compareCategories]), never by repository order.
   static List<Category> forPeriod({
     required List<Category> all,
     required String periodKey,
@@ -54,8 +55,5 @@ abstract final class PeriodCategories {
   };
 
   static List<Category> _sorted(Iterable<Category> categories) =>
-      [...categories]..sort((a, b) {
-        final byOrder = a.sortOrder.compareTo(b.sortOrder);
-        return byOrder != 0 ? byOrder : a.name.compareTo(b.name);
-      });
+      [...categories]..sort(compareCategories);
 }

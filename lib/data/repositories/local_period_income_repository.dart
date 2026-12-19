@@ -38,7 +38,10 @@ class LocalPeriodIncomeRepository implements PeriodIncomeRepository {
   Stream<List<PeriodIncome>> watchForPeriod(String periodKey) =>
       (_db.select(_table)
             ..where((t) => t.deletedAt.isNull() & t.periodKey.equals(periodKey))
-            ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]))
+            ..orderBy([
+              (t) => OrderingTerm.asc(t.createdAt),
+              (t) => OrderingTerm.asc(t.id),
+            ]))
           .watch()
           .map((rows) => rows.map((r) => r.toDomain()).toList());
 
@@ -53,6 +56,7 @@ class LocalPeriodIncomeRepository implements PeriodIncomeRepository {
             ..orderBy([
               (t) => OrderingTerm.asc(t.periodKey),
               (t) => OrderingTerm.asc(t.createdAt),
+              (t) => OrderingTerm.asc(t.id),
             ]))
           .watch()
           .map((rows) => rows.map((r) => r.toDomain()).toList());
@@ -83,6 +87,7 @@ class LocalPeriodIncomeRepository implements PeriodIncomeRepository {
               ..orderBy([
                 (t) => OrderingTerm.desc(t.periodKey),
                 (t) => OrderingTerm.desc(t.updatedAt),
+                (t) => OrderingTerm.desc(t.id),
               ])
               ..limit(1))
             .getSingleOrNull();
@@ -152,7 +157,10 @@ class LocalPeriodIncomeRepository implements PeriodIncomeRepository {
                         (t.endsInPeriod.isNull() |
                             t.endsInPeriod.isBiggerOrEqualValue(periodKey)),
                   )
-                  ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]))
+                  ..orderBy([
+                    (t) => OrderingTerm.asc(t.createdAt),
+                    (t) => OrderingTerm.asc(t.id),
+                  ]))
                 .get();
         final created = <PeriodIncome>[];
         for (final source in sources) {
@@ -269,7 +277,11 @@ class LocalPeriodIncomeRepository implements PeriodIncomeRepository {
                     t.deletedAt.isNull() &
                     t.periodKey.isBiggerThanValue(periodKey),
               )
-              ..orderBy([(t) => OrderingTerm.asc(t.periodKey)]))
+              ..orderBy([
+                (t) => OrderingTerm.asc(t.periodKey),
+                (t) => OrderingTerm.asc(t.createdAt),
+                (t) => OrderingTerm.asc(t.id),
+              ]))
             .get();
     final removed = <PeriodIncome>[];
     final kept = <PeriodIncome>[];

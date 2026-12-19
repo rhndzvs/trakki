@@ -25,7 +25,8 @@ abstract final class TransactionsCsv {
   static const Set<String> _formulaStarts = {'=', '+', '-', '@', '\t', '\r'};
 
   /// All [transactions], oldest first (by date, then by when they were
-  /// logged). [categories] gives the names; archived ones keep theirs.
+  /// logged, then by id so the order is total and never depends on the
+  /// input order). [categories] gives the names; archived ones keep theirs.
   static String build(
     List<BackupTransaction> transactions,
     List<BackupCategory> categories,
@@ -34,7 +35,11 @@ abstract final class TransactionsCsv {
     final sorted = [...transactions]
       ..sort((a, b) {
         final byDate = a.occurredOn.compareTo(b.occurredOn);
-        return byDate != 0 ? byDate : a.createdAt.compareTo(b.createdAt);
+        if (byDate != 0) {
+          return byDate;
+        }
+        final byLogged = a.createdAt.compareTo(b.createdAt);
+        return byLogged != 0 ? byLogged : a.id.compareTo(b.id);
       });
     final buffer = StringBuffer(bom)
       ..write(header.join(','))

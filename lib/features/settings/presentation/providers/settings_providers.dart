@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/money/currencies.dart';
 import '../../../../data/providers.dart';
 import '../../../../domain/models/category.dart';
+import '../../../../domain/models/category_order.dart';
 
 /// Active and archived categories, each in sort order, for Settings.
 class CategoryLists {
@@ -13,10 +14,7 @@ class CategoryLists {
 }
 
 List<Category> _sorted(Iterable<Category> categories) =>
-    [...categories]..sort((a, b) {
-      final byOrder = a.sortOrder.compareTo(b.sortOrder);
-      return byOrder != 0 ? byOrder : a.name.compareTo(b.name);
-    });
+    [...categories]..sort(compareCategories);
 
 final categoryListsProvider = StreamProvider.autoDispose<CategoryLists>(
   (ref) => ref

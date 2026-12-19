@@ -379,6 +379,16 @@ void main() {
       note: 'Lunch',
     );
     await seed(tester, minor: 50000, on: DateTime.utc(2026, 11, 10));
+    // The fixed clock gives every row the same created_at, so the order
+    // within a day would fall to the ids. Log the income a second later,
+    // as on a real phone, so "entered last" is a stored fact.
+    await h.run(
+      tester,
+      () => h.db.customStatement(
+        "UPDATE transactions SET created_at = '2026-11-20T12:00:01.000Z' "
+        "WHERE type = 'income'",
+      ),
+    );
     await launch(tester, workdays: false);
     await goTo(tester, 'Activity');
 

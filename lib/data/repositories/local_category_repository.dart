@@ -28,6 +28,7 @@ class LocalCategoryRepository implements CategoryRepository {
         ..orderBy([
           (t) => OrderingTerm.asc(t.sortOrder),
           (t) => OrderingTerm.asc(t.createdAt),
+          (t) => OrderingTerm.asc(t.id),
         ]);
 
   @override

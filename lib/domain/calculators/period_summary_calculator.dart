@@ -2,6 +2,7 @@ import '../../core/money/money.dart';
 import '../models/allocation.dart';
 import '../models/budget_period.dart';
 import '../models/category.dart';
+import '../models/category_order.dart';
 import '../models/income_source.dart';
 import '../models/period_budget.dart';
 import '../models/period_income.dart';
@@ -48,11 +49,7 @@ abstract final class PeriodSummaryCalculator {
       isOverAllocated: isOver,
     );
 
-    final sorted = [...categories]
-      ..sort((a, b) {
-        final byOrder = a.sortOrder.compareTo(b.sortOrder);
-        return byOrder != 0 ? byOrder : a.name.compareTo(b.name);
-      });
+    final sorted = [...categories]..sort(compareCategories);
 
     final lines = [
       for (final category in sorted)

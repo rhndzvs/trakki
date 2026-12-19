@@ -23,7 +23,10 @@ class LocalSettingsRepository implements SettingsRepository {
   SimpleSelectStatement<$AppSettingsTableTable, AppSettingsRow> _liveRow() =>
       _db.select(_db.appSettingsTable)
         ..where((t) => t.deletedAt.isNull())
-        ..orderBy([(t) => OrderingTerm.asc(t.createdAt)])
+        ..orderBy([
+          (t) => OrderingTerm.asc(t.createdAt),
+          (t) => OrderingTerm.asc(t.id),
+        ])
         ..limit(1);
 
   /// Creates the default row if there is none. Runs in a database

@@ -210,6 +210,8 @@ Every table has these base columns:
 | `updated_at` | datetime (UTC) | Set on every write |
 | `deleted_at` | datetime, nullable | Soft delete. Normal queries filter `deleted_at IS NULL`. The only hard delete is a backup restore, which replaces every row (see 16). |
 
+**Every list has a total order, ending in `id`.** Each query that returns a list (and each in-memory sort of one) orders by its meaningful columns first (`sort_order`, `period_key`, `occurred_on`, `created_at`, and so on) and then by `id` as the last tiebreaker, so two rows never tie. Orders use only stored values, never insertion order (SQLite returns ties in rowid order), so a restored backup, which keeps every `id` and `created_at`, lists everything in the same order as the original phone (see 16). Categories everywhere use `compareCategories` (`domain/models/category_order.dart`): `sort_order`, then name, then `id`. Single-row lookups by id and one-value queries (an earliest key or date) need no tiebreaker.
+
 The base columns live in one Drift mixin (`BaseColumns`). Timestamps are written in UTC and stored as ISO-8601 text. Generated row classes use a `Row` suffix (`TransactionRow`, `CategoryRow`) so they never clash with domain models or Drift's own `Transaction`. Database CHECK constraints back up the main rules: `amount_minor > 0` on transactions and `period_start_day BETWEEN 1 AND 28` on settings.
 
 ### Tables
@@ -397,7 +399,8 @@ unallocated (shown) =
 savingsTarget(savingsCategory) =
   allocatedAmount(savingsCategory)
   + (unallocated if add_unallocated_to_savings and unallocated > 0 else 0)
-  # if there are several savings categories, the extra goes to the first by sort_order
+  # if there are several savings categories, the extra goes to the first by
+  # sort_order (ties: name, then id, as everywhere; see 7)
 
 actual(category, period):
   spending / savings -> sum(expense transactions in category and period)
@@ -431,7 +434,7 @@ Which categories a period shows comes from `PeriodCategories` (`domain/calculato
 
 - `forPeriod(all, periodKey, allocations, transactions)` (Budget): every active category, plus each archived one that has an allocation or a transaction in the period. Allocations always count in the totals, so their lines must be shown too, and the leftover bonus stays on the same Savings category it went to before the archive.
 - `forActivityFilter(all, transactions)` (Activity chips): active categories that can have transactions (not rate × quantity), plus archived ones with a transaction in the period. An allocation alone would give a filter that never matches anything.
-- Both sort by `sortOrder`. Callers pass all categories (`watchAll()`).
+- Both sort by `sortOrder` (then name and id, `compareCategories`, see 7). Callers pass all categories (`watchAll()`).
 
 Edge cases the tests must cover:
 
@@ -630,9 +633,10 @@ Unknown icon and color keys are accepted, because screens already fall back; oth
 ### Making a backup and the CSV
 
 - `BackupReader.readAll` (`data/backup/backup_exporter.dart`) reads all seven tables in one transaction, live rows only, ordered by `created_at` then `id`.
+- **Order after a restore.** The restore inserts rows in the file's order, so the new phone's insertion order differs from the old one. That never shows: every list orders by stored values and ends in `id` (see 7), and the file keeps every `id` and `created_at`, so each list comes back in the same order. `test/data/backup/backup_order_test.dart` checks this for 50 sets of random ids with tied timestamps and sort values.
 - `CreateBackup` encodes it and shares it as `application/json`.
 - `ExportTransactionsCsv` builds `TransactionsCsv.build` from the same read and shares it as `text/csv` (`trakki-transactions-YYYY-MM-DD.csv`). With no transactions it shares nothing and returns `empty`.
-- The CSV: UTF-8 with a BOM (so spreadsheet apps read ₱), CRLF line ends, header `Date,Type,Category,Amount,Note`, oldest first (`occurred_on`, then `created_at`). Amount is a plain decimal from `MoneyFormatter.plain` ("1760.00", integer math, no symbol or separators), always positive; Type says the direction. Archived categories keep their name; income has an empty Category. Fields are quoted RFC 4180 style. **Formula guard:** a Category or Note that starts with `=`, `+`, `-`, `@`, tab, or carriage return gets a leading `'`, so a spreadsheet never runs it as a formula. Date and Amount are never changed.
+- The CSV: UTF-8 with a BOM (so spreadsheet apps read ₱), CRLF line ends, header `Date,Type,Category,Amount,Note`, oldest first (`occurred_on`, then `created_at`, then `id`). Amount is a plain decimal from `MoneyFormatter.plain` ("1760.00", integer math, no symbol or separators), always positive; Type says the direction. Archived categories keep their name; income has an empty Category. Fields are quoted RFC 4180 style. **Formula guard:** a Category or Note that starts with `=`, `+`, `-`, `@`, tab, or carriage return gets a leading `'`, so a spreadsheet never runs it as a formula. Date and Amount are never changed.
 
 ### Files on the phone
 

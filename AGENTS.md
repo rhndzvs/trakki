@@ -43,6 +43,7 @@ These come from the architecture. Do not break them.
 7. **Savings is not an expense.** Saving less than the target is a problem. Saving more is not. Never show an "over budget" warning for savings.
 8. **Nothing is hardcoded to an internship.** Names, rates, dates, and categories come from user data or templates.
 9. **Never edit a shipped schema version.** Schema version 1 has shipped. Every schema change bumps `schemaVersion`, adds a migration step, saves a new dump in `drift_schemas/`, and adds a test that migrates from the previous version with data in it (see `docs/ARCHITECTURE.md` section 7, Migrations).
+10. **Every list has a total order ending in `id`.** Sort by the meaningful column first (`sortOrder`, `occurred_on`, `created_at`, and so on), then by `id`, in every query that returns a list and every in-memory sort. Never rely on insertion order: a restored backup inserts rows in a different order. Categories use `compareCategories` (see `docs/ARCHITECTURE.md` section 7).
 
 ## Reusable components
 

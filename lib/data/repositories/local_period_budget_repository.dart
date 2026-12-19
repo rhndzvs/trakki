@@ -59,11 +59,16 @@ class LocalPeriodBudgetRepository implements PeriodBudgetRepository {
 
   @override
   Stream<List<PeriodBudget>> watchInKeyRange(String fromKey, String toKey) =>
-      (_db.select(_table)..where(
-            (t) =>
-                t.deletedAt.isNull() &
-                t.periodKey.isBetweenValues(fromKey, toKey),
-          ))
+      (_db.select(_table)
+            ..where(
+              (t) =>
+                  t.deletedAt.isNull() &
+                  t.periodKey.isBetweenValues(fromKey, toKey),
+            )
+            ..orderBy([
+              (t) => OrderingTerm.asc(t.periodKey),
+              (t) => OrderingTerm.asc(t.id),
+            ]))
           .watch()
           .map((rows) => rows.map((r) => r.toDomain()).toList());
 

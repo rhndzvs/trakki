@@ -27,7 +27,11 @@ class LocalIncomeSourceRepository implements IncomeSourceRepository {
   Stream<List<IncomeSource>> watchActive() =>
       (_db.select(_table)
             ..where((t) => t.deletedAt.isNull() & t.archived.equals(false))
-            ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]))
+            // Oldest first; id breaks ties so the order is total.
+            ..orderBy([
+              (t) => OrderingTerm.asc(t.createdAt),
+              (t) => OrderingTerm.asc(t.id),
+            ]))
           .watch()
           .map((rows) => rows.map((r) => r.toDomain()).toList());
 
@@ -35,7 +39,11 @@ class LocalIncomeSourceRepository implements IncomeSourceRepository {
   Stream<List<IncomeSource>> watchAll() =>
       (_db.select(_table)
             ..where((t) => t.deletedAt.isNull())
-            ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]))
+            // Oldest first; id breaks ties so the order is total.
+            ..orderBy([
+              (t) => OrderingTerm.asc(t.createdAt),
+              (t) => OrderingTerm.asc(t.id),
+            ]))
           .watch()
           .map((rows) => rows.map((r) => r.toDomain()).toList());
 

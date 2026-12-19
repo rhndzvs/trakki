@@ -36,7 +36,10 @@ class LocalAllocationRepository implements AllocationRepository {
   Stream<List<Allocation>> watchForPeriod(String periodKey) =>
       (_db.select(_table)
             ..where((t) => _liveIn(t, periodKey))
-            ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]))
+            ..orderBy([
+              (t) => OrderingTerm.asc(t.createdAt),
+              (t) => OrderingTerm.asc(t.id),
+            ]))
           .watch()
           .map((rows) => rows.map((r) => r.toDomain()).toList());
 
@@ -51,6 +54,7 @@ class LocalAllocationRepository implements AllocationRepository {
             ..orderBy([
               (t) => OrderingTerm.asc(t.periodKey),
               (t) => OrderingTerm.asc(t.createdAt),
+              (t) => OrderingTerm.asc(t.id),
             ]))
           .watch()
           .map((rows) => rows.map((r) => r.toDomain()).toList());
@@ -210,7 +214,8 @@ class LocalAllocationRepository implements AllocationRepository {
                 _table.deletedAt.isNull() &
                     categories.deletedAt.isNull() &
                     categories.archived.equals(false),
-              ))
+              )
+              ..orderBy([OrderingTerm.asc(_table.periodKey)]))
             .map((r) => r.read(_table.periodKey)!)
             .get();
 
@@ -265,7 +270,10 @@ class LocalAllocationRepository implements AllocationRepository {
                         categories.deletedAt.isNull() &
                         categories.archived.equals(false),
                   )
-                  ..orderBy([OrderingTerm.asc(_table.createdAt)]))
+                  ..orderBy([
+                    OrderingTerm.asc(_table.createdAt),
+                    OrderingTerm.asc(_table.id),
+                  ]))
                 .map((r) => (r.readTable(_table), r.readTable(categories)))
                 .get();
 

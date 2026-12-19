@@ -1,6 +1,7 @@
 import '../../core/money/money.dart';
 import '../models/budget_period.dart';
 import '../models/category.dart';
+import '../models/category_order.dart';
 import 'dashboard_range.dart';
 import 'period_summary.dart';
 import 'period_summary_batch.dart';
@@ -183,8 +184,7 @@ abstract final class DashboardAggregator {
       if (a.archived != b.archived) {
         return a.archived ? 1 : -1;
       }
-      final bySort = a.sortOrder.compareTo(b.sortOrder);
-      return bySort != 0 ? bySort : a.name.compareTo(b.name);
+      return compareCategories(a, b);
     }
 
     return byId.values.toList()..sort(order);
