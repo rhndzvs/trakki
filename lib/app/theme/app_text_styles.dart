@@ -63,6 +63,21 @@ abstract final class AppTextStyles {
     color: AppColors.textSecondary,
   );
 
+  /// How a one-line label inside a button or pill places its text, so the
+  /// letters look centered in the box.
+  ///
+  /// Why: Plus Jakarta Sans has a tall ascender (1038 of 1000 units, while
+  /// capitals reach only 745) and a short descender (222). The empty space
+  /// above capitals is larger than the space below the baseline, so text
+  /// centered by its line box looks too low. Splitting the extra line height
+  /// evenly, and not adding it above the first line, moves the text up by
+  /// about the size of that difference at every font size and text scale.
+  /// Use it on the label's `Text`; never nudge a label with padding.
+  static const TextHeightBehavior labelHeightBehavior = TextHeightBehavior(
+    applyHeightToFirstAscent: false,
+    leadingDistribution: TextLeadingDistribution.even,
+  );
+
   /// Adds tabular figures so digits line up in lists of amounts.
   static TextStyle money(TextStyle base) =>
       base.copyWith(fontFeatures: const [FontFeature.tabularFigures()]);

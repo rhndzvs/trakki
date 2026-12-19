@@ -79,6 +79,7 @@ class AppChoiceChip extends StatelessWidget {
                       style: AppTextStyles.bodyStrong.copyWith(color: color),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
+                      textHeightBehavior: AppTextStyles.labelHeightBehavior,
                     ),
                   ),
                 ],

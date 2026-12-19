@@ -82,6 +82,7 @@ This is the most important UI rule.
 - Create, rename, archive, and restore income sources only through `IncomeActions`. A source counts in a period only through its `period_income` row, and rows exist only from its first to its last period, so never show or count a source in a period where it has no row.
 - Save the month start day only through `ChangeStartDay`, never `SettingsRepository.update` alone, so income sources keep counting in today's period when its key changes.
 - Write categories only through `CategoryActions`, so every rule (name length, fixed kind, exact reorder list) is checked before the write.
+- Button and pill labels use the shared label style (`AppTextStyles.labelHeightBehavior`) and never get custom vertical padding or offsets.
 - Set system bar styles only through `AppSystemBars`. Do not add a per-screen `SystemUiOverlayStyle`.
 - Share and pick files only through `BackupFileService`, used by the backup use cases (`CreateBackup`, `RestoreBackup`, `ExportTransactionsCsv`). Only `lib/data/backup/platform_backup_file_service.dart` may import `share_plus`, `file_picker`, or `path_provider`; a test enforces it. Files go only to the app cache, and the app asks for no permissions.
 - A provider that keeps state across screens (not auto-disposed) watches `dataEpochProvider`, so it resets after a backup restore.

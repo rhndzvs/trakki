@@ -53,6 +53,7 @@ class StatusChip extends StatelessWidget {
               style: AppTextStyles.label.copyWith(color: AppColors.textPrimary),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
+              textHeightBehavior: AppTextStyles.labelHeightBehavior,
             ),
           ),
         ],
