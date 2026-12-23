@@ -229,6 +229,29 @@ void main() {
     await h.close(tester);
   });
 
+  testWidgets('only the savings sheet has a note, naming the leftover switch', (
+    tester,
+  ) async {
+    const note =
+        'Any leftover money is added on top of this when '
+        '"Add leftover to savings" is on.';
+    await openInternWith20Days(tester);
+    // The quoted name is the switch's real label.
+    expect(
+      find.widgetWithText(AppSwitchTile, 'Add leftover to savings'),
+      findsOneWidget,
+    );
+
+    await h.tapText(tester, 'Savings');
+    expect(find.text(note), findsOneWidget);
+    await h.tapText(tester, 'Save');
+
+    await h.tapText(tester, 'Wants');
+    expect(find.text('This comes to'), findsOneWidget);
+    expect(find.text(note), findsNothing);
+    await h.close(tester);
+  });
+
   testWidgets('no savings category: the switch is disabled and says why', (
     tester,
   ) async {

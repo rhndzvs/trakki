@@ -183,8 +183,8 @@ class _AllocationSheetState extends ConsumerState<AllocationSheet> {
         if (_category.kind == CategoryKind.savings) ...[
           const SizedBox(height: AppSpacing.md),
           Text(
-            'Any leftover money is added on top of this when the switch '
-            'below is on.',
+            'Any leftover money is added on top of this when '
+            '"Add leftover to savings" is on.',
             style: AppTextStyles.bodySmall.copyWith(
               color: AppColors.textSecondary,
             ),
