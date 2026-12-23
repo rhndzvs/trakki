@@ -43,9 +43,7 @@ class CategorySheet extends ConsumerStatefulWidget {
     }
   }
 
-  static const String rateHelper =
-      'Used when a new period has no earlier rate. Periods that already have '
-      'a rate keep it.';
+  static const String rateHelper = 'Periods with a saved rate keep it.';
 
   static const String archiveQuestion =
       'Archive this category? Its history stays and you can restore it '

@@ -13,17 +13,14 @@ void main() {
       tester,
       AppSwitchTile(
         label: 'Add leftover to savings',
-        helperText: 'Leftover money is added to your savings target.',
+        helperText: 'A short helper line.',
         value: true,
         onChanged: values.add,
       ),
     );
 
     expect(find.text('Add leftover to savings'), findsOneWidget);
-    expect(
-      find.text('Leftover money is added to your savings target.'),
-      findsOneWidget,
-    );
+    expect(find.text('A short helper line.'), findsOneWidget);
     expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
 
     await tester.tap(find.text('Add leftover to savings'));

@@ -162,7 +162,7 @@ class _CategoriesBodyState extends ConsumerState<_CategoriesBody> {
             AppListTile(
               leading: const AppIcon(AppIcons.archive),
               title: 'Archived',
-              subtitle: '${archived.length} hidden from new budgets',
+              subtitle: '${archived.length} archived',
               trailing: AppIcon(
                 _showArchived ? AppIcons.caretUp : AppIcons.caretDown,
                 size: AppIconSize.inline,

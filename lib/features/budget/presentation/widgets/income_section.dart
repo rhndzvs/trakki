@@ -106,9 +106,6 @@ class _IncomeBlock extends ConsumerWidget {
   final IncomeLine line;
   final BudgetView view;
 
-  static const String _rateHelp =
-      'Changes this period only. Later periods start from this rate.';
-
   bool get _perDay => line.source.payModel == PayModel.perDay;
 
   /// Saves, and tells the user if it did not work. The screen updates from
@@ -169,7 +166,6 @@ class _IncomeBlock extends ConsumerWidget {
             label: amountLabel,
             currencySymbol: view.currencySymbol,
             value: entry?.amount,
-            helperText: _rateHelp,
             validator: _amountError,
             onChanged: (amount) {
               if (amount != null && _amountError(amount) == null) {

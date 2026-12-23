@@ -232,7 +232,7 @@ void main() {
     expect(find.text(IncomeSourceSheet.archiveQuestion), findsOneWidget);
     await tapButton(tester, 'Archive');
     expect(find.text('Archived'), findsWidgets);
-    expect(find.text('1 not added to new months'), findsOneWidget);
+    expect(find.text('1 archived'), findsOneWidget);
     final source = await h.run(
       tester,
       () async => (await h.db.select(h.db.incomeSourcesTable).get()).single,

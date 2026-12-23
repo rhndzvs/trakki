@@ -263,13 +263,7 @@ void main() {
 
     await h.tapText(tester, 'Add category');
     await h.tapText(tester, 'Per-unit cost');
-    expect(
-      find.text(
-        'Used when a new period has no earlier rate. Periods that already '
-        'have a rate keep it.',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('Periods with a saved rate keep it.'), findsOneWidget);
     await h.type(tester, 'Name', 'Parking');
     expect(enabled(tester, 'Save'), isFalse); // no rate or unit yet
     await h.type(tester, 'Default cost per unit', '50');
@@ -452,6 +446,7 @@ void main() {
     );
     await tapButton(tester, 'Archive');
     expect(find.text('Archived'), findsWidgets);
+    expect(find.text('1 archived'), findsOneWidget);
     // Gone from the active list (the Archived section starts collapsed).
     expect(find.text('Wants'), findsNothing);
 

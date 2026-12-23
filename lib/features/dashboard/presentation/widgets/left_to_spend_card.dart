@@ -35,8 +35,6 @@ class LeftToSpendCard extends StatelessWidget {
   final MoneyFormatter formatter;
 
   static const String title = 'Left to spend';
-  static const String scopeNote =
-      'Spending categories only. Savings and per-unit costs are not included.';
   static const String noCategories =
       'No spending categories yet. Add one in Settings.';
   static const String noIncome =
@@ -45,14 +43,8 @@ class LeftToSpendCard extends StatelessWidget {
   static const String nothingPlanned =
       'Nothing planned for spending yet. Set amounts on Budget.';
 
-  static String periodLabel(BudgetPeriod period) =>
-      'This period only: ${DateFormatter.range(period.start, period.end)}';
-
   @override
   Widget build(BuildContext context) {
-    final secondary = AppTextStyles.bodySmall.copyWith(
-      color: AppColors.textSecondary,
-    );
     final message = switch (left.state) {
       LeftToSpendState.noCategories => noCategories,
       LeftToSpendState.noIncome => noIncome,
@@ -65,14 +57,17 @@ class LeftToSpendCard extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           const SectionHeader(title: title),
-          Text(periodLabel(period), style: secondary),
+          Text(
+            DateFormatter.range(period.start, period.end),
+            style: AppTextStyles.bodySmall.copyWith(
+              color: AppColors.textSecondary,
+            ),
+          ),
           const SizedBox(height: AppSpacing.sm),
           if (message != null)
             Text(message, style: AppTextStyles.body)
           else ...[
             _Total(left: left, formatter: formatter),
-            const SizedBox(height: AppSpacing.xs),
-            Text(scopeNote, style: secondary),
             const SizedBox(height: AppSpacing.sm),
             for (final line in left.lines)
               _CategoryRow(line: line, formatter: formatter),

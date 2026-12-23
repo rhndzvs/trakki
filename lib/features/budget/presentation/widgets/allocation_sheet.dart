@@ -278,9 +278,6 @@ class _AllocationSheetState extends ConsumerState<AllocationSheet> {
         label: _rateLabel(_category.unitLabel),
         currencySymbol: view.currencySymbol,
         value: _startRate(saved),
-        helperText:
-            'Changes this period only. Later periods start from '
-            'this rate.',
         validator: (amount) => amount == null ? 'Enter an amount.' : null,
         onChanged: (rate) => setState(() => _unitRate = rate),
       ),

@@ -101,7 +101,6 @@ class OverviewCharts extends StatelessWidget {
     ];
     return ChartCard(
       title: title,
-      subtitle: 'Savings is not counted as spending.',
       empty: series.isEmpty ? const _ChartEmpty(noSpending) : null,
       chart: AppBarChart(
         mode: AppBarChartMode.stacked,
@@ -168,7 +167,6 @@ class OverviewCharts extends StatelessWidget {
     ];
     return ChartCard(
       title: title,
-      subtitle: 'For savings, the budget is the target.',
       empty: totals.isEmpty ? const _ChartEmpty(noCategories) : null,
       chart: AppBarChart(
         xLabels: [for (final t in totals) t.category.name],

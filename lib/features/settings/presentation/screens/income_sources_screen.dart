@@ -133,7 +133,7 @@ class _IncomeSourcesBodyState extends ConsumerState<_IncomeSourcesBody> {
             AppListTile(
               leading: const AppIcon(AppIcons.archive),
               title: 'Archived',
-              subtitle: '${archived.length} not added to new months',
+              subtitle: '${archived.length} archived',
               trailing: AppIcon(
                 _showArchived ? AppIcons.caretUp : AppIcons.caretDown,
                 size: AppIconSize.inline,

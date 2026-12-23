@@ -393,12 +393,6 @@ void main() {
     expect(await rowAmount(tester, '2026-11'), 75000);
     expect(await rowAmount(tester, '2026-10'), 70000);
     expect((await onlySource(tester)).amountMinor, 70000);
-    expect(
-      find.text(
-        'Changes this period only. Later periods start from this rate.',
-      ),
-      findsOneWidget,
-    );
     await close(tester);
   });
 

@@ -89,9 +89,7 @@ class _LeftoverSwitch extends ConsumerWidget {
     final canUse = view.hasSavingsCategory;
     return AppSwitchTile(
       label: 'Add leftover to savings',
-      helperText: canUse
-          ? 'Leftover money is added to your savings target.'
-          : 'Add a savings category to use this.',
+      helperText: canUse ? null : 'Add a savings category to use this.',
       value: canUse && view.periodBudget.addUnallocatedToSavings,
       onChanged: canUse
           ? (on) async {

@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:trakki/data/providers.dart';
 import 'package:trakki/shared/widgets/buttons/app_button.dart';
 
@@ -40,16 +39,6 @@ void main() {
 
     await h.tapText(tester, 'Commute');
     expect(BudgetHarness.fieldText(tester, 'Cost per onsite day'), '220.00');
-    // Inside the sheet: the daily-rate field behind it says the same.
-    expect(
-      find.descendant(
-        of: find.byType(BottomSheet),
-        matching: find.text(
-          'Changes this period only. Later periods start from this rate.',
-        ),
-      ),
-      findsOneWidget,
-    );
     await h.type(tester, 'Onsite days', '8');
     expect(find.text('₱1,760.00'), findsWidgets);
 

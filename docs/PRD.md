@@ -239,7 +239,7 @@ Home shows a card with three first steps until all three are done. Each step say
 Home shows a card with what is left of the current period's spending plan. It sits below the getting-started card, when that shows, and above the range presets.
 
 - It is always about the current period, and says so with the period's dates. The range presets never change it.
-- **Total** = allocated minus actual, added up over the period's Spending categories. Savings and Rate × quantity categories are not included, and the card says so (Total Spent does include Rate × quantity, so the two are not meant to add up).
+- **Total** = allocated minus actual, added up over the period's Spending categories. Savings and Rate × quantity categories are not included (Total Spent does include Rate × quantity, so the two are not meant to add up).
 - Under the total, each of those categories is listed with what is left, in the same order and with the same amounts as Budget. A category with no allocation and nothing spent says "Not set".
 - Overspending in one category lowers the total. An overspent category says "Over by ₱X" with an icon. A negative total also reads "Over by ₱X" with an icon, never a minus amount.
 - An archived category counts and shows under the same rule as Budget (6.3): only when it has an allocation or transactions in the period, labelled "Archived".

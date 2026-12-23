@@ -76,7 +76,6 @@ void main() {
     'Total income',
     'Total allocated',
     'Add leftover to savings',
-    'Leftover money is added to your savings target.',
   ];
 
   testWidgets('summary labels are not cut off at the default text size', (

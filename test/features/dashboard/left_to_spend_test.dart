@@ -93,11 +93,7 @@ void main() {
     await h.onboard(tester, income: _salary);
     await launch(tester);
 
-    expect(
-      inCard(find.text('This period only: Nov 3 - Dec 2, 2026')),
-      findsOneWidget,
-    );
-    expect(inCard(find.text(LeftToSpendCard.scopeNote)), findsOneWidget);
+    expect(inCard(find.text('Nov 3 - Dec 2, 2026')), findsOneWidget);
     expect(inCard(find.text('₱7,000.00')), findsOneWidget);
     expect(inCard(find.text('₱2,800.00')), findsOneWidget);
     expect(inCard(find.text('₱4,200.00')), findsOneWidget);
@@ -156,10 +152,7 @@ void main() {
     await h.tapText(tester, 'All time');
     expect(find.text('₱28,000.00'), findsWidgets); // two months of income
     expect(inCard(find.text('₱7,000.00')), findsOneWidget);
-    expect(
-      inCard(find.text('This period only: Nov 3 - Dec 2, 2026')),
-      findsOneWidget,
-    );
+    expect(inCard(find.text('Nov 3 - Dec 2, 2026')), findsOneWidget);
   });
 
   testWidgets('over: icon and "Over by", never a minus', (tester) async {
