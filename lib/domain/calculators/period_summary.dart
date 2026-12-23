@@ -57,6 +57,10 @@ class CategoryLine {
   final int? progressBasisPoints;
 
   final CategoryStatus status;
+
+  /// No allocation this period, and nothing to show progress against.
+  bool get isNotSet =>
+      !hasAllocation && (target ?? allocated).isZero && actual.isZero;
 }
 
 /// Everything the Budget screen shows for one period.

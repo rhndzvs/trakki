@@ -219,7 +219,7 @@ Every reusable component lives in `lib/shared/widgets/`. This is the full list. 
 | `AppScaffold` | Page frame with consistent padding and app bar (built) | Background `surface0`. Optional `title` (headline style), FAB, and bottom navigation. Body always clears the status bar and system navigation bar. Side padding `lg`; pass `padding: EdgeInsets.zero` for frames that hold other screens. With a FAB, passes `addButtonClearance` down to the screens in its body; read it with `AppScaffold.contentBottomPadding(context)` (0 without a FAB, see section 4) |
 | `AppCard` | Level 1 container (built) | Radius `radiusMd`, padding `lg`, no border, no shadow. `level: AppSurfaceLevel.two` for a card nested inside another. Optional `onTap` with pressed overlay. `selected: true` fills it with `primaryContainer` |
 | `ChoiceTile` | One option in a pick-one list (built) | Built on `AppCard`. Title, optional description and icon. Selected: `primaryContainer` fill plus a filled check icon (never color alone), announced as selected |
-| `KpiCard` | One headline number with label and optional icon (built) | Built on `AppCard`. Label (`label` style, two lines, then ellipsis), the amount through `MoneyText` (`title`), an optional leading widget (a `CategoryIcon`) and an optional neutral caption (such as "Archived"). `KpiCard.hero` is the large variant (`bodyStrong` label, `display` amount). No trend in v1 |
+| `KpiCard` | One headline number with label and optional icon (built) | Built on `AppCard`. Label (`label` style, two lines, then ellipsis), the amount through `MoneyText` (`title`), an optional leading widget (a `CategoryIcon`) and an optional neutral caption (such as "Archived"). One size only: Home's one big number is Left to spend. No trend in v1 |
 | `ChartCard` | Titled card that holds a chart (built) | Built on `AppCard`. Title (`title`, a heading for screen readers), optional subtitle, the chart, an optional legend. An `empty` widget replaces the chart and legend when there is nothing to plot |
 | `ChartLegend` | Swatch and name per chart series (built) | `Wrap` of a `swatch` square in the series color and its name (`label`, `textSecondary`). A dashed series gets a dashed swatch, so it differs by more than color |
 | `AppBarChart` | Bar chart of Money values (built) | `grouped` (bars side by side) or `stacked` mode. Takes x labels, `ChartSeries` (name, color, Money values) and a `semanticLabel`. Data only, no providers. Style from `ChartStyle` |
@@ -267,7 +267,7 @@ Bottom navigation with four tabs, plus one add button.
 
 | Tab | Icon | Content |
 |---|---|---|
-| Home | `house` | Getting-started steps, then the dashboard |
+| Home | `house` | Getting-started steps, Left to spend, then the dashboard |
 | Budget | `wallet` | Income, allocations, and category tracking for the selected period |
 | Activity | `receipt` | Transaction list |
 | Settings | `gearSix` | Categories, income sources, preferences |
@@ -303,14 +303,19 @@ Bottom navigation with four tabs, plus one add button.
 2. Template: Blank, 50/30/20, and Intern starter as `ChoiceTile`s with a one-line description each.
 3. Income (optional): name, pay model (Fixed or Per day, Per day pre-selected for Intern starter), and an `AmountField` labelled "Amount each month" or "Daily rate". "Start tracking" (with loading state) and a "Skip for now" text button. If saving fails, a `WarningBanner` says nothing was saved.
 
-**Home** (`OverviewScreen` in the code). The getting-started card first, until its steps are done. Then the date range selector. A big total-income or net figure, then KPI cards in a two-column grid, then the four chart cards stacked vertically.
+**Home** (`OverviewScreen` in the code). The getting-started card first, until its steps are done. Then the Left to spend card, with the only big number on the screen. Then the date range selector, total income on its own row, the other KPI cards in a two-column grid, then the four chart cards stacked vertically.
 
 What is built:
 - Getting-started card (`GettingStartedCard`, an `AppCard`, rules in PRD 6.11): the heading "Getting started", "1 of 3 done" under it, then three `AppListTile`s: "Add your income", "Plan your budget", "Log your first expense". A done step has `checkCircle` in `success` and "Done", and cannot be tapped. A step left has `circle` in `textSecondary`, "To do", and `caretRight`, and the whole row opens it. Each row is one announcement ("Add your income, To do"). Titles wrap at large text. It loads with the rest of the screen, so it never flashes.
+- Left to spend card (`LeftToSpendCard`, an `AppCard`, rules in PRD 6.12), `sectionGap` above and below:
+  - The heading "Left to spend", then "This period only: Nov 3 - Dec 2, 2026" (`bodySmall`, `textSecondary`), then the total in `display`. Over the plan, the total reads "Over by ₱320.00" in `textPrimary` after a `warningOctagon` icon in `danger`. The total shrinks to fit the card instead of being cut off.
+  - Under it: "Spending categories only. Savings and per-unit costs are not included."
+  - One row per category: `CategoryIcon`, name (2 lines), and what is left through `MoneyText`. An overspent one shows the "Over by ₱X" `StatusChip` instead, one with no plan a neutral "Not set" chip, and an archived one a neutral "Archived" chip under its name. When name and amount do not fit side by side (large text), the amount moves below. Each row is one announcement. Rows are not tappable.
+  - With no real figure, only the heading, the period, and one message (`body`): "No spending categories yet. Add one in Settings.", "No income for this period yet. Add it on Budget to see what's left to spend.", or "Nothing planned for spending yet. Set amounts on Budget."
 - Range chips (`AppChoiceChip`, one row that scrolls sideways): This period (default), Last 3, Last 6, All time, Custom. The choice is Home's own (not the Budget and Activity period) and survives tab switches.
 - Custom opens a sheet "Custom range" with "From" and "To" `MonthSwitcher`s (24 periods back up to today's period). From after To shows the danger banner "Pick a From month that is not after To." and disables Save.
 - Under the chips, a caption "Nov 3, 2026 - Dec 2, 2026 · 2 periods" (`DateFormatter.day`, "1 period" for one). The range starts no earlier than the first period with data and ends no later than today's, so Last 6 with data in two periods says "2 periods".
-- `KpiCard.hero` "Total income". Then rows of two `KpiCard`s: "Total spent", "Total saved", then one per category in `sortOrder` (archived ones last, with the caption "Archived"), each with its `CategoryIcon`. An odd last card takes the full row.
+- A full-width `KpiCard` "Total income", with the same number size as the others. Then rows of two `KpiCard`s: "Total spent", "Total saved", then one per category in `sortOrder` (archived ones last, with the caption "Archived"), each with its `CategoryIcon`. An odd last card takes the full row.
 - Four `ChartCard`s:
   1. "Income per period": bars in `primary`. Empty: "No income in this range."
   2. "Spending by category" ("Savings is not counted as spending."): stacked bars in category colors, with a legend; categories with nothing spent in the range are left out. Empty: "No spending logged in this range."

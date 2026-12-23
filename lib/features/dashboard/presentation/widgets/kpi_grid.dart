@@ -6,9 +6,9 @@ import '../../../../domain/calculators/dashboard_aggregator.dart';
 import '../../../../shared/widgets/cards/kpi_card.dart';
 import '../../../../shared/widgets/display/category_icon.dart';
 
-/// Total income as the hero card, then Total spent, Total saved, and one
-/// card per category total, two to a row. An odd last card takes the
-/// whole row.
+/// Total income on its own row, then Total spent, Total saved, and one card
+/// per category total, two to a row. An odd last card takes the whole row.
+/// All amounts are the same size: Home's one big number is Left to spend.
 class KpiGrid extends StatelessWidget {
   const KpiGrid({required this.summary, required this.formatter, super.key});
 
@@ -46,7 +46,7 @@ class KpiGrid extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        KpiCard.hero(
+        KpiCard(
           label: 'Total income',
           value: summary.totalIncome,
           formatter: formatter,

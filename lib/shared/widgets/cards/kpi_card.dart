@@ -9,7 +9,7 @@ import '../display/money_text.dart';
 import 'app_card.dart';
 
 /// One headline amount with a label (DESIGN.md section 8). Built on
-/// [AppCard]. [KpiCard.hero] is the large variant for the main figure.
+/// [AppCard].
 ///
 /// The label wraps to two lines, then ends with an ellipsis; the amount is
 /// one line through [MoneyText], so large amounts and large text never
@@ -22,16 +22,7 @@ class KpiCard extends StatelessWidget {
     super.key,
     this.leading,
     this.caption,
-  }) : _hero = false;
-
-  const KpiCard.hero({
-    required this.label,
-    required this.value,
-    required this.formatter,
-    super.key,
-    this.leading,
-    this.caption,
-  }) : _hero = true;
+  });
 
   final String label;
   final Money value;
@@ -42,8 +33,6 @@ class KpiCard extends StatelessWidget {
 
   /// A small neutral note under the amount, such as "Archived".
   final String? caption;
-
-  final bool _hero;
 
   @override
   Widget build(BuildContext context) {
@@ -61,7 +50,7 @@ class KpiCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   label,
-                  style: _hero ? AppTextStyles.bodyStrong : AppTextStyles.label,
+                  style: AppTextStyles.label,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -69,11 +58,7 @@ class KpiCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.sm),
-          MoneyText(
-            value,
-            formatter: formatter,
-            style: _hero ? AppTextStyles.display : AppTextStyles.title,
-          ),
+          MoneyText(value, formatter: formatter, style: AppTextStyles.title),
           if (caption != null) ...[
             const SizedBox(height: AppSpacing.xs),
             Text(

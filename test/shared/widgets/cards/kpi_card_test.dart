@@ -32,22 +32,6 @@ void main() {
     );
   });
 
-  testWidgets('the hero card uses the display style', (tester) async {
-    await pumpInApp(
-      tester,
-      const KpiCard.hero(
-        label: 'Total income',
-        value: Money(1400000),
-        formatter: formatter,
-      ),
-    );
-    expect(find.text('₱14,000.00'), findsOneWidget);
-    expect(
-      tester.widget<MoneyText>(find.byType(MoneyText)).style,
-      AppTextStyles.display,
-    );
-  });
-
   testWidgets('a long label and a huge amount fit a narrow card at 2x text', (
     tester,
   ) async {

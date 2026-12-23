@@ -35,9 +35,6 @@ class CategoryTile extends StatelessWidget {
   /// The allocation, or the savings target.
   Money get _base => line.target ?? line.allocated;
 
-  /// No allocation this period, and nothing to show progress against.
-  bool get _notSet => !line.hasAllocation && _base.isZero && line.actual.isZero;
-
   /// The status text from DESIGN.md section 11. Public so the wording can
   /// be tested on its own.
   static String statusLabel(CategoryLine line, MoneyFormatter formatter) {
@@ -63,7 +60,7 @@ class CategoryTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final category = line.category;
-    final notSet = _notSet;
+    final notSet = line.isNotSet;
     return AppCard(
       onTap: onTap,
       semanticLabel: category.name,

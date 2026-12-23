@@ -7,6 +7,7 @@ import '../../../../data/providers.dart';
 import '../../../../domain/calculators/dashboard_aggregator.dart';
 import '../../../../domain/calculators/dashboard_range.dart';
 import '../../../../domain/calculators/getting_started.dart';
+import '../../../../domain/calculators/left_to_spend.dart';
 import '../../../../domain/calculators/period_summary_batch.dart';
 import '../../../../domain/models/allocation.dart';
 import '../../../../domain/models/budget_period.dart';
@@ -66,6 +67,7 @@ class DashboardRangeNotifier extends Notifier<DashboardRange> {
 class DashboardView {
   const DashboardView({
     required this.summary,
+    required this.leftToSpend,
     required this.gettingStarted,
     required this.formatter,
     required this.range,
@@ -73,6 +75,9 @@ class DashboardView {
   });
 
   final DashboardSummary summary;
+
+  /// For [currentPeriod] only, whatever [range] is.
+  final LeftToSpend leftToSpend;
 
   /// From every period, whatever [range] is.
   final GettingStarted gettingStarted;
@@ -244,6 +249,8 @@ final dashboardSummaryProvider =
             range: range,
             currentKey: currentKey,
           ),
+          // The window ends at today's period, so the last result is its.
+          leftToSpend: LeftToSpend.from(results.last.summary),
           // The window starts at the earliest transaction and none can be
           // later than today, so these are all of them.
           gettingStarted: GettingStarted.from(

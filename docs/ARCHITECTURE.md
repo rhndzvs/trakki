@@ -86,7 +86,7 @@ lib/
     models/                   # Category, IncomeSource, Allocation, Transaction, BudgetPeriod...
     repositories/             # abstract interfaces
     calculators/              # pure calculation logic, including period_categories.dart (which categories a period shows, see 9)
-                              # and getting_started.dart (which first steps are done, see 9)
+                              # getting_started.dart (which first steps are done, see 9), and left_to_spend.dart (see 9)
     validators/               # pure input validators (see 11)
     templates/                # starter template definitions and the TemplateApplier interface
     usecases/                 # multi-repository actions: category_actions.dart, change_start_day.dart, create_backup.dart, export_transactions_csv.dart, finish_onboarding.dart, income_actions.dart, prepare_period.dart, restore_backup.dart, save_allocation.dart, transaction_actions.dart
@@ -117,7 +117,7 @@ lib/
     budget/
     transactions/
     dashboard/                # the Home tab. The code keeps its first names: overview_screen, AppTab.overview, /overview;
-                              # widgets include getting_started_card
+                              # widgets include getting_started_card and left_to_spend_card
     settings/                 # settings_screen, income_sources_screen (/settings/income), income_source_sheet,
                               # categories_screen (/settings/categories), category_sheet, currency_sheet,
                               # start_day_sheet, data_section (the Data group), providers/settings_providers.dart,
@@ -484,6 +484,16 @@ Edge cases the tests cover: the PRD 6.5 reference case equals its `PeriodSummary
 
 `hasActiveCategory` decides where "Plan your budget" goes. Nothing is stored.
 
+### Left to spend
+
+`LeftToSpend.from(summary)` (`domain/calculators/left_to_spend.dart`) builds Home's Left to spend card (PRD 6.12) from one `PeriodSummary`, the same result Budget shows. It does no income, allocation, or category math of its own:
+
+- `lines`: the summary's Spending lines, in order. Savings and rate × quantity lines are left out. Archived categories follow `PeriodCategories.forPeriod`, which already chose the summary's lines.
+- `total`: the sum of the lines' `remaining`, so overspending lowers it. `isOver` when negative, and `overBy` is the positive amount over.
+- `state`, first match wins: `noCategories` (no lines), `noIncome` (total income is not above zero, even with fixed allocations), `nothingPlanned` (every line has zero allocated and zero actual), otherwise `ready`. The card shows `total` only when `ready`.
+
+`CategoryLine.isNotSet` (no allocation and nothing spent) is shared by this card and `CategoryTile`.
+
 ## 10. State management
 
 - One repository provider per domain area (`transactionRepositoryProvider`, and so on).
@@ -508,7 +518,7 @@ Edge cases the tests cover: the PRD 6.5 reference case equals its `PeriodSummary
 - **Transactions are written through the `TransactionActions` use case** (`domain/usecases/transaction_actions.dart`): `add`, `edit`, and `delete` (a soft delete). Each runs in one `TransactionRunner` transaction that loads the category, checks every rule against `DateOnly.today(clock)`, and only then writes. A blank note is saved as null. Editing keeps `incomeSourceId` only while the transaction stays income. The Budget screen needs nothing extra: it already counts transactions through `PeriodSummaryCalculator`.
 - **Home state** (`features/dashboard/presentation/providers/dashboard_providers.dart`):
   - `dashboardRangeProvider` (not auto-disposed `Notifier`) holds the `DashboardRange`, This period by default. It is separate from `selectedPeriodProvider`, so it never moves the Budget and Activity period, and it survives tab switches. It clamps a custom range back into bounds when today's period changes (a new day or a new start day).
-  - `dashboardSummaryProvider` waits for settings, today's key, `periodSetupProvider(today's key)` (so today's period has its income rows and plan; past periods are only read, never set up), and the earliest income key and transaction date. Its window runs from the earlier of those two up to today's period. It watches the window's allocations, income rows, period budgets, and transactions (stream families keyed by the window, so a new window shows loading, never old numbers), plus all categories and sources, then runs `PeriodSummaryBatch` and `DashboardAggregator`. Changing the range only re-slices the loaded window. `DashboardView` carries the summary, the getting-started steps, the `MoneyFormatter`, the range, and today's period.
+  - `dashboardSummaryProvider` waits for settings, today's key, `periodSetupProvider(today's key)` (so today's period has its income rows and plan; past periods are only read, never set up), and the earliest income key and transaction date. Its window runs from the earlier of those two up to today's period. It watches the window's allocations, income rows, period budgets, and transactions (stream families keyed by the window, so a new window shows loading, never old numbers), plus all categories and sources, then runs `PeriodSummaryBatch` and `DashboardAggregator`. Changing the range only re-slices the loaded window. `LeftToSpend` (see 9) is built from the window's last period, today's, before any range applies, so the chips never change it. `DashboardView` carries the summary, what is left to spend, the getting-started steps, the `MoneyFormatter`, the range, and today's period.
   - The steps (`GettingStarted`, see 9) need plans from every period, so they use `AllocationRepository.watchAll()`: a plan can sit in a period outside the window. The window always holds every transaction, because it starts at the earliest one and none is later than today.
 - **Settings** (`features/settings/`):
   - `/settings/income` and `/settings/categories` are children of the settings route inside the `ShellRoute`, so the tab bar stays. `AppTab.forLocation` maps them to Settings, so the Add button stays hidden.

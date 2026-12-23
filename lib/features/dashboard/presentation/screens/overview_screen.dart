@@ -12,11 +12,13 @@ import '../../../../shared/widgets/navigation/app_scaffold.dart';
 import '../providers/dashboard_providers.dart';
 import '../widgets/getting_started_card.dart';
 import '../widgets/kpi_grid.dart';
+import '../widgets/left_to_spend_card.dart';
 import '../widgets/overview_charts.dart';
 import '../widgets/range_chips.dart';
 
-/// The Home tab: first steps until they are done (PRD 6.11), then totals and
-/// charts for a range of periods (PRD 6.8).
+/// The Home tab: first steps until they are done (PRD 6.11), what is left to
+/// spend this period (PRD 6.12), then totals and charts for a range of
+/// periods (PRD 6.8).
 class OverviewScreen extends ConsumerWidget {
   const OverviewScreen({super.key});
 
@@ -72,6 +74,13 @@ class _OverviewList extends StatelessWidget {
         if (summary.hasAnyData) ...[
           if (!view.gettingStarted.allDone)
             const SizedBox(height: AppSpacing.sectionGap),
+          // Above the range chips, because they do not change it.
+          LeftToSpendCard(
+            left: view.leftToSpend,
+            period: view.currentPeriod,
+            formatter: view.formatter,
+          ),
+          const SizedBox(height: AppSpacing.sectionGap),
           ..._figures(summary),
         ],
       ],
