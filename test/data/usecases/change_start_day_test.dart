@@ -217,6 +217,10 @@ void main() {
         ),
       );
       final job = await onlySource();
+      // The fake clock stands still, so both sources would tie on created_at
+      // and the random ids would decide their order. Add the second one a
+      // minute later, so "oldest first" is a stored fact.
+      clock.advance();
       final allowance = await addSource(start: '2026-12');
       final repo = c.read(periodIncomeRepositoryProvider);
       await repo.setUnits('2026-12', job.id, 20);
