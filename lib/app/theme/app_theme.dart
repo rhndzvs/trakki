@@ -133,6 +133,7 @@ abstract final class AppTheme {
 
   static final NavigationBarThemeData _navigationBarTheme =
       NavigationBarThemeData(
+        height: AppSpacing.tabBarHeight,
         backgroundColor: AppElevation.level1,
         elevation: 0,
         shadowColor: Colors.transparent,

@@ -19,6 +19,12 @@ abstract final class AppSpacing {
   /// Minimum height of a list row (`AppListTile`).
   static const double listTileMinHeight = 56;
 
+  /// Height of the bottom tab bar, without the system navigation area below
+  /// it. Material's default is 80. The tallest content is 57: the 32 dp
+  /// indicator, a 4 dp gap, and a label at 1.3x text size, where Flutter
+  /// stops growing tab labels.
+  static const double tabBarHeight = 64;
+
   /// Size of the floating Add button (Material's standard FAB).
   static const double addButtonSize = 56;
 

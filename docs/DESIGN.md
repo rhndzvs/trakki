@@ -145,6 +145,7 @@ Layout rules:
 - Gap between cards: `md` (12).
 - Gap between sections: `xl` (24).
 - Minimum touch target: 48 × 48 dp.
+- Bottom tab bar height: `tabBarHeight` (64), plus the system navigation area below it (see section 9).
 - Room for the Add button: on screens that show the floating Add button (Overview, Budget, Activity), scrolling content ends with extra bottom padding `addButtonClearance` (88 = `lg` margin + the 56 dp button + `lg` gap). The last item can then scroll fully clear of the button and the tab bar. The value comes from `AppScaffold.contentBottomPadding(context)`, so screens without the button (Settings, onboarding) get 0. A screen's main scrolling list uses it as its bottom padding. `EmptyState` adds it by itself when it is a screen's whole content.
 - A lone, centered button (the tour's "Get started") is at most `maxSingleButtonWidth` (280) wide. The intro tour's sizes live in `AppTourSize` (`app_spacing.dart`).
 - Label and value rows (such as Total income): the label takes the free width and wraps; it is never cut off. The value keeps its natural width, right-aligned at the row's end, and never takes more than half the row.
@@ -273,6 +274,7 @@ Bottom navigation with four tabs, plus one add button.
 
 - A floating **Add** button (`plus`, `primary`) opens the add-transaction bottom sheet. It shows on Overview, Budget, and Activity.
 - Use Material 3 `NavigationBar`, themed with `surface1`, no shadow, and a `primaryContainer` indicator.
+- The bar is `tabBarHeight` (64) tall instead of Material's default 80, set once in the theme. Labels always show. Flutter stops growing tab labels at 1.3x text size, so the tallest content is about 57 dp (32 indicator, 4 gap, 21 label) and fits at every text size. If labels should ever grow past 1.3x, the bar must grow too: a 2x label needs at least 68 dp.
 - System bars: the app draws edge to edge, with a transparent status bar and navigation bar, dark icons, and no system contrast scrim (`AppSystemBars`, applied once in `app.dart` and the app bar theme). The screen background (`surface0`) shows behind the status bar. The tab bar (`surface1`) fills the gesture area on the shell; on other screens the screen background does. `AppScaffold` keeps content clear of both bars.
 
 ## 10. Screen notes
