@@ -86,7 +86,8 @@ lib/
     models/                   # Category, IncomeSource, Allocation, Transaction, BudgetPeriod...
     repositories/             # abstract interfaces
     calculators/              # pure calculation logic, including period_categories.dart (which categories a period shows, see 9)
-                              # getting_started.dart (which first steps are done, see 9), and left_to_spend.dart (see 9)
+                              # getting_started.dart (which first steps are done, see 9), left_to_spend.dart (see 9),
+                              # and greeting.dart (Home's greeting for a local time)
     validators/               # pure input validators (see 11)
     templates/                # starter template definitions and the TemplateApplier interface
     usecases/                 # multi-repository actions: category_actions.dart, change_start_day.dart, create_backup.dart, export_transactions_csv.dart, finish_onboarding.dart, income_actions.dart, prepare_period.dart, restore_backup.dart, save_allocation.dart, transaction_actions.dart
@@ -117,7 +118,8 @@ lib/
     budget/
     transactions/
     dashboard/                # the Home tab. The code keeps its first names: overview_screen, AppTab.overview, /overview;
-                              # widgets include getting_started_card and left_to_spend_card
+                              # widgets include home_header (greeting and profile circle), profile_sheet,
+                              # getting_started_card, and left_to_spend_card
     settings/                 # settings_screen, income_sources_screen (/settings/income), income_source_sheet,
                               # categories_screen (/settings/categories), category_sheet, currency_sheet,
                               # start_day_sheet, data_section (the Data group), providers/settings_providers.dart,
@@ -132,10 +134,12 @@ test/
   domain/backup/              # parser rules, CSV, file names; backup_fixtures.dart builds valid files to break
   shared/widgets/
   data/backup/                # round trip, replace, all or nothing, refusals, 5,000-row timing, package import guard
-  data/database/              # schema_test.dart; generated/ holds drift_dev's schema helpers (see 7, Migrations)
+  data/database/              # schema_test.dart, migration_v1_to_v2_test.dart; generated/ holds drift_dev's schema helpers (see 7, Migrations)
+  fixtures/v1/                # a database, its backup, and its screen numbers, all written by the schema 1 app. Never regenerate them
   features/
   support/                    # app_test_cleanup.dart: widget-test tear-downs (AGENTS.md, Testing);
-                              # fake_backup_file_service.dart: records shares, returns a chosen file text
+                              # fake_backup_file_service.dart: records shares, returns a chosen file text;
+                              # screen_numbers.dart: every Budget and Home number as text
 drift_schemas/                # one saved schema dump per shipped schema version
 assets/
   fonts/                      # Plus Jakarta Sans
@@ -154,13 +158,13 @@ shared/widgets/
   cards/         app_card.dart, choice_tile.dart, kpi_card.dart, chart_card.dart
   charts/        chart_series.dart, chart_style.dart (ChartStyle, ChartScale),
                  app_bar_chart.dart, app_line_chart.dart, chart_legend.dart
-  inputs/        app_text_field.dart, amount_field.dart, percent_field.dart,
+  inputs/        app_text_field.dart, profile_name_field.dart, amount_field.dart, percent_field.dart,
                  calculated_field.dart, count_field.dart, date_field.dart,
                  app_segmented_control.dart, app_switch_tile.dart
   display/       app_icon.dart, app_icons.dart, money_text.dart,
                  section_header.dart, category_tile.dart,
                  transaction_tile.dart, app_progress_bar.dart,
-                 status_chip.dart, status_style.dart
+                 status_chip.dart, status_style.dart, profile_avatar.dart
   feedback/      warning_banner.dart, empty_state.dart, app_snackbar.dart
   navigation/    month_switcher.dart, app_bottom_sheet.dart, app_scaffold.dart,
                  app_page_indicator.dart
@@ -225,6 +229,7 @@ The base columns live in one Drift mixin (`BaseColumns`). Timestamps are written
 | currency_code | text | Default `PHP` |
 | period_start_day | int | 1 to 28, default 1 |
 | onboarding_done | bool | |
+| profile_name | text, nullable | Added in schema 2. What Home calls the user: trimmed, at most 30 characters. Null means no name, never an empty text |
 
 **income_sources**
 
@@ -328,7 +333,10 @@ Index `transactions(occurred_on)` and `transactions(category_id, occurred_on)`.
 
 ### Migrations
 
-- Schema version 1 is the shipped schema, saved in `drift_schemas/drift_schema_v1.json`. Never edit a shipped schema version or a migration that has shipped.
+- Schema version 1 is the first shipped schema, saved in `drift_schemas/drift_schema_v1.json`. Never edit a shipped schema version or a migration that has shipped.
+- Schema version 2 (current) adds the nullable column `app_settings.profile_name`. No existing row is rewritten.
+- **All steps and the new version number are saved in one transaction** (`onUpgrade` sets `PRAGMA user_version` itself, because Drift does it only afterwards). An update cut short leaves a complete old database that upgrades on the next start. An app older than the database refuses to open it and changes nothing.
+- `migration_v1_to_v2_test.dart` runs the upgrade on `test/fixtures/v1/trakki_v1.sqlite`, a file the schema 1 app wrote. It compares every column of every row before and after, and every Budget and Home number with what the old app showed.
 - Every schema change, from now on:
   1. bumps `schemaVersion` in `app_database.dart`;
   2. adds a migration step for it in `MigrationStrategy.onUpgrade`;
@@ -520,6 +528,7 @@ Edge cases the tests cover: the PRD 6.5 reference case equals its `PeriodSummary
   - `dashboardRangeProvider` (not auto-disposed `Notifier`) holds the `DashboardRange`, This period by default. It is separate from `selectedPeriodProvider`, so it never moves the Budget and Activity period, and it survives tab switches. It clamps a custom range back into bounds when today's period changes (a new day or a new start day).
   - `dashboardSummaryProvider` waits for settings, today's key, `periodSetupProvider(today's key)` (so today's period has its income rows and plan; past periods are only read, never set up), and the earliest income key and transaction date. Its window runs from the earlier of those two up to today's period. It watches the window's allocations, income rows, period budgets, and transactions (stream families keyed by the window, so a new window shows loading, never old numbers), plus all categories and sources, then runs `PeriodSummaryBatch` and `DashboardAggregator`. Changing the range only re-slices the loaded window. `LeftToSpend` (see 9) is built from the window's last period, today's, before any range applies, so the chips never change it. `DashboardView` carries the summary, what is left to spend, the getting-started steps, the `MoneyFormatter`, the range, and today's period.
   - The steps (`GettingStarted`, see 9) need plans from every period, so they use `AllocationRepository.watchAll()`: a plan can sit in a period outside the window. The window always holds every transaction, because it starts at the earliest one and none is later than today.
+- **Greeting and profile** (`home_header.dart`, `profile_sheet.dart`): `HomeHeader` reads the name from `settingsStreamProvider` and the local time from `clockProvider` in `build`, and passes both to `Greeting`. An `AppLifecycleListener` rebuilds it when the app comes back to the foreground. The name is written only with `SettingsRepository.setProfileName`, where null or blank clears it (in `update`, null means "leave it as it is"). `FinishOnboarding` saves it in its transaction.
 - **Settings** (`features/settings/`):
   - `/settings/income` and `/settings/categories` are children of the settings route inside the `ShellRoute`, so the tab bar stays. `AppTab.forLocation` maps them to Settings, so the Add button stays hidden.
   - Home's getting-started card also opens them, and Budget, with `context.push`, so Back returns to Home. Budget's empty states open the two Settings screens the same way, so Back returns to Budget. `AppShell` gets the location of the screen on top (`state.uri.path`), never the shell's `matchedLocation`, which stays on the tab the screen was pushed from: the highlighted tab and the Add button always follow the visible screen. Tapping a tab uses `context.go`, which drops any pushed screen.
@@ -547,6 +556,7 @@ Edge cases the tests cover: the PRD 6.5 reference case equals its `PeriodSummary
   `TransactionActions.check` runs the same check in the sheet, so Save is enabled exactly when the write would succeed. The repository keeps its own basic checks (amount, and category against type) as a backstop.
 - Income sources are checked by `IncomeValidator` (`domain/validators/income_validator.dart`): the trimmed name is not empty and at most 30 characters; on create the amount is more than zero and the first period is not after today's period and not more than 24 periods before it. `IncomeActions.check` runs the same check in the sheet. The repository keeps its own basic checks (name not empty, amount not negative, a `YYYY-MM` key) as a backstop.
 - Categories are checked by `CategoryValidator.check` (`domain/validators/category_validator.dart`): the trimmed name is not empty and at most 30 characters; the icon and color keys are in their registries; a `rate_quantity` category has a default rate of 0 or more and a unit label that is not empty and at most 20 characters. `CategoryActions` also refuses a changed kind (`kindChanged`) and a reorder list that is not exactly the active ids (`orderMismatch`). `CategoryActions.check` runs the same check in the sheet, so Save is enabled exactly when the write would succeed.
+- The profile name is checked by `ProfileValidator` (`domain/validators/profile_validator.dart`): trimmed, at most 30 characters, and blank means no name. The sheet, onboarding, `setProfileName`, and the backup parser all use it.
 - Over-allocation is checked before saving by `PlanChecker` (`domain/calculators/plan_check.dart`), a pure function built on `BudgetCalculator`. It returns a `PlanCheck` with the new totals, `overAllocatedBy`, and `allowed`. A change is allowed when its value is valid and the plan is not over afterwards. On a plan that is already over, a change that lowers `overAllocatedBy` is also allowed. A change that leaves mode and value as they are is always allowed, so saving only a quantity is never blocked. The allocation sheet disables Save when `allowed` is false.
 
 ## 12. Sync readiness (v1.2)
@@ -622,7 +632,7 @@ A backup is one file the user saves anywhere (Drive, Files, a chat with themselv
 ### The backup file
 
 - Plain JSON text, **not encrypted**. The UI says so next to every place that makes one.
-- Top level: `"format": "trakki-backup"`, `"formatVersion"` (1), `"schemaVersion"` (the database schema it came from, now 1), `"appVersion"` (`AppInfo.version`), `"exportedAt"` (UTC ISO-8601), and `"tables"`: one list per table (`app_settings`, `income_sources`, `period_income`, `categories`, `period_budgets`, `allocations`, `transactions`).
+- Top level: `"format": "trakki-backup"`, `"formatVersion"` (1), `"schemaVersion"` (the database schema it came from, now 2), `"appVersion"` (`AppInfo.version`), `"exportedAt"` (UTC ISO-8601), and `"tables"`: one list per table (`app_settings`, `income_sources`, `period_income`, `categories`, `period_budgets`, `allocations`, `transactions`).
 - Rows use the database column names (snake_case) and keep their `id`, `created_at`, and `updated_at`, so a restored phone has the same records as the old one (and sync can match them later).
 - **Live rows only.** Soft-deleted rows are left out and `deleted_at` is never written, so a deleted transaction does not come back.
 - **Inputs only, never totals.** Money is integer centavos and percentages are basis points; there are no `double`s. Nothing calculated (category totals, unallocated, dashboard numbers) is in the file: it is all calculated again after a restore.
@@ -641,11 +651,11 @@ A backup is one file the user saves anywhere (Drive, Files, a chat with themselv
 - a row that points at a missing category or income source;
 - a negative amount where the database forbids one, a transaction amount of 0 or less, a percent above 100%, units outside 0 to 31, a bad `YYYY-MM` key or `YYYY-MM-DD` date, a bad timestamp, `ends_in_period` before `starts_in_period`, an expense without a category or an income with one;
 - not exactly one settings row, an unknown currency, a start day outside 1 to 28;
-- a name, unit label, or note longer than the app allows.
+- a name (the profile name included), unit label, or note longer than the app allows.
 
 Unknown icon and color keys are accepted, because screens already fall back; otherwise a backup from a newer app with a new icon would fail here. `BackupMessages.forProblem` turns each problem into one plain sentence that ends "Nothing was changed."
 
-**Older files: upgrade steps.** `BackupUpgrades.schemaSteps` and `formatSteps` (`domain/backup/backup_upgrades.dart`) map a version `n` to a function that turns the raw JSON of version `n` into `n + 1`. The parser runs them from the file's version up to the current one before checking any row. Both maps are empty now. A test fails when a version between 1 and the current one has no step, so **every future schema bump (7, Migrations) also adds a backup upgrade step**.
+**Older files: upgrade steps.** `BackupUpgrades.schemaSteps` and `formatSteps` (`domain/backup/backup_upgrades.dart`) map a version `n` to a function that turns the raw JSON of version `n` into `n + 1`. The parser runs them from the file's version up to the current one before checking any row. `schemaSteps[1]` gives the settings row an empty `profile_name`, so a schema 1 backup restores in full, with no name. `formatSteps` is empty: the file's own layout is still version 1. A test fails when a version between 1 and the current one has no step, so **every future schema bump (7, Migrations) also adds a backup upgrade step**.
 
 ### Restoring
 

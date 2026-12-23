@@ -9,6 +9,7 @@ import '../../../../shared/widgets/buttons/app_icon_button.dart';
 import '../../../../shared/widgets/cards/choice_tile.dart';
 import '../../../../shared/widgets/display/app_icons.dart';
 import '../../../../shared/widgets/display/section_header.dart';
+import '../../../../shared/widgets/inputs/profile_name_field.dart';
 import '../providers/onboarding_controller.dart';
 import 'step_heading.dart';
 
@@ -24,8 +25,14 @@ class BasicsStep extends ConsumerWidget {
       children: [
         const StepHeading(
           title: 'The basics',
-          intro: 'Two quick choices. You can change both later in Settings.',
+          intro: 'You can change these later.',
         ),
+        ProfileNameField(
+          label: 'Your name (optional)',
+          value: state.profileName,
+          onChanged: controller.setProfileName,
+        ),
+        const SizedBox(height: AppSpacing.sectionGap),
         const SectionHeader(title: 'Currency'),
         const SizedBox(height: AppSpacing.md),
         for (final currency in Currencies.all) ...[

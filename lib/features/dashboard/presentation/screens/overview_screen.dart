@@ -11,14 +11,15 @@ import '../../../../shared/widgets/feedback/empty_state.dart';
 import '../../../../shared/widgets/navigation/app_scaffold.dart';
 import '../providers/dashboard_providers.dart';
 import '../widgets/getting_started_card.dart';
+import '../widgets/home_header.dart';
 import '../widgets/kpi_grid.dart';
 import '../widgets/left_to_spend_card.dart';
 import '../widgets/overview_charts.dart';
 import '../widgets/range_chips.dart';
 
-/// The Home tab: first steps until they are done (PRD 6.11), what is left to
-/// spend this period (PRD 6.12), then totals and charts for a range of
-/// periods (PRD 6.8).
+/// The Home tab: a greeting (PRD 6.13), first steps until they are done
+/// (PRD 6.11), what is left to spend this period (PRD 6.12), then totals and
+/// charts for a range of periods (PRD 6.8).
 class OverviewScreen extends ConsumerWidget {
   const OverviewScreen({super.key});
 
@@ -28,29 +29,56 @@ class OverviewScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final view = ref.watch(dashboardSummaryProvider);
     return AppScaffold(
-      title: 'Home',
       body: switch (view) {
         AsyncData(:final value) => _OverviewList(view: value),
-        AsyncError() => EmptyState(
-          icon: AppIcons.warningOctagon,
-          message:
-              "We couldn't load this screen. Your data is still on this "
-              'phone.',
-          actionLabel: 'Try again',
-          onAction: () => ref.invalidate(dashboardSummaryProvider),
+        AsyncError() => _HeaderAnd(
+          child: EmptyState(
+            icon: AppIcons.warningOctagon,
+            message:
+                "We couldn't load this screen. Your data is still on this "
+                'phone.',
+            actionLabel: 'Try again',
+            onAction: () => ref.invalidate(dashboardSummaryProvider),
+          ),
         ),
-        _ => const Center(
-          child: SizedBox.square(
-            dimension: AppIconSize.standard,
-            child: CircularProgressIndicator(
-              strokeWidth: AppStroke.thin,
-              semanticsLabel: 'Loading',
+        _ => const _HeaderAnd(
+          child: Center(
+            child: SizedBox.square(
+              dimension: AppIconSize.standard,
+              child: CircularProgressIndicator(
+                strokeWidth: AppStroke.thin,
+                semanticsLabel: 'Loading',
+              ),
             ),
           ),
         ),
       },
     );
   }
+}
+
+/// The greeting over a loading or error state that fills what is left of the
+/// screen. Scrolls when a long greeting leaves too little room.
+class _HeaderAnd extends StatelessWidget {
+  const _HeaderAnd({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => CustomScrollView(
+    slivers: [
+      const SliverToBoxAdapter(child: HomeHeader()),
+      SliverFillRemaining(
+        hasScrollBody: false,
+        child: Padding(
+          padding: EdgeInsets.only(
+            bottom: AppScaffold.contentBottomPadding(context),
+          ),
+          child: child,
+        ),
+      ),
+    ],
+  );
 }
 
 class _OverviewList extends StatelessWidget {
@@ -67,6 +95,7 @@ class _OverviewList extends StatelessWidget {
         bottom: AppScaffold.contentBottomPadding(context),
       ),
       children: [
+        const HomeHeader(),
         // With no data there is always a step left (any expense is data), so
         // the card is what the screen shows instead of an empty state.
         if (!view.gettingStarted.allDone)

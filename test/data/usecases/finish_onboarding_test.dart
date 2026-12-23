@@ -107,6 +107,7 @@ void main() {
   );
 
   const internWithJob = OnboardingChoices(
+    profileName: ' Ana ',
     currencyCode: 'PHP',
     periodStartDay: 3,
     template: StarterTemplates.intern,
@@ -131,6 +132,7 @@ void main() {
       expect(didRun, isTrue);
 
       final saved = await settings.get();
+      expect(saved.profileName, 'Ana');
       expect(saved.currencyCode, 'PHP');
       expect(saved.periodStartDay, 3);
       expect(saved.onboardingDone, isTrue);
@@ -182,6 +184,7 @@ void main() {
     );
 
     expect((await settings.get()).currencyCode, 'USD');
+    expect((await settings.get()).profileName, isNull);
     expect(await categories.watchActive().first, hasLength(3));
     expect(await sources.watchAll().first, isEmpty);
     expect(await db.select(db.periodIncomeTable).get(), isEmpty);
@@ -245,6 +248,7 @@ void main() {
     );
 
     expect((await settings.get()).onboardingDone, isFalse);
+    expect((await settings.get()).profileName, isNull);
     expect((await settings.get()).periodStartDay, 1);
     expect(await rowCount(), 0);
   });

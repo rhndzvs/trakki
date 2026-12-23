@@ -59,6 +59,8 @@ class OnboardingController extends Notifier<OnboardingState> {
     return true;
   }
 
+  void setProfileName(String name) => state = state.copyWith(profileName: name);
+
   void selectCurrency(String code) =>
       state = state.copyWith(currencyCode: code);
 
@@ -100,6 +102,7 @@ class OnboardingController extends Notifier<OnboardingState> {
     }
     state = state.copyWith(isSubmitting: true, submitFailed: false);
     final choices = OnboardingChoices(
+      profileName: state.profileName,
       currencyCode: state.currencyCode,
       periodStartDay: state.periodStartDay,
       template: state.template,

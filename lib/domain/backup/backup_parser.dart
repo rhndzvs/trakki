@@ -7,6 +7,7 @@ import '../models/app_settings.dart';
 import '../validators/category_validator.dart';
 import '../validators/income_validator.dart';
 import '../validators/input_validators.dart';
+import '../validators/profile_validator.dart';
 import '../validators/transaction_validator.dart';
 import 'backup_document.dart';
 import 'backup_upgrades.dart';
@@ -321,6 +322,10 @@ abstract final class BackupParser {
         startDay > AppSettings.maxPeriodStartDay) {
       r.fail('period_start_day', 'must be 1 to 28');
     }
+    final profileName = ProfileValidator.clean(r.optStr('profile_name'));
+    if (profileName != null && ProfileValidator.isTooLong(profileName)) {
+      r.fail('profile_name', 'too long');
+    }
     return BackupSettings(
       id: r.id(),
       createdAt: r.timestamp('created_at'),
@@ -328,6 +333,7 @@ abstract final class BackupParser {
       currencyCode: currency,
       periodStartDay: startDay,
       onboardingDone: r.boolean('onboarding_done'),
+      profileName: profileName,
     );
   }
 

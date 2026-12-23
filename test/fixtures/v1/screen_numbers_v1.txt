@@ -1,0 +1,32 @@
+2026-09 income Money(300000) oneOff Money(0) allocated Money(416000) left Money(-116000) over Money(116000) tx 1
+  source Tutoring Money(300000)
+  Commute Money(176000) target null actual Money(0) remaining Money(176000) CategoryStatus.ok
+  Savings Money(90000) target Money(90000) actual Money(0) remaining Money(90000) CategoryStatus.behindTarget
+  Wants Money(60000) target null actual Money(0) remaining Money(60000) CategoryStatus.ok
+  Family Support Money(90000) target null actual Money(50000) remaining Money(40000) CategoryStatus.ok
+2026-10 income Money(300000) oneOff Money(0) allocated Money(416000) left Money(-116000) over Money(116000) tx 1
+  source Tutoring Money(300000)
+  Commute Money(176000) target null actual Money(0) remaining Money(176000) CategoryStatus.ok
+  Savings Money(90000) target Money(90000) actual Money(0) remaining Money(90000) CategoryStatus.behindTarget
+  Wants Money(60000) target null actual Money(30000) remaining Money(30000) CategoryStatus.ok
+  Family Support Money(90000) target null actual Money(0) remaining Money(90000) CategoryStatus.ok
+2026-11 income Money(1850000) oneOff Money(150000) allocated Money(1656000) left Money(194000) over Money(0) tx 4
+  source Tutoring Money(300000)
+  source Internship Money(1400000)
+  Commute Money(176000) target null actual Money(200000) remaining Money(-24000) CategoryStatus.over
+  Savings Money(555000) target Money(749000) actual Money(400000) remaining Money(349000) CategoryStatus.inProgress
+  Wants Money(370000) target null actual Money(25000) remaining Money(345000) CategoryStatus.ok
+  Family Support Money(555000) target null actual Money(0) remaining Money(555000) CategoryStatus.ok
+  Snacks Money(0) target null actual Money(12000) remaining Money(-12000) CategoryStatus.over
+overview Instance of 'AllTimeRange' income Money(2450000) spent Money(317000) saved Money(400000) periods 3
+  Commute Money(200000) / Money(528000)
+  Savings Money(400000) / Money(929000)
+  Wants Money(55000) / Money(490000)
+  Family Support Money(50000) / Money(735000)
+  Snacks Money(12000) / Money(0)
+overview Instance of 'ThisPeriodRange' income Money(1850000) spent Money(237000) saved Money(400000) periods 1
+  Commute Money(200000) / Money(176000)
+  Savings Money(400000) / Money(749000)
+  Wants Money(25000) / Money(370000)
+  Family Support Money(0) / Money(555000)
+  Snacks Money(12000) / Money(0)

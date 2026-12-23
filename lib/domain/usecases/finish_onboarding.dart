@@ -31,9 +31,12 @@ class OnboardingChoices {
     required this.currencyCode,
     required this.periodStartDay,
     required this.template,
+    this.profileName,
     this.income,
   });
 
+  /// Optional. Null or blank saves no name.
+  final String? profileName;
   final String currencyCode;
   final int periodStartDay;
   final StarterTemplate template;
@@ -72,6 +75,7 @@ class FinishOnboarding {
       currencyCode: choices.currencyCode,
       periodStartDay: choices.periodStartDay,
     );
+    await _settings.setProfileName(choices.profileName);
     final periodKey = BudgetPeriod.containing(
       DateOnly.today(_clock),
       choices.periodStartDay,

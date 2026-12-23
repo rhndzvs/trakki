@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../domain/validators/profile_validator.dart';
 import '../../../../shared/widgets/buttons/app_button.dart';
 import '../../../../shared/widgets/feedback/warning_banner.dart';
 import '../../../backup/presentation/providers/backup_flow_provider.dart';
@@ -26,10 +27,12 @@ class OnboardingActions extends ConsumerWidget {
         children: [
           AppButton(
             label: 'Continue',
-            onPressed: () {
-              ref.read(backupFlowProvider.notifier).clearError();
-              controller.next();
-            },
+            onPressed: ProfileValidator.isTooLong(state.profileName)
+                ? null
+                : () {
+                    ref.read(backupFlowProvider.notifier).clearError();
+                    controller.next();
+                  },
             expand: true,
           ),
           const SizedBox(height: AppSpacing.xs),

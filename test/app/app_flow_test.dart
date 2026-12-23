@@ -104,8 +104,9 @@ void main() {
     expect(find.byType(OnboardingScreen), findsNothing);
     final nav = tester.widget<NavigationBar>(find.byType(NavigationBar));
     expect(nav.selectedIndex, 0);
-    // The tab label and the screen title.
-    expect(find.text('Home'), findsNWidgets(2));
+    // The tab label only: the screen's title is a greeting.
+    expect(find.text('Home'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^Good \w+!$')), findsOneWidget);
     expect(find.text('Overview'), findsNothing);
     await closeApp(tester);
   });
@@ -149,6 +150,35 @@ void main() {
     );
     expect(periodRows.single.periodKey, '2026-11');
     expect(periodRows.single.amountMinor, 70000);
+    await closeApp(tester);
+  });
+
+  testWidgets('Basics takes an optional name, and Home greets with it', (
+    tester,
+  ) async {
+    usePhoneScreen(tester);
+    await _launch(tester, db);
+    await _tap(tester, 'Skip');
+    expect(find.text('Your name (optional)'), findsOneWidget);
+
+    // Too long: an error, and Continue does nothing.
+    await tester.enterText(find.byType(TextField), 'x' * 31);
+    await _settle(tester);
+    expect(
+      find.text('Keep the name to 30 characters or fewer.'),
+      findsOneWidget,
+    );
+    await _tap(tester, 'Continue');
+    expect(find.text('The basics'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), '  Ana ');
+    await _settle(tester);
+    await _tap(tester, 'Continue');
+    await _tap(tester, 'Continue');
+    await _tap(tester, 'Skip for now');
+
+    expect(find.byType(AppShell), findsOneWidget);
+    expect(find.textContaining(', Ana!'), findsOneWidget);
     await closeApp(tester);
   });
 
@@ -301,6 +331,9 @@ void main() {
       await markOnboardingDone(tester);
       await _launch(tester, db);
 
+      // Home has no app bar, so check it first, then a tab that has one.
+      expect(barStyles(tester), everyElement(AppSystemBars.style));
+      await _tap(tester, 'Budget');
       expect(find.byType(AppBar), findsWidgets);
       expect(barStyles(tester), everyElement(AppSystemBars.style));
       await closeApp(tester);

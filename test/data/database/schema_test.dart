@@ -33,10 +33,18 @@ void main() {
     expect(GeneratedHelper.versions.last, db.schemaVersion);
   });
 
-  test('the live database matches the saved schema of its version', () async {
-    final db = AppDatabase(await verifier.startAt(1));
-    addTearDown(db.close);
+  // From the current version this checks the live tables against their dump;
+  // from an older one, that the upgrade ends with exactly the same tables.
+  for (
+    var from = 1;
+    from <= AppDatabase.currentSchemaVersion;
+    from++
+  ) {
+    test('version $from ends up matching the newest saved schema', () async {
+      final db = AppDatabase(await verifier.startAt(from));
+      addTearDown(db.close);
 
-    await verifier.migrateAndValidate(db, 1);
-  });
+      await verifier.migrateAndValidate(db, AppDatabase.currentSchemaVersion);
+    });
+  }
 }

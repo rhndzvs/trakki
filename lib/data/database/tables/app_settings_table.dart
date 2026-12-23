@@ -19,4 +19,7 @@ class AppSettingsTable extends Table with BaseColumns {
 
   BoolColumn get onboardingDone =>
       boolean().withDefault(const Constant(false))();
+
+  /// What Home calls the user. Null when they gave no name. Schema 2.
+  TextColumn get profileName => text().nullable()();
 }

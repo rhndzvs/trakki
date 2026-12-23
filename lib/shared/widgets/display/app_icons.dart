@@ -131,6 +131,13 @@ abstract final class AppIcons {
     fontFamily: _regular,
     fontPackage: _package,
   );
+
+  /// The profile circle when there is no name.
+  static const IconData user = IconData(
+    0xe4c2,
+    fontFamily: _regular,
+    fontPackage: _package,
+  );
   static const IconData archive = IconData(
     0xe00c,
     fontFamily: _regular,

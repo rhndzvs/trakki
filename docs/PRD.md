@@ -54,7 +54,7 @@ Primary persona: an intern who gets paid per day worked, supports family, commut
 
 - No sign-in at launch. The user goes straight into the app.
 - First run opens with a short intro tour of three pages: Welcome, "Plan every peso", and "Track as you go", each with a small looping illustration of the app. The user can swipe, tap Next, or Skip to setup. The tour is not saved: closing the app before setup is finished starts it again from page 1.
-- Then setup asks for: currency (default PHP), budget period start day (default 1), and a starter template.
+- Then setup asks for: a name (optional, see 6.13), currency (default PHP), budget period start day (default 1), and a starter template.
 - The start day comes with one sentence: it is the day each budget month begins, like a payday.
 - Last, it offers to add one income source (name, pay model, and amount or daily rate). This step is optional and can be skipped. Choosing the Intern starter pre-selects the Per day pay model.
 - The tour's first page, and the first setup step (Basics), also offer "I already have a backup". Restoring a backup file there skips the other steps and opens the app with the restored data (see 6.10). A file that cannot be restored shows why and keeps the user where they are.
@@ -170,7 +170,7 @@ Warnings always use an icon and text, not only color.
 
 ### 6.8 Dashboard
 
-The dashboard is the first tab, called **Home** in the app. Its totals and charts work for any date range. Presets: This period, Last 3 periods, Last 6 periods, All time, Custom. The Left to spend card (6.12) is the exception: it is always about the current period.
+The dashboard is the first tab, called **Home** in the app. It opens with a greeting instead of a title (6.13). Its totals and charts work for any date range. Presets: This period, Last 3 periods, Last 6 periods, All time, Custom. The Left to spend card (6.12) is the exception: it is always about the current period.
 
 KPI cards:
 
@@ -211,6 +211,7 @@ Rules:
 - The file is **not encrypted**. The app says so next to the backup and restore buttons: "This file is not encrypted. Keep it somewhere private, like your own cloud storage."
 - **Restore from backup** lets the user pick a backup file. Before anything changes, a preview shows when the backup was made and how many transactions, categories, and income sources it has, with the warning "Restoring replaces everything on this phone. This cannot be undone. Back up first if you want to keep what is here." The user can back up the current data first from the same sheet, then choose "Replace all data".
 - A restore **replaces all data**; it never merges. It is all or nothing: if anything fails, the phone keeps exactly what it had. Deleted transactions are not in a backup, so they do not come back.
+- The profile name (6.13) is part of the backup. A backup made before the app had names restores in full and leaves no name.
 - A file that is not a Trakki backup, is damaged, is over 20 MB, or comes from a newer app version is refused with a plain message, and nothing changes.
 - After a restore, every tab shows the restored data, and Budget, Activity, and Home go back to today's period.
 - **Export transactions (CSV)** makes a spreadsheet file of every transaction (Date, Type, Category, Amount, Note), oldest first, and opens the share sheet. With no transactions it says "No transactions to export yet." A CSV cannot be restored.
@@ -230,7 +231,7 @@ Home shows a card with three first steps until all three are done. Each step say
 - The steps are worked out from the saved data every time. Nothing about them is stored, so after a restore they follow the restored data.
 - Every period counts, so a new month never brings the card back. Archiving never does either. Deleting can: without its only expense, the last step is to do again.
 - A percent counts even while there is no income yet.
-- With no data at all, the card is all Home shows. With some data, it sits above the totals and charts. With all three done, it is gone.
+- With no data at all, the card is all Home shows under the greeting. With some data, it sits above the totals and charts. With all three done, it is gone.
 - Going back from a screen a step opened returns to Home.
 - Already done after onboarding: Blank none, 50/30/20 and Intern starter "Plan your budget". Entering income during onboarding also finishes "Add your income".
 
@@ -253,6 +254,22 @@ Home shows a card with what is left of the current period's spending plan. It si
 | Nothing allocated to spending and nothing spent | "Nothing planned for spending yet. Set amounts on Budget." |
 
 - Nothing allocated but something spent is over budget, as on Budget, so it shows "Over by ₱X".
+
+### 6.13 Greeting and profile
+
+Home greets the user in place of a screen title. The tab is still called Home.
+
+| Phone's local time | Greeting |
+|---|---|
+| 5:00 to 11:59 | Good morning |
+| 12:00 to 17:59 | Good afternoon |
+| 18:00 to 4:59 | Good evening |
+
+- With a name: "Good morning, Ana!". Without one: "Good morning!". Never a stand-in such as "User".
+- The greeting is right again when the app comes back from the background.
+- A profile circle at the top right shows the first letter of the name, or a person icon without one. Tapping it opens a small sheet to add, change, or remove the name.
+- The name is optional, trimmed, and at most 30 characters. Onboarding asks for it too (6.1).
+- It is only a name on this phone: no photo and no account.
 
 ## 7. Formatting rules
 

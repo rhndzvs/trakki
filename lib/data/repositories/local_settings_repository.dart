@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 import '../../core/utils/clock.dart';
 import '../../domain/models/app_settings.dart';
 import '../../domain/repositories/settings_repository.dart';
+import '../../domain/validators/profile_validator.dart';
 import '../database/app_database.dart';
 import 'row_mappers.dart';
 
@@ -91,6 +92,24 @@ class LocalSettingsRepository implements SettingsRepository {
         currencyCode: Value.absentIfNull(currencyCode),
         periodStartDay: Value.absentIfNull(periodStartDay),
         onboardingDone: Value.absentIfNull(onboardingDone),
+        updatedAt: Value(_clock().toUtc()),
+      ),
+    );
+    return get();
+  }
+
+  @override
+  Future<AppSettings> setProfileName(String? name) async {
+    final cleaned = ProfileValidator.clean(name);
+    if (cleaned != null && ProfileValidator.isTooLong(cleaned)) {
+      throw ArgumentError.value(name, 'name', 'too long');
+    }
+    final row = await _ensureRow();
+    await (_db.update(
+      _db.appSettingsTable,
+    )..where((t) => t.id.equals(row.id))).write(
+      AppSettingsTableCompanion(
+        profileName: Value(cleaned),
         updatedAt: Value(_clock().toUtc()),
       ),
     );

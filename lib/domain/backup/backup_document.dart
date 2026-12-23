@@ -97,17 +97,20 @@ class BackupSettings extends BackupRow {
     required this.currencyCode,
     required this.periodStartDay,
     required this.onboardingDone,
+    this.profileName,
   });
 
   final String currencyCode;
   final int periodStartDay;
   final bool onboardingDone;
+  final String? profileName;
 
   @override
   JsonMap get _columns => {
     'currency_code': currencyCode,
     'period_start_day': periodStartDay,
     'onboarding_done': onboardingDone,
+    'profile_name': profileName,
   };
 }
 

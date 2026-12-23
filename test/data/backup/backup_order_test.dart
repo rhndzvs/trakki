@@ -59,6 +59,7 @@ String _tiedFile(Random random) {
           'currency_code': 'PHP',
           'period_start_day': 1,
           'onboarding_done': true,
+          'profile_name': null,
         },
       ],
       'income_sources': shuffled([

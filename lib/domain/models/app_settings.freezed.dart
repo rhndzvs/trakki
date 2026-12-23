@@ -15,7 +15,8 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$AppSettings {
 
- String get currencyCode; int get periodStartDay; bool get onboardingDone;
+ String get currencyCode; int get periodStartDay; bool get onboardingDone;/// Trimmed and never blank. Null when the user gave no name.
+ String? get profileName;
 /// Create a copy of AppSettings
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +28,20 @@ $AppSettingsCopyWith<AppSettings> get copyWith => _$AppSettingsCopyWithImpl<AppS
 @override
 bool operator ==(Object other) {
   final _this = this as AppSettings;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppSettings&&(identical(other.currencyCode, _this.currencyCode) || other.currencyCode == _this.currencyCode)&&(identical(other.periodStartDay, _this.periodStartDay) || other.periodStartDay == _this.periodStartDay)&&(identical(other.onboardingDone, _this.onboardingDone) || other.onboardingDone == _this.onboardingDone));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppSettings&&(identical(other.currencyCode, _this.currencyCode) || other.currencyCode == _this.currencyCode)&&(identical(other.periodStartDay, _this.periodStartDay) || other.periodStartDay == _this.periodStartDay)&&(identical(other.onboardingDone, _this.onboardingDone) || other.onboardingDone == _this.onboardingDone)&&(identical(other.profileName, _this.profileName) || other.profileName == _this.profileName));
 }
 
 
 @override
 int get hashCode {
   final _this = this as AppSettings;
-  return Object.hash(runtimeType,_this.currencyCode,_this.periodStartDay,_this.onboardingDone);
+  return Object.hash(runtimeType,_this.currencyCode,_this.periodStartDay,_this.onboardingDone,_this.profileName);
 }
 
 @override
 String toString() {
   final _this = this as AppSettings;
-  return 'AppSettings(currencyCode: ${_this.currencyCode}, periodStartDay: ${_this.periodStartDay}, onboardingDone: ${_this.onboardingDone})';
+  return 'AppSettings(currencyCode: ${_this.currencyCode}, periodStartDay: ${_this.periodStartDay}, onboardingDone: ${_this.onboardingDone}, profileName: ${_this.profileName})';
 }
 
 
@@ -51,7 +52,7 @@ abstract mixin class $AppSettingsCopyWith<$Res>  {
   factory $AppSettingsCopyWith(AppSettings value, $Res Function(AppSettings) _then) = _$AppSettingsCopyWithImpl;
 @useResult
 $Res call({
- String currencyCode, int periodStartDay, bool onboardingDone
+ String currencyCode, int periodStartDay, bool onboardingDone, String? profileName
 });
 
 
@@ -68,12 +69,13 @@ class _$AppSettingsCopyWithImpl<$Res>
 
 /// Create a copy of AppSettings
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? currencyCode = null,Object? periodStartDay = null,Object? onboardingDone = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? currencyCode = null,Object? periodStartDay = null,Object? onboardingDone = null,Object? profileName = freezed,}) {
   return _then(AppSettings(
 currencyCode: null == currencyCode ? _self.currencyCode : currencyCode // ignore: cast_nullable_to_non_nullable
 as String,periodStartDay: null == periodStartDay ? _self.periodStartDay : periodStartDay // ignore: cast_nullable_to_non_nullable
 as int,onboardingDone: null == onboardingDone ? _self.onboardingDone : onboardingDone // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,profileName: freezed == profileName ? _self.profileName : profileName // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -158,10 +160,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String currencyCode,  int periodStartDay,  bool onboardingDone)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String currencyCode,  int periodStartDay,  bool onboardingDone,  String? profileName)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AppSettings() when $default != null:
-return $default(_that.currencyCode,_that.periodStartDay,_that.onboardingDone);case _:
+return $default(_that.currencyCode,_that.periodStartDay,_that.onboardingDone,_that.profileName);case _:
   return orElse();
 
 }
@@ -179,10 +181,10 @@ return $default(_that.currencyCode,_that.periodStartDay,_that.onboardingDone);ca
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String currencyCode,  int periodStartDay,  bool onboardingDone)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String currencyCode,  int periodStartDay,  bool onboardingDone,  String? profileName)  $default,) {final _that = this;
 switch (_that) {
 case _AppSettings():
-return $default(_that.currencyCode,_that.periodStartDay,_that.onboardingDone);case _:
+return $default(_that.currencyCode,_that.periodStartDay,_that.onboardingDone,_that.profileName);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -199,10 +201,10 @@ return $default(_that.currencyCode,_that.periodStartDay,_that.onboardingDone);ca
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String currencyCode,  int periodStartDay,  bool onboardingDone)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String currencyCode,  int periodStartDay,  bool onboardingDone,  String? profileName)?  $default,) {final _that = this;
 switch (_that) {
 case _AppSettings() when $default != null:
-return $default(_that.currencyCode,_that.periodStartDay,_that.onboardingDone);case _:
+return $default(_that.currencyCode,_that.periodStartDay,_that.onboardingDone,_that.profileName);case _:
   return null;
 
 }
@@ -214,12 +216,14 @@ return $default(_that.currencyCode,_that.periodStartDay,_that.onboardingDone);ca
 
 
 class _AppSettings implements AppSettings {
-  const _AppSettings({required this.currencyCode, required this.periodStartDay, required this.onboardingDone});
+  const _AppSettings({required this.currencyCode, required this.periodStartDay, required this.onboardingDone, this.profileName});
   
 
 @override final  String currencyCode;
 @override final  int periodStartDay;
 @override final  bool onboardingDone;
+/// Trimmed and never blank. Null when the user gave no name.
+@override final  String? profileName;
 
 /// Create a copy of AppSettings
 /// with the given fields replaced by the non-null parameter values.
@@ -231,18 +235,18 @@ _$AppSettingsCopyWith<_AppSettings> get copyWith => __$AppSettingsCopyWithImpl<_
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AppSettings&&(identical(other.currencyCode, currencyCode) || other.currencyCode == currencyCode)&&(identical(other.periodStartDay, periodStartDay) || other.periodStartDay == periodStartDay)&&(identical(other.onboardingDone, onboardingDone) || other.onboardingDone == onboardingDone));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AppSettings&&(identical(other.currencyCode, currencyCode) || other.currencyCode == currencyCode)&&(identical(other.periodStartDay, periodStartDay) || other.periodStartDay == periodStartDay)&&(identical(other.onboardingDone, onboardingDone) || other.onboardingDone == onboardingDone)&&(identical(other.profileName, profileName) || other.profileName == profileName));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,currencyCode,periodStartDay,onboardingDone);
+    return Object.hash(runtimeType,currencyCode,periodStartDay,onboardingDone,profileName);
 }
 
 @override
 String toString() {
-    return 'AppSettings(currencyCode: $currencyCode, periodStartDay: $periodStartDay, onboardingDone: $onboardingDone)';
+    return 'AppSettings(currencyCode: $currencyCode, periodStartDay: $periodStartDay, onboardingDone: $onboardingDone, profileName: $profileName)';
 }
 
 
@@ -253,7 +257,7 @@ abstract mixin class _$AppSettingsCopyWith<$Res> implements $AppSettingsCopyWith
   factory _$AppSettingsCopyWith(_AppSettings value, $Res Function(_AppSettings) _then) = __$AppSettingsCopyWithImpl;
 @override @useResult
 $Res call({
- String currencyCode, int periodStartDay, bool onboardingDone
+ String currencyCode, int periodStartDay, bool onboardingDone, String? profileName
 });
 
 
@@ -270,12 +274,13 @@ class __$AppSettingsCopyWithImpl<$Res>
 
 /// Create a copy of AppSettings
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? currencyCode = null,Object? periodStartDay = null,Object? onboardingDone = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? currencyCode = null,Object? periodStartDay = null,Object? onboardingDone = null,Object? profileName = freezed,}) {
   return _then(_AppSettings(
 currencyCode: null == currencyCode ? _self.currencyCode : currencyCode // ignore: cast_nullable_to_non_nullable
 as String,periodStartDay: null == periodStartDay ? _self.periodStartDay : periodStartDay // ignore: cast_nullable_to_non_nullable
 as int,onboardingDone: null == onboardingDone ? _self.onboardingDone : onboardingDone // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,profileName: freezed == profileName ? _self.profileName : profileName // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 

@@ -167,7 +167,7 @@ void main() {
 
     test('an older file runs each step in order, then is checked', () {
       // Pretend the app is on schema 3 and the file on schema 1.
-      final file = fullFile();
+      final file = fullFile()..['schemaVersion'] = 1;
       final seen = <int>[];
       final result = BackupParser.parse(
         encode(file),
@@ -192,11 +192,40 @@ void main() {
 
     test('an older file with no step for its version is refused', () {
       final result = BackupParser.parse(
-        encode(fullFile()),
+        encode(fullFile()..['schemaVersion'] = 1),
         currentSchemaVersion: 2,
         schemaSteps: const {},
       );
       expect((result as BackupInvalid).problem, BackupProblem.unknownVersion);
+    });
+
+    test('a schema 1 file gets no profile name, and loses nothing', () {
+      final file = fullFile()..['schemaVersion'] = 1;
+      rowsIn(file, 'app_settings').first.remove('profile_name');
+
+      final doc = (_parse(encode(file)) as BackupValid).document;
+
+      expect(doc.schemaVersion, 2);
+      expect(doc.settings.profileName, isNull);
+      final expected = fullFile();
+      rowsIn(expected, 'app_settings').first['profile_name'] = null;
+      expect(doc.toJson(), expected);
+    });
+
+    test('a broken schema 1 file is still refused, not a crash', () {
+      _refusedAfter(
+        (f) => f
+          ..['schemaVersion'] = 1
+          ..remove('tables'),
+        BackupProblem.missingTable,
+      );
+      _refusedAfter((f) {
+        f['schemaVersion'] = 1;
+        f['tables'] = <String, Object?>{
+          ...f['tables']! as JsonMap,
+          'app_settings': ['not a row'],
+        };
+      }, BackupProblem.badField);
     });
   });
 
@@ -465,6 +494,27 @@ void main() {
       final file = fullFile();
       rowsIn(file, 'app_settings').first['currency_code'] = 'USD';
       expect(_parse(encode(file)), isA<BackupValid>());
+    });
+
+    test('a profile name is optional, and at most 30 characters', () {
+      final file = fullFile();
+      for (final (name, saved) in [
+        (null, null),
+        ('  ', null),
+        ('x' * 30, 'x' * 30),
+      ]) {
+        rowsIn(file, 'app_settings').first['profile_name'] = name;
+        final doc = (_parse(encode(file)) as BackupValid).document;
+        expect(doc.settings.profileName, saved);
+      }
+      _refusedAfter(
+        (f) => rowsIn(f, 'app_settings').first['profile_name'] = 'x' * 31,
+        BackupProblem.badValue,
+      );
+      _refusedAfter(
+        (f) => rowsIn(f, 'app_settings').first['profile_name'] = 7,
+        BackupProblem.badField,
+      );
     });
 
     test('a start day from 1 to 28', () {

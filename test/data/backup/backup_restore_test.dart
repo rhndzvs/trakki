@@ -5,18 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trakki/core/money/money.dart';
-import 'package:trakki/core/utils/date_only.dart';
 import 'package:trakki/data/backup/backup_restorer.dart';
 import 'package:trakki/data/database/app_database.dart';
 import 'package:trakki/data/providers.dart';
 import 'package:trakki/domain/backup/backup_document.dart';
 import 'package:trakki/domain/backup/backup_file_service.dart';
 import 'package:trakki/domain/backup/backup_parser.dart';
-import 'package:trakki/domain/calculators/dashboard_aggregator.dart';
-import 'package:trakki/domain/calculators/dashboard_range.dart';
-import 'package:trakki/domain/calculators/period_summary_batch.dart';
 import 'package:trakki/domain/models/allocation.dart';
-import 'package:trakki/domain/models/budget_period.dart';
 import 'package:trakki/domain/models/category.dart';
 import 'package:trakki/domain/models/income_source.dart';
 import 'package:trakki/domain/models/transaction.dart';
@@ -30,10 +25,8 @@ import 'package:trakki/domain/usecases/transaction_actions.dart';
 import 'package:trakki/features/backup/presentation/backup_messages.dart';
 
 import '../../support/fake_backup_file_service.dart';
+import '../../support/screen_numbers.dart';
 import '../test_harness.dart';
-
-// Nov 20, 2026, midday UTC: with start day 3, today's period is 2026-11.
-const List<String> _keys = ['2026-09', '2026-10', '2026-11'];
 
 /// A database with the app's real providers, a fixed clock, and a fake
 /// file service.
@@ -53,6 +46,8 @@ class _Env {
   }
 
   final AppDatabase db;
+
+  /// Midday UTC: with start day 3, today's period is 2026-11.
   final FakeClock clock = FakeClock(DateTime.utc(2026, 11, 20, 12));
   final FakeBackupFileService files = FakeBackupFileService();
   late final ProviderContainer c;
@@ -117,7 +112,7 @@ class _Env {
         startsInPeriod: '2026-09',
       ),
     );
-    for (final key in _keys) {
+    for (final key in seededKeys) {
       await read(preparePeriodProvider)(key);
     }
     await read(incomeActionsProvider).archive(gig.id);
@@ -175,61 +170,7 @@ class _Env {
   }
 
   /// Every number Budget and Overview show, for every period, as text.
-  Future<String> screenNumbers() async {
-    final from = DateTime.utc(2026, 1, 1);
-    final to = DateTime.utc(2026, 12, 31);
-    final results = PeriodSummaryBatch.build(
-      periods: [for (final k in _keys) BudgetPeriod.fromKey(k, 3)],
-      today: DateOnly.today(clock.call),
-      categories: await read(categoryRepositoryProvider).watchAll().first,
-      sources: await read(incomeSourceRepositoryProvider).watchAll().first,
-      allocations: await read(allocationRepositoryProvider)
-          .watchInKeyRange('2026-01', '2026-12')
-          .first,
-      periodIncomes: await read(periodIncomeRepositoryProvider)
-          .watchInKeyRange('2026-01', '2026-12')
-          .first,
-      periodBudgets: await read(periodBudgetRepositoryProvider)
-          .watchInKeyRange('2026-01', '2026-12')
-          .first,
-      transactions: await read(transactionRepositoryProvider)
-          .watchInRange(from, to)
-          .first,
-    );
-    final out = StringBuffer();
-    for (final r in results) {
-      final s = r.summary;
-      out.writeln(
-        '${r.period.key} income ${s.totalIncome} oneOff ${s.oneOffIncome} '
-        'allocated ${s.totalAllocated} left ${s.unallocated} '
-        'over ${s.overAllocatedBy} tx ${r.transactionCount}',
-      );
-      for (final i in s.incomeLines) {
-        out.writeln('  source ${i.source.name} ${i.income}');
-      }
-      for (final l in s.lines) {
-        out.writeln(
-          '  ${l.category.name} ${l.allocated} target ${l.target} '
-          'actual ${l.actual} remaining ${l.remaining} ${l.status}',
-        );
-      }
-    }
-    for (final range in const [AllTimeRange(), ThisPeriodRange()]) {
-      final d = DashboardAggregator.summarize(
-        results: results,
-        range: range,
-        currentKey: '2026-11',
-      );
-      out.writeln(
-        'overview $range income ${d.totalIncome} spent ${d.totalSpent} '
-        'saved ${d.totalSaved} periods ${d.periods.length}',
-      );
-      for (final t in d.categoryTotals) {
-        out.writeln('  ${t.category.name} ${t.actual} / ${t.budget}');
-      }
-    }
-    return out.toString();
-  }
+  Future<String> numbers() => screenNumbers(c, clock.call);
 }
 
 /// The tables of [d] as JSON, without the export time.
@@ -244,7 +185,7 @@ void main() {
       final source = _Env();
       await source.seedEverything();
       final before = await source.export();
-      final numbersBefore = await source.screenNumbers();
+      final numbersBefore = await source.numbers();
 
       // Sanity: the seed really has what this test is about.
       expect(before.incomeSources.where((s) => s.archived), hasLength(1));
@@ -270,7 +211,7 @@ void main() {
 
       final after = await target.export();
       expect(_tables(after), _tables(before));
-      expect(await target.screenNumbers(), numbersBefore);
+      expect(await target.numbers(), numbersBefore);
       // The empty database ends with no extra rows at all.
       final raw = await target.rawRows();
       for (final table in BackupTables.all) {

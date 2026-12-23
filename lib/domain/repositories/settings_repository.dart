@@ -15,4 +15,9 @@ abstract interface class SettingsRepository {
     int? periodStartDay,
     bool? onboardingDone,
   });
+
+  /// Saves the trimmed [name]. Null or blank clears it, which is why this is
+  /// not part of [update], where null means "leave it as it is". Throws
+  /// [ArgumentError] if the name is too long (`ProfileValidator`).
+  Future<AppSettings> setProfileName(String? name);
 }

@@ -35,6 +35,7 @@ extension AppSettingsRowMapper on AppSettingsRow {
     currencyCode: currencyCode,
     periodStartDay: periodStartDay,
     onboardingDone: onboardingDone,
+    profileName: profileName,
   );
 }
 

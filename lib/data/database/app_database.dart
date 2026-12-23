@@ -31,7 +31,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Also written into backups, and used to refuse a backup made by a
   /// newer schema.
-  static const int currentSchemaVersion = 1;
+  static const int currentSchemaVersion = 2;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -39,6 +39,22 @@ class AppDatabase extends _$AppDatabase {
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
+    onUpgrade: (m, from, to) async {
+      if (from > to) {
+        // An older app on a newer database. Refuse, and change nothing.
+        throw UnsupportedError('Database version $from is newer than $to');
+      }
+      // Drift saves the version only after this returns. Saving it here, in
+      // the same transaction as the steps, means an update cut short (a dead
+      // battery) leaves a clean old version, never a half-done one that
+      // would fail to upgrade again.
+      await transaction(() async {
+        if (from < 2) {
+          await m.addColumn(appSettingsTable, appSettingsTable.profileName);
+        }
+        await customStatement('PRAGMA user_version = $to');
+      });
+    },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
     },

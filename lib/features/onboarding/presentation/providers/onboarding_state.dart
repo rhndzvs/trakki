@@ -33,6 +33,9 @@ abstract class OnboardingState with _$OnboardingState {
     /// is on the setup steps, so going back returns to the page they left.
     /// Never saved: a new app start begins on page 1 again.
     @Default(0) int tourPage,
+
+    /// As typed. Optional: blank means no name.
+    @Default('') String profileName,
     @Default(AppSettings.defaultCurrencyCode) String currencyCode,
     @Default(AppSettings.defaultPeriodStartDay) int periodStartDay,
     @Default(StarterTemplates.blank) StarterTemplate template,

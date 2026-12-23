@@ -9,6 +9,9 @@ abstract class AppSettings with _$AppSettings {
     required String currencyCode,
     required int periodStartDay,
     required bool onboardingDone,
+
+    /// Trimmed and never blank. Null when the user gave no name.
+    String? profileName,
   }) = _AppSettings;
 
   static const String defaultCurrencyCode = 'PHP';

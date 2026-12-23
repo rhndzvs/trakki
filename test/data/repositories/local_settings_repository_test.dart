@@ -81,6 +81,35 @@ void main() {
     expect((await repo.get()).currencyCode, 'PHP');
   });
 
+  test('saves a trimmed profile name, and leaves the rest alone', () async {
+    await repo.update(currencyCode: 'USD', periodStartDay: 3);
+    clock.advance();
+
+    final saved = await repo.setProfileName('  Ana  ');
+
+    expect(saved.profileName, 'Ana');
+    expect(saved.currencyCode, 'USD');
+    expect(saved.periodStartDay, 3);
+    final row = await db.select(db.appSettingsTable).getSingle();
+    expect(row.updatedAt, clock.now);
+
+    // Other updates never touch the name.
+    expect((await repo.update(periodStartDay: 5)).profileName, 'Ana');
+  });
+
+  test('null or blank clears the profile name', () async {
+    for (final empty in [null, '', '   ']) {
+      await repo.setProfileName('Ana');
+      expect((await repo.setProfileName(empty)).profileName, isNull);
+    }
+  });
+
+  test('a profile name has at most 30 characters', () async {
+    expect((await repo.setProfileName('x' * 30)).profileName, 'x' * 30);
+    await expectLater(repo.setProfileName('y' * 31), throwsArgumentError);
+    expect((await repo.get()).profileName, 'x' * 30);
+  });
+
   test('rejects a start day outside 1 to 28', () async {
     expect(() => repo.update(periodStartDay: 0), throwsRangeError);
     expect(() => repo.update(periodStartDay: 29), throwsRangeError);
