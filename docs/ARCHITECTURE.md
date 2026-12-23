@@ -86,6 +86,7 @@ lib/
     models/                   # Category, IncomeSource, Allocation, Transaction, BudgetPeriod...
     repositories/             # abstract interfaces
     calculators/              # pure calculation logic, including period_categories.dart (which categories a period shows, see 9)
+                              # and getting_started.dart (which first steps are done, see 9)
     validators/               # pure input validators (see 11)
     templates/                # starter template definitions and the TemplateApplier interface
     usecases/                 # multi-repository actions: category_actions.dart, change_start_day.dart, create_backup.dart, export_transactions_csv.dart, finish_onboarding.dart, income_actions.dart, prepare_period.dart, restore_backup.dart, save_allocation.dart, transaction_actions.dart
@@ -115,7 +116,8 @@ lib/
     income/
     budget/
     transactions/
-    dashboard/
+    dashboard/                # the Home tab. The code keeps its first names: overview_screen, AppTab.overview, /overview;
+                              # widgets include getting_started_card
     settings/                 # settings_screen, income_sources_screen (/settings/income), income_source_sheet,
                               # categories_screen (/settings/categories), category_sheet, currency_sheet,
                               # start_day_sheet, data_section (the Data group), providers/settings_providers.dart,
@@ -317,9 +319,10 @@ The commute rate is written by two more methods:
 
 Index `transactions(occurred_on)` and `transactions(category_id, occurred_on)`.
 
-**Reads for many periods (Overview).** These load a whole range in one query each, live rows only, and never write:
+**Reads for many periods (Home).** These load a whole range in one query each, live rows only, and never write:
 
 - `AllocationRepository.watchInKeyRange(fromKey, toKey)`, `PeriodIncomeRepository.watchInKeyRange(fromKey, toKey)`, `PeriodBudgetRepository.watchInKeyRange(fromKey, toKey)`: rows whose `period_key` is between the two keys, both included (text comparison works because keys are `YYYY-MM`). A period with no `period_budgets` row uses the default (leftover goes to savings), as the calculator already does for `null`.
+- `AllocationRepository.watchAll()`: every live allocation in any period, for the getting-started steps (see 9).
 - `PeriodIncomeRepository.watchEarliestKey()`: the earliest `period_key` that has an income row, or null.
 - `TransactionRepository.watchEarliestDate()`: the earliest `occurred_on`, or null. Transactions for a range use the existing `watchInRange(from, to)`.
 
@@ -471,6 +474,16 @@ As built (`domain/calculators/`):
 
 Edge cases the tests cover: the PRD 6.5 reference case equals its `PeriodSummary`; inactive periods ignored; the start clamped to the first active period; gaps as zeros; nothing after today; archived categories with and without data; savings never spent; commute through rate × units; cumulative series; no data at all; custom range validation and clamping.
 
+### Getting-started steps
+
+`GettingStarted.from(sources, categories, allocations, transactions)` (`domain/calculators/getting_started.dart`) decides which of Home's three first steps are done (PRD 6.11). It takes live rows from **every** period, never only the current one, and archived sources and categories are passed too:
+
+- `addIncome`: any income source, or any income transaction.
+- `planBudget`: any allocation with `value > 0` on a category that is not deleted, in either mode and with or without income. A fixed zero (which `setUnitRate` can create) is not a plan.
+- `logExpense`: any expense transaction, savings deposits included.
+
+`hasActiveCategory` decides where "Plan your budget" goes. Nothing is stored.
+
 ## 10. State management
 
 - One repository provider per domain area (`transactionRepositoryProvider`, and so on).
@@ -493,11 +506,13 @@ Edge cases the tests cover: the PRD 6.5 reference case equals its `PeriodSummary
   - `transactionFormProvider` gives the add and edit sheet the currency, all categories in `sortOrder`, today, and the earliest date (the start of the oldest period that can be opened). It is auto-disposed, so "today" is worked out again each time a sheet opens.
   - `allCategoriesProvider` (every category, live) feeds Activity and the sheet. `AppShell` watches it, so this one database stream stays open on every tab and the sheet opens complete in its first frame, with no spinner or change of height. Until the first list has arrived after app start, the Add button does nothing; if loading fails, the button works and the sheet shows the error.
 - **Transactions are written through the `TransactionActions` use case** (`domain/usecases/transaction_actions.dart`): `add`, `edit`, and `delete` (a soft delete). Each runs in one `TransactionRunner` transaction that loads the category, checks every rule against `DateOnly.today(clock)`, and only then writes. A blank note is saved as null. Editing keeps `incomeSourceId` only while the transaction stays income. The Budget screen needs nothing extra: it already counts transactions through `PeriodSummaryCalculator`.
-- **Overview state** (`features/dashboard/presentation/providers/dashboard_providers.dart`):
+- **Home state** (`features/dashboard/presentation/providers/dashboard_providers.dart`):
   - `dashboardRangeProvider` (not auto-disposed `Notifier`) holds the `DashboardRange`, This period by default. It is separate from `selectedPeriodProvider`, so it never moves the Budget and Activity period, and it survives tab switches. It clamps a custom range back into bounds when today's period changes (a new day or a new start day).
-  - `dashboardSummaryProvider` waits for settings, today's key, `periodSetupProvider(today's key)` (so today's period has its income rows and plan; past periods are only read, never set up), and the earliest income key and transaction date. Its window runs from the earlier of those two up to today's period. It watches the window's allocations, income rows, period budgets, and transactions (stream families keyed by the window, so a new window shows loading, never old numbers), plus all categories and sources, then runs `PeriodSummaryBatch` and `DashboardAggregator`. Changing the range only re-slices the loaded window. `DashboardView` carries the summary, the `MoneyFormatter`, the range, and today's period.
+  - `dashboardSummaryProvider` waits for settings, today's key, `periodSetupProvider(today's key)` (so today's period has its income rows and plan; past periods are only read, never set up), and the earliest income key and transaction date. Its window runs from the earlier of those two up to today's period. It watches the window's allocations, income rows, period budgets, and transactions (stream families keyed by the window, so a new window shows loading, never old numbers), plus all categories and sources, then runs `PeriodSummaryBatch` and `DashboardAggregator`. Changing the range only re-slices the loaded window. `DashboardView` carries the summary, the getting-started steps, the `MoneyFormatter`, the range, and today's period.
+  - The steps (`GettingStarted`, see 9) need plans from every period, so they use `AllocationRepository.watchAll()`: a plan can sit in a period outside the window. The window always holds every transaction, because it starts at the earliest one and none is later than today.
 - **Settings** (`features/settings/`):
   - `/settings/income` and `/settings/categories` are children of the settings route inside the `ShellRoute`, so the tab bar stays. `AppTab.forLocation` maps them to Settings, so the Add button stays hidden.
+  - Home's getting-started card also opens them, and Budget, with `context.push`, so Back returns to Home. `AppShell` gets the location of the screen on top (`state.uri.path`), never the shell's `matchedLocation`, which stays on the tab the screen was pushed from: the highlighted tab and the Add button always follow the visible screen. Tapping a tab uses `context.go`, which drops any pushed screen.
   - `activeCategoryCountProvider` and `activeIncomeSourceCountProvider` (`providers/settings_providers.dart`) give the two counts on the Settings screen. They are not auto-disposed, so coming back to the tab shows the last counts at once. The lists on the sub-screens stay auto-disposed.
   - `categoryListsProvider` splits `watchAll()` into active and archived lists, each in `sortOrder`. `settingsCurrencyProvider` gives the saved currency.
   - `incomeSourceListsProvider` (`providers/income_source_providers.dart`) gives active and archived sources, oldest first, each with its first period and its income in today's period (`IncomeCalculator`, null when it has no row there). `incomeFormProvider` gives the add sheet today's period and the currency symbol.

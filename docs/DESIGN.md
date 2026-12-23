@@ -146,7 +146,7 @@ Layout rules:
 - Gap between sections: `xl` (24).
 - Minimum touch target: 48 × 48 dp.
 - Bottom tab bar height: `tabBarHeight` (64), plus the system navigation area below it (see section 9).
-- Room for the Add button: on screens that show the floating Add button (Overview, Budget, Activity), scrolling content ends with extra bottom padding `addButtonClearance` (88 = `lg` margin + the 56 dp button + `lg` gap). The last item can then scroll fully clear of the button and the tab bar. The value comes from `AppScaffold.contentBottomPadding(context)`, so screens without the button (Settings, onboarding) get 0. A screen's main scrolling list uses it as its bottom padding. `EmptyState` adds it by itself when it is a screen's whole content.
+- Room for the Add button: on screens that show the floating Add button (Home, Budget, Activity), scrolling content ends with extra bottom padding `addButtonClearance` (88 = `lg` margin + the 56 dp button + `lg` gap). The last item can then scroll fully clear of the button and the tab bar. The value comes from `AppScaffold.contentBottomPadding(context)`, so screens without the button (Settings, onboarding) get 0. A screen's main scrolling list uses it as its bottom padding. `EmptyState` adds it by itself when it is a screen's whole content.
 - A lone, centered button (the tour's "Get started") is at most `maxSingleButtonWidth` (280) wide. The intro tour's sizes live in `AppTourSize` (`app_spacing.dart`).
 - Label and value rows (such as Total income): the label takes the free width and wraps; it is never cut off. The value keeps its natural width, right-aligned at the row's end, and never takes more than half the row.
 - Content stays in one column on phones. Do not build multi-column layouts for v1.
@@ -242,7 +242,7 @@ Every reusable component lives in `lib/shared/widgets/`. This is the full list. 
 | `CategoryIcon` | A category's round icon (built) | Icon (`inline`) in its category color on a `surface2` circle (`xxl`). Takes the saved icon and color keys; unknown keys fall back. `CategoryIcon.custom` for a non-category icon (income). Used by `CategoryTile` and `TransactionTile` |
 | `SectionHeader` | Section title with optional action (built) | `title` style, marked as a heading for screen readers. The action is a text `AppButton` |
 | `CategoryTile` | Icon, name, allocated, actual, progress (built) | Used on budget screen and dashboard. Takes a `CategoryLine` and a formatter, does no math. Category icon in its category color on a `surface2` circle, name (2 lines), `StatusChip` with the section 11 text, `AppProgressBar`, then Allocated (Target for savings), Spent / Saved / Actual, and Left (To go for savings, never below zero). No allocation and nothing spent shows "Not set". An archived category also shows a neutral "Archived" `StatusChip` (no icon, no status color). Optional `onTap` |
-| `AppListTile` | One row in a settings list (built) | Optional leading widget, title, optional subtitle (`textSecondary`), optional trailing widget. 56 dp minimum (`listTileMinHeight`), one line each with ellipsis. When the subtitle loads later than the row, `reserveSubtitle: true` keeps an empty subtitle line until it arrives, so the row never changes height. With `onTap`, the whole row is pressable with the pressed overlay. Sits inside an `AppCard`, no border |
+| `AppListTile` | One row in a settings list (built) | Optional leading widget, title, optional subtitle (`textSecondary`), optional trailing widget. 56 dp minimum (`listTileMinHeight`), one line each with ellipsis; `titleMaxLines` (default 1) lets a title wrap where it must stay whole at large text. When the subtitle loads later than the row, `reserveSubtitle: true` keeps an empty subtitle line until it arrives, so the row never changes height. With `onTap`, the whole row is pressable with the pressed overlay. Sits inside an `AppCard`, no border |
 | `TransactionTile` | One transaction row (built) | `CategoryIcon` (income: `coins` in `primary`), the note or else the category name ("Income" for income), then "Category · Nov 3, 2026", and the signed amount through `MoneyText` ("-₱250.00", income "+₱1,000.00" in `success`). Text ends with ellipsis; the amount never takes more than half the row. Optional `onTap`, 48 dp minimum |
 | `AppProgressBar` | Progress toward an allocation (built) | Track `surface2`, fill uses status color, `radiusFull`, 8 dp tall. Fill clamped to 0–100%; animates with `AppMotion` |
 | `StatusChip` | Small label such as Over budget or On track (built) | Icon plus text. Background is the status container (`surface2` for neutral states), text `textPrimary`, icon in the status color. Colors and icons come from `StatusStyle` (section 11). No status: neutral label without an icon. Label centered with `labelHeightBehavior` (section 3) |
@@ -267,12 +267,12 @@ Bottom navigation with four tabs, plus one add button.
 
 | Tab | Icon | Content |
 |---|---|---|
-| Overview | `chartPieSlice` | Dashboard |
+| Home | `house` | Getting-started steps, then the dashboard |
 | Budget | `wallet` | Income, allocations, and category tracking for the selected period |
 | Activity | `receipt` | Transaction list |
 | Settings | `gearSix` | Categories, income sources, preferences |
 
-- A floating **Add** button (`plus`, `primary`) opens the add-transaction bottom sheet. It shows on Overview, Budget, and Activity.
+- A floating **Add** button (`plus`, `primary`) opens the add-transaction bottom sheet. It shows on Home, Budget, and Activity.
 - Use Material 3 `NavigationBar`, themed with `surface1`, no shadow, and a `primaryContainer` indicator.
 - The bar is `tabBarHeight` (64) tall instead of Material's default 80, set once in the theme. Labels always show. Flutter stops growing tab labels at 1.3x text size, so the tallest content is about 57 dp (32 indicator, 4 gap, 21 label) and fits at every text size. If labels should ever grow past 1.3x, the bar must grow too: a 2x label needs at least 68 dp.
 - System bars: the app draws edge to edge, with a transparent status bar and navigation bar, dark icons, and no system contrast scrim (`AppSystemBars`, applied once in `app.dart` and the app bar theme). The screen background (`surface0`) shows behind the status bar. The tab bar (`surface1`) fills the gesture area on the shell; on other screens the screen background does. `AppScaffold` keeps content clear of both bars.
@@ -296,17 +296,18 @@ Bottom navigation with four tabs, plus one add button.
   1. A piggy bank drawn in code (`PiggyBank` and `PiggyPainter`, a logo placeholder in `primarySoft`, `primary`, and `primaryContainer`). Three peso coins drop into its slot one after another and the pig dips a little as each lands.
   2. A "Total income" card (₱14,000.00), then Commute, Savings, Wants, and Family Support (Intern starter icons and colors) appear one by one, each counting up to its amount (₱1,760.00, ₱4,200.00, ₱2,800.00, ₱4,200.00) while its bar fills to its share. Then "Unallocated" ₱1,040.00 fades in.
   3. Wants ("On track" the whole time) and Savings, with an empty "Today" list. The "+" pulses, "Lunch" (−₱350.00, Wants) slides in, the Wants bar grows and Left counts down to ₱2,450.00. Then a ₱500.00 savings deposit slides in on top and Savings moves forward. No warning look anywhere.
-- "I already have a backup" (loading while the file is read) opens the file picker and then the restore sheet, without "Back up current data first" (there is nothing to keep yet). After a restore the app opens on Overview. A file that cannot be restored shows a danger `WarningBanner` above the button and stays where it is; cancelling the picker does nothing.
+- "I already have a backup" (loading while the file is read) opens the file picker and then the restore sheet, without "Back up current data first" (there is nothing to keep yet). After a restore the app opens on Home. A file that cannot be restored shows a danger `WarningBanner` above the button and stays where it is; cancelling the picker does nothing.
 
 *Setup steps.* Step dots on top count only these three, with a back button; the main button is pinned at the bottom.
 1. Basics: currency as `ChoiceTile`s (PHP selected), and the budget month start day as a −/+ stepper (1 to 28) with one sentence explaining it. Under "Continue", the small text button "I already have a backup" (the same flow as on tour page 1, because Skip jumps past that page).
 2. Template: Blank, 50/30/20, and Intern starter as `ChoiceTile`s with a one-line description each.
 3. Income (optional): name, pay model (Fixed or Per day, Per day pre-selected for Intern starter), and an `AmountField` labelled "Amount each month" or "Daily rate". "Start tracking" (with loading state) and a "Skip for now" text button. If saving fails, a `WarningBanner` says nothing was saved.
 
-**Overview.** Date range selector on top. A big total-income or net figure, then KPI cards in a two-column grid, then the four chart cards stacked vertically.
+**Home** (`OverviewScreen` in the code). The getting-started card first, until its steps are done. Then the date range selector. A big total-income or net figure, then KPI cards in a two-column grid, then the four chart cards stacked vertically.
 
 What is built:
-- Range chips (`AppChoiceChip`, one row that scrolls sideways): This period (default), Last 3, Last 6, All time, Custom. The choice is the Overview's own (not the Budget and Activity period) and survives tab switches.
+- Getting-started card (`GettingStartedCard`, an `AppCard`, rules in PRD 6.11): the heading "Getting started", "1 of 3 done" under it, then three `AppListTile`s: "Add your income", "Plan your budget", "Log your first expense". A done step has `checkCircle` in `success` and "Done", and cannot be tapped. A step left has `circle` in `textSecondary`, "To do", and `caretRight`, and the whole row opens it. Each row is one announcement ("Add your income, To do"). Titles wrap at large text. It loads with the rest of the screen, so it never flashes.
+- Range chips (`AppChoiceChip`, one row that scrolls sideways): This period (default), Last 3, Last 6, All time, Custom. The choice is Home's own (not the Budget and Activity period) and survives tab switches.
 - Custom opens a sheet "Custom range" with "From" and "To" `MonthSwitcher`s (24 periods back up to today's period). From after To shows the danger banner "Pick a From month that is not after To." and disables Save.
 - Under the chips, a caption "Nov 3, 2026 - Dec 2, 2026 · 2 periods" (`DateFormatter.day`, "1 period" for one). The range starts no earlier than the first period with data and ends no later than today's, so Last 6 with data in two periods says "2 periods".
 - `KpiCard.hero` "Total income". Then rows of two `KpiCard`s: "Total spent", "Total saved", then one per category in `sortOrder` (archived ones last, with the caption "Archived"), each with its `CategoryIcon`. An odd last card takes the full row.
@@ -316,7 +317,7 @@ What is built:
   3. "Savings progress" ("Running total since the start of the range."): cumulative saved in `primary`, cumulative target dashed in `primarySoft`, with a legend. Empty: "No savings category yet. Add one in Settings."
   4. "Budget versus actual" ("For savings, the budget is the target."): grouped bars per category, Budget in `primarySoft` and Actual in `primary`, with a legend. Empty: "No categories yet. Add some in Settings."
 - No danger color in any chart; savings never looks like a warning.
-- No period with data at all: `EmptyState` "Nothing to show yet. Add income and log a few expenses to see your overview." A range that ends before the first period with data: "Nothing in this range." Loading and error states ("Try again").
+- No period with data at all: only the getting-started card, which is this screen's empty state. A range that ends before the first period with data: "Nothing in this range." Loading and error states ("We couldn't load this screen. Your data is still on this phone." with "Try again").
 - The list ends with the Add button clearance; the Add button opens the transaction sheet.
 
 **Budget.** `MonthSwitcher` on top. A card with income sources (editable workdays, calculated income). A card with allocations (percent or fixed, calculated amount beside each). An "Unallocated" row that is always visible, with an "Add to savings" toggle. A list of `CategoryTile`s with progress. Over-allocation shows a `WarningBanner` at the top.
@@ -344,7 +345,7 @@ What is built so far:
 - Transactions grouped by day: newest day first, under a small date header ("Nov 3, 2026", `label` style), newest first within a day. Each row is a `TransactionTile`; tapping it opens the edit sheet.
 - No transactions in the period: `EmptyState` "No expenses yet. Tap + to log your first one.". A filter with no matches: "Nothing here for this filter." with a "Show all" action. Loading and error states. The list ends with the Add button clearance.
 
-**Add transaction sheet.** Opened by the Add button on Overview, Budget, and Activity, or by tapping a transaction (edit mode).
+**Add transaction sheet.** Opened by the Add button on Home, Budget, and Activity, by "Log your first expense" on Home, or by tapping a transaction (edit mode).
 - It opens at its full height with its final title: no spinner first, and no jump.
 - Order: a large `AmountField` ("Amount"), then `AppSegmentedControl` Expense / Income, then the category as `AppChoiceChip`s with each category's icon (expenses only), then `DateField` "Date" (default today, no later than today, as early as the oldest period that can be opened), then "Note (optional)" (up to 200 characters, three lines).
 - Category choices: active categories in `sortOrder`, without rate × quantity ones. When editing, the transaction's own category stays offered even if it was archived since. With nothing to choose: `EmptyState` "No categories to spend from yet. Add one in Settings." Income still works.
@@ -366,7 +367,7 @@ What is built so far:
 - Title "Restore backup", then "Made on Nov 20, 2026" (`DateFormatter.day`, local day), then `CalculatedField.text`s "Transactions", "Categories", and "Income sources" with the counts in the file.
 - A danger `WarningBanner`: "Restoring replaces everything on this phone. This cannot be undone. Back up first if you want to keep what is here."
 - From Settings only: the "not encrypted" line, and a tonal "Back up current data first" button above the primary "Replace all data". Backing up first keeps the sheet open and confirms inside it with a `checkCircle` (`success`) and "Backup file ready", not a snackbar, which would cover the buttons. Opening the sheet hides any snackbar for the same reason.
-- "Replace all data" shows its loading state, and both buttons are disabled while anything is working. On success the sheet closes, the snackbar says "Backup restored", and Budget, Activity, and Overview go back to today's period. On failure a danger banner in the sheet says "We couldn't restore that backup, so nothing was changed. Please try again."
+- "Replace all data" shows its loading state, and both buttons are disabled while anything is working. On success the sheet closes, the snackbar says "Backup restored", and Budget, Activity, and Home go back to today's period. On failure a danger banner in the sheet says "We couldn't restore that backup, so nothing was changed. Please try again."
 
 **Income sources** (`/settings/income`, inside the tab shell so the tab bar stays; back button in the app bar, no Add button).
 - A tonal "Add income source" button on top, then the active sources, oldest first. Each is an `AppCard` with an `AppListTile`: the income icon (`coins` in `primary`, as on income transactions), the name, "Per day · Since Nov 3, 2026" (pay model and the first day of the period it started in), and on the right its income this period through `MoneyText` (only when it has an entry this period; never more than half the row). Tapping one opens the edit sheet.

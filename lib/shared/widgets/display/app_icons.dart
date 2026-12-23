@@ -26,8 +26,8 @@ abstract final class AppIcons {
     fontPackage: _package,
     matchTextDirection: true,
   );
-  static const IconData chartPieSliceFill = IconData(
-    0xe15a,
+  static const IconData houseFill = IconData(
+    0xe2c2,
     fontFamily: _fill,
     fontPackage: _package,
     matchTextDirection: true,

@@ -135,7 +135,7 @@ This is the original internship setup, kept as a template:
 | Wants | Spending | 20% |
 | Family Support | Spending | 30% |
 
-It also creates one income source with the Per day pay model. The user enters their own daily rate.
+The template itself creates no income source. Onboarding's income step has the Per day pay model pre-selected, and a source is created only when the user enters income there (their own daily rate). Skipping that step creates none.
 
 Reference calculation (daily rate ₱700, 20 workdays, 8 onsite days):
 
@@ -149,7 +149,7 @@ Reference calculation (daily rate ₱700, 20 workdays, 8 onsite days):
 - Fields: type (income or expense), amount, category (for expenses), date, optional note.
 - Rules: the amount is more than zero. The date is today or earlier, never in the future. The note is at most 200 characters. An expense needs a category, and income has none.
 - An expense can use any active Spending or Savings category. Rate × quantity categories are not offered, because their actual comes from the quantity, not from transactions. Archived categories are not offered for new transactions; a transaction that already has one keeps it when edited.
-- Add from the Add button on Overview, Budget, and Activity (Settings has none).
+- Add from the Add button on Home, Budget, and Activity (Settings has none).
 - List grouped by day for the viewed period (the same period as the Budget tab), filterable by All, Income, or one category at a time. The filter resets when the period changes.
 - Edit and delete. Editing can change any field, including type. Deleting asks for confirmation first, and is a soft delete (see ARCHITECTURE.md).
 - Category totals are always calculated from transactions. Users never type a category total directly.
@@ -169,7 +169,7 @@ Warnings always use an icon and text, not only color.
 
 ### 6.8 Dashboard
 
-The dashboard works for any date range. Presets: This period, Last 3 periods, Last 6 periods, All time, Custom.
+The dashboard is the first tab, called **Home** in the app. It works for any date range. Presets: This period, Last 3 periods, Last 6 periods, All time, Custom.
 
 KPI cards:
 
@@ -193,8 +193,8 @@ Rules:
 - **Active periods.** A period counts only if it has income above zero or at least one transaction. Empty months (for example ones created just by browsing to them) never count toward totals, and their plan is not counted as budget.
 - **Range limits.** A range never ends after today's period and never starts before the first active period, so "Last 6 periods" with data in only two periods shows two periods. Inactive periods inside a range stay on the charts as zeros, so time is not skipped. A custom range picks a From and a To month, from 24 periods back up to today's period, with From not after To.
 - An archived category appears only if it has an allocation or transactions in a period of the range, after the active categories, marked "Archived".
-- The chosen range is the Overview's own: it does not change the period shown on Budget and Activity, and it stays when switching tabs.
-- If no period has any data yet, the Overview says so instead of showing zeros.
+- The chosen range is Home's own: it does not change the period shown on Budget and Activity, and it stays when switching tabs.
+- If no period has any data yet, Home shows the getting-started card (6.11) instead of zeros.
 
 ### 6.9 Settings
 
@@ -211,10 +211,27 @@ Rules:
 - **Restore from backup** lets the user pick a backup file. Before anything changes, a preview shows when the backup was made and how many transactions, categories, and income sources it has, with the warning "Restoring replaces everything on this phone. This cannot be undone. Back up first if you want to keep what is here." The user can back up the current data first from the same sheet, then choose "Replace all data".
 - A restore **replaces all data**; it never merges. It is all or nothing: if anything fails, the phone keeps exactly what it had. Deleted transactions are not in a backup, so they do not come back.
 - A file that is not a Trakki backup, is damaged, is over 20 MB, or comes from a newer app version is refused with a plain message, and nothing changes.
-- After a restore, every tab shows the restored data, and Budget, Activity, and Overview go back to today's period.
+- After a restore, every tab shows the restored data, and Budget, Activity, and Home go back to today's period.
 - **Export transactions (CSV)** makes a spreadsheet file of every transaction (Date, Type, Category, Amount, Note), oldest first, and opens the share sheet. With no transactions it says "No transactions to export yet." A CSV cannot be restored.
 - All of this works offline and needs no permissions.
 - Not included: encryption, automatic or scheduled backups, a "last backed up" date, cloud upload, importing a CSV, merging two backups, and other file formats.
+
+### 6.11 Getting started
+
+Home shows a card with three first steps until all three are done. Each step says "Done" or "To do", with an icon.
+
+| Step | Done when | Opens |
+|---|---|---|
+| Add your income | There is an income source (archived ones count) or an income transaction | Income sources |
+| Plan your budget | A category has a percent or amount above zero in any period (archived categories count) | Categories when there is no active category, otherwise Budget |
+| Log your first expense | There is an expense transaction in any category, savings deposits included | The add transaction sheet |
+
+- The steps are worked out from the saved data every time. Nothing about them is stored, so after a restore they follow the restored data.
+- Every period counts, so a new month never brings the card back. Archiving never does either. Deleting can: without its only expense, the last step is to do again.
+- A percent counts even while there is no income yet.
+- With no data at all, the card is all Home shows. With some data, it sits above the totals and charts. With all three done, it is gone.
+- Going back from a screen a step opened returns to Home.
+- Already done after onboarding: Blank none, 50/30/20 and Intern starter "Plan your budget". Entering income during onboarding also finishes "Add your income".
 
 ## 7. Formatting rules
 

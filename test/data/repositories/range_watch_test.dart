@@ -57,6 +57,9 @@ void main() {
 
     final rows = await allocations.watchInKeyRange('2026-09', '2026-11').first;
     expect(rows.map((a) => a.periodKey), ['2026-09', '2026-11']);
+
+    final all = await allocations.watchAll().first;
+    expect(all.map((a) => a.periodKey), ['2026-08', '2026-09', '2026-11']);
   });
 
   test('income rows in a key range, and the earliest key', () async {

@@ -14,11 +14,15 @@ import '../../../app/theme/app_text_styles.dart';
 /// row then keeps an empty subtitle line while [subtitle] is null, so
 /// nothing moves when the text arrives.
 ///
+/// The title is one line; set [titleMaxLines] where it must wrap instead of
+/// being cut off at large text sizes.
+///
 /// It has no background of its own, so it sits on the card it is in.
 class AppListTile extends StatelessWidget {
   const AppListTile({
     required this.title,
     super.key,
+    this.titleMaxLines = 1,
     this.leading,
     this.subtitle,
     this.reserveSubtitle = false,
@@ -27,6 +31,7 @@ class AppListTile extends StatelessWidget {
   });
 
   final String title;
+  final int titleMaxLines;
   final String? subtitle;
   final bool reserveSubtitle;
   final Widget? leading;
@@ -56,7 +61,7 @@ class AppListTile extends StatelessWidget {
                   Text(
                     title,
                     style: AppTextStyles.bodyStrong,
-                    maxLines: 1,
+                    maxLines: titleMaxLines,
                     overflow: TextOverflow.ellipsis,
                   ),
                   if (sub != null)

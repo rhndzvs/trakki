@@ -104,7 +104,9 @@ void main() {
     expect(find.byType(OnboardingScreen), findsNothing);
     final nav = tester.widget<NavigationBar>(find.byType(NavigationBar));
     expect(nav.selectedIndex, 0);
-    expect(find.text('Overview'), findsWidgets);
+    // The tab label and the screen title.
+    expect(find.text('Home'), findsNWidgets(2));
+    expect(find.text('Overview'), findsNothing);
     await closeApp(tester);
   });
 

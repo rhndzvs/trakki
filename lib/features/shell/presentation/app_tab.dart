@@ -4,11 +4,12 @@ import '../../../shared/widgets/display/app_icons.dart';
 
 /// The four bottom navigation tabs (DESIGN.md section 9), in order.
 enum AppTab {
+  /// Shown to the user as "Home". The code keeps its first name.
   overview(
     '/overview',
-    'Overview',
-    AppIcons.chartPieSlice,
-    AppIcons.chartPieSliceFill,
+    'Home',
+    AppIcons.house,
+    AppIcons.houseFill,
     showsAddButton: true,
   ),
   budget(

@@ -243,7 +243,7 @@ void main() {
       expect(find.text('Lunch'), findsOneWidget);
       expect(find.text('Old coffee'), findsNothing);
 
-      await goTo(tester, 'Overview');
+      await goTo(tester, 'Home');
       expect(find.text('₱15,000.00'), findsWidgets);
     });
   });

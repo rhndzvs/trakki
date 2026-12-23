@@ -12,7 +12,9 @@ import 'package:trakki/domain/usecases/category_actions.dart';
 import 'package:trakki/domain/usecases/finish_onboarding.dart';
 import 'package:trakki/features/dashboard/presentation/screens/overview_screen.dart';
 import 'package:trakki/features/dashboard/presentation/widgets/custom_range_sheet.dart';
+import 'package:trakki/features/dashboard/presentation/widgets/getting_started_card.dart';
 import 'package:trakki/features/dashboard/presentation/widgets/overview_charts.dart';
+import 'package:trakki/features/dashboard/presentation/widgets/range_chips.dart';
 import 'package:trakki/shared/widgets/buttons/app_button.dart';
 import 'package:trakki/shared/widgets/cards/kpi_card.dart';
 import 'package:trakki/shared/widgets/display/money_text.dart';
@@ -179,7 +181,7 @@ void main() {
 
     // The choice survives a tab switch.
     await goTo(tester, 'Budget');
-    await goTo(tester, 'Overview');
+    await goTo(tester, 'Home');
     expect(caption('Oct 3, 2026 - Dec 2, 2026 · 2 periods'), findsOneWidget);
     await h.close(tester);
   });
@@ -261,12 +263,13 @@ void main() {
     await h.close(tester);
   });
 
-  testWidgets('an empty database shows the whole-screen empty state', (
+  testWidgets('an empty database shows only the getting-started card', (
     tester,
   ) async {
     await h.onboard(tester, template: StarterTemplates.blank, income: null);
     await launch(tester);
-    expect(find.text(OverviewScreen.noDataMessage), findsOneWidget);
+    expect(find.byType(GettingStartedCard), findsOneWidget);
+    expect(find.byType(RangeChips), findsNothing);
     expect(find.byType(KpiCard), findsNothing);
     await h.close(tester);
   });

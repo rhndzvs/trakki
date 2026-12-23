@@ -78,8 +78,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         pageBuilder: (context, state) => _page(state, const OnboardingScreen()),
       ),
       ShellRoute(
+        // Not `matchedLocation`: that stays on the tab a screen was pushed
+        // from, so Income sources opened from Home would count as Home.
         builder: (context, state, child) =>
-            AppShell(location: state.matchedLocation, child: child),
+            AppShell(location: state.uri.path, child: child),
         routes: [
           GoRoute(
             path: AppTab.overview.path,

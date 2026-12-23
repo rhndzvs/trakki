@@ -59,6 +59,18 @@ class LocalAllocationRepository implements AllocationRepository {
           .watch()
           .map((rows) => rows.map((r) => r.toDomain()).toList());
 
+  @override
+  Stream<List<Allocation>> watchAll() =>
+      (_db.select(_table)
+            ..where((t) => t.deletedAt.isNull())
+            ..orderBy([
+              (t) => OrderingTerm.asc(t.periodKey),
+              (t) => OrderingTerm.asc(t.createdAt),
+              (t) => OrderingTerm.asc(t.id),
+            ]))
+          .watch()
+          .map((rows) => rows.map((r) => r.toDomain()).toList());
+
   Future<AllocationRow?> _live(String periodKey, String categoryId) =>
       (_db.select(
         _table,

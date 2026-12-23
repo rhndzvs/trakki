@@ -11,6 +11,9 @@ abstract interface class AllocationRepository {
   /// query. No guaranteed order.
   Stream<List<Allocation>> watchInKeyRange(String fromKey, String toKey);
 
+  /// Every live allocation, in any period. No guaranteed order.
+  Stream<List<Allocation>> watchAll();
+
   /// Sets the allocation for a category in a period. Updates the existing one
   /// if there is one (keeping its units), otherwise creates it.
   ///

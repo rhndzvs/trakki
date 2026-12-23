@@ -71,4 +71,20 @@ void main() {
     expect(title.overflow, TextOverflow.ellipsis);
     expect(title.maxLines, 1);
   });
+
+  testWidgets('titleMaxLines lets a long title wrap', (tester) async {
+    Future<double> height(int lines) async {
+      await pumpInApp(
+        tester,
+        SizedBox(
+          width: 200,
+          child: AppListTile(title: 'Long ' * 30, titleMaxLines: lines),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      return tester.getSize(find.byType(AppListTile)).height;
+    }
+
+    expect(await height(3), greaterThan(await height(1)));
+  });
 }

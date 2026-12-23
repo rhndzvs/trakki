@@ -6,6 +6,7 @@ import '../../../../core/utils/date_only.dart';
 import '../../../../data/providers.dart';
 import '../../../../domain/calculators/dashboard_aggregator.dart';
 import '../../../../domain/calculators/dashboard_range.dart';
+import '../../../../domain/calculators/getting_started.dart';
 import '../../../../domain/calculators/period_summary_batch.dart';
 import '../../../../domain/models/allocation.dart';
 import '../../../../domain/models/budget_period.dart';
@@ -65,12 +66,16 @@ class DashboardRangeNotifier extends Notifier<DashboardRange> {
 class DashboardView {
   const DashboardView({
     required this.summary,
+    required this.gettingStarted,
     required this.formatter,
     required this.range,
     required this.currentPeriod,
   });
 
   final DashboardSummary summary;
+
+  /// From every period, whatever [range] is.
+  final GettingStarted gettingStarted;
   final MoneyFormatter formatter;
   final DashboardRange range;
 
@@ -95,6 +100,12 @@ final _allCategoriesProvider = StreamProvider.autoDispose<List<Category>>(
 
 final _allSourcesProvider = StreamProvider.autoDispose<List<IncomeSource>>(
   (ref) => ref.watch(incomeSourceRepositoryProvider).watchAll(),
+);
+
+/// Plans in every period, for the getting-started steps: a plan can sit in a
+/// period outside the loaded window (one with no income or transactions).
+final _allAllocationsProvider = StreamProvider.autoDispose<List<Allocation>>(
+  (ref) => ref.watch(allocationRepositoryProvider).watchAll(),
 );
 
 final _allocationsProvider = StreamProvider.autoDispose
@@ -182,6 +193,7 @@ final dashboardSummaryProvider =
 
       final categories = ref.watch(_allCategoriesProvider);
       final sources = ref.watch(_allSourcesProvider);
+      final allAllocations = ref.watch(_allAllocationsProvider);
       final allocations = ref.watch(_allocationsProvider(window));
       final periodIncome = ref.watch(_periodIncomeProvider(window));
       final periodBudgets = ref.watch(_periodBudgetsProvider(window));
@@ -189,6 +201,7 @@ final dashboardSummaryProvider =
       final inputs = <AsyncValue<Object?>>[
         categories,
         sources,
+        allAllocations,
         allocations,
         periodIncome,
         periodBudgets,
@@ -230,6 +243,14 @@ final dashboardSummaryProvider =
             results: results,
             range: range,
             currentKey: currentKey,
+          ),
+          // The window starts at the earliest transaction and none can be
+          // later than today, so these are all of them.
+          gettingStarted: GettingStarted.from(
+            sources: sources.requireValue,
+            categories: categories.requireValue,
+            allocations: allAllocations.requireValue,
+            transactions: transactions.requireValue,
           ),
           formatter: MoneyFormatter(symbol: currency.symbol),
           range: range,
