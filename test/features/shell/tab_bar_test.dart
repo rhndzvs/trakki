@@ -9,6 +9,7 @@ import 'package:trakki/app/theme/app_theme.dart';
 import 'package:trakki/data/providers.dart';
 import 'package:trakki/features/shell/presentation/app_shell.dart';
 import 'package:trakki/features/shell/presentation/app_tab.dart';
+import 'package:trakki/features/transactions/presentation/providers/transaction_providers.dart';
 import 'package:trakki/shared/widgets/display/app_icon.dart';
 import 'package:trakki/shared/widgets/navigation/app_scaffold.dart';
 
@@ -50,6 +51,7 @@ void main() {
         overrides: [
           // The bar needs no data, so no database is opened.
           currentPeriodReadyProvider.overrideWith((ref) async => '2026-11'),
+          allCategoriesProvider.overrideWith((ref) => Stream.value(const [])),
         ],
         child: MaterialApp(
           theme: AppTheme.light,

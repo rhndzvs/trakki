@@ -14,9 +14,16 @@ import '../../../shell/presentation/providers/period_providers.dart';
 
 /// Every category, archived ones included, so old transactions can still
 /// show their category's name and icon.
-final _allCategoriesProvider = StreamProvider.autoDispose<List<Category>>(
-  (ref) => ref.watch(categoryRepositoryProvider).watchAll(),
-);
+///
+/// `AppShell` watches this for as long as the tabs are open, so the
+/// transaction sheet has its categories in its first frame and never opens
+/// half ready. Only this live list is kept, not [transactionFormProvider]:
+/// that one works out "today" each time a sheet opens.
+final allCategoriesProvider = StreamProvider.autoDispose<List<Category>>((ref) {
+  // Kept across tabs, so it reads again after a restore.
+  ref.watch(dataEpochProvider);
+  return ref.watch(categoryRepositoryProvider).watchAll();
+});
 
 /// Categories sorted by `sortOrder` (then name and id, [compareCategories]).
 /// Never relies on repository order.
@@ -77,7 +84,7 @@ class TransactionFormData {
 final transactionFormProvider =
     Provider.autoDispose<AsyncValue<TransactionFormData>>((ref) {
       final settings = ref.watch(settingsStreamProvider);
-      final categories = ref.watch(_allCategoriesProvider);
+      final categories = ref.watch(allCategoriesProvider);
       for (final input in <AsyncValue<Object?>>[settings, categories]) {
         if (input.hasError) {
           return AsyncError(
@@ -182,7 +189,7 @@ final activityViewProvider = Provider.autoDispose<AsyncValue<ActivityView>>((
   }
 
   final settings = ref.watch(settingsStreamProvider);
-  final categories = ref.watch(_allCategoriesProvider);
+  final categories = ref.watch(allCategoriesProvider);
   final transactions = ref.watch(_periodTransactionsProvider(period));
   final filter = ref.watch(activityFilterProvider);
   final inputs = <AsyncValue<Object?>>[settings, categories, transactions];

@@ -345,6 +345,7 @@ What is built so far:
 - No transactions in the period: `EmptyState` "No expenses yet. Tap + to log your first one.". A filter with no matches: "Nothing here for this filter." with a "Show all" action. Loading and error states. The list ends with the Add button clearance.
 
 **Add transaction sheet.** Opened by the Add button on Overview, Budget, and Activity, or by tapping a transaction (edit mode).
+- It opens at its full height with its final title: no spinner first, and no jump.
 - Order: a large `AmountField` ("Amount"), then `AppSegmentedControl` Expense / Income, then the category as `AppChoiceChip`s with each category's icon (expenses only), then `DateField` "Date" (default today, no later than today, as early as the oldest period that can be opened), then "Note (optional)" (up to 200 characters, three lines).
 - Category choices: active categories in `sortOrder`, without rate × quantity ones. When editing, the transaction's own category stays offered even if it was archived since. With nothing to choose: `EmptyState` "No categories to spend from yet. Add one in Settings." Income still works.
 - Title: "Add expense", "Add income", or "Add to savings" when a Savings category is picked. In edit mode: "Edit expense", "Edit income", "Edit savings deposit".
