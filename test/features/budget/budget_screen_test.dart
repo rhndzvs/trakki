@@ -599,14 +599,8 @@ void main() {
     await onboard(tester, template: StarterTemplates.blank);
     await openBudget(tester);
 
-    expect(
-      find.text('No income yet. Add an income source in Settings.'),
-      findsOneWidget,
-    );
-    expect(
-      find.text('No categories yet. Add some in Settings.'),
-      findsOneWidget,
-    );
+    expect(find.text('No income for this period yet'), findsOneWidget);
+    expect(find.text('No categories yet'), findsOneWidget);
     await close(tester);
   });
 

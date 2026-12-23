@@ -125,10 +125,7 @@ void main() {
     await onboardBlank(tester);
     await launch(tester);
     await goTo(tester, 'Budget');
-    expect(
-      find.text('No income yet. Add an income source in Settings.'),
-      findsOneWidget,
-    );
+    expect(find.text('No income for this period yet'), findsOneWidget);
 
     await openIncome(tester);
     expect(find.text(IncomeSourcesScreen.emptyMessage), findsOneWidget);
@@ -151,10 +148,7 @@ void main() {
     await h.settle(tester);
     expect(find.text('Oct 3 - Nov 2, 2026'), findsOneWidget);
     expect(find.text('Allowance'), findsNothing);
-    expect(
-      find.text('No income yet. Add an income source in Settings.'),
-      findsOneWidget,
-    );
+    expect(find.text('No income in this period'), findsOneWidget);
     expect(await keysOf(tester, 'Allowance'), {'2026-11'});
 
     // A source that started in October does get its October row.
@@ -407,10 +401,7 @@ void main() {
     await goTo(tester, 'Budget');
     expect(find.text('Nov 20 - Dec 19, 2026'), findsOneWidget);
     expect(find.text('Allowance'), findsWidgets);
-    expect(
-      find.text('No income yet. Add an income source in Settings.'),
-      findsNothing,
-    );
+    expect(find.text('No income for this period yet'), findsNothing);
     expect(find.textContaining('over your income'), findsNothing);
     final source = await h.run(
       tester,

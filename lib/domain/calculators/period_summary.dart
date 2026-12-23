@@ -100,4 +100,14 @@ class PeriodSummary {
 
   /// One per category, in sort order.
   final List<CategoryLine> lines;
+
+  /// Whether the totals say anything yet: the period has a source entry,
+  /// income, or an allocated amount. Otherwise every total is zero.
+  ///
+  /// A source entry counts even at zero, so the totals do not appear (and
+  /// push the fields down) while the user types the first workdays.
+  bool get hasTotals =>
+      incomeLines.isNotEmpty ||
+      totalIncome.isPositive ||
+      totalAllocated.isPositive;
 }

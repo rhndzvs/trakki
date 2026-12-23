@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_colors.dart';
@@ -17,6 +18,7 @@ import '../../../../shared/widgets/feedback/empty_state.dart';
 import '../../../../shared/widgets/inputs/amount_field.dart';
 import '../../../../shared/widgets/inputs/calculated_field.dart';
 import '../../../../shared/widgets/inputs/count_field.dart';
+import '../../../settings/presentation/screens/settings_screen.dart';
 import '../providers/budget_summary_provider.dart';
 
 /// This period's income: one block per source, plus one-off income.
@@ -28,18 +30,16 @@ class IncomeSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final summary = view.summary;
+    final hasSources = summary.incomeLines.isNotEmpty;
+    final hasOneOff = summary.oneOffIncome.isPositive;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
         const SectionHeader(title: 'Income'),
         const SizedBox(height: AppSpacing.md),
-        if (summary.incomeLines.isEmpty)
-          const EmptyState(
-            icon: AppIcons.wallet,
-            message: 'No income yet. Add an income source in Settings.',
-          )
-        else
+        if (!hasSources && !hasOneOff) _NoIncome(isPast: !view.isCurrentPeriod),
+        if (hasSources)
           AppCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -57,8 +57,8 @@ class IncomeSection extends StatelessWidget {
               ],
             ),
           ),
-        if (summary.oneOffIncome.isPositive) ...[
-          const SizedBox(height: AppSpacing.cardGap),
+        if (hasOneOff) ...[
+          if (hasSources) const SizedBox(height: AppSpacing.cardGap),
           CalculatedField(
             label: 'One-off income',
             value: summary.oneOffIncome,
@@ -66,6 +66,36 @@ class IncomeSection extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+/// A past period has no button: a new source starts in the current period by
+/// default, so it would not fill the period on screen. A dated income
+/// transaction does.
+class _NoIncome extends StatelessWidget {
+  const _NoIncome({required this.isPast});
+
+  final bool isPast;
+
+  @override
+  Widget build(BuildContext context) {
+    if (isPast) {
+      return const EmptyState(
+        compact: true,
+        icon: AppIcons.wallet,
+        title: 'No income in this period',
+        message: 'Tap + and add income dated in this period.',
+      );
+    }
+    return EmptyState(
+      compact: true,
+      icon: AppIcons.wallet,
+      title: 'No income for this period yet',
+      message: 'Add an income source to start planning.',
+      actionLabel: 'Add income',
+      // Pushed on top of Budget, so Back returns here.
+      onAction: () => context.push(SettingsScreen.incomePath),
     );
   }
 }

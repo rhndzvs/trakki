@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_spacing.dart';
@@ -5,6 +6,7 @@ import '../../../../shared/widgets/display/app_icons.dart';
 import '../../../../shared/widgets/display/category_tile.dart';
 import '../../../../shared/widgets/display/section_header.dart';
 import '../../../../shared/widgets/feedback/empty_state.dart';
+import '../../../settings/presentation/screens/settings_screen.dart';
 import '../providers/budget_summary_provider.dart';
 import 'allocation_sheet.dart';
 
@@ -27,9 +29,14 @@ class CategoriesSection extends StatelessWidget {
         const SectionHeader(title: 'Categories'),
         const SizedBox(height: AppSpacing.md),
         if (lines.isEmpty)
-          const EmptyState(
+          EmptyState(
+            compact: true,
             icon: AppIcons.squaresFour,
-            message: 'No categories yet. Add some in Settings.',
+            title: 'No categories yet',
+            message: 'Add one to start planning.',
+            actionLabel: 'Add category',
+            // Pushed on top of Budget, so Back returns here.
+            onAction: () => context.push(SettingsScreen.categoriesPath),
           )
         else
           for (final (index, line) in lines.indexed) ...[

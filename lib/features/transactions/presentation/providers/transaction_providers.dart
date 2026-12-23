@@ -140,6 +140,7 @@ class ActivityFilterNotifier extends Notifier<ActivityFilter> {
 class ActivityView {
   const ActivityView({
     required this.period,
+    required this.isCurrentPeriod,
     required this.summary,
     required this.filter,
     required this.filterCategories,
@@ -148,6 +149,9 @@ class ActivityView {
   });
 
   final BudgetPeriod period;
+
+  /// False for a past period (later ones can't be opened).
+  final bool isCurrentPeriod;
   final ActivitySummary summary;
   final ActivityFilter filter;
 
@@ -177,7 +181,8 @@ final _periodTransactionsProvider = StreamProvider.autoDispose
 final activityViewProvider = Provider.autoDispose<AsyncValue<ActivityView>>((
   ref,
 ) {
-  final period = ref.watch(selectedPeriodProvider).period;
+  final selected = ref.watch(selectedPeriodProvider);
+  final period = selected.period;
 
   // Screens that show a period set it up first (AGENTS.md screen rules).
   final ready = ref.watch(periodSetupProvider(period.key));
@@ -206,6 +211,7 @@ final activityViewProvider = Provider.autoDispose<AsyncValue<ActivityView>>((
   return AsyncData(
     ActivityView(
       period: period,
+      isCurrentPeriod: selected.isCurrent,
       filter: filter,
       summary: ActivityCalculator.summarize(
         transactions: transactions.requireValue,

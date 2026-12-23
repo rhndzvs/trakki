@@ -20,6 +20,7 @@ import '../../../shell/presentation/providers/period_providers.dart';
 class BudgetView {
   const BudgetView({
     required this.period,
+    required this.isCurrentPeriod,
     required this.summary,
     required this.formatter,
     required this.allocations,
@@ -27,6 +28,9 @@ class BudgetView {
   });
 
   final BudgetPeriod period;
+
+  /// False for a past period (later ones can't be opened).
+  final bool isCurrentPeriod;
   final PeriodSummary summary;
 
   /// Formats money in the user's currency.
@@ -94,7 +98,8 @@ final _transactionsProvider = StreamProvider.autoDispose
 final budgetSummaryProvider = Provider.autoDispose<AsyncValue<BudgetView>>((
   ref,
 ) {
-  final period = ref.watch(selectedPeriodProvider).period;
+  final selected = ref.watch(selectedPeriodProvider);
+  final period = selected.period;
 
   // The period-income and allocation streams start only after setup, so
   // their first query already sees the new rows and the copied plan.
@@ -136,6 +141,7 @@ final budgetSummaryProvider = Provider.autoDispose<AsyncValue<BudgetView>>((
   return AsyncData(
     BudgetView(
       period: period,
+      isCurrentPeriod: selected.isCurrent,
       formatter: MoneyFormatter(symbol: currency.symbol),
       allocations: allocations.requireValue,
       periodBudget: periodBudget.requireValue,

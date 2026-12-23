@@ -75,8 +75,11 @@ class _BudgetList extends StatelessWidget {
         bottom: AppScaffold.contentBottomPadding(context),
       ),
       children: [
-        SummaryCard(view: view),
-        const SizedBox(height: AppSpacing.sectionGap),
+        // Nothing to add up yet: the empty states below say what to do.
+        if (view.summary.hasTotals) ...[
+          SummaryCard(view: view),
+          const SizedBox(height: AppSpacing.sectionGap),
+        ],
         IncomeSection(view: view),
         const SizedBox(height: AppSpacing.sectionGap),
         CategoriesSection(view: view),

@@ -80,6 +80,7 @@ Rules:
 - Monthly income is calculated automatically and shown as a read-only field.
 - One-off income (a gift, a freelance gig) is logged as an income transaction and counts toward that period's total income.
 - A period's total income is the sum of all source income plus one-off income transactions in that period.
+- **A period with no income** (no source entry and no one-off income) says so on Budget. The current period has a button that opens Income sources. A past period has no button, because a new source starts in the current period by default and would not fill the past one. It says to add income dated in that period instead.
 - **First and last period.** Each source counts only from the month it started in until the month it was archived. Adding a source today never adds income to earlier months. When adding a source, the user picks the month it started in: today's period or up to 24 periods back, never later. Picking an earlier month gives each month from then on its own entry: a fixed source counts its amount in each, and a per-day source adds nothing until workdays are entered for that month.
 - **Archiving** keeps the income of the current and past months, and the source is not added to new months.
 - **Restoring** makes the source count again from the current month on. The months between archiving and restoring stay empty, because the app cannot know what was earned then. Income from that time can be logged as a one-off income transaction.
@@ -112,7 +113,7 @@ Each period has its own allocation for each category.
 
 - Each allocation is either a **percentage of the period's total income** or a **fixed amount**.
 - The app shows the resulting peso amount next to every percentage, and updates it live.
-- **Unallocated** = total income minus the sum of all allocations. It is always visible on the budget screen.
+- **Unallocated** = total income minus the sum of all allocations. The budget screen shows it, with total income and total allocated, whenever the period has at least one of: an income source entry (even at ₱0.00), a total income above zero, or a total allocated above zero. Otherwise all three are ₱0.00 and are hidden.
 - A per-period toggle, **Add unallocated to savings**, adds whatever is left to the savings target. Default: on.
 - **Validation:** if a change would make allocations add up to more than total income, show a clear error with the exact amount over, and block saving that change.
 - If income later drops (for example, fewer workdays) and an existing plan becomes over-allocated, show a warning banner on the budget screen and the dashboard. While a plan is already over, a change that makes the amount over smaller is allowed, so the user can fix it one step at a time. A change that keeps it the same or makes it bigger is blocked.
@@ -150,7 +151,7 @@ Reference calculation (daily rate ₱700, 20 workdays, 8 onsite days):
 - Rules: the amount is more than zero. The date is today or earlier, never in the future. The note is at most 200 characters. An expense needs a category, and income has none.
 - An expense can use any active Spending or Savings category. Rate × quantity categories are not offered, because their actual comes from the quantity, not from transactions. Archived categories are not offered for new transactions; a transaction that already has one keeps it when edited.
 - Add from the Add button on Home, Budget, and Activity (Settings has none).
-- List grouped by day for the viewed period (the same period as the Budget tab), filterable by All, Income, or one category at a time. The filter resets when the period changes.
+- List grouped by day for the viewed period (the same period as the Budget tab), filterable by All, Income, or one category at a time. The filter resets when the period changes. With nothing logged, it says how to add something. A past period says to pick a date in that period.
 - Edit and delete. Editing can change any field, including type. Deleting asks for confirmation first, and is a soft delete (see ARCHITECTURE.md).
 - Category totals are always calculated from transactions. Users never type a category total directly.
 - A deposit into savings is logged as an expense-type transaction in the Savings category.

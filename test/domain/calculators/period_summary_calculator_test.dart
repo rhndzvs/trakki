@@ -342,4 +342,45 @@ void main() {
     expect(lineFor(s, 'family').allocated, Money.zero);
     expect(lineFor(s, 'savings').hasAllocation, isTrue);
   });
+
+  group('hasTotals', () {
+    bool hasTotals({
+      List<PeriodIncome> rows = const [],
+      List<Allocation> allocations = const [],
+      List<Transaction> transactions = const [],
+    }) => PeriodSummaryCalculator.calculate(
+      period: nov,
+      today: day(2026, 11, 20),
+      categories: internCategories,
+      allocations: allocations,
+      sources: [perDaySource('job', 70000)],
+      periodIncomes: rows,
+      periodBudget: budget(),
+      transactions: transactions,
+    ).hasTotals;
+
+    test('false when every total is zero', () {
+      expect(hasTotals(), isFalse);
+      // Percentages of no income, and a fixed zero, come to nothing.
+      expect(hasTotals(allocations: [percent('wants', 2000)]), isFalse);
+      expect(hasTotals(allocations: [fixed('wants', 0)]), isFalse);
+      // An expense is not part of these totals.
+      expect(
+        hasTotals(transactions: [expense('wants', 100, day(2026, 11, 5))]),
+        isFalse,
+      );
+    });
+
+    test('true with a source entry, even before any workdays', () {
+      expect(hasTotals(rows: [incomeRow('job', amountMinor: 70000)]), isTrue);
+    });
+
+    test('true with one-off income', () {
+      expect(hasTotals(transactions: [income(1, day(2026, 11, 5))]), isTrue);
+    });
+
+    test('true with a fixed allocation and no income', () {
+      expect(hasTotals(allocations: [fixed('wants', 1)]), isTrue);
+    });
+  });
 }

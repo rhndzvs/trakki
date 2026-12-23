@@ -71,11 +71,17 @@ class _Content extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final summary = view.summary;
     if (!summary.hasAnyInPeriod) {
-      return const EmptyState(
-        icon: AppIcons.receipt,
-        title: 'Nothing logged yet',
-        message: 'No expenses yet. Tap + to log your first one.',
-      );
+      return view.isCurrentPeriod
+          ? const EmptyState(
+              icon: AppIcons.receipt,
+              title: 'Nothing logged yet',
+              message: 'Tap + to add an expense or income.',
+            )
+          : const EmptyState(
+              icon: AppIcons.receipt,
+              title: 'Nothing logged in this period',
+              message: 'Tap + and pick a date in this period.',
+            );
     }
     final notifier = ref.read(activityFilterProvider.notifier);
     return Column(

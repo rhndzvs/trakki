@@ -243,10 +243,7 @@ void main() {
     await h.settle(tester);
     expect(find.text('Deleted'), findsOneWidget);
     expect(find.byType(TransactionTile), findsNothing);
-    expect(
-      find.text('No expenses yet. Tap + to log your first one.'),
-      findsOneWidget,
-    );
+    expect(find.text('Nothing logged yet'), findsOneWidget);
     final rows = await h.run(
       tester,
       () => h.db.select(h.db.transactionsTable).get(),

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:trakki/app/theme/app_spacing.dart';
 import 'package:trakki/app/theme/app_theme.dart';
 import 'package:trakki/shared/widgets/buttons/app_button.dart';
+import 'package:trakki/shared/widgets/cards/app_card.dart';
 import 'package:trakki/shared/widgets/display/app_icons.dart';
 import 'package:trakki/shared/widgets/feedback/empty_state.dart';
 import 'package:trakki/shared/widgets/navigation/app_scaffold.dart';
@@ -38,6 +39,54 @@ void main() {
 
     await tester.tap(find.text('Try again'));
     expect(taps, 1);
+  });
+
+  testWidgets('compact: icon beside the text in a card, shorter than full, '
+      '48 dp action', (tester) async {
+    var taps = 0;
+    Widget state({required bool compact}) => EmptyState(
+      compact: compact,
+      title: 'No categories yet',
+      message: 'Add one to start planning.',
+      actionLabel: 'Add category',
+      onAction: () => taps++,
+    );
+    double height() => tester
+        .getSize(
+          find
+              .ancestor(
+                of: find.text('No categories yet'),
+                matching: find.byType(Column),
+              )
+              .last,
+        )
+        .height;
+
+    await pumpInApp(tester, state(compact: false));
+    expect(find.byType(AppCard), findsNothing);
+    final full = height();
+
+    await pumpInApp(tester, state(compact: true));
+    expect(find.byType(AppCard), findsOneWidget);
+    expect(height(), lessThan(full));
+    expect(
+      tester.getRect(find.byIcon(AppIcons.piggyBank)).right,
+      lessThan(tester.getRect(find.text('No categories yet')).left),
+    );
+    expect(
+      tester.getSize(find.byType(AppButton)).height,
+      greaterThanOrEqualTo(AppSpacing.minTouchTarget),
+    );
+    await tester.tap(find.text('Add category'));
+    expect(taps, 1);
+  });
+
+  testWidgets('compact without an action has no button', (tester) async {
+    await pumpInApp(
+      tester,
+      const EmptyState(compact: true, message: 'Nothing here.'),
+    );
+    expect(find.byType(AppButton), findsNothing);
   });
 
   group('room for the Add button', () {

@@ -27,6 +27,7 @@ class AppButton extends StatelessWidget {
     this.icon,
     this.isLoading = false,
     this.expand = false,
+    this.labelMaxLines = 1,
   });
 
   final String label;
@@ -45,6 +46,10 @@ class AppButton extends StatelessWidget {
 
   /// Fills the available width.
   final bool expand;
+
+  /// Above 1, a label that does not fit wraps and the button grows, so it
+  /// stays whole at large text on a small phone.
+  final int labelMaxLines;
 
   static const Size _minimumSize = Size(
     AppSpacing.minTouchTarget,
@@ -110,7 +115,8 @@ class AppButton extends StatelessWidget {
           Flexible(
             child: Text(
               label,
-              maxLines: 1,
+              maxLines: labelMaxLines,
+              textAlign: TextAlign.center,
               overflow: TextOverflow.ellipsis,
               textHeightBehavior: AppTextStyles.labelHeightBehavior,
             ),
