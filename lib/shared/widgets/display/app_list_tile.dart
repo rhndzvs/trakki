@@ -10,6 +10,10 @@ import '../../../app/theme/app_text_styles.dart';
 /// [trailing] widget. At least 56 dp tall; long text ends with an
 /// ellipsis. With [onTap] the whole row is pressable.
 ///
+/// When the subtitle loads later than the row, set [reserveSubtitle]: the
+/// row then keeps an empty subtitle line while [subtitle] is null, so
+/// nothing moves when the text arrives.
+///
 /// It has no background of its own, so it sits on the card it is in.
 class AppListTile extends StatelessWidget {
   const AppListTile({
@@ -17,12 +21,14 @@ class AppListTile extends StatelessWidget {
     super.key,
     this.leading,
     this.subtitle,
+    this.reserveSubtitle = false,
     this.trailing,
     this.onTap,
   });
 
   final String title;
   final String? subtitle;
+  final bool reserveSubtitle;
   final Widget? leading;
   final Widget? trailing;
   final VoidCallback? onTap;
@@ -31,7 +37,8 @@ class AppListTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final lead = leading;
     final trail = trailing;
-    final sub = subtitle;
+    // An empty text is still one line tall, at any font size.
+    final sub = subtitle ?? (reserveSubtitle ? '' : null);
     final row = ConstrainedBox(
       constraints: const BoxConstraints(
         minHeight: AppSpacing.listTileMinHeight,

@@ -37,6 +37,27 @@ void main() {
     expect(taps, 1);
   });
 
+  testWidgets('reserveSubtitle keeps the height while there is no subtitle', (
+    tester,
+  ) async {
+    Future<double> height({String? subtitle, bool reserve = false}) async {
+      await pumpInApp(
+        tester,
+        AppListTile(
+          title: 'Categories',
+          subtitle: subtitle,
+          reserveSubtitle: reserve,
+        ),
+      );
+      return tester.getSize(find.byType(AppListTile)).height;
+    }
+
+    final full = await height(subtitle: '4 active', reserve: true);
+    expect(await height(reserve: true), full);
+    // Off by default: a row that never has a subtitle stays compact.
+    expect(await height(), lessThan(full));
+  });
+
   testWidgets('long text ends with an ellipsis', (tester) async {
     await pumpInApp(
       tester,

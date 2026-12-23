@@ -14,7 +14,6 @@ import '../../../../shared/widgets/display/app_list_tile.dart';
 import '../../../../shared/widgets/display/section_header.dart';
 import '../../../../shared/widgets/feedback/empty_state.dart';
 import '../../../../shared/widgets/navigation/app_scaffold.dart';
-import '../providers/income_source_providers.dart';
 import '../providers/settings_providers.dart';
 import '../widgets/currency_sheet.dart';
 import '../widgets/data_section.dart';
@@ -53,8 +52,10 @@ class _SettingsList extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final lists = ref.watch(categoryListsProvider).value;
-    final sources = ref.watch(incomeSourceListsProvider).value;
+    // Null until first loaded: the rows then keep an empty subtitle line,
+    // so nothing below them moves when the counts arrive.
+    final categories = ref.watch(activeCategoryCountProvider).value;
+    final sources = ref.watch(activeIncomeSourceCountProvider).value;
     final currency = Currencies.byCode(settings.currencyCode);
     const chevron = AppIcon(
       AppIcons.caretRight,
@@ -72,18 +73,16 @@ class _SettingsList extends ConsumerWidget {
               AppListTile(
                 leading: const AppIcon(AppIcons.wallet),
                 title: 'Income sources',
-                subtitle: sources == null
-                    ? null
-                    : '${sources.active.length} active',
+                subtitle: sources == null ? null : '$sources active',
+                reserveSubtitle: true,
                 trailing: chevron,
                 onTap: () => context.push(SettingsScreen.incomePath),
               ),
               AppListTile(
                 leading: const AppIcon(AppIcons.squaresFour),
                 title: 'Categories',
-                subtitle: lists == null
-                    ? null
-                    : '${lists.active.length} active',
+                subtitle: categories == null ? null : '$categories active',
+                reserveSubtitle: true,
                 trailing: chevron,
                 onTap: () => context.push(SettingsScreen.categoriesPath),
               ),

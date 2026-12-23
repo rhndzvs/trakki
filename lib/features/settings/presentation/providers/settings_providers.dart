@@ -28,6 +28,27 @@ final categoryListsProvider = StreamProvider.autoDispose<CategoryLists>(
       ),
 );
 
+/// How many categories are active, for the Settings row. Not auto-disposed,
+/// so coming back to the tab shows the last count at once while the stream
+/// checks for a newer one.
+final activeCategoryCountProvider = StreamProvider<int>((ref) {
+  ref.watch(dataEpochProvider);
+  return ref
+      .watch(categoryRepositoryProvider)
+      .watchActive()
+      .map((active) => active.length);
+});
+
+/// How many income sources are active. Kept like
+/// [activeCategoryCountProvider].
+final activeIncomeSourceCountProvider = StreamProvider<int>((ref) {
+  ref.watch(dataEpochProvider);
+  return ref
+      .watch(incomeSourceRepositoryProvider)
+      .watchActive()
+      .map((active) => active.length);
+});
+
 /// The kind as the user sees it.
 String categoryKindLabel(CategoryKind kind) => switch (kind) {
   CategoryKind.spending => 'Spending',
