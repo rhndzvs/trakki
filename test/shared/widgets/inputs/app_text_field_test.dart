@@ -81,6 +81,29 @@ void main() {
       );
     });
 
+    testWidgets('a read-only field takes the new value even with focus', (
+      tester,
+    ) async {
+      final data = ValueNotifier('old');
+      addTearDown(data.dispose);
+      await pumpInApp(
+        tester,
+        ValueListenableBuilder<String>(
+          valueListenable: data,
+          builder: (context, value, _) =>
+              AppTextField(label: 'Date', value: value, readOnly: true),
+        ),
+      );
+      await tester.tap(find.byType(TextField));
+      await tester.pump();
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.focusNode!.hasFocus, isTrue, reason: 'a tap focuses it');
+
+      data.value = 'new';
+      await tester.pump();
+      expect(find.text('new'), findsOneWidget);
+    });
+
     testWidgets('never overwrites text or cursor while the user types', (
       tester,
     ) async {

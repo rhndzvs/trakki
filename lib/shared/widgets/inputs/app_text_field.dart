@@ -13,7 +13,8 @@ import '../display/app_icons.dart';
 /// [value] is the text from the data. The field starts with it, and when it
 /// changes the field shows the new text, but only while the field does not
 /// have focus. While the user is typing, their text and cursor are never
-/// touched, even if saved data streams back in.
+/// touched, even if saved data streams back in. A [readOnly] field has no
+/// typing to protect, so it always shows the new text.
 class AppTextField extends StatefulWidget {
   const AppTextField({
     required this.label,
@@ -44,8 +45,8 @@ class AppTextField extends StatefulWidget {
   final bool large;
 
   /// The text cannot be typed; tapping calls [onTap] instead (for example
-  /// to open a picker). A read-only field never takes focus, so it always
-  /// shows [value].
+  /// to open a picker). It always shows [value], even while it has focus:
+  /// Flutter's `TextField` can still take focus when tapped.
   final bool readOnly;
   final VoidCallback? onTap;
 
@@ -104,7 +105,7 @@ class _AppTextFieldState extends State<AppTextField> {
     super.didUpdateWidget(oldWidget);
     _focusNode.canRequestFocus = !widget.readOnly;
     if (widget.value != oldWidget.value &&
-        !_focusNode.hasFocus &&
+        (widget.readOnly || !_focusNode.hasFocus) &&
         _controller.text != widget.value) {
       _controller.value = TextEditingValue(
         text: widget.value,

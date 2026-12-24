@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trakki/app/theme/app_colors.dart';
 import 'package:trakki/shared/widgets/display/app_icons.dart';
+import 'package:trakki/shared/widgets/inputs/app_text_field.dart';
 import 'package:trakki/shared/widgets/inputs/date_field.dart';
 
 import '../widget_harness.dart';
@@ -63,8 +64,51 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(picked, [DateTime.utc(2026, 11, 15)]);
-    // It never took focus, so no keyboard opened.
+    // Read-only, so no keyboard opened.
     expect(tester.testTextInput.isVisible, isFalse);
+  });
+
+  testWidgets('shows each picked date, also after typing in another field', (
+    tester,
+  ) async {
+    final date = ValueNotifier(nov20);
+    addTearDown(date.dispose);
+    await pumpInApp(
+      tester,
+      Column(
+        children: [
+          const AppTextField(label: 'Other'),
+          ValueListenableBuilder<DateTime>(
+            valueListenable: date,
+            builder: (context, value, _) => DateField(
+              label: 'Date',
+              value: value,
+              onChanged: (picked) => date.value = picked,
+            ),
+          ),
+        ],
+      ),
+    );
+
+    Future<void> pick(String day) async {
+      await tester.tap(
+        find.descendant(
+          of: find.byType(DateField),
+          matching: find.byType(TextField),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(day));
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+    }
+
+    await pick('15');
+    expect(find.text('Nov 15, 2026'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).first, 'typing');
+    await pick('12');
+    expect(find.text('Nov 12, 2026'), findsOneWidget);
   });
 
   testWidgets('the picker stops at the last date', (tester) async {

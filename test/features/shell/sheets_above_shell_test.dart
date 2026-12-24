@@ -160,6 +160,7 @@ void main() {
     await h.settle(tester);
     expect(find.byType(DatePickerDialog), findsNothing);
     expect(sheet, findsOneWidget);
+    expect(find.text('Nov 15, 2026'), findsOneWidget);
 
     await h.tapText(tester, 'Save');
     expect(sheet, findsNothing);
