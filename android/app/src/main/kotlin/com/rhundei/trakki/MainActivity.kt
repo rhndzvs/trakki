@@ -6,8 +6,8 @@ import io.flutter.embedding.android.FlutterActivity
 
 class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Flutter's first frame continues from the system splash, so both must
-        // use the full screen: centering inside the bars would shift the pig.
+        // Full screen from the start, like the app itself, so Flutter's splash
+        // never changes size and its centered pictures never shift.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             window.setDecorFitsSystemWindows(false)
         }

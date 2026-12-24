@@ -11,6 +11,9 @@
         <item name="android:navigationBarColor">@color/splash_background</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar" tools:targetApi="27">true</item>
+        <!-- Light only: Android must not darken the splash by itself in dark
+             mode. The launch and normal themes all inherit this. -->
+        <item name="android:forceDarkAllowed" tools:targetApi="29">false</item>
     </style>
     <!-- While the process is starting. Android 12 and later: values-v31. -->
     <style name="LaunchTheme" parent="TrakkiBase">

@@ -72,7 +72,7 @@ abstract final class AppTourSize {
 
 /// Sizes of the splash (DESIGN.md section 10).
 abstract final class AppSplashSize {
-  /// The standing pig's square canvas, the same as Android's `splash_pig`.
+  /// The standing pig's square canvas.
   static const double pig = 288;
 
   /// The peeking pig over the word "Trakki".

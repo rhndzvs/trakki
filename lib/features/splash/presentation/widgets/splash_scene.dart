@@ -6,8 +6,9 @@ import '../../../../app/theme/app_motion.dart';
 import '../../../../app/theme/app_spacing.dart';
 import 'splash_images.dart';
 
-/// One moment of the splash (DESIGN.md section 10). At zero it is exactly
-/// the native splash; at [AppSplashMotion.total] it is the finished lockup.
+/// One moment of the splash (DESIGN.md section 10). At zero nothing is on
+/// screen, like the native splash; at [AppSplashMotion.total] it is the
+/// finished lockup.
 class SplashScene extends StatelessWidget {
   const SplashScene({required this.images, required this.elapsed, super.key});
 
@@ -34,8 +35,7 @@ class SplashScene extends StatelessWidget {
     ],
   );
 
-  /// Keeps its size on a window smaller than the picture, like Android's
-  /// splash does.
+  /// Keeps its size on a window smaller than the picture.
   Widget _centered(Size size, Widget child) => OverflowBox(
     minWidth: 0,
     minHeight: 0,
@@ -45,6 +45,9 @@ class SplashScene extends StatelessWidget {
   );
 
   Widget _standingPig(double screenHeight) {
+    final enter = AppSplashMotion.pigInCurve.transform(
+      _progress(Duration.zero, AppSplashMotion.pigInEnd),
+    );
     final fall = AppSplashMotion.coinCurve.transform(
       _progress(AppSplashMotion.coinStart, AppSplashMotion.coinLand),
     );
@@ -53,8 +56,10 @@ class SplashScene extends StatelessWidget {
       AppSplashMotion.pigOutStart,
       AppSplashMotion.pigOutEnd,
     );
-    // From here the coin's whole canvas is above the top of the screen.
-    final coinTravel = (screenHeight + AppSplashSize.pig) / 2;
+    // This far from the center, a whole canvas is off the screen: above it
+    // for the coin, below it for the pig.
+    final offScreen = (screenHeight + AppSplashSize.pig) / 2;
+    final hopHeight = AppSplashSize.hop * math.sin(math.pi * hop);
     final happy = elapsed >= AppSplashMotion.coinLand;
 
     return Opacity(
@@ -62,16 +67,18 @@ class SplashScene extends StatelessWidget {
       child: Transform.scale(
         scale: 1 - (1 - AppSplashSize.pigOutScale) * out,
         child: Transform.translate(
-          offset: Offset(0, -AppSplashSize.hop * math.sin(math.pi * hop)),
+          offset: Offset(0, offScreen * (1 - enter) - hopHeight),
           child: Stack(
             fit: StackFit.expand,
             clipBehavior: Clip.none,
             children: [
               _SplashImage(happy ? images.pigHappy : images.pigOpen),
-              Transform.translate(
-                offset: Offset(0, -coinTravel * (1 - fall)),
-                child: _SplashImage(images.coin),
-              ),
+              // Not before its fall: it would ride in with the pig.
+              if (elapsed >= AppSplashMotion.coinStart)
+                Transform.translate(
+                  offset: Offset(0, -offScreen * (1 - fall)),
+                  child: _SplashImage(images.coin),
+                ),
               _SplashImage(images.pigArms),
             ],
           ),

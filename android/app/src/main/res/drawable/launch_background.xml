@@ -1,11 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The splash on Android 11 and older. Flutter's splash starts from this
-     same picture: the pig at its natural 288 dp, centered. -->
+<!-- The window background while the app starts, on every Android version:
+     only the splash color, no picture. It is the whole splash on Android 11
+     and older. On Android 12 and later the system's own splash (values-v31)
+     covers it with the same color. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/splash_background" />
-    <item>
-        <bitmap
-            android:gravity="center"
-            android:src="@drawable/splash_pig" />
-    </item>
 </layer-list>

@@ -11,8 +11,8 @@ import 'theme/app_theme.dart';
 class TrakkiApp extends ConsumerWidget {
   const TrakkiApp({this.showSplash = false, super.key});
 
-  /// Plays the animated splash over the app. Only `main` turns it on, so
-  /// widget tests start on the first screen.
+  /// Plays the splash over the app. Only `main` turns it on, so widget tests
+  /// start on the first screen.
   final bool showSplash;
 
   @override
@@ -30,7 +30,19 @@ class TrakkiApp extends ConsumerWidget {
       builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
         value: AppSystemBars.style,
         child: showSplash
-            ? SplashGate(child: child ?? const SizedBox.shrink())
+            ? Consumer(
+                // The same stream the router already loads, so choosing the
+                // splash costs no extra read.
+                builder: (context, ref, child) => SplashGate(
+                  onboardingDone: ref.watch(
+                    settingsStreamProvider.select(
+                      (settings) => settings.value?.onboardingDone,
+                    ),
+                  ),
+                  child: child!,
+                ),
+                child: child ?? const SizedBox.shrink(),
+              )
             : child ?? const SizedBox.shrink(),
       ),
     );

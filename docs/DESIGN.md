@@ -287,21 +287,26 @@ Bottom navigation with four tabs, plus one add button.
 ## 10. Screen notes
 
 **Splash** (`features/splash/`). Plays once per cold start over the whole app, which loads underneath. Background `surface0`. Times are in `AppSplashMotion`, sizes in `AppSplashSize`.
-- Android's own splash comes first: `splash_pig` at 288 dp, centered on `#FFF8FA`, the same in dark mode. It stays until all pictures are ready. Flutter's first frame is the same picture (`pig_open` and `pig_arms`), so the change cannot be seen.
-- Timeline:
+- Android's own splash comes first: plain `#FFF8FA` with no picture and no launcher icon, the same in dark mode. It stays until all pictures and the saved onboarding setting are ready.
+- Which splash plays is chosen once per app start: the full animation while onboarding is not done, the short logo after that. If the setting is not ready 1 s after the pictures, the short logo plays.
+- Full animation (3.45 s). The first frame is blank, like Android's splash:
 
 | Time | What happens |
 |---|---|
-| 0 to 0.15 s | Still |
-| 0.15 to 0.6 s | The coin falls from above the screen, between the pig and its arms. When it lands, the pig turns happy |
-| 0.7 to 1.05 s | A 24 dp hop |
-| 1.1 to 1.35 s | The standing pig shrinks and fades out |
-| 1.3 to 1.65 s | The peeking pig rises with a slight overshoot, in a 300 × 240 dp box, cut off at 61% of its height so it comes from behind the word |
-| 1.3 to 1.9 s | The six letters bounce in one after another |
-| 2.1 to 2.3 s | Hold until 2.1 s, then fade out over 0.2 s |
+| 0 to 0.35 s | The standing pig (288 dp) hops up from below the screen to the center, with a slight overshoot |
+| 0.35 to 0.5 s | Still |
+| 0.5 to 0.95 s | The coin falls from above the screen, between the pig and its arms. When it lands, the pig turns happy |
+| 1.05 to 1.4 s | A 24 dp hop |
+| 1.45 to 1.7 s | The standing pig shrinks and fades out |
+| 1.65 to 2.0 s | The peeking pig rises with a slight overshoot, in a 300 × 240 dp box, cut off at 61% of its height so it comes from behind the word |
+| 1.65 to 2.25 s | The six letters bounce in one after another |
+| 2.25 to 3.25 s | The finished logo holds for 1 s |
+| 3.25 to 3.45 s | Fade out |
+
+- Short logo (0.8 s): the finished logo, the peeking pig over "Trakki", is there from the first frame and never moves. It holds for 0.6 s, then fades out over 0.2 s. The standing pig never shows.
 
 - Taps never reach the app while it shows. A tap skips to the fade.
-- Reduce motion: no movement and no fade. The finished logo shows for 0.6 s.
+- Reduce motion, in both cases: no movement and no fade. The finished logo shows for 0.6 s.
 - Screen readers get one label, "Trakki". The app underneath is hidden from them until the splash is gone.
 
 **Startup.** Normally hidden behind the splash, and seen only if loading takes longer. While settings load, a plain `surface0` screen with a small spinner and nothing else, so neither onboarding nor the app flashes. If settings cannot load, an `EmptyState` with "Try again".
@@ -491,7 +496,7 @@ As built (`lib/shared/widgets/charts/`):
 - Duration 200 ms, `Curves.easeOutCubic`. Tokens: `AppMotion` in `app_motion.dart`.
 - Animate progress bars, number changes, and sheet transitions. Nothing else, with the two exceptions below: the splash and the intro tour.
 - Respect the system "reduce motion" setting: `AppMotion.durationFor(context)` gives zero when it is on.
-- **The splash plays once per cold start** (section 10), about 2.3 s with its fade. It never loops or replays, and a tap skips it. All its times and curves are in `AppSplashMotion` (`app_motion.dart`). With reduce motion it is a still picture for 0.6 s.
+- **The splash plays once per cold start** (section 10): the full animation, about 3.5 s with its fade, until onboarding is done, then a short still logo of 0.8 s. It never loops or replays, and a tap skips it. All its times and curves are in `AppSplashMotion` (`app_motion.dart`). With reduce motion it is a still picture for 0.6 s.
 - **The onboarding intro tour is the one place with looping illustration animations** (section 10). It waits until the splash no longer hides it. Each is built in Flutter code (no animation files or packages) and played by `TourPlayback`: one `AnimationController` per page over `AppMotion.illustrationCycle` (5 s: about 3.5 s playing, then 1.5 s holding the finished frame), then it replays. It runs only on the current page and while the app is in the foreground; it stops and rewinds when the page changes, the app goes to the background, or the widget is disposed. With reduce motion on, nothing runs and each page shows its finished frame. Progress becomes a whole step from 0 to 100 (`TourSteps`) before any amount is worked out, so money never passes through a `double` and the finished frame is exact. Charts stay unanimated.
 
 ## 14. Voice and copy
