@@ -101,6 +101,12 @@ class PeriodSummary {
   /// One per category, in sort order.
   final List<CategoryLine> lines;
 
+  /// What was spent: every line except savings, because saving is not
+  /// spending. The one definition of "Total spent" and Balance's expenses.
+  Money get totalSpent => lines
+      .where((l) => l.category.kind != CategoryKind.savings)
+      .fold(Money.zero, (sum, l) => sum + l.actual);
+
   /// Whether the totals say anything yet: the period has a source entry,
   /// income, or an allocated amount. Otherwise every total is zero.
   ///

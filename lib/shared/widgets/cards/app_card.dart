@@ -18,9 +18,17 @@ class AppCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(AppSpacing.cardPadding),
     this.semanticLabel,
     this.selected = false,
-  });
+    this.prominent = false,
+  }) : assert(
+         !prominent || (onTap == null && !selected),
+         'A prominent card has no pressed or selected look.',
+       );
 
   final Widget child;
+
+  /// Fills the card with solid `primary`. For a screen's one main figure
+  /// only (DESIGN.md section 5). Everything on it must be `onPrimary`.
+  final bool prominent;
 
   /// Fills the card with `primaryContainer`, the selected-state color
   /// (DESIGN.md section 2.1). Pair it with an icon or text so the state is
@@ -41,7 +49,11 @@ class AppCard extends StatelessWidget {
     final content = Padding(padding: padding, child: child);
 
     return Material(
-      color: selected ? AppColors.primaryContainer : level.color,
+      color: prominent
+          ? AppColors.primary
+          : selected
+          ? AppColors.primaryContainer
+          : level.color,
       elevation: 0,
       shadowColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,

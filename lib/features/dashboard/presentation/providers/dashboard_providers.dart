@@ -4,11 +4,11 @@ import '../../../../core/money/currencies.dart';
 import '../../../../core/money/money_formatter.dart';
 import '../../../../core/utils/date_only.dart';
 import '../../../../data/providers.dart';
+import '../../../../domain/calculators/balance.dart';
 import '../../../../domain/calculators/budget_alerts.dart';
 import '../../../../domain/calculators/dashboard_aggregator.dart';
 import '../../../../domain/calculators/dashboard_range.dart';
 import '../../../../domain/calculators/getting_started.dart';
-import '../../../../domain/calculators/left_to_spend.dart';
 import '../../../../domain/calculators/period_summary_batch.dart';
 import '../../../../domain/models/allocation.dart';
 import '../../../../domain/models/budget_period.dart';
@@ -68,7 +68,7 @@ class DashboardRangeNotifier extends Notifier<DashboardRange> {
 class DashboardView {
   const DashboardView({
     required this.summary,
-    required this.leftToSpend,
+    required this.balance,
     required this.alerts,
     required this.gettingStarted,
     required this.formatter,
@@ -79,9 +79,9 @@ class DashboardView {
   final DashboardSummary summary;
 
   /// For [currentPeriod] only, whatever [range] is.
-  final LeftToSpend leftToSpend;
+  final Balance balance;
 
-  /// The Notifications list. For [currentPeriod] only, like [leftToSpend].
+  /// The Notifications list. For [currentPeriod] only, like [balance].
   final BudgetAlerts alerts;
 
   /// From every period, whatever [range] is.
@@ -255,7 +255,7 @@ final dashboardSummaryProvider =
             currentKey: currentKey,
           ),
           // The window ends at today's period, so the last result is its.
-          leftToSpend: LeftToSpend.from(results.last.summary),
+          balance: Balance.from(results.last),
           alerts: BudgetAlerts.from(results.last.summary),
           // The window starts at the earliest transaction and none can be
           // later than today, so these are all of them.

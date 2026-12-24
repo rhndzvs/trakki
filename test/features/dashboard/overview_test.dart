@@ -11,6 +11,7 @@ import 'package:trakki/domain/templates/starter_templates.dart';
 import 'package:trakki/domain/usecases/category_actions.dart';
 import 'package:trakki/domain/usecases/finish_onboarding.dart';
 import 'package:trakki/features/dashboard/presentation/screens/overview_screen.dart';
+import 'package:trakki/features/dashboard/presentation/widgets/balance_card.dart';
 import 'package:trakki/features/dashboard/presentation/widgets/custom_range_sheet.dart';
 import 'package:trakki/features/dashboard/presentation/widgets/getting_started_card.dart';
 import 'package:trakki/features/dashboard/presentation/widgets/overview_charts.dart';
@@ -106,6 +107,16 @@ void main() {
     return text.formatter.format(text.money);
   }
 
+  /// The Balance card's income and expenses: This period has no Total
+  /// income or Total spent card.
+  ({String income, String expenses}) balance(WidgetTester tester) {
+    final card = tester.widget<BalanceCard>(find.byType(BalanceCard));
+    return (
+      income: card.formatter.format(card.balance.income),
+      expenses: card.formatter.format(card.balance.expenses),
+    );
+  }
+
   Finder caption(String text) => find.text(text);
 
   /// The chips scroll sideways, so later ones start off screen.
@@ -131,13 +142,17 @@ void main() {
 
     expect(find.byType(OverviewScreen), findsOneWidget);
     expect(caption('Nov 3, 2026 - Dec 2, 2026 · 1 period'), findsOneWidget);
-    expect(kpi(tester, 'Total income'), '₱14,000.00');
+    expect(balance(tester), (income: '₱14,000.00', expenses: '₱1,760.00'));
     expect(kpi(tester, 'Commute'), '₱1,760.00'); // 8 × ₱220
     expect(kpi(tester, 'Savings'), '₱0.00');
     expect(kpi(tester, 'Wants'), '₱0.00');
     expect(kpi(tester, 'Family Support'), '₱0.00');
-    expect(kpi(tester, 'Total spent'), '₱1,760.00');
     expect(kpi(tester, 'Total saved'), '₱0.00');
+
+    // Another range has its own totals, equal here: one month of data.
+    await tapChip(tester, 'All time');
+    expect(kpi(tester, 'Total income'), '₱14,000.00');
+    expect(kpi(tester, 'Total spent'), '₱1,760.00');
 
     // The Budget tab shows the same income and commute cost.
     await goTo(tester, 'Budget');
@@ -149,6 +164,7 @@ void main() {
   testWidgets('a new transaction updates the cards in place', (tester) async {
     await internReference(tester);
     await launch(tester);
+    await tapChip(tester, 'All time');
     expect(kpi(tester, 'Wants'), '₱0.00');
 
     await addExpense(tester, 'Wants', 50000, DateTime.utc(2026, 11, 10));
@@ -169,7 +185,7 @@ void main() {
     await h.addIncome(tester, startsInPeriod: '2026-10', income: allowance);
     await launch(tester);
 
-    expect(kpi(tester, 'Total income'), '₱10,000.00');
+    expect(balance(tester).income, '₱10,000.00');
     expect(caption('Nov 3, 2026 - Dec 2, 2026 · 1 period'), findsOneWidget);
 
     await tapChip(tester, 'Last 6');
@@ -282,7 +298,7 @@ void main() {
     await h.addIncome(tester, startsInPeriod: '2026-11', income: allowance);
     await launch(tester);
 
-    expect(kpi(tester, 'Total income'), '₱10,000.00');
+    expect(balance(tester).income, '₱10,000.00');
     expect(find.text(OverviewCharts.noSavings), findsOneWidget);
     expect(find.text(OverviewCharts.noSpending), findsOneWidget);
     expect(find.text(OverviewCharts.noCategories), findsOneWidget);
@@ -327,6 +343,8 @@ void main() {
     await internReference(tester);
     await launch(tester);
     expect(find.byType(KpiCard), findsWidgets);
+    expect(tester.takeException(), isNull);
+    await tapChip(tester, 'All time'); // with the two totals
     expect(tester.takeException(), isNull);
     await h.close(tester);
   });

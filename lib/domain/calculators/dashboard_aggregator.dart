@@ -139,10 +139,7 @@ abstract final class DashboardAggregator {
       firstActiveKey: firstActive?.period.key,
       periods: [for (final r in inRange) r.period],
       totalIncome: sum([for (final r in active) r.summary.totalIncome]),
-      totalSpent: sum([
-        for (final t in totals)
-          if (isSpending(t.category)) t.actual,
-      ]),
+      totalSpent: sum([for (final r in active) r.summary.totalSpent]),
       totalSaved: sum([
         for (final t in totals)
           if (!isSpending(t.category)) t.actual,

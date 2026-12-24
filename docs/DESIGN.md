@@ -21,7 +21,7 @@ All colors are tokens in `lib/app/theme/app_colors.dart`. Never write a hex valu
 
 | Token | Hex | Use |
 |---|---|---|
-| `primary` | `#C93B73` | Buttons, active nav item, links, focus, key figures |
+| `primary` | `#C93B73` | Buttons, active nav item, links, focus, key figures, the fill of Home's Balance card |
 | `onPrimary` | `#FFFFFF` | Text and icons on `primary` |
 | `primarySoft` | `#F8B4CB` | The "piggy pink". Illustrations, chart fills, highlights |
 | `primaryContainer` | `#FCE4EC` | Tinted chips, selected states, soft backgrounds |
@@ -168,7 +168,7 @@ Rules:
 
 - No `BoxShadow`. No `Border` on cards. Set `elevation: 0` and `surfaceTintColor: transparent` in the theme.
 - Never put a Level 1 card inside another Level 1 card. Go to Level 2 instead.
-- Nothing deeper than Level 2.
+- Nothing deeper than Level 2, with one exception: Home's Balance card is solid `primary` (`AppCard`'s `prominent`), because it holds the screen's main figure. At most one such card per screen, still with no border, shadow, or gradient. All text and icons on it are full-strength `onPrimary` (4.8:1); status colors and faded text are too hard to read there.
 - Pressed state: overlay `primary` at 8% on top of the current surface.
 
 One exception to "no borders": **text inputs show a 2 dp `primary` outline while focused**. Without a visible focus indicator the field is hard to use. Cards, tiles, and buttons never get borders.
@@ -219,9 +219,9 @@ Every reusable component lives in `lib/shared/widgets/`. This is the full list. 
 | Component | Purpose | Notes |
 |---|---|---|
 | `AppScaffold` | Page frame with consistent padding and app bar (built) | Background `surface0`. Optional `title` (headline style), FAB, and bottom navigation. Body always clears the status bar and system navigation bar. Side padding `lg`; pass `padding: EdgeInsets.zero` for frames that hold other screens. With a FAB, passes `addButtonClearance` down to the screens in its body; read it with `AppScaffold.contentBottomPadding(context)` (0 without a FAB, see section 4) |
-| `AppCard` | Level 1 container (built) | Radius `radiusMd`, padding `lg`, no border, no shadow. `level: AppSurfaceLevel.two` for a card nested inside another. Optional `onTap` with pressed overlay. `selected: true` fills it with `primaryContainer` |
+| `AppCard` | Level 1 container (built) | Radius `radiusMd`, padding `lg`, no border, no shadow. `level: AppSurfaceLevel.two` for a card nested inside another. Optional `onTap` with pressed overlay. `selected: true` fills it with `primaryContainer`. `prominent: true` fills it with solid `primary` for a screen's one main figure (section 5); it cannot be tapped or selected |
 | `ChoiceTile` | One option in a pick-one list (built) | Built on `AppCard`. Title, optional description and icon. Selected: `primaryContainer` fill plus a filled check icon (never color alone), announced as selected |
-| `KpiCard` | One headline number with label and optional icon (built) | Built on `AppCard`. Label (`label` style, two lines, then ellipsis), the amount through `MoneyText` (`title`), an optional leading widget (a `CategoryIcon`) and an optional neutral caption (such as "Archived"). One size only: Home's one big number is Left to spend. No trend in v1 |
+| `KpiCard` | One headline number with label and optional icon (built) | Built on `AppCard`. Label (`label` style, two lines, then ellipsis), the amount through `MoneyText` (`title`), an optional leading widget (a `CategoryIcon`) and an optional neutral caption (such as "Archived"). One size only: Home's one big number is Balance. No trend in v1 |
 | `ChartCard` | Titled card that holds a chart (built) | Built on `AppCard`. Title (`title`, a heading for screen readers), optional subtitle, the chart, an optional legend. An `empty` widget replaces the chart and legend when there is nothing to plot |
 | `ChartLegend` | Swatch and name per chart series (built) | `Wrap` of a `swatch` square in the series color and its name (`label`, `textSecondary`). A dashed series gets a dashed swatch, so it differs by more than color |
 | `AppBarChart` | Bar chart of Money values (built) | `grouped` (bars side by side) or `stacked` mode. Takes x labels, `ChartSeries` (name, color, Money values) and a `semanticLabel`. Data only, no providers. Style from `ChartStyle` |
@@ -271,7 +271,7 @@ Bottom navigation with four tabs, plus one add button.
 
 | Tab | Icon | Content |
 |---|---|---|
-| Home | `house` | Getting-started steps, Left to spend, then the dashboard |
+| Home | `house` | Getting-started steps, Balance, then the dashboard |
 | Budget | `wallet` | Income, allocations, and category tracking for the selected period |
 | Activity | `receipt` | Transaction list |
 | Settings | `gearSix` | Categories, income sources, preferences |
@@ -307,19 +307,19 @@ Bottom navigation with four tabs, plus one add button.
 2. Template: Blank, 50/30/20, and Intern starter as `ChoiceTile`s with a one-line description each.
 3. Income (optional): name, pay model (Fixed or Per day, Per day pre-selected for Intern starter), and an `AmountField` labelled "Amount each month" or "Daily rate". "Start tracking" (with loading state) and a "Skip for now" text button. If saving fails, a `WarningBanner` says nothing was saved.
 
-**Home** (`OverviewScreen` in the code). The profile circle and a greeting in place of a title. Then the getting-started card, until its steps are done. Then the Left to spend card, with the only big number on the screen. Then the date range selector, total income on its own row, the other KPI cards in a two-column grid, then the four chart cards stacked vertically.
+**Home** (`OverviewScreen` in the code). The profile circle and a greeting in place of a title. Then the getting-started card, until its steps are done. Then the Balance card, with the only big number on the screen. Then the date range selector, total income on its own row (not with This period), the other KPI cards in a two-column grid, then the four chart cards stacked vertically.
 
 What is built:
 - Header (`HomeHeader`, rules in PRD 6.13): a `ProfileAvatar` on the left, and beside it the greeting in `headline`, announced as a heading, over the name in `body`, `textSecondary` (one line, then ellipsis; no row without a name). `sectionGap` below it. At the top right, after an `md` gap, the notification bell (PRD 6.14): an `AppIconButton` with `bell`, a dot while there are notifications, announced as "Notifications, 2 warnings" ("Notifications" with none). It is not an app bar, which has one line of fixed height: the greeting may wrap between words, and the header scrolls with the page. When its longest word does not fit beside the circle (2x text on a phone), the greeting and name move below the circle and the bell at full width, so no word breaks and nothing shrinks. It also shows above the loading and error states.
 - Getting-started card (`GettingStartedCard`, an `AppCard`, rules in PRD 6.11): the heading "Getting started", "1 of 3 done" under it, then three `AppListTile`s: "Add your income", "Plan your budget", "Log your first expense". A done step has `checkCircle` in `success` and "Done", and cannot be tapped. A step left has `circle` in `textSecondary`, "To do", and `caretRight`, and the whole row opens it. Each row is one announcement ("Add your income, To do"). Titles wrap at large text. It loads with the rest of the screen, so it never flashes.
-- Left to spend card (`LeftToSpendCard`, an `AppCard`, rules in PRD 6.12), `sectionGap` above and below:
-  - The heading "Left to spend", then the current period's dates, "Nov 3 - Dec 2, 2026" (`bodySmall`, `textSecondary`), then the total in `display`. Over the plan, the total reads "Over by ₱320.00" in `textPrimary` after a `warningOctagon` icon in `danger`. The total shrinks to fit the card instead of being cut off.
-  - One row per category: `CategoryIcon`, name (2 lines), and what is left through `MoneyText`. An overspent one shows the "Over by ₱X" `StatusChip` instead, one with no plan a neutral "Not set" chip, and an archived one a neutral "Archived" chip under its name. When name and amount do not fit side by side (large text), the amount moves below. Each row is one announcement. Rows are not tappable.
-  - With no real figure, only the heading, the period, and one message (`body`): "No spending categories yet. Add one in Settings.", "No income for this period yet. Add it on Budget to see what's left to spend.", or "Nothing planned for spending yet. Set amounts on Budget."
+- Balance card (`BalanceCard`, a `prominent` `AppCard`, rules in PRD 6.12), `sectionGap` above and below. Everything on it is `onPrimary`, and it is not tappable:
+  - The heading "Balance" (`title`), then the current period's dates, "Nov 3 - Dec 2, 2026" (`bodySmall`), then the balance in `display`. Below zero it reads "-₱320.00" after a `warningOctagon` icon, announced as "Below zero".
+  - Under it, side by side: "Income" with `coins` and "Expenses" with `receipt` (`inline` icon, `bodySmall` label), each over its amount (`title`). When either does not fit in half the card (large text), they stack. Each is one announcement ("Expenses, ₱1,760.00").
+  - Amounts shrink to fit the card instead of being cut off. No explanatory text: with no income it shows ₱0.00.
 - Range chips (`AppChoiceChip`, one row that scrolls sideways): This period (default), Last 3, Last 6, All time, Custom. The choice is Home's own (not the Budget and Activity period) and survives tab switches.
 - Custom opens a sheet "Custom range" with "From" and "To" `MonthSwitcher`s (24 periods back up to today's period). From after To shows the danger banner "Pick a From month that is not after To." and disables Save.
 - Under the chips, a caption "Nov 3, 2026 - Dec 2, 2026 · 2 periods" (`DateFormatter.day`, "1 period" for one). The range starts no earlier than the first period with data and ends no later than today's, so Last 6 with data in two periods says "2 periods".
-- A full-width `KpiCard` "Total income", with the same number size as the others. Then rows of two `KpiCard`s: "Total spent", "Total saved", then one per category in `sortOrder` (archived ones last, with the caption "Archived"), each with its `CategoryIcon`. An odd last card takes the full row.
+- A full-width `KpiCard` "Total income", with the same number size as the others. Then rows of two `KpiCard`s: "Total spent", "Total saved", then one per category in `sortOrder` (archived ones last, with the caption "Archived"), each with its `CategoryIcon`. An odd last card takes the full row. With This period selected, "Total income" and "Total spent" are left out, because the Balance card shows both, and the rows start with "Total saved".
 - Four `ChartCard`s:
   1. "Income per period": bars in `primary`. Empty: "No income in this range."
   2. "Spending by category" (savings is left out): stacked bars in category colors, with a legend; categories with nothing spent in the range are left out. Empty: "No spending logged in this range."
@@ -469,7 +469,7 @@ As built (`lib/shared/widgets/charts/`):
 
 - Short and friendly. Talk to the user as "you".
 - No jargon ("allocation" is fine inside budget screens, but explain it once during onboarding).
-- Empty states say what to do next. Example: "Nothing logged yet" / "Tap + to add an expense or income." The title says what is missing and the line says what to do, never the same thing twice. Do not say "your first one" on a screen that shows one period: it is wrong in every later month. The one exception is Notifications: empty is good news there and nothing has to be done, so it is one short line.
+- Empty states say what to do next. Example: "Nothing logged yet" / "Tap + to add an expense or income." The title says what is missing and the line says what to do, never the same thing twice. Do not say "your first one" on a screen that shows one period: it is wrong in every later month. There are two exceptions. Notifications: empty is good news there and nothing has to be done, so it is one short line. Home's Balance card: with no income it shows only its numbers, with no message.
 - Piggy puns are allowed in empty states and onboarding only, not in errors or warnings.
 
 ## 15. Accessibility checklist

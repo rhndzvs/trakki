@@ -8,23 +8,32 @@ import '../../../../shared/widgets/display/category_icon.dart';
 
 /// Total income on its own row, then Total spent, Total saved, and one card
 /// per category total, two to a row. An odd last card takes the whole row.
-/// All amounts are the same size: Home's one big number is Left to spend.
+/// All amounts are the same size: Home's one big number is Balance.
 class KpiGrid extends StatelessWidget {
-  const KpiGrid({required this.summary, required this.formatter, super.key});
+  const KpiGrid({
+    required this.summary,
+    required this.formatter,
+    this.showIncomeAndSpent = true,
+    super.key,
+  });
 
   final DashboardSummary summary;
   final MoneyFormatter formatter;
+
+  /// False when the Balance card above already shows the same two amounts.
+  final bool showIncomeAndSpent;
 
   static const String archivedCaption = 'Archived';
 
   @override
   Widget build(BuildContext context) {
     final cards = <Widget>[
-      KpiCard(
-        label: 'Total spent',
-        value: summary.totalSpent,
-        formatter: formatter,
-      ),
+      if (showIncomeAndSpent)
+        KpiCard(
+          label: 'Total spent',
+          value: summary.totalSpent,
+          formatter: formatter,
+        ),
       KpiCard(
         label: 'Total saved',
         value: summary.totalSaved,
@@ -46,13 +55,16 @@ class KpiGrid extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        KpiCard(
-          label: 'Total income',
-          value: summary.totalIncome,
-          formatter: formatter,
-        ),
-        for (var i = 0; i < cards.length; i += 2) ...[
+        if (showIncomeAndSpent) ...[
+          KpiCard(
+            label: 'Total income',
+            value: summary.totalIncome,
+            formatter: formatter,
+          ),
           const SizedBox(height: AppSpacing.cardGap),
+        ],
+        for (var i = 0; i < cards.length; i += 2) ...[
+          if (i > 0) const SizedBox(height: AppSpacing.cardGap),
           if (i + 1 < cards.length)
             IntrinsicHeight(
               child: Row(

@@ -6,20 +6,21 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_text_styles.dart';
 import '../../../../core/utils/date_formatter.dart';
 import '../../../../domain/calculators/dashboard_aggregator.dart';
+import '../../../../domain/calculators/dashboard_range.dart';
 import '../../../../shared/widgets/display/app_icons.dart';
 import '../../../../shared/widgets/feedback/empty_state.dart';
 import '../../../../shared/widgets/navigation/app_scaffold.dart';
 import '../providers/dashboard_providers.dart';
+import '../widgets/balance_card.dart';
 import '../widgets/getting_started_card.dart';
 import '../widgets/home_header.dart';
 import '../widgets/kpi_grid.dart';
-import '../widgets/left_to_spend_card.dart';
 import '../widgets/overview_charts.dart';
 import '../widgets/range_chips.dart';
 
 /// The Home tab: a greeting (PRD 6.13), first steps until they are done
-/// (PRD 6.11), what is left to spend this period (PRD 6.12), then totals and
-/// charts for a range of periods (PRD 6.8).
+/// (PRD 6.11), this period's balance (PRD 6.12), then totals and charts for
+/// a range of periods (PRD 6.8).
 class OverviewScreen extends ConsumerWidget {
   const OverviewScreen({super.key});
 
@@ -104,8 +105,8 @@ class _OverviewList extends StatelessWidget {
           if (!view.gettingStarted.allDone)
             const SizedBox(height: AppSpacing.sectionGap),
           // Above the range chips, because they do not change it.
-          LeftToSpendCard(
-            left: view.leftToSpend,
+          BalanceCard(
+            balance: view.balance,
             period: view.currentPeriod,
             formatter: view.formatter,
           ),
@@ -131,7 +132,12 @@ class _OverviewList extends StatelessWidget {
         message: OverviewScreen.emptyRangeMessage,
       )
     else ...[
-      KpiGrid(summary: summary, formatter: view.formatter),
+      KpiGrid(
+        summary: summary,
+        formatter: view.formatter,
+        // The Balance card already shows both for this period.
+        showIncomeAndSpent: view.range is! ThisPeriodRange,
+      ),
       const SizedBox(height: AppSpacing.sectionGap),
       OverviewCharts(summary: summary, formatter: view.formatter),
     ],

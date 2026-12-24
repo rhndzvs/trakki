@@ -46,6 +46,19 @@ void main() {
     expect(_cardMaterial(tester).color, AppColors.primaryContainer);
   });
 
+  testWidgets('prominent is solid primary, still with no shadow', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _wrap(const AppCard(prominent: true, child: Text('Main'))),
+    );
+
+    final material = _cardMaterial(tester);
+    expect(material.color, AppColors.primary);
+    expect(material.elevation, 0);
+    expect(material.shape, isNull);
+  });
+
   testWidgets('calls onTap when tapped', (tester) async {
     var taps = 0;
     await tester.pumpWidget(

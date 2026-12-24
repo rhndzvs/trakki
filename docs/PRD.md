@@ -102,7 +102,7 @@ Rules:
 
 - Users can add, rename, recolor, change the icon of, reorder, archive, and restore categories in Settings. A name is at most 30 characters; a unit label (for example "onsite day") at most 20.
 - A category's kind is chosen when it is created and cannot change, because it decides how its history is counted.
-- Archived categories keep their history. A period still shows an archived category on Budget (labelled "Archived") when it has an allocation or transactions in that period, so the lines always add up to the totals. Activity keeps a filter for it while it has transactions in the period. It is not offered for new transactions, not copied into new plans, and otherwise shown only on Home, by the rules in 6.8 and 6.12. Restoring puts it at the end of the list. There is no permanent delete in v1.
+- Archived categories keep their history. A period still shows an archived category on Budget (labelled "Archived") when it has an allocation or transactions in that period, so the lines always add up to the totals. Activity keeps a filter for it while it has transactions in the period. It is not offered for new transactions, not copied into new plans, and otherwise shown only on Home, by the rules in 6.8. Restoring puts it at the end of the list. There is no permanent delete in v1.
 - Categories are shared across periods, but each period has its own allocations.
 - A Rate × quantity category has a default rate, but each period keeps its own rate (for example ₱220 per onsite day). The user can change it in the category's budget sheet for one period. A new period starts from the last rate the user set. Changing the rate, or the default, never changes the cost of past periods.
 - At least one Savings-kind category is recommended but not required.
@@ -170,7 +170,7 @@ Warnings always use an icon and text, not only color.
 
 ### 6.8 Dashboard
 
-The dashboard is the first tab, called **Home** in the app. It opens with a greeting instead of a title (6.13). Its totals and charts work for any date range. Presets: This period, Last 3 periods, Last 6 periods, All time, Custom. The Left to spend card (6.12) is the exception: it is always about the current period.
+The dashboard is the first tab, called **Home** in the app. It opens with a greeting instead of a title (6.13). Its totals and charts work for any date range. Presets: This period, Last 3 periods, Last 6 periods, All time, Custom. The Balance card (6.12) is the exception: it is always about the current period.
 
 KPI cards:
 
@@ -190,7 +190,9 @@ Everything updates immediately when any transaction, income, or allocation chang
 
 Rules:
 
-- Total Income is the first card under the range presets, on its own row, with its amount the same size as the other KPI cards. The one big number on Home is Left to spend (6.12). Total Spent counts Spending and Rate × quantity categories only. Total Saved counts Savings categories. Savings is never counted as spending, in the cards or in the spending chart.
+- Total Income is the first card under the range presets, on its own row, with its amount the same size as the other KPI cards. The one big number on Home is Balance (6.12).
+- With the This period preset, Total Income and Total Spent are not shown, because the Balance card already has both. Every other preset shows them, even when its range covers only the current period.
+- Total Spent counts Spending and Rate × quantity categories only. Total Saved counts Savings categories. Savings is never counted as spending, in the cards or in the spending chart.
 - **Active periods.** A period counts only if it has income above zero or at least one transaction. Empty months (for example ones created just by browsing to them) never count toward totals, and their plan is not counted as budget.
 - **Range limits.** A range never ends after today's period and never starts before the first active period, so "Last 6 periods" with data in only two periods shows two periods. Inactive periods inside a range stay on the charts as zeros, so time is not skipped. A custom range picks a From and a To month, from 24 periods back up to today's period, with From not after To.
 - An archived category appears only if it has an allocation or transactions in a period of the range, after the active categories, marked "Archived".
@@ -235,25 +237,24 @@ Home shows a card with three first steps until all three are done. Each step say
 - Going back from a screen a step opened returns to Home.
 - Already done after onboarding: Blank none, 50/30/20 and Intern starter "Plan your budget". Entering income during onboarding also finishes "Add your income".
 
-### 6.12 Left to spend
+### 6.12 Balance
 
-Home shows a card with what is left of the current period's spending plan. It sits below the getting-started card, when that shows, and above the range presets.
+Home shows a card with the current period's balance, income, and expenses. It sits below the getting-started card, when that shows, and above the range presets.
 
 - It is always about the current period, and says so with the period's dates. The range presets never change it.
-- **Total** = allocated minus actual, added up over the period's Spending categories. Savings and Rate × quantity categories are not included (Total Spent does include Rate × quantity, so the two are not meant to add up).
-- Under the total, each of those categories is listed with what is left, in the same order and with the same amounts as Budget. A category with no allocation and nothing spent says "Not set".
-- Overspending in one category lowers the total. An overspent category says "Over by ₱X" with an icon. A negative total also reads "Over by ₱X" with an icon, never a minus amount.
-- An archived category counts and shows under the same rule as Budget (6.3): only when it has an allocation or transactions in the period, labelled "Archived".
-- A total of ₱0.00 shows only when the plan is exactly used up. When there is no real figure, a message takes the place of the total and the list. The first match wins:
+- **Balance** = Income minus Expenses. The three always add up.
+- **Income** is the period's total income (6.2).
+- **Expenses** means the same as Total Spent (6.8): Spending and Rate × quantity categories, so commute counts. Savings deposits are not expenses, so money saved stays in the balance.
+- A negative balance has a minus sign and a warning icon ("⚠ -₱320.00"), never color alone. A balance of zero has no warning.
+- It has no explanatory text. With no income it shows the real numbers:
 
 | Situation | Shows |
 |---|---|
 | No period has any data | No card, only getting started (6.11) |
-| No spending category in the period | "No spending categories yet. Add one in Settings." |
-| No income in the period, even with fixed allocations | "No income for this period yet. Add it on Budget to see what's left to spend." |
-| Nothing allocated to spending and nothing spent | "Nothing planned for spending yet. Set amounts on Budget." |
+| No income and no transactions in the current period | ₱0.00 for all three, no warning |
+| Expenses but no income | Income ₱0.00, and a negative balance with the warning icon |
 
-- Nothing allocated but something spent is over budget, as on Budget, so it shows "Over by ₱X".
+- The active-period rule (6.8) applies: onsite days entered before the period has any income or transaction do not count yet, as in the rest of Home. Budget already shows their cost.
 
 ### 6.13 Greeting and profile
 
