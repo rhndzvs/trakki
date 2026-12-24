@@ -6,6 +6,9 @@ import '../../../app/theme/app_text_styles.dart';
 /// A modal sheet (DESIGN.md section 5, overlay level): `surface1` over the
 /// scrim, `radiusLg` top corners, and a drag handle, all from the theme.
 ///
+/// It opens above the whole app, tab shell included, so the scrim covers the
+/// Add button and the tab bar.
+///
 /// The content stays clear of the system bars and scrolls when the keyboard
 /// is open, so the field being typed in is never hidden.
 abstract final class AppBottomSheet {
@@ -26,11 +29,23 @@ abstract final class AppBottomSheet {
     required WidgetBuilder builder,
   }) => showModalBottomSheet<T>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,
     builder: builder,
   );
+
+  /// Closes the sheet that [context] is in, with an optional [result].
+  ///
+  /// Does nothing when the sheet is already closing. A save can finish just
+  /// after the user swiped the sheet away, and a plain `Navigator.pop` would
+  /// then close the screen behind it.
+  static void close<T>(BuildContext context, [T? result]) {
+    if (ModalRoute.of(context)?.isCurrent ?? false) {
+      Navigator.of(context).pop(result);
+    }
+  }
 }
 
 /// The inside of an [AppBottomSheet]: a heading [title], the scrolling
@@ -51,10 +66,14 @@ class AppSheetBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    // The system navigation area counts as 0 while the keyboard covers it,
+    // so the two never add up.
+    final bottom =
+        MediaQuery.viewInsetsOf(context).bottom +
+        MediaQuery.paddingOf(context).bottom;
     final pinned = footer;
     return Padding(
-      padding: EdgeInsets.only(bottom: keyboard),
+      padding: EdgeInsets.only(bottom: bottom),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,

@@ -96,7 +96,7 @@ class _IncomeSourceSheetState extends ConsumerState<IncomeSourceSheet> {
     try {
       await action();
       if (mounted) {
-        Navigator.of(context).pop(done);
+        AppBottomSheet.close(context, done);
       }
     } on Object catch (error) {
       debugPrint('Saving the income source failed: $error');

@@ -116,7 +116,7 @@ class _AllocationSheetState extends ConsumerState<AllocationSheet> {
             : null,
       );
       if (mounted) {
-        Navigator.of(context).pop();
+        AppBottomSheet.close<void>(context);
       }
     } on Object catch (error) {
       debugPrint('Saving the allocation failed: $error');

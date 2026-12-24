@@ -162,7 +162,7 @@ Tokens live in `app_elevation.dart`.
 | 0 | `surface0` | Screen background |
 | 1 | `surface1` | Cards, list groups |
 | 2 | `surface2` | Anything inside a card: calculated fields, chips, nested rows, progress bar tracks |
-| Overlay | `surface1` over a `scrim` | Bottom sheets and dialogs |
+| Overlay | `surface1` over a `scrim` that covers the whole screen, the Add button and tab bar included | Bottom sheets and dialogs |
 
 Rules:
 
@@ -259,7 +259,7 @@ Every reusable component lives in `lib/shared/widgets/`. This is the full list. 
 | `EmptyState` | Illustration, message, and one action (built) | Piggy theme: icon (default `piggyBank`) on a `primaryContainer` circle, optional title, message, optional tonal action. As a screen's whole content it leaves room for the Add button at the bottom; inside a list it does not, because the list already does. `compact: true` is for one empty section of a screen: an `AppCard` with a smaller icon beside the title (`bodyStrong`) and message, and the button below. Used on Budget |
 | `AppPageIndicator` | Dots for swipeable pages (built) | 8 dp (`pageDot`) dots in `primarySoft`; the current page is a 24 dp (`pageDotActive`) pill in `primary`, so it differs by shape as well as color. The width animates with `AppMotion` (none with reduce motion). Announced as "Page 2 of 3". Not interactive. Used by the onboarding intro tour |
 | `MonthSwitcher` | Previous, current, next period selector (built) | Takes the period's first and last day and two callbacks; a null callback disables that arrow. Label like "Nov 3 - Dec 2, 2026" from `DateFormatter.range`. Arrows are 48 dp `AppIconButton`s labelled "Previous period" and "Next period" |
-| `AppBottomSheet` | Modal sheet (built) | `AppBottomSheet.show(context, title, child)`. `radiusLg`, `surface1` over the scrim, no shadow, drag handle, safe-area padding. Scrolls, and moves above the keyboard. For a title or buttons that change with the form, `AppBottomSheet.showBody(context, builder)` with an `AppSheetBody(title, child, footer)`: the optional `footer` stays pinned below the scrolling content. Returns the value the sheet is closed with |
+| `AppBottomSheet` | Modal sheet (built) | `AppBottomSheet.show(context, title, child)`. `radiusLg`, `surface1` over the scrim, no shadow, drag handle. Opens above the whole app, tab shell included. Its content stays clear of the status bar and the system navigation area, scrolls, and moves above the keyboard. Close it with `AppBottomSheet.close(context, result)`, never `Navigator.pop`: it does nothing when the sheet is already closing, so a save that finishes late never closes the screen behind it. For a title or buttons that change with the form, `AppBottomSheet.showBody(context, builder)` with an `AppSheetBody(title, child, footer)`: the optional `footer` stays pinned below the scrolling content. Returns the value the sheet is closed with |
 | `AppSnackbar` | Brief confirmations (built) | `AppSnackbar.show(context, message)`, or `AppSnackbar.showOn(messenger, message)` with a `ScaffoldMessenger` looked up before an `await` (for example when the sheet that started it has closed). A new message replaces the one showing. Look comes from the theme: `textPrimary` background, `surface0` text, floating, no shadow |
 | `AppIcon` | Phosphor icon wrapper (built) | Takes an `AppIcons` icon and an `AppIconSize` token. Color comes from the theme unless given |
 
@@ -282,6 +282,7 @@ Bottom navigation with four tabs, plus one add button.
 | Settings | `gearSix` | Categories, income sources, preferences |
 
 - A floating **Add** button (`plus`, `primary`) opens the add-transaction bottom sheet. It shows on Home, Budget, and Activity themselves, not on a screen opened from them (Profile, Notifications).
+- While any sheet is open, its scrim covers the Add button and the tab bar, so neither can be tapped. Back, a tap on the scrim, or a swipe down closes only the sheet.
 - Use Material 3 `NavigationBar`, themed with `surface1` and a `primaryContainer` indicator. Its Material elevation stays 0; the soft shadow on its top edge is `AppElevation.tabBarShadow`, the app's only shadow (section 5).
 - The bar is `tabBarHeight` (64) tall instead of Material's default 80, set once in the theme. Labels always show. Flutter stops growing tab labels at 1.3x text size, so the tallest content is about 57 dp (32 indicator, 4 gap, 21 label) and fits at every text size. If labels should ever grow past 1.3x, the bar must grow too: a 2x label needs at least 68 dp.
 - System bars: the app draws edge to edge, with a transparent status bar and navigation bar, dark icons, and no system contrast scrim (`AppSystemBars`, applied once in `app.dart` and the app bar theme). The screen background (`surface0`) shows behind the status bar. The tab bar (`surface1`) fills the gesture area on the shell; on other screens the screen background does. `AppScaffold` keeps content clear of both bars.
@@ -426,7 +427,7 @@ What is built so far:
 **Restore sheet** (`features/backup/presentation/widgets/restore_preview_sheet.dart`, `AppSheetBody`, buttons pinned in the footer). Used by Settings and onboarding (tour page 1 and the name step).
 - Title "Restore backup", then "Made on Nov 20, 2026" (`DateFormatter.day`, local day), then `CalculatedField.text`s "Transactions", "Categories", and "Income sources" with the counts in the file.
 - A danger `WarningBanner`: "Restoring replaces everything on this phone. This cannot be undone. Back up first if you want to keep what is here."
-- From Settings only: the "not encrypted" line, and a tonal "Back up current data first" button above the primary "Replace all data". Backing up first keeps the sheet open and confirms inside it with a `checkCircle` (`success`) and "Backup file ready", not a snackbar, which would cover the buttons. Opening the sheet hides any snackbar for the same reason.
+- From Settings only: the "not encrypted" line, and a tonal "Back up current data first" button above the primary "Replace all data". Backing up first keeps the sheet open and confirms inside it with a `checkCircle` (`success`) and "Backup file ready", not a snackbar, which would be hidden behind the sheet. Opening the sheet hides any snackbar for the same reason.
 - "Replace all data" shows its loading state, and both buttons are disabled while anything is working. On success the sheet closes, the snackbar says "Backup restored", and Budget, Activity, and Home go back to today's period. On failure a danger banner in the sheet says "We couldn't restore that backup, so nothing was changed. Please try again."
 
 **Income sources** (`/settings/income`, inside the tab shell so the tab bar stays; back button in the app bar, no Add button).

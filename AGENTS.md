@@ -86,6 +86,7 @@ This is the most important UI rule.
 - Write categories only through `CategoryActions`, so every rule (name length, fixed kind, exact reorder list) is checked before the write.
 - Button and pill labels use the shared label style (`AppTextStyles.labelHeightBehavior`) and never get custom vertical padding or offsets.
 - Set system bar styles only through `AppSystemBars`. Do not add a per-screen `SystemUiOverlayStyle`.
+- Open sheets only through `AppBottomSheet` (above the whole shell, so the scrim covers the Add button and tab bar), and close them with `AppBottomSheet.close`, never `Navigator.pop`. Add every new sheet to `test/features/shell/sheets_above_shell_test.dart`.
 - Share and pick files only through `BackupFileService`, used by the backup use cases (`CreateBackup`, `RestoreBackup`, `ExportTransactionsCsv`). Only `lib/data/backup/platform_backup_file_service.dart` may import `share_plus`, `file_picker`, or `path_provider`; a test enforces it. Files go only to the app cache, and the app asks for no permissions.
 - A provider that keeps state across screens (not auto-disposed) watches `dataEpochProvider`, so it resets after a backup restore.
 - Illustration animations (the onboarding intro tour only) run only while visible: they stop when their page is not current, when the app goes to the background, and on dispose. With reduce motion they show the finished frame and run nothing. Progress becomes a whole step first (`TourSteps`); never put a `double` through `Money`.

@@ -54,8 +54,8 @@ class RestorePreviewSheet extends ConsumerStatefulWidget {
     RestorePicked picked, {
     required bool offerBackupFirst,
   }) {
-    // An earlier message (such as "Plan copied") would sit over the
-    // sheet's buttons.
+    // An earlier message (such as "Plan copied") would sit half hidden
+    // behind the sheet, and still be there when it closes.
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     return AppBottomSheet.showBody<bool>(
       context: context,
@@ -76,8 +76,8 @@ class _RestorePreviewSheetState extends ConsumerState<RestorePreviewSheet> {
   bool _failed = false;
   bool _backedUp = false;
 
-  /// Confirmed in the sheet, not with a snackbar: a snackbar would sit over
-  /// the "Replace all data" button.
+  /// Confirmed in the sheet, not with a snackbar: a snackbar would be hidden
+  /// behind the sheet.
   Future<void> _backUpFirst() async {
     final message = await ref.read(backupFlowProvider.notifier).backUp();
     if (message != null && mounted) {
@@ -91,7 +91,6 @@ class _RestorePreviewSheetState extends ConsumerState<RestorePreviewSheet> {
     final restore = ref.read(restoreBackupProvider);
     final epoch = ref.read(dataEpochProvider.notifier);
     final messenger = ScaffoldMessenger.of(context);
-    final navigator = Navigator.of(context);
     setState(() {
       _restoring = true;
       _failed = false;
@@ -111,7 +110,7 @@ class _RestorePreviewSheetState extends ConsumerState<RestorePreviewSheet> {
     epoch.dataReplaced();
     AppSnackbar.showOn(messenger, BackupMessages.restored);
     if (mounted) {
-      navigator.pop(true);
+      AppBottomSheet.close(context, true);
     }
   }
 

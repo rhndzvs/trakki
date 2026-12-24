@@ -91,7 +91,7 @@ class _CustomRangeSheetState extends State<CustomRangeSheet> {
         label: 'Save',
         expand: true,
         onPressed: error == null
-            ? () => Navigator.of(context).pop(_range)
+            ? () => AppBottomSheet.close(context, _range)
             : null,
       ),
       child: Column(

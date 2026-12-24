@@ -135,7 +135,7 @@ class _TransactionSheetState extends ConsumerState<TransactionSheet> {
     try {
       await action();
       if (mounted) {
-        Navigator.of(context).pop(done);
+        AppBottomSheet.close(context, done);
       }
     } on Object catch (error) {
       debugPrint('Saving the transaction failed: $error');

@@ -55,7 +55,7 @@ class _StartDaySheetState extends ConsumerState<StartDaySheet> {
     try {
       await ref.read(changeStartDayProvider)(day);
       if (mounted) {
-        Navigator.of(context).pop('Months now start on day $day');
+        AppBottomSheet.close(context, 'Months now start on day $day');
       }
     } on Object catch (error) {
       debugPrint('Saving the start day failed: $error');

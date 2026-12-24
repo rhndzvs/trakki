@@ -42,7 +42,7 @@ class _CurrencySheetState extends ConsumerState<CurrencySheet> {
           .read(settingsRepositoryProvider)
           .update(currencyCode: currency.code);
       if (mounted) {
-        Navigator.of(context).pop('Currency set to ${currency.code}');
+        AppBottomSheet.close(context, 'Currency set to ${currency.code}');
       }
     } on Object catch (error) {
       debugPrint('Saving the currency failed: $error');

@@ -225,7 +225,7 @@ void main() {
       expect(files.shared.single.fileName, 'trakki-backup-2026-11-20.json');
       expect(files.shared.single.text, contains('Old coffee'));
       expect(find.text('Restore backup'), findsOneWidget, reason: 'stays open');
-      // Confirmed in the sheet; a snackbar would cover its buttons.
+      // Confirmed in the sheet; a snackbar would be hidden behind it.
       expect(find.text(BackupMessages.backupReady), findsOneWidget);
       expect(find.byType(SnackBar), findsNothing);
 

@@ -103,7 +103,7 @@ class _CategorySheetState extends ConsumerState<CategorySheet> {
     try {
       await action();
       if (mounted) {
-        Navigator.of(context).pop(done);
+        AppBottomSheet.close(context, done);
       }
     } on Object catch (error) {
       debugPrint('Saving the category failed: $error');
