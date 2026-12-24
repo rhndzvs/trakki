@@ -104,10 +104,10 @@ void main() {
     }
   });
 
-  test('a profile name has at most 30 characters', () async {
-    expect((await repo.setProfileName('x' * 30)).profileName, 'x' * 30);
-    await expectLater(repo.setProfileName('y' * 31), throwsArgumentError);
-    expect((await repo.get()).profileName, 'x' * 30);
+  test('a new profile name has at most 15 characters', () async {
+    expect((await repo.setProfileName('x' * 15)).profileName, 'x' * 15);
+    await expectLater(repo.setProfileName('y' * 16), throwsArgumentError);
+    expect((await repo.get()).profileName, 'x' * 15);
   });
 
   test('rejects a start day outside 1 to 28', () async {

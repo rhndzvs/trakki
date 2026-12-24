@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/providers.dart';
 import '../features/budget/presentation/screens/budget_screen.dart';
 import '../features/dashboard/presentation/screens/overview_screen.dart';
+import '../features/dashboard/presentation/screens/profile_screen.dart';
 import '../features/onboarding/presentation/screens/onboarding_screen.dart';
 import '../features/settings/presentation/screens/categories_screen.dart';
 import '../features/settings/presentation/screens/income_sources_screen.dart';
@@ -87,6 +88,14 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: AppTab.overview.path,
             pageBuilder: (context, state) =>
                 _tabPage(state, const OverviewScreen()),
+            routes: [
+              // Under Home, so its tab stays highlighted.
+              GoRoute(
+                path: 'profile',
+                pageBuilder: (context, state) =>
+                    _page(state, const ProfileScreen()),
+              ),
+            ],
           ),
           GoRoute(
             path: AppTab.budget.path,

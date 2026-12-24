@@ -118,8 +118,8 @@ lib/
     budget/
     transactions/
     dashboard/                # the Home tab. The code keeps its first names: overview_screen, AppTab.overview, /overview;
-                              # widgets include home_header (greeting and profile circle), profile_sheet,
-                              # getting_started_card, and left_to_spend_card
+                              # profile_screen (/overview/profile); widgets include home_header (profile circle,
+                              # greeting, and name), getting_started_card, and left_to_spend_card
     settings/                 # settings_screen, income_sources_screen (/settings/income), income_source_sheet,
                               # categories_screen (/settings/categories), category_sheet, currency_sheet,
                               # start_day_sheet, data_section (the Data group), providers/settings_providers.dart,
@@ -229,7 +229,7 @@ The base columns live in one Drift mixin (`BaseColumns`). Timestamps are written
 | currency_code | text | Default `PHP` |
 | period_start_day | int | 1 to 28, default 1 |
 | onboarding_done | bool | |
-| profile_name | text, nullable | Added in schema 2. What Home calls the user: trimmed, at most 30 characters. Null means no name, never an empty text |
+| profile_name | text, nullable | Added in schema 2. What Home calls the user: trimmed, at most 15 characters when typed. Older and restored names can have up to 30. Null means no name, never an empty text |
 
 **income_sources**
 
@@ -528,7 +528,7 @@ Edge cases the tests cover: the PRD 6.5 reference case equals its `PeriodSummary
   - `dashboardRangeProvider` (not auto-disposed `Notifier`) holds the `DashboardRange`, This period by default. It is separate from `selectedPeriodProvider`, so it never moves the Budget and Activity period, and it survives tab switches. It clamps a custom range back into bounds when today's period changes (a new day or a new start day).
   - `dashboardSummaryProvider` waits for settings, today's key, `periodSetupProvider(today's key)` (so today's period has its income rows and plan; past periods are only read, never set up), and the earliest income key and transaction date. Its window runs from the earlier of those two up to today's period. It watches the window's allocations, income rows, period budgets, and transactions (stream families keyed by the window, so a new window shows loading, never old numbers), plus all categories and sources, then runs `PeriodSummaryBatch` and `DashboardAggregator`. Changing the range only re-slices the loaded window. `LeftToSpend` (see 9) is built from the window's last period, today's, before any range applies, so the chips never change it. `DashboardView` carries the summary, what is left to spend, the getting-started steps, the `MoneyFormatter`, the range, and today's period.
   - The steps (`GettingStarted`, see 9) need plans from every period, so they use `AllocationRepository.watchAll()`: a plan can sit in a period outside the window. The window always holds every transaction, because it starts at the earliest one and none is later than today.
-- **Greeting and profile** (`home_header.dart`, `profile_sheet.dart`): `HomeHeader` reads the name from `settingsStreamProvider` and the local time from `clockProvider` in `build`, and passes both to `Greeting`. An `AppLifecycleListener` rebuilds it when the app comes back to the foreground. The name is written only with `SettingsRepository.setProfileName`, where null or blank clears it (in `update`, null means "leave it as it is"). `FinishOnboarding` saves it in its transaction.
+- **Greeting and profile** (`home_header.dart`, `profile_screen.dart`): `HomeHeader` reads the name from `settingsStreamProvider` and the local time from `clockProvider` in `build`, and gets the greeting from `Greeting.forHour`. The circle opens `/overview/profile` with `context.push`. It is a child of the Home route, so `AppTab.forLocation` keeps Home highlighted. `AppShell` shows the Add button only when the location is exactly a tab's own path, so Profile has none. An `AppLifecycleListener` rebuilds it when the app comes back to the foreground. The name is written only with `SettingsRepository.setProfileName`, where null or blank clears it (in `update`, null means "leave it as it is"). `FinishOnboarding` saves it in its transaction.
 - **Settings** (`features/settings/`):
   - `/settings/income` and `/settings/categories` are children of the settings route inside the `ShellRoute`, so the tab bar stays. `AppTab.forLocation` maps them to Settings, so the Add button stays hidden.
   - Home's getting-started card also opens them, and Budget, with `context.push`, so Back returns to Home. Budget's empty states open the two Settings screens the same way, so Back returns to Budget. `AppShell` gets the location of the screen on top (`state.uri.path`), never the shell's `matchedLocation`, which stays on the tab the screen was pushed from: the highlighted tab and the Add button always follow the visible screen. Tapping a tab uses `context.go`, which drops any pushed screen.
@@ -556,7 +556,7 @@ Edge cases the tests cover: the PRD 6.5 reference case equals its `PeriodSummary
   `TransactionActions.check` runs the same check in the sheet, so Save is enabled exactly when the write would succeed. The repository keeps its own basic checks (amount, and category against type) as a backstop.
 - Income sources are checked by `IncomeValidator` (`domain/validators/income_validator.dart`): the trimmed name is not empty and at most 30 characters; on create the amount is more than zero and the first period is not after today's period and not more than 24 periods before it. `IncomeActions.check` runs the same check in the sheet. The repository keeps its own basic checks (name not empty, amount not negative, a `YYYY-MM` key) as a backstop.
 - Categories are checked by `CategoryValidator.check` (`domain/validators/category_validator.dart`): the trimmed name is not empty and at most 30 characters; the icon and color keys are in their registries; a `rate_quantity` category has a default rate of 0 or more and a unit label that is not empty and at most 20 characters. `CategoryActions` also refuses a changed kind (`kindChanged`) and a reorder list that is not exactly the active ids (`orderMismatch`). `CategoryActions.check` runs the same check in the sheet, so Save is enabled exactly when the write would succeed.
-- The profile name is checked by `ProfileValidator` (`domain/validators/profile_validator.dart`): trimmed, at most 30 characters, and blank means no name. The sheet, onboarding, `setProfileName`, and the backup parser all use it.
+- The profile name is checked by `ProfileValidator` (`domain/validators/profile_validator.dart`): trimmed, and blank means no name. A typed name has at most 15 characters (`maxNameLength`, for the Profile screen, onboarding, and `setProfileName`). The backup parser allows 30 (`maxStoredNameLength`), the limit before, so older names still restore. On the Profile screen a longer saved name counts as valid until it is changed.
 - Over-allocation is checked before saving by `PlanChecker` (`domain/calculators/plan_check.dart`), a pure function built on `BudgetCalculator`. It returns a `PlanCheck` with the new totals, `overAllocatedBy`, and `allowed`. A change is allowed when its value is valid and the plan is not over afterwards. On a plan that is already over, a change that lowers `overAllocatedBy` is also allowed. A change that leaves mode and value as they are is always allowed, so saving only a quantity is never blocked. The allocation sheet disables Save when `allowed` is false.
 
 ## 12. Sync readiness (v1.2)
@@ -651,7 +651,7 @@ A backup is one file the user saves anywhere (Drive, Files, a chat with themselv
 - a row that points at a missing category or income source;
 - a negative amount where the database forbids one, a transaction amount of 0 or less, a percent above 100%, units outside 0 to 31, a bad `YYYY-MM` key or `YYYY-MM-DD` date, a bad timestamp, `ends_in_period` before `starts_in_period`, an expense without a category or an income with one;
 - not exactly one settings row, an unknown currency, a start day outside 1 to 28;
-- a name (the profile name included), unit label, or note longer than the app allows.
+- a name, unit label, or note longer than the app allows. The profile name may have up to 30 characters here, more than the 15 a user can type now (see 11).
 
 Unknown icon and color keys are accepted, because screens already fall back; otherwise a backup from a newer app with a new icon would fail here. `BackupMessages.forProblem` turns each problem into one plain sentence that ends "Nothing was changed."
 

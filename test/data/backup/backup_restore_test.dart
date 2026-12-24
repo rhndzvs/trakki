@@ -293,6 +293,26 @@ void main() {
     );
   });
 
+  test('a 30-character name from before the 15 limit still restores, and '
+      'backs up again', () async {
+    final env = _Env();
+    await env.seedEverything();
+    final json = (await env.export()).toJson();
+    final old = 'x' * 30;
+    (((json['tables']! as JsonMap)[BackupTables.settings]! as List).single
+            as JsonMap)['profile_name'] =
+        old;
+    env.files.nextPick = jsonEncode(json);
+
+    final picked = await env.read(restoreBackupProvider).pick();
+    await env
+        .read(restoreBackupProvider)
+        .restore((picked as RestorePicked).document);
+
+    expect((await env.read(settingsRepositoryProvider).get()).profileName, old);
+    expect((await env.export()).settings.profileName, old);
+  });
+
   test(
     'all or nothing: a failure halfway leaves the old data intact',
     () async {

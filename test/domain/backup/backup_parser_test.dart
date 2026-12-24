@@ -496,6 +496,7 @@ void main() {
       expect(_parse(encode(file)), isA<BackupValid>());
     });
 
+    // 30, not the 15 a user can type: older names must still restore.
     test('a profile name is optional, and at most 30 characters', () {
       final file = fullFile();
       for (final (name, saved) in [

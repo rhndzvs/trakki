@@ -323,7 +323,9 @@ abstract final class BackupParser {
       r.fail('period_start_day', 'must be 1 to 28');
     }
     final profileName = ProfileValidator.clean(r.optStr('profile_name'));
-    if (profileName != null && ProfileValidator.isTooLong(profileName)) {
+    // Not the shorter typing limit: older names must still restore.
+    if (profileName != null &&
+        profileName.length > ProfileValidator.maxStoredNameLength) {
       r.fail('profile_name', 'too long');
     }
     return BackupSettings(

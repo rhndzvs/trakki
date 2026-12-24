@@ -106,7 +106,7 @@ void main() {
     expect(nav.selectedIndex, 0);
     // The tab label only: the screen's title is a greeting.
     expect(find.text('Home'), findsOneWidget);
-    expect(find.textContaining(RegExp(r'^Good \w+!$')), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^Good \w+$')), findsOneWidget);
     expect(find.text('Overview'), findsNothing);
     await closeApp(tester);
   });
@@ -162,10 +162,10 @@ void main() {
     expect(find.text('Your name (optional)'), findsOneWidget);
 
     // Too long: an error, and Continue does nothing.
-    await tester.enterText(find.byType(TextField), 'x' * 31);
+    await tester.enterText(find.byType(TextField), 'x' * 16);
     await _settle(tester);
     expect(
-      find.text('Keep the name to 30 characters or fewer.'),
+      find.text('Keep the name to 15 characters or fewer.'),
       findsOneWidget,
     );
     await _tap(tester, 'Continue');
@@ -178,7 +178,7 @@ void main() {
     await _tap(tester, 'Skip for now');
 
     expect(find.byType(AppShell), findsOneWidget);
-    expect(find.textContaining(', Ana!'), findsOneWidget);
+    expect(find.text('Ana'), findsOneWidget);
     await closeApp(tester);
   });
 

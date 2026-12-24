@@ -9,9 +9,17 @@ void main() {
     }
   });
 
-  test('up to 30 characters, not counting spaces around the name', () {
-    expect(ProfileValidator.isTooLong('x' * 30), isFalse);
-    expect(ProfileValidator.isTooLong('  ${'x' * 30}  '), isFalse);
-    expect(ProfileValidator.isTooLong('x' * 31), isTrue);
+  test('up to 15 characters, not counting spaces around the name', () {
+    expect(ProfileValidator.isTooLong(''), isFalse);
+    expect(ProfileValidator.isTooLong('x' * 15), isFalse);
+    expect(ProfileValidator.isTooLong('  ${'x' * 15}  '), isFalse);
+    expect(ProfileValidator.isTooLong('x' * 16), isTrue);
+  });
+
+  test('an older, longer saved name is fine until it changes', () {
+    final saved = 'x' * 30;
+    expect(ProfileValidator.isTooLong(saved, savedName: saved), isFalse);
+    expect(ProfileValidator.isTooLong('x' * 29, savedName: saved), isTrue);
+    expect(ProfileValidator.isTooLong('x' * 15, savedName: saved), isFalse);
   });
 }

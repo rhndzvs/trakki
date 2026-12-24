@@ -13,10 +13,4 @@ abstract final class Greeting {
     }
     return hour < _afternoonStart ? 'Good morning' : 'Good afternoon';
   }
-
-  /// "Good morning, Ana!", or "Good morning!" without a [name].
-  static String text({required DateTime localTime, String? name}) {
-    final greeting = forHour(localTime.hour);
-    return name == null ? '$greeting!' : '$greeting, $name!';
-  }
 }

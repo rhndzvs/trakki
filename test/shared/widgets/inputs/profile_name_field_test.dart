@@ -21,12 +21,12 @@ void main() {
     );
     expect(find.text(ProfileNameField.tooLongMessage), findsNothing);
 
-    await tester.enterText(find.byType(TextField), 'x' * 31);
+    await tester.enterText(find.byType(TextField), 'x' * 16);
     await tester.pump();
-    expect(name, 'x' * 31);
+    expect(name, 'x' * 16);
     expect(find.text(ProfileNameField.tooLongMessage), findsOneWidget);
 
-    await tester.enterText(find.byType(TextField), 'x' * 30);
+    await tester.enterText(find.byType(TextField), 'x' * 15);
     await tester.pumpAndSettle();
     expect(find.text(ProfileNameField.tooLongMessage), findsNothing);
 

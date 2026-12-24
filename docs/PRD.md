@@ -211,7 +211,7 @@ Rules:
 - The file is **not encrypted**. The app says so next to the backup and restore buttons: "This file is not encrypted. Keep it somewhere private, like your own cloud storage."
 - **Restore from backup** lets the user pick a backup file. Before anything changes, a preview shows when the backup was made and how many transactions, categories, and income sources it has, with the warning "Restoring replaces everything on this phone. This cannot be undone. Back up first if you want to keep what is here." The user can back up the current data first from the same sheet, then choose "Replace all data".
 - A restore **replaces all data**; it never merges. It is all or nothing: if anything fails, the phone keeps exactly what it had. Deleted transactions are not in a backup, so they do not come back.
-- The profile name (6.13) is part of the backup. A backup made before the app had names restores in full and leaves no name.
+- The profile name (6.13) is part of the backup. A backup made before the app had names restores in full and leaves no name. A name of up to 30 characters, from before the 15-character limit, still restores.
 - A file that is not a Trakki backup, is damaged, is over 20 MB, or comes from a newer app version is refused with a plain message, and nothing changes.
 - After a restore, every tab shows the restored data, and Budget, Activity, and Home go back to today's period.
 - **Export transactions (CSV)** makes a spreadsheet file of every transaction (Date, Type, Category, Amount, Note), oldest first, and opens the share sheet. With no transactions it says "No transactions to export yet." A CSV cannot be restored.
@@ -265,10 +265,11 @@ Home greets the user in place of a screen title. The tab is still called Home.
 | 12:00 to 17:59 | Good afternoon |
 | 18:00 to 4:59 | Good evening |
 
-- With a name: "Good morning, Ana!". Without one: "Good morning!". Never a stand-in such as "User".
+- Two rows: the greeting ("Good morning"), larger, then the name ("Ana") smaller below it, on one line that ends with "…" when it does not fit. No comma or exclamation mark. Without a name, only the greeting. Never a stand-in such as "User".
 - The greeting is right again when the app comes back from the background.
-- A profile circle at the top right shows the first letter of the name, or a person icon without one. Tapping it opens a small sheet to add, change, or remove the name.
-- The name is optional, trimmed, and at most 30 characters. Onboarding asks for it too (6.1).
+- A profile circle to the left of the two rows shows the first letter of the name, or a person icon without one. The top right stays free for a notification button (later).
+- Tapping the circle opens the Profile screen, where the name can be added, changed, or removed. Back returns to Home and saves nothing. The Home tab stays highlighted, and there is no Add button there.
+- The name is optional, trimmed, and at most 15 characters when typed. Onboarding asks for it too (6.1). An older name of up to 30 characters keeps working until the user changes it.
 - It is only a name on this phone: no photo and no account.
 
 ## 7. Formatting rules

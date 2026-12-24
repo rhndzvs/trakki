@@ -34,10 +34,13 @@ class AppShell extends ConsumerWidget {
     );
 
     final current = AppTab.forLocation(location);
+    // Only on the tab itself, not on a screen opened from it (Profile),
+    // which has its own main button.
+    final showsAddButton = current.showsAddButton && location == current.path;
     return AppScaffold(
       padding: EdgeInsets.zero,
       body: child,
-      floatingActionButton: current.showsAddButton
+      floatingActionButton: showsAddButton
           ? FloatingActionButton(
               onPressed: canAdd ? () => TransactionSheet.open(context) : null,
               tooltip: 'Add transaction',

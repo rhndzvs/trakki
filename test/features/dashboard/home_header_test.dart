@@ -1,15 +1,22 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/services.dart' show FontLoader, rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trakki/app/app.dart';
+import 'package:trakki/app/theme/app_text_styles.dart';
+import 'package:trakki/data/database/app_database.dart';
 import 'package:trakki/data/providers.dart';
 import 'package:trakki/data/repositories/local_settings_repository.dart';
 import 'package:trakki/domain/models/app_settings.dart';
+import 'package:trakki/features/dashboard/presentation/screens/overview_screen.dart';
+import 'package:trakki/features/dashboard/presentation/screens/profile_screen.dart';
+import 'package:trakki/features/dashboard/presentation/widgets/getting_started_card.dart';
 import 'package:trakki/shared/widgets/buttons/app_button.dart';
 import 'package:trakki/shared/widgets/display/app_icons.dart';
 import 'package:trakki/shared/widgets/display/profile_avatar.dart';
-import 'package:trakki/shared/widgets/navigation/app_bottom_sheet.dart';
+import 'package:trakki/shared/widgets/inputs/profile_name_field.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../support/app_test_cleanup.dart';
@@ -24,9 +31,21 @@ class _NameSaveFails extends LocalSettingsRepository {
       Future.error(StateError('disk full'));
 }
 
+/// Home's header and the Profile screen (PRD 6.13), in the whole app.
 void main() {
   late BudgetHarness h;
   late DateTime now;
+
+  // What fits beside the circle depends on the real font.
+  setUpAll(() async {
+    final loader = FontLoader(AppTextStyles.fontFamily);
+    for (final weight in ['Regular', 'SemiBold', 'Bold']) {
+      loader.addFont(
+        rootBundle.load('assets/fonts/PlusJakartaSans-$weight.ttf'),
+      );
+    }
+    await loader.load();
+  });
 
   setUp(() {
     h = BudgetHarness();
@@ -34,14 +53,20 @@ void main() {
     now = DateTime(2026, 11, 20, 9);
   });
 
-  void usePhone(WidgetTester tester, {double textScale = 1}) {
-    tester.view.physicalSize = const Size(1080, 2340); // 360 x 780 dp
+  void usePhone(
+    WidgetTester tester, {
+    double width = 360,
+    double textScale = 1,
+  }) {
+    tester.view.physicalSize = Size(width * 3, 2340);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     tester.platformDispatcher.textScaleFactorTestValue = textScale;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   }
 
+  /// [name] goes straight into the database, as a restored or older name
+  /// does, so it can be longer than a user may type now.
   Future<void> launch(
     WidgetTester tester, {
     String? name,
@@ -51,7 +76,9 @@ void main() {
     if (name != null) {
       await h.run(
         tester,
-        () => h.data.read(settingsRepositoryProvider).setProfileName(name),
+        () => h.db
+            .update(h.db.appSettingsTable)
+            .write(AppSettingsTableCompanion(profileName: Value(name))),
       );
     }
     await tester.pumpWidget(
@@ -69,10 +96,15 @@ void main() {
     await h.settle(tester);
   }
 
-  Future<void> openSheet(WidgetTester tester) async {
+  Future<void> openProfile(WidgetTester tester) async {
     await tester.tap(find.byType(ProfileAvatar));
     await h.settle(tester);
-    expect(find.text('Your name'), findsOneWidget);
+    expect(find.byType(ProfileScreen), findsOneWidget);
+  }
+
+  void expectHome() {
+    expect(find.byType(ProfileScreen), findsNothing);
+    expect(find.byType(OverviewScreen), findsOneWidget);
   }
 
   Finder button(String label) => find.widgetWithText(AppButton, label);
@@ -80,74 +112,157 @@ void main() {
       tester.widget<AppButton>(button(label)).onPressed != null;
 
   Future<void> tapButton(WidgetTester tester, String label) async {
+    await tester.ensureVisible(button(label));
     await tester.tap(button(label));
+    await h.settle(tester);
+  }
+
+  Future<void> type(WidgetTester tester, String text) async {
+    await tester.enterText(find.byType(TextField), text);
     await h.settle(tester);
   }
 
   Finder inAvatar(Finder f) =>
       find.descendant(of: find.byType(ProfileAvatar), matching: f);
 
+  RenderParagraph paragraph(WidgetTester tester, String text) =>
+      tester.renderObject<RenderParagraph>(
+        find.descendant(of: find.text(text), matching: find.byType(RichText)),
+      );
+
+  /// No word of [text] is split over two lines or sticks out of its area.
+  void expectWholeWords(WidgetTester tester, String text) {
+    final p = paragraph(tester, text);
+    for (final word in RegExp(r'\S+').allMatches(text)) {
+      final boxes = p.getBoxesForSelection(
+        TextSelection(baseOffset: word.start, extentOffset: word.end),
+      );
+      expect(boxes.map((b) => b.top).toSet(), hasLength(1), reason: word[0]);
+      expect(boxes.last.right, lessThanOrEqualTo(p.size.width + 0.5));
+    }
+  }
+
   testWidgets('add, change, then remove the name', (tester) async {
     usePhone(tester);
     await launch(tester);
-    expect(find.text('Good morning!'), findsOneWidget);
+    expect(find.text('Good morning'), findsOneWidget);
     expect(inAvatar(find.byIcon(AppIcons.user)), findsOneWidget);
-    // The tab keeps its name.
-    expect(find.text('Home'), findsOneWidget);
 
-    await openSheet(tester);
+    await openProfile(tester);
     expect(enabled(tester, 'Save'), isFalse);
     expect(button('Remove name'), findsNothing);
-    await tester.enterText(find.byType(TextField), '  ana  ');
-    await h.settle(tester);
+    await type(tester, '  ana  ');
     await tapButton(tester, 'Save');
-    expect(find.byType(AppSheetBody), findsNothing);
+    expectHome();
     expect(find.text('Name saved'), findsOneWidget);
-    expect(find.text('Good morning, ana!'), findsOneWidget);
+    expect(find.text('Good morning'), findsOneWidget);
+    expect(find.text('ana'), findsOneWidget);
     expect(inAvatar(find.text('A')), findsOneWidget);
 
-    await openSheet(tester);
+    await openProfile(tester);
     expect(enabled(tester, 'Save'), isFalse); // nothing changed yet
-    await tester.enterText(find.byType(TextField), 'x' * 31);
-    await h.settle(tester);
+    await type(tester, 'x' * 16);
+    expect(find.text(ProfileNameField.tooLongMessage), findsOneWidget);
     expect(enabled(tester, 'Save'), isFalse);
-    await tester.enterText(find.byType(TextField), 'Bea');
-    await h.settle(tester);
+    await type(tester, 'x' * 15);
+    expect(find.text(ProfileNameField.tooLongMessage), findsNothing);
+    expect(enabled(tester, 'Save'), isTrue);
+    await type(tester, 'Bea');
     await tapButton(tester, 'Save');
-    expect(find.text('Good morning, Bea!'), findsOneWidget);
+    expect(find.text('Bea'), findsOneWidget);
 
-    await openSheet(tester);
+    await openProfile(tester);
     await tapButton(tester, 'Remove name');
+    expectHome();
     expect(find.text('Name removed'), findsOneWidget);
-    expect(find.text('Good morning!'), findsOneWidget);
+    expect(find.text('Good morning'), findsOneWidget);
+    expect(find.text('Bea'), findsNothing);
     expect(inAvatar(find.byIcon(AppIcons.user)), findsOneWidget);
   });
 
   testWidgets('saving an emptied field removes the name', (tester) async {
     usePhone(tester);
     await launch(tester, name: 'Ana');
-    await openSheet(tester);
-    await tester.enterText(find.byType(TextField), '  ');
-    await h.settle(tester);
+    await openProfile(tester);
+    await type(tester, '  ');
     await tapButton(tester, 'Save');
-    expect(find.text('Good morning!'), findsOneWidget);
+    expectHome();
+    expect(find.text('Ana'), findsNothing);
   });
 
   testWidgets('a failed save says so and keeps what was typed', (tester) async {
     usePhone(tester);
     await launch(tester, name: 'Ana', saveFails: true);
-    await openSheet(tester);
-    await tester.enterText(find.byType(TextField), 'Bea');
-    await h.settle(tester);
+    await openProfile(tester);
+    await type(tester, 'Bea');
     await tapButton(tester, 'Save');
 
+    expect(find.byType(ProfileScreen), findsOneWidget);
     expect(
       find.text("We couldn't save that. Please try again."),
       findsOneWidget,
     );
     expect(find.text('Bea'), findsOneWidget);
     expect(enabled(tester, 'Save'), isTrue);
-    expect(find.text('Good morning, Ana!'), findsOneWidget);
+  });
+
+  testWidgets('Profile is under Home, with no Add button, and Back returns', (
+    tester,
+  ) async {
+    usePhone(tester);
+    await launch(tester, name: 'Ana');
+    final add = find.byType(FloatingActionButton);
+    int tab() =>
+        tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex;
+    expect(add, findsOneWidget);
+
+    await openProfile(tester);
+    expect(find.text('Profile'), findsOneWidget);
+    expect(tab(), 0);
+    expect(add, findsNothing);
+    await type(tester, 'Bea');
+    await tester.tap(find.byTooltip('Back'));
+    await h.settle(tester);
+    expectHome();
+    expect(find.text('Ana'), findsOneWidget); // leaving saves nothing
+    expect(add, findsOneWidget);
+
+    // The phone's own Back, and a tap on the Home tab.
+    await openProfile(tester);
+    await tester.binding.handlePopRoute();
+    await h.settle(tester);
+    expectHome();
+    await openProfile(tester);
+    await tester.tap(find.text('Home'));
+    await h.settle(tester);
+    expectHome();
+    expect(add, findsOneWidget);
+  });
+
+  testWidgets('an older, longer name loads, and its edits are limited', (
+    tester,
+  ) async {
+    final old = 'W' * 30;
+    usePhone(tester);
+    await launch(tester, name: old);
+    expect(tester.takeException(), isNull);
+    final name = paragraph(tester, old);
+    expect(name.didExceedMaxLines, isTrue); // one line with an ellipsis
+    expect(name.size.height, 24);
+
+    await openProfile(tester);
+    expect(find.text(old), findsOneWidget);
+    expect(find.text(ProfileNameField.tooLongMessage), findsNothing);
+    expect(enabled(tester, 'Save'), isFalse);
+    expect(enabled(tester, 'Remove name'), isTrue);
+
+    await type(tester, 'W' * 29);
+    expect(find.text(ProfileNameField.tooLongMessage), findsOneWidget);
+    expect(enabled(tester, 'Save'), isFalse);
+    await type(tester, 'W' * 15);
+    await tapButton(tester, 'Save');
+    expectHome();
+    expect(find.text('W' * 15), findsOneWidget);
   });
 
   testWidgets('the greeting is right after coming back to the app', (
@@ -155,7 +270,7 @@ void main() {
   ) async {
     usePhone(tester);
     await launch(tester, name: 'Ana');
-    expect(find.text('Good morning, Ana!'), findsOneWidget);
+    expect(find.text('Good morning'), findsOneWidget);
 
     // The states a phone goes through, in order.
     void go(List<AppLifecycleState> states) =>
@@ -173,60 +288,67 @@ void main() {
     ]);
     await h.settle(tester);
 
-    expect(find.text('Good evening, Ana!'), findsOneWidget);
+    expect(find.text('Good evening'), findsOneWidget);
   });
 
-  testWidgets('one line is as tall as the title bar of other tabs', (
+  testWidgets('two rows beside the circle, with the top right free', (
     tester,
   ) async {
     usePhone(tester);
-    // The test font is much wider than the app's, so one line needs more
-    // room here than on a phone.
-    tester.view.physicalSize = const Size(2400, 2340); // 800 dp wide
+    now = DateTime(2026, 11, 20, 13); // the longest greeting
+    // No income, so the getting-started card shows under the header.
+    await h.onboard(tester, income: null);
     await launch(tester, name: 'Ana');
+
     final avatar = tester.getRect(find.byType(ProfileAvatar));
-    final greeting = tester.getRect(find.text('Good morning, Ana!'));
-    expect(avatar.top, 4);
-    expect(avatar.right, 784); // 800 minus the 16 screen padding
-    expect(greeting.center.dy, avatar.center.dy);
+    final greeting = tester.getRect(find.text('Good afternoon'));
+    final name = tester.getRect(find.text('Ana'));
+    expect(avatar.left, 16);
+    expect(avatar.size, const Size(48, 48));
+    expect(greeting.left, avatar.right + 12);
+    expect(greeting.height, 32); // one line
+    expect(greeting.right, lessThanOrEqualTo(360 - 16 - 48));
+    expect(name.left, greeting.left);
+    expect(name.top, greeting.bottom);
+
+    final card = tester.getRect(find.byType(GettingStartedCard));
+    expect(card.top - name.bottom, 24);
   });
 
-  for (final name in ['W' * 30, 'Maria Cristina Dela Cruz Reyes']) {
-    testWidgets('"$name" at 2x text: nothing clipped, circle in place', (
-      tester,
-    ) async {
-      usePhone(tester, textScale: 2);
-      await launch(tester, name: name);
+  for (final (scale, below) in [(1.0, false), (2.0, true)]) {
+    for (final name in [null, 'Ana', 'W' * 15]) {
+      testWidgets('320 dp at ${scale}x, name $name: whole words, nothing '
+          'overflows', (tester) async {
+        usePhone(tester, width: 320, textScale: scale);
+        now = DateTime(2026, 11, 20, 13);
+        await launch(tester, name: name);
+        expect(tester.takeException(), isNull);
 
-      expect(tester.takeException(), isNull);
-      final text = find.text('Good morning, $name!');
-      final avatar = tester.getRect(find.byType(ProfileAvatar));
-      final greeting = tester.getRect(text);
-      expect(avatar, const Rect.fromLTWH(296, 4, 48, 48));
-      expect(greeting.left, 16);
-      expect(greeting.right, lessThanOrEqualTo(avatar.left - 12));
-
-      // Laid out in full: every letter has a box inside the text's area.
-      // Spaces are skipped, because one at a line's end may hang past it.
-      final paragraph = tester.renderObject<RenderParagraph>(
-        find.descendant(of: text, matching: find.byType(RichText)),
-      );
-      final plain = paragraph.text.toPlainText();
-      for (var i = 0; i < plain.length; i++) {
-        if (plain[i] == ' ') {
-          continue;
+        final avatar = tester.getRect(find.byType(ProfileAvatar));
+        final greeting = tester.getRect(find.text('Good afternoon'));
+        expect(avatar.left, 16);
+        expect(avatar.size, const Size(48, 48));
+        expectWholeWords(tester, 'Good afternoon');
+        if (below) {
+          expect(greeting.top, greaterThanOrEqualTo(avatar.bottom));
+          expect(greeting.left, 16);
+        } else {
+          expect(greeting.left, avatar.right + 12);
+          expect(greeting.right, lessThanOrEqualTo(320 - 16 - 48));
         }
-        final box = paragraph
-            .getBoxesForSelection(
-              TextSelection(baseOffset: i, extentOffset: i + 1),
-            )
-            .single;
-        expect(box.right, lessThanOrEqualTo(paragraph.size.width + 0.5));
-        expect(box.bottom, lessThanOrEqualTo(paragraph.size.height + 0.5));
-      }
+        if (name != null) {
+          final row = tester.getRect(find.text(name));
+          expect(row.top, greeting.bottom);
+          expect(row.height, 24 * scale); // one line
+          expect(row.right, lessThanOrEqualTo(320 - 16));
+        }
 
-      await openSheet(tester);
-      expect(tester.takeException(), isNull);
-    });
+        await openProfile(tester);
+        await type(tester, 'x' * 16); // with the error showing
+        expect(tester.takeException(), isNull);
+        await tester.ensureVisible(button('Save'));
+        expect(tester.takeException(), isNull);
+      });
+    }
   }
 }
