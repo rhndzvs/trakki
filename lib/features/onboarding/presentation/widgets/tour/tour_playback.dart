@@ -6,8 +6,9 @@ import 'tour_steps.dart';
 /// Plays one tour illustration in a loop and hands its builder a whole step
 /// (0 to 100, see [TourSteps]).
 ///
-/// The controller runs only while [active] (the page is current), the app
-/// is in the foreground, and reduce motion is off. Otherwise it is stopped
+/// The controller runs only while [active] (the page is current), the splash
+/// no longer hides the app, the app is in the foreground, and reduce motion
+/// is off. Otherwise it is stopped
 /// and rewound, so a page always starts from the beginning when it comes
 /// back. With reduce motion on it never runs and the builder always gets
 /// the finished frame. There are no timers: the hold is the last part of
@@ -32,6 +33,9 @@ class _TourPlaybackState extends State<TourPlayback>
   bool _inForeground = true;
   bool _reduceMotion = false;
 
+  /// False while the splash hides the app (`SplashGate`).
+  bool _uncovered = true;
+
   @override
   void initState() {
     super.initState();
@@ -49,6 +53,7 @@ class _TourPlaybackState extends State<TourPlayback>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _reduceMotion = MediaQuery.disableAnimationsOf(context);
+    _uncovered = Visibility.of(context);
     _sync();
   }
 
@@ -59,7 +64,7 @@ class _TourPlaybackState extends State<TourPlayback>
   }
 
   void _sync() {
-    final run = widget.active && _inForeground && !_reduceMotion;
+    final run = widget.active && _uncovered && _inForeground && !_reduceMotion;
     if (run && !_controller.isAnimating) {
       _controller.repeat();
     } else if (!run && (_controller.isAnimating || _controller.value != 0)) {

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12 and later draw their own splash from these attributes. An
+         icon with no icon background is drawn at 288 dp, the size of
+         splash_pig, so it matches launch_background and Flutter's splash. -->
+    <style name="LaunchTheme" parent="TrakkiBase">
+        <item name="android:windowBackground">@drawable/launch_background</item>
+        <item name="android:windowSplashScreenBackground">@color/splash_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_pig</item>
+    </style>
+</resources>

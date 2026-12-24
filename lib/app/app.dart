@@ -3,12 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/providers.dart';
+import '../features/splash/presentation/widgets/splash_gate.dart';
 import 'router.dart';
 import 'theme/app_system_bars.dart';
 import 'theme/app_theme.dart';
 
 class TrakkiApp extends ConsumerWidget {
-  const TrakkiApp({super.key});
+  const TrakkiApp({this.showSplash = false, super.key});
+
+  /// Plays the animated splash over the app. Only `main` turns it on, so
+  /// widget tests start on the first screen.
+  final bool showSplash;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -24,7 +29,9 @@ class TrakkiApp extends ConsumerWidget {
       // One place for the system bar style, so every screen matches.
       builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
         value: AppSystemBars.style,
-        child: child ?? const SizedBox.shrink(),
+        child: showSplash
+            ? SplashGate(child: child ?? const SizedBox.shrink())
+            : child ?? const SizedBox.shrink(),
       ),
     );
   }

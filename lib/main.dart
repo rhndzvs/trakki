@@ -7,5 +7,5 @@ import 'app/theme/app_system_bars.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppSystemBars.enableEdgeToEdge();
-  runApp(const ProviderScope(child: TrakkiApp()));
+  runApp(const ProviderScope(child: TrakkiApp(showSplash: true)));
 }

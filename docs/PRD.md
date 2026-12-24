@@ -52,6 +52,7 @@ Primary persona: an intern who gets paid per day worked, supports family, commut
 
 ### 6.1 Onboarding and guest mode
 
+- Every cold start (the app was fully closed) shows a short animated splash, about 2.3 seconds, while the app loads underneath. A tap skips it. With reduce motion it is a still logo for 0.6 seconds. Details are in DESIGN.md section 10.
 - No sign-in at launch. The user goes straight into the app.
 - First run opens with a short intro tour of three pages: Welcome, "Plan every peso", and "Track as you go", each with a small looping illustration of the app. The user can swipe, tap Next, or Skip to setup. The tour is not saved: closing the app before setup is finished starts it again from page 1.
 - Then setup has five steps, one question per screen, each showing "Step 1 of 5" and so on:
@@ -305,7 +306,7 @@ A bell at the top right of Home opens the Notifications screen: what needs atten
 ## 8. Non-functional requirements
 
 - Works fully offline.
-- Cold start under 2 seconds on a mid-range Android phone.
+- Cold start under 2 seconds on a mid-range Android phone. This is loading time: the splash (6.1) plays over it and can be skipped with a tap.
 - No crash on empty states: every screen needs a designed empty state.
 - Money math is exact (integer centavos, see ARCHITECTURE.md).
 - Accessible: 4.5:1 text contrast, 48dp touch targets, not color-only status.
@@ -346,4 +347,4 @@ A bell at the top right of Home opens the Notifications screen: what needs atten
 1. **Period start day.** The internship runs Nov 3 to May 3, which fits six periods that start on the 3rd. Confirm that is how she wants her months counted.
 2. **Per-day pay.** Confirm the daily rate is the same every day. If it varies by day or by hours, the per-day rate override moves up from v2.
 3. **Commute logging.** v1 uses a monthly onsite-days field. If she would rather tick off each commute day, that becomes a daily log feature.
-4. **App icon.** A piggy-bank logo. (The application ID is decided: `com.rhundei.trakki`.)
+4. **App icon.** Decided: the peeking pig (DESIGN.md section 7). The application ID is decided too: `com.rhundei.trakki`.

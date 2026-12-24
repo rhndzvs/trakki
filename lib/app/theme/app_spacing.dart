@@ -70,6 +70,28 @@ abstract final class AppTourSize {
   static const double addButton = AppSpacing.addButtonSize;
 }
 
+/// Sizes of the splash (DESIGN.md section 10).
+abstract final class AppSplashSize {
+  /// The standing pig's square canvas, the same as Android's `splash_pig`.
+  static const double pig = 288;
+
+  /// The peeking pig over the word "Trakki".
+  static const Size lockup = Size(300, 240);
+
+  /// The peeking pig is cut off below this share of the lockup's height, so
+  /// it rises from behind the word.
+  static const double peekClip = 0.61;
+
+  /// How high the standing pig hops.
+  static const double hop = AppSpacing.xl;
+
+  /// How small the standing pig gets while it fades out.
+  static const double pigOutScale = 0.6;
+
+  /// How far below its place each letter starts.
+  static const double letterRise = AppSpacing.xxl;
+}
+
 /// Icon sizes from DESIGN.md section 7. Use only these three.
 abstract final class AppIconSize {
   /// Inside text and dense rows.

@@ -210,7 +210,10 @@ Starter registry (add more as needed): `wallet`, `piggyBank`, `bus`, `car`, `for
 
 `user` is the person icon in the profile circle, and `bell` is the notification button on Home. They are not category icons, so they are not in the registry.
 
-The app logo is a piggy bank in `primary` on `primaryContainer`. Use the `piggyBank` icon as a placeholder until the real logo exists.
+**The logo** is a soft pink pig with a dark plum outline, peeking over the word "Trakki" in `primary`. The pictures are finished files: do not redraw, recolor, or edit them.
+- `assets/brand/`: `pig_open`, `pig_happy`, `pig_arms`, and `coin` share one 1152 × 1152 canvas; `peek` and `letter_0` to `letter_5` share one 1200 × 960 canvas. Stack them at the same size and they line up. Only the splash uses them (section 10).
+- App icon (Android): the pig peeking over a `primary` band, on `primaryContainer`. Android 8 and later use the adaptive icon (`ic_launcher_foreground` over `ic_launcher_background`, cut to the phone's own shape); older versions use `ic_launcher.png`.
+- The `piggyBank` icon is still the one for savings and empty states. The intro tour's pig (section 10) is still the code-drawn placeholder.
 
 ## 8. Components
 
@@ -283,7 +286,25 @@ Bottom navigation with four tabs, plus one add button.
 
 ## 10. Screen notes
 
-**Startup.** While settings load, a plain `surface0` screen with a small spinner and nothing else, so neither onboarding nor the app flashes. If settings cannot load, an `EmptyState` with "Try again".
+**Splash** (`features/splash/`). Plays once per cold start over the whole app, which loads underneath. Background `surface0`. Times are in `AppSplashMotion`, sizes in `AppSplashSize`.
+- Android's own splash comes first: `splash_pig` at 288 dp, centered on `#FFF8FA`, the same in dark mode. It stays until all pictures are ready. Flutter's first frame is the same picture (`pig_open` and `pig_arms`), so the change cannot be seen.
+- Timeline:
+
+| Time | What happens |
+|---|---|
+| 0 to 0.15 s | Still |
+| 0.15 to 0.6 s | The coin falls from above the screen, between the pig and its arms. When it lands, the pig turns happy |
+| 0.7 to 1.05 s | A 24 dp hop |
+| 1.1 to 1.35 s | The standing pig shrinks and fades out |
+| 1.3 to 1.65 s | The peeking pig rises with a slight overshoot, in a 300 × 240 dp box, cut off at 61% of its height so it comes from behind the word |
+| 1.3 to 1.9 s | The six letters bounce in one after another |
+| 2.1 to 2.3 s | Hold until 2.1 s, then fade out over 0.2 s |
+
+- Taps never reach the app while it shows. A tap skips to the fade.
+- Reduce motion: no movement and no fade. The finished logo shows for 0.6 s.
+- Screen readers get one label, "Trakki". The app underneath is hidden from them until the splash is gone.
+
+**Startup.** Normally hidden behind the splash, and seen only if loading takes longer. While settings load, a plain `surface0` screen with a small spinner and nothing else, so neither onboarding nor the app flashes. If settings cannot load, an `EmptyState` with "Try again".
 
 **Onboarding.** An intro tour of three pages, then five setup steps with one question each (name, currency, month start day, template, income).
 
@@ -468,9 +489,10 @@ As built (`lib/shared/widgets/charts/`):
 ## 13. Motion
 
 - Duration 200 ms, `Curves.easeOutCubic`. Tokens: `AppMotion` in `app_motion.dart`.
-- Animate progress bars, number changes, and sheet transitions. Nothing else, with one exception below.
+- Animate progress bars, number changes, and sheet transitions. Nothing else, with the two exceptions below: the splash and the intro tour.
 - Respect the system "reduce motion" setting: `AppMotion.durationFor(context)` gives zero when it is on.
-- **The onboarding intro tour is the one place with looping illustration animations** (section 10). Each is built in Flutter code (no animation files or packages) and played by `TourPlayback`: one `AnimationController` per page over `AppMotion.illustrationCycle` (5 s: about 3.5 s playing, then 1.5 s holding the finished frame), then it replays. It runs only on the current page and while the app is in the foreground; it stops and rewinds when the page changes, the app goes to the background, or the widget is disposed. With reduce motion on, nothing runs and each page shows its finished frame. Progress becomes a whole step from 0 to 100 (`TourSteps`) before any amount is worked out, so money never passes through a `double` and the finished frame is exact. Charts stay unanimated.
+- **The splash plays once per cold start** (section 10), about 2.3 s with its fade. It never loops or replays, and a tap skips it. All its times and curves are in `AppSplashMotion` (`app_motion.dart`). With reduce motion it is a still picture for 0.6 s.
+- **The onboarding intro tour is the one place with looping illustration animations** (section 10). It waits until the splash no longer hides it. Each is built in Flutter code (no animation files or packages) and played by `TourPlayback`: one `AnimationController` per page over `AppMotion.illustrationCycle` (5 s: about 3.5 s playing, then 1.5 s holding the finished frame), then it replays. It runs only on the current page and while the app is in the foreground; it stops and rewinds when the page changes, the app goes to the background, or the widget is disposed. With reduce motion on, nothing runs and each page shows its finished frame. Progress becomes a whole step from 0 to 100 (`TourSteps`) before any amount is worked out, so money never passes through a `double` and the finished frame is exact. Charts stay unanimated.
 
 ## 14. Voice and copy
 

@@ -41,6 +41,10 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
+  # The splash pictures (DESIGN.md section 10).
+  assets:
+    - assets/brand/
+
   # Bundled so the app works offline (DESIGN.md section 3).
   fonts:
     - family: PlusJakartaSans
