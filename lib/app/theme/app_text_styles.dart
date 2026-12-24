@@ -9,48 +9,48 @@ abstract final class AppTextStyles {
   // Flutter's `height` is a multiplier of font size, so line height / size.
   static const TextStyle display = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 32,
-    height: 40 / 32,
+    fontSize: 28,
+    height: 36 / 28,
     fontWeight: FontWeight.w800,
     color: AppColors.textPrimary,
   );
 
   static const TextStyle headline = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 24,
-    height: 32 / 24,
+    fontSize: 20,
+    height: 28 / 20,
     fontWeight: FontWeight.w700,
     color: AppColors.textPrimary,
   );
 
   static const TextStyle title = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 18,
-    height: 24 / 18,
+    fontSize: 16,
+    height: 22 / 16,
     fontWeight: FontWeight.w700,
     color: AppColors.textPrimary,
   );
 
   static const TextStyle body = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 16,
-    height: 24 / 16,
+    fontSize: 14,
+    height: 20 / 14,
     fontWeight: FontWeight.w400,
     color: AppColors.textPrimary,
   );
 
   static const TextStyle bodyStrong = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 16,
-    height: 24 / 16,
+    fontSize: 14,
+    height: 20 / 14,
     fontWeight: FontWeight.w600,
     color: AppColors.textPrimary,
   );
 
   static const TextStyle bodySmall = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 14,
-    height: 20 / 14,
+    fontSize: 13,
+    height: 18 / 13,
     fontWeight: FontWeight.w400,
     color: AppColors.textSecondary,
   );

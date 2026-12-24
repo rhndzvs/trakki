@@ -97,12 +97,12 @@ void main() {
     await h.close(tester);
   });
 
-  testWidgets('at 1.3x text size the labels wrap instead of being cut off', (
+  testWidgets('at 1.5x text size the labels wrap instead of being cut off', (
     tester,
   ) async {
     // A small 320 dp phone, where "Total allocated" no longer fits on one
     // line beside ₱12,960.00 at this size, so it has to wrap.
-    usePhone(tester, width: 320, textScale: 1.3);
+    usePhone(tester, width: 320, textScale: 1.5);
     await h.onboard(tester);
     await h.open(tester);
     await h.type(tester, 'Workdays', '20');

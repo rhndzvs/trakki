@@ -250,7 +250,7 @@ void main() {
     expect(tester.takeException(), isNull);
     final name = paragraph(tester, old);
     expect(name.didExceedMaxLines, isTrue); // one line with an ellipsis
-    expect(name.size.height, 24);
+    expect(name.size.height, 20);
 
     await openProfile(tester);
     expect(find.text(old), findsOneWidget);
@@ -306,7 +306,7 @@ void main() {
     expect(avatar.left, 16);
     expect(avatar.size, const Size(48, 48));
     expect(greeting.left, avatar.right + 12);
-    expect(greeting.height, 32); // one line
+    expect(greeting.height, 28); // one line
     final bell = tester.getRect(bellButton);
     expect(bell.size, const Size(48, 48));
     expect(bell.right, 360 - 16);
@@ -348,7 +348,7 @@ void main() {
           final row = tester.getRect(find.text(name));
           expect(row.overlaps(bell), isFalse);
           expect(row.top, greeting.bottom);
-          expect(row.height, 24 * scale); // one line
+          expect(row.height, 20 * scale); // one line
           expect(row.right, lessThanOrEqualTo(320 - 16));
         }
 

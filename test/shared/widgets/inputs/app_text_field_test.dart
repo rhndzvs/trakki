@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trakki/app/theme/app_colors.dart';
+import 'package:trakki/app/theme/app_spacing.dart';
 import 'package:trakki/shared/widgets/display/app_icons.dart';
 import 'package:trakki/shared/widgets/inputs/app_text_field.dart';
 
@@ -31,6 +32,21 @@ void main() {
         decorator.decoration.fillColor ?? theme.inputDecorationTheme.fillColor;
     expect(fill, AppColors.surfaceInput);
   });
+
+  for (final large in [false, true]) {
+    testWidgets('the input is at least 48 dp tall, large: $large', (
+      tester,
+    ) async {
+      await pumpInApp(
+        tester,
+        AppTextField(label: 'Amount', value: '700.00', large: large),
+      );
+      expect(
+        tester.getSize(find.byType(TextField)).height,
+        greaterThanOrEqualTo(AppSpacing.minTouchTarget),
+      );
+    });
+  }
 
   testWidgets('reports typed text', (tester) async {
     final values = <String>[];

@@ -42,8 +42,9 @@ class AppListTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final lead = leading;
     final trail = trailing;
-    // An empty text is still one line tall, at any font size.
-    final sub = subtitle ?? (reserveSubtitle ? '' : null);
+    // A space, not an empty text: Flutter rounds an empty line's height
+    // differently, so the row could move by 1 dp when the text arrives.
+    final sub = subtitle ?? (reserveSubtitle ? ' ' : null);
     final row = ConstrainedBox(
       constraints: const BoxConstraints(
         minHeight: AppSpacing.listTileMinHeight,
@@ -67,6 +68,8 @@ class AppListTile extends StatelessWidget {
                   if (sub != null)
                     Text(
                       sub,
+                      // Screen readers skip the reserved line.
+                      semanticsLabel: subtitle == null ? '' : null,
                       style: AppTextStyles.bodySmall.copyWith(
                         color: AppColors.textSecondary,
                       ),

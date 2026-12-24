@@ -40,6 +40,11 @@ void main() {
   testWidgets('reserveSubtitle keeps the height while there is no subtitle', (
     tester,
   ) async {
+    // At normal text both rows fit in the 56 dp minimum. Large text makes
+    // the subtitle line count.
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
     Future<double> height({String? subtitle, bool reserve = false}) async {
       await pumpInApp(
         tester,

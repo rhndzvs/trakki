@@ -99,12 +99,12 @@ Defined in `lib/app/theme/app_text_styles.dart`.
 
 | Style | Size / line height | Weight | Use |
 |---|---|---|---|
-| `display` | 32 / 40 | 800 | Hero amount on the dashboard |
-| `headline` | 24 / 32 | 700 | Screen titles, big KPI numbers |
-| `title` | 18 / 24 | 700 | Card titles, section headers |
-| `body` | 16 / 24 | 400 | Default text, inputs |
-| `bodyStrong` | 16 / 24 | 600 | Emphasis in lists |
-| `bodySmall` | 14 / 20 | 400 | Helper text, secondary info |
+| `display` | 28 / 36 | 800 | Hero amount on the dashboard |
+| `headline` | 20 / 28 | 700 | Screen titles, big KPI numbers |
+| `title` | 16 / 22 | 700 | Card titles, section headers |
+| `body` | 14 / 20 | 400 | Default text, inputs |
+| `bodyStrong` | 14 / 20 | 600 | Emphasis in lists |
+| `bodySmall` | 13 / 18 | 400 | Helper text, secondary info |
 | `label` | 12 / 16 | 600 | Chips, captions, axis labels |
 
 Rules:

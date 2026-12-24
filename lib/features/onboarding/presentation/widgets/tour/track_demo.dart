@@ -41,7 +41,7 @@ class TrackDemo extends StatelessWidget {
   static const int _countSteps = 20;
 
   /// One transaction row: two lines of text plus the tile's padding.
-  static const double _rowHeight = AppSpacing.xxxl + AppSpacing.md;
+  static const double _rowHeight = AppSpacing.xxxl + AppSpacing.sm;
 
   /// How much bigger the "+" grows at the top of a pulse, in percent.
   static const int _pulseGrowth = 15;
