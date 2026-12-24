@@ -14,6 +14,7 @@ import 'package:trakki/features/dashboard/presentation/screens/overview_screen.d
 import 'package:trakki/features/dashboard/presentation/screens/profile_screen.dart';
 import 'package:trakki/features/dashboard/presentation/widgets/getting_started_card.dart';
 import 'package:trakki/shared/widgets/buttons/app_button.dart';
+import 'package:trakki/shared/widgets/buttons/app_icon_button.dart';
 import 'package:trakki/shared/widgets/display/app_icons.dart';
 import 'package:trakki/shared/widgets/display/profile_avatar.dart';
 import 'package:trakki/shared/widgets/inputs/profile_name_field.dart';
@@ -107,6 +108,7 @@ void main() {
     expect(find.byType(OverviewScreen), findsOneWidget);
   }
 
+  final bellButton = find.widgetWithIcon(AppIconButton, AppIcons.bell);
   Finder button(String label) => find.widgetWithText(AppButton, label);
   bool enabled(WidgetTester tester, String label) =>
       tester.widget<AppButton>(button(label)).onPressed != null;
@@ -291,9 +293,7 @@ void main() {
     expect(find.text('Good evening'), findsOneWidget);
   });
 
-  testWidgets('two rows beside the circle, with the top right free', (
-    tester,
-  ) async {
+  testWidgets('two rows between the circle and the bell', (tester) async {
     usePhone(tester);
     now = DateTime(2026, 11, 20, 13); // the longest greeting
     // No income, so the getting-started card shows under the header.
@@ -307,7 +307,11 @@ void main() {
     expect(avatar.size, const Size(48, 48));
     expect(greeting.left, avatar.right + 12);
     expect(greeting.height, 32); // one line
-    expect(greeting.right, lessThanOrEqualTo(360 - 16 - 48));
+    final bell = tester.getRect(bellButton);
+    expect(bell.size, const Size(48, 48));
+    expect(bell.right, 360 - 16);
+    expect(bell.center.dy, avatar.center.dy);
+    expect(greeting.right, lessThanOrEqualTo(bell.left - 12));
     expect(name.left, greeting.left);
     expect(name.top, greeting.bottom);
 
@@ -329,15 +333,20 @@ void main() {
         expect(avatar.left, 16);
         expect(avatar.size, const Size(48, 48));
         expectWholeWords(tester, 'Good afternoon');
+        final bell = tester.getRect(bellButton);
+        expect(bell.size, const Size(48, 48));
+        expect(bell.right, 320 - 16);
+        expect(bell.center.dy, avatar.center.dy);
         if (below) {
           expect(greeting.top, greaterThanOrEqualTo(avatar.bottom));
           expect(greeting.left, 16);
         } else {
           expect(greeting.left, avatar.right + 12);
-          expect(greeting.right, lessThanOrEqualTo(320 - 16 - 48));
+          expect(greeting.right, lessThanOrEqualTo(bell.left - 12));
         }
         if (name != null) {
           final row = tester.getRect(find.text(name));
+          expect(row.overlaps(bell), isFalse);
           expect(row.top, greeting.bottom);
           expect(row.height, 24 * scale); // one line
           expect(row.right, lessThanOrEqualTo(320 - 16));

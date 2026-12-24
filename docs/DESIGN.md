@@ -208,7 +208,7 @@ Rules:
 
 Starter registry (add more as needed): `wallet`, `piggyBank`, `bus`, `car`, `forkKnife`, `shoppingBag`, `heart`, `house`, `gift`, `gameController`, `firstAid`, `graduationCap`, `phone`, `coffee`, `airplane`, `dotsThree`. The keys live in `lib/domain/models/category_style_keys.dart` (`CategoryIconKeys`, pure Dart). `AppIcons.forCategoryKey` maps a key to its icon and falls back to `dotsThree` for unknown keys.
 
-`user` is the person icon in the profile circle. It is not a category icon, so it is not in the registry.
+`user` is the person icon in the profile circle, and `bell` is the notification button on Home. They are not category icons, so they are not in the registry.
 
 The app logo is a piggy bank in `primary` on `primaryContainer`. Use the `piggyBank` icon as a placeholder until the real logo exists.
 
@@ -228,7 +228,7 @@ Every reusable component lives in `lib/shared/widgets/`. This is the full list. 
 | `AppLineChart` | Line chart of Money values (built) | One or two `ChartSeries`; a `dashed` series is drawn dashed. Same rules as `AppBarChart` |
 | `ChartStyle` / `ChartScale` | Shared chart look (built, `charts/chart_style.dart`) | See section 12. The only file where money becomes a `double`, for plot positions only |
 | `AppButton` | Primary, secondary (tonal), and text variants (built) | 48 dp height, `radiusFull`, optional leading icon, loading state (spinner, taps blocked). `expand: true` fills the width. `labelMaxLines` (default 1) lets a label wrap, and the button grow, where it must stay whole at large text. The label is centered by `AppTextStyles.labelHeightBehavior` (section 3), not by padding: vertical padding stays 0 and the 48 dp minimum height centers the line. Never nudge a label's padding or position on a single screen |
-| `AppIconButton` | Icon-only button (built) | 48 dp target, required `semanticLabel` (also the tooltip). `tonal: true` for steppers |
+| `AppIconButton` | Icon-only button (built) | 48 dp target, required `semanticLabel` (also the tooltip). `tonal: true` for steppers. `showDot: true` puts an 8 dp (`badgeDot`) `primary` dot on the icon's top corner: there is something to see. The dot is silent, so the label must say it too |
 | `AppTextField` | Editable text input (built) | See section 6. Label always visible above the field. Syncs from `value` only while unfocused. Errors are passed in, or come from an optional `validator` once the user has edited. Optional `leading` and `trailing` widgets beside the input. `large: true` uses `headline` for the main amount of a form. `maxLines` for notes. `readOnly` with `onTap` makes a field that never takes focus (used by `DateField`) |
 | `ProfileNameField` | The optional profile name (built) | An `AppTextField` that shows "Keep the name to 15 characters or fewer." while the name is too long. Empty is fine. An older, longer name passed as `savedName` shows no error until it is changed. Used by onboarding's Basics step and the Profile screen |
 | `AmountField` | Editable money input with currency prefix (built) | Returns `Money` (null while empty or invalid), parsed with integer math by `MoneyParser`. Refuses letters and a third decimal as they are typed. Optional `validator` on the parsed amount. `large: true` for the main amount |
@@ -276,7 +276,7 @@ Bottom navigation with four tabs, plus one add button.
 | Activity | `receipt` | Transaction list |
 | Settings | `gearSix` | Categories, income sources, preferences |
 
-- A floating **Add** button (`plus`, `primary`) opens the add-transaction bottom sheet. It shows on Home, Budget, and Activity themselves, not on a screen opened from them (Profile), which has its own main button.
+- A floating **Add** button (`plus`, `primary`) opens the add-transaction bottom sheet. It shows on Home, Budget, and Activity themselves, not on a screen opened from them (Profile, Notifications).
 - Use Material 3 `NavigationBar`, themed with `surface1`, no shadow, and a `primaryContainer` indicator.
 - The bar is `tabBarHeight` (64) tall instead of Material's default 80, set once in the theme. Labels always show. Flutter stops growing tab labels at 1.3x text size, so the tallest content is about 57 dp (32 indicator, 4 gap, 21 label) and fits at every text size. If labels should ever grow past 1.3x, the bar must grow too: a 2x label needs at least 68 dp.
 - System bars: the app draws edge to edge, with a transparent status bar and navigation bar, dark icons, and no system contrast scrim (`AppSystemBars`, applied once in `app.dart` and the app bar theme). The screen background (`surface0`) shows behind the status bar. The tab bar (`surface1`) fills the gesture area on the shell; on other screens the screen background does. `AppScaffold` keeps content clear of both bars.
@@ -310,7 +310,7 @@ Bottom navigation with four tabs, plus one add button.
 **Home** (`OverviewScreen` in the code). The profile circle and a greeting in place of a title. Then the getting-started card, until its steps are done. Then the Left to spend card, with the only big number on the screen. Then the date range selector, total income on its own row, the other KPI cards in a two-column grid, then the four chart cards stacked vertically.
 
 What is built:
-- Header (`HomeHeader`, rules in PRD 6.13): a `ProfileAvatar` on the left, and beside it the greeting in `headline`, announced as a heading, over the name in `body`, `textSecondary` (one line, then ellipsis; no row without a name). `sectionGap` below it. The top right (a 48 dp target and its `md` gap) stays empty for a notification button. It is not an app bar, which has one line of fixed height: the greeting may wrap between words, and the header scrolls with the page. When its longest word does not fit beside the circle (2x text on a phone), the greeting and name move below the circle at full width, so no word breaks and nothing shrinks. It also shows above the loading and error states.
+- Header (`HomeHeader`, rules in PRD 6.13): a `ProfileAvatar` on the left, and beside it the greeting in `headline`, announced as a heading, over the name in `body`, `textSecondary` (one line, then ellipsis; no row without a name). `sectionGap` below it. At the top right, after an `md` gap, the notification bell (PRD 6.14): an `AppIconButton` with `bell`, a dot while there are notifications, announced as "Notifications, 2 warnings" ("Notifications" with none). It is not an app bar, which has one line of fixed height: the greeting may wrap between words, and the header scrolls with the page. When its longest word does not fit beside the circle (2x text on a phone), the greeting and name move below the circle and the bell at full width, so no word breaks and nothing shrinks. It also shows above the loading and error states.
 - Getting-started card (`GettingStartedCard`, an `AppCard`, rules in PRD 6.11): the heading "Getting started", "1 of 3 done" under it, then three `AppListTile`s: "Add your income", "Plan your budget", "Log your first expense". A done step has `checkCircle` in `success` and "Done", and cannot be tapped. A step left has `circle` in `textSecondary`, "To do", and `caretRight`, and the whole row opens it. Each row is one announcement ("Add your income, To do"). Titles wrap at large text. It loads with the rest of the screen, so it never flashes.
 - Left to spend card (`LeftToSpendCard`, an `AppCard`, rules in PRD 6.12), `sectionGap` above and below:
   - The heading "Left to spend", then the current period's dates, "Nov 3 - Dec 2, 2026" (`bodySmall`, `textSecondary`), then the total in `display`. Over the plan, the total reads "Over by ₱320.00" in `textPrimary` after a `warningOctagon` icon in `danger`. The total shrinks to fit the card instead of being cut off.
@@ -333,6 +333,12 @@ What is built:
 - Title "Profile", a `ProfileNameField` "Name", then Save (disabled until the name changes, and while it is too long) and, when a name is saved, the text button "Remove name". Saving an empty field removes the name too.
 - Saving or removing returns to Home with the snackbar "Name saved" or "Name removed". A failed save shows a banner and stays. Back leaves without saving.
 - Opening the screen hides any snackbar, which could cover the buttons. Loading and error states.
+
+**Notifications** (`NotificationsScreen`, `/overview/notifications`, inside the tab shell so the tab bar stays, with Home highlighted; back button in the app bar, no Add button). Opened by the bell on Home. Rules in PRD 6.14.
+- Title "Notifications", then one `NotificationTile` (an `AppCard`) per item, `cardGap` apart. The whole card is one button and one announcement, and opens Budget on the current period.
+- The plan over income comes first: a `warningOctagon` icon in `danger` beside Budget's banner text, "Your budget is ₱X over your income. Lower an allocation to fix it." (`bodySmall`).
+- A category: its `CategoryIcon`, name (2 lines), and the same `StatusChip` as on Budget ("92% used", "Over by ₱320.00"). An archived one also has the neutral "Archived" chip.
+- Empty: `EmptyState` with `bell` and only "Nothing needs your attention." Loading and error states ("We couldn't load your notifications. Your data is still on this phone." with "Try again").
 
 **Budget.** `MonthSwitcher` on top. A card with income sources (editable workdays, calculated income). A card with allocations (percent or fixed, calculated amount beside each). An "Unallocated" row, visible whenever the period has income or an allocated amount (exact rule below), with an "Add to savings" toggle. A list of `CategoryTile`s with progress. Over-allocation shows a `WarningBanner` at the top.
 
@@ -463,7 +469,7 @@ As built (`lib/shared/widgets/charts/`):
 
 - Short and friendly. Talk to the user as "you".
 - No jargon ("allocation" is fine inside budget screens, but explain it once during onboarding).
-- Empty states say what to do next. Example: "Nothing logged yet" / "Tap + to add an expense or income." The title says what is missing and the line says what to do, never the same thing twice. Do not say "your first one" on a screen that shows one period: it is wrong in every later month.
+- Empty states say what to do next. Example: "Nothing logged yet" / "Tap + to add an expense or income." The title says what is missing and the line says what to do, never the same thing twice. Do not say "your first one" on a screen that shows one period: it is wrong in every later month. The one exception is Notifications: empty is good news there and nothing has to be done, so it is one short line.
 - Piggy puns are allowed in empty states and onboarding only, not in errors or warnings.
 
 ## 15. Accessibility checklist

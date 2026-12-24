@@ -5,6 +5,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_text_styles.dart';
 import '../../../../core/money/money.dart';
+import '../../../../core/money/money_formatter.dart';
 import '../../../../data/providers.dart';
 import '../../../../shared/widgets/cards/app_card.dart';
 import '../../../../shared/widgets/display/money_text.dart';
@@ -21,6 +22,11 @@ class SummaryCard extends StatelessWidget {
 
   final BudgetView view;
 
+  /// Also shown on Notifications, so both always say the same.
+  static String overIncomeMessage(Money overBy, MoneyFormatter formatter) =>
+      'Your budget is ${formatter.format(overBy)} over your income. '
+      'Lower an allocation to fix it.';
+
   @override
   Widget build(BuildContext context) {
     final summary = view.summary;
@@ -33,9 +39,7 @@ class SummaryCard extends StatelessWidget {
           // overAllocatedBy, never the unallocated value: they can differ
           // by rounding (ARCHITECTURE.md section 9).
           WarningBanner(
-            message:
-                'Your budget is ${formatter.format(summary.overAllocatedBy)} '
-                'over your income. Lower an allocation to fix it.',
+            message: overIncomeMessage(summary.overAllocatedBy, formatter),
           ),
           const SizedBox(height: AppSpacing.cardGap),
         ],

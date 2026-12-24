@@ -39,6 +39,9 @@ abstract final class AppSpacing {
   /// Page indicator dot, and the wider pill of the current page.
   static const double pageDot = sm;
   static const double pageDotActive = xl;
+
+  /// The dot on an icon button that has something to show (Home's bell).
+  static const double badgeDot = sm;
 }
 
 /// Sizes of the onboarding intro tour (DESIGN.md section 10).

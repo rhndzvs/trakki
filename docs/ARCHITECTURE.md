@@ -87,6 +87,7 @@ lib/
     repositories/             # abstract interfaces
     calculators/              # pure calculation logic, including period_categories.dart (which categories a period shows, see 9)
                               # getting_started.dart (which first steps are done, see 9), left_to_spend.dart (see 9),
+                              # budget_alerts.dart (the Notifications list, see 9),
                               # and greeting.dart (Home's greeting for a local time)
     validators/               # pure input validators (see 11)
     templates/                # starter template definitions and the TemplateApplier interface
@@ -118,8 +119,9 @@ lib/
     budget/
     transactions/
     dashboard/                # the Home tab. The code keeps its first names: overview_screen, AppTab.overview, /overview;
-                              # profile_screen (/overview/profile); widgets include home_header (profile circle,
-                              # greeting, and name), getting_started_card, and left_to_spend_card
+                              # profile_screen (/overview/profile), notifications_screen (/overview/notifications);
+                              # widgets include home_header (profile circle, greeting, name, and bell),
+                              # getting_started_card, left_to_spend_card, and notification_tile
     settings/                 # settings_screen, income_sources_screen (/settings/income), income_source_sheet,
                               # categories_screen (/settings/categories), category_sheet, currency_sheet,
                               # start_day_sheet, data_section (the Data group), providers/settings_providers.dart,
@@ -502,6 +504,16 @@ Edge cases the tests cover: the PRD 6.5 reference case equals its `PeriodSummary
 
 `CategoryLine.isNotSet` (no allocation and nothing spent) is shared by this card and `CategoryTile`.
 
+### Notifications
+
+`BudgetAlerts.from(summary)` (`domain/calculators/budget_alerts.dart`) builds the Notifications list (PRD 6.14) from one `PeriodSummary`, the same result Budget shows. It does no math of its own:
+
+- `overIncomeBy`: the summary's `overAllocatedBy` when the plan is over-allocated, otherwise null.
+- `lines`: the summary's lines with status `nearLimit` or `over`, in order. `atLimit` and every savings status are left out.
+- `count`: the lines, plus one when `overIncomeBy` is set.
+
+The wording is shared with Budget: `CategoryTile.statusLabel` and `SummaryCard.overIncomeMessage`.
+
 ## 10. State management
 
 - One repository provider per domain area (`transactionRepositoryProvider`, and so on).
@@ -526,9 +538,10 @@ Edge cases the tests cover: the PRD 6.5 reference case equals its `PeriodSummary
 - **Transactions are written through the `TransactionActions` use case** (`domain/usecases/transaction_actions.dart`): `add`, `edit`, and `delete` (a soft delete). Each runs in one `TransactionRunner` transaction that loads the category, checks every rule against `DateOnly.today(clock)`, and only then writes. A blank note is saved as null. Editing keeps `incomeSourceId` only while the transaction stays income. The Budget screen needs nothing extra: it already counts transactions through `PeriodSummaryCalculator`.
 - **Home state** (`features/dashboard/presentation/providers/dashboard_providers.dart`):
   - `dashboardRangeProvider` (not auto-disposed `Notifier`) holds the `DashboardRange`, This period by default. It is separate from `selectedPeriodProvider`, so it never moves the Budget and Activity period, and it survives tab switches. It clamps a custom range back into bounds when today's period changes (a new day or a new start day).
-  - `dashboardSummaryProvider` waits for settings, today's key, `periodSetupProvider(today's key)` (so today's period has its income rows and plan; past periods are only read, never set up), and the earliest income key and transaction date. Its window runs from the earlier of those two up to today's period. It watches the window's allocations, income rows, period budgets, and transactions (stream families keyed by the window, so a new window shows loading, never old numbers), plus all categories and sources, then runs `PeriodSummaryBatch` and `DashboardAggregator`. Changing the range only re-slices the loaded window. `LeftToSpend` (see 9) is built from the window's last period, today's, before any range applies, so the chips never change it. `DashboardView` carries the summary, what is left to spend, the getting-started steps, the `MoneyFormatter`, the range, and today's period.
+  - `dashboardSummaryProvider` waits for settings, today's key, `periodSetupProvider(today's key)` (so today's period has its income rows and plan; past periods are only read, never set up), and the earliest income key and transaction date. Its window runs from the earlier of those two up to today's period. It watches the window's allocations, income rows, period budgets, and transactions (stream families keyed by the window, so a new window shows loading, never old numbers), plus all categories and sources, then runs `PeriodSummaryBatch` and `DashboardAggregator`. Changing the range only re-slices the loaded window. `LeftToSpend` (see 9) is built from the window's last period, today's, before any range applies, so the chips never change it. `BudgetAlerts` is built from that same result. `DashboardView` carries the summary, what is left to spend, the alerts, the getting-started steps, the `MoneyFormatter`, the range, and today's period.
   - The steps (`GettingStarted`, see 9) need plans from every period, so they use `AllocationRepository.watchAll()`: a plan can sit in a period outside the window. The window always holds every transaction, because it starts at the earliest one and none is later than today.
 - **Greeting and profile** (`home_header.dart`, `profile_screen.dart`): `HomeHeader` reads the name from `settingsStreamProvider` and the local time from `clockProvider` in `build`, and gets the greeting from `Greeting.forHour`. The circle opens `/overview/profile` with `context.push`. It is a child of the Home route, so `AppTab.forLocation` keeps Home highlighted. `AppShell` shows the Add button only when the location is exactly a tab's own path, so Profile has none. An `AppLifecycleListener` rebuilds it when the app comes back to the foreground. The name is written only with `SettingsRepository.setProfileName`, where null or blank clears it (in `update`, null means "leave it as it is"). `FinishOnboarding` saves it in its transaction.
+- **Notifications** (`home_header.dart`, `notifications_screen.dart`): the bell and the screen both read `DashboardView.alerts` from `dashboardSummaryProvider`, so the dot, the count, and the list always agree. Nothing is stored. The bell opens `/overview/notifications` with `context.push`, a child of the Home route like Profile, so Home stays highlighted and there is no Add button. Tapping an item calls `selectedPeriodProvider`'s `backToCurrent()`, because Budget may have been left on an older period, then pushes Budget, so Back returns to the list.
 - **Settings** (`features/settings/`):
   - `/settings/income` and `/settings/categories` are children of the settings route inside the `ShellRoute`, so the tab bar stays. `AppTab.forLocation` maps them to Settings, so the Add button stays hidden.
   - Home's getting-started card also opens them, and Budget, with `context.push`, so Back returns to Home. Budget's empty states open the two Settings screens the same way, so Back returns to Budget. `AppShell` gets the location of the screen on top (`state.uri.path`), never the shell's `matchedLocation`, which stays on the tab the screen was pushed from: the highlighted tab and the Add button always follow the visible screen. Tapping a tab uses `context.go`, which drops any pushed screen.

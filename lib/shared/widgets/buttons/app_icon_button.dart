@@ -14,6 +14,7 @@ class AppIconButton extends StatelessWidget {
     required this.onPressed,
     super.key,
     this.tonal = false,
+    this.showDot = false,
   });
 
   final IconData icon;
@@ -25,6 +26,10 @@ class AppIconButton extends StatelessWidget {
   /// Puts the icon on a `primaryContainer` circle, for steppers and other
   /// controls that need to stand out a little.
   final bool tonal;
+
+  /// Puts a small dot on the icon: there is something to see. The dot is
+  /// silent, so [semanticLabel] has to say it too.
+  final bool showDot;
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +47,29 @@ class AppIconButton extends StatelessWidget {
       onPressed: onPressed,
       tooltip: semanticLabel,
       style: style,
-      icon: AppIcon(icon),
+      icon: showDot
+          ? Stack(
+              children: [
+                AppIcon(icon),
+                const PositionedDirectional(top: 0, end: 0, child: _Dot()),
+              ],
+            )
+          : AppIcon(icon),
     );
   }
+}
+
+class _Dot extends StatelessWidget {
+  const _Dot();
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.square(
+    dimension: AppSpacing.badgeDot,
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.primary,
+        shape: BoxShape.circle,
+      ),
+    ),
+  );
 }

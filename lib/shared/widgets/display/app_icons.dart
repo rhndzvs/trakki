@@ -144,6 +144,13 @@ abstract final class AppIcons {
     fontPackage: _package,
   );
 
+  /// Notifications, on Home.
+  static const IconData bell = IconData(
+    0xe0ce,
+    fontFamily: _regular,
+    fontPackage: _package,
+  );
+
   /// Restore an archived item.
   static const IconData arrowCounterClockwise = IconData(
     0xe038,

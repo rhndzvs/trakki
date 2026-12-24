@@ -116,7 +116,7 @@ Each period has its own allocation for each category.
 - **Unallocated** = total income minus the sum of all allocations. The budget screen shows it, with total income and total allocated, whenever the period has at least one of: an income source entry (even at ₱0.00), a total income above zero, or a total allocated above zero. Otherwise all three are ₱0.00 and are hidden.
 - A per-period toggle, **Add unallocated to savings**, adds whatever is left to the savings target. Default: on.
 - **Validation:** if a change would make allocations add up to more than total income, show a clear error with the exact amount over, and block saving that change.
-- If income later drops (for example, fewer workdays) and an existing plan becomes over-allocated, show a warning banner on the budget screen and the dashboard. While a plan is already over, a change that makes the amount over smaller is allowed, so the user can fix it one step at a time. A change that keeps it the same or makes it bigger is blocked.
+- If income later drops (for example, fewer workdays) and an existing plan becomes over-allocated, show a warning on the budget screen (a banner) and in Home's notifications (6.14). While a plan is already over, a change that makes the amount over smaller is allowed, so the user can fix it one step at a time. A change that keeps it the same or makes it bigger is blocked.
 - New periods copy a plan by default, so the user does not rebuild it every month. The user can edit freely.
   - The copy happens the first time a period with no plan is opened.
   - Only the current period and past ones can be opened. Future months cannot be browsed and are never set up ahead of time (no plan copy, no income entries). Otherwise they would keep today's plan and rates even after the user changes them. A new month gets its plan and income when it becomes the current period.
@@ -267,10 +267,27 @@ Home greets the user in place of a screen title. The tab is still called Home.
 
 - Two rows: the greeting ("Good morning"), larger, then the name ("Ana") smaller below it, on one line that ends with "…" when it does not fit. No comma or exclamation mark. Without a name, only the greeting. Never a stand-in such as "User".
 - The greeting is right again when the app comes back from the background.
-- A profile circle to the left of the two rows shows the first letter of the name, or a person icon without one. The top right stays free for a notification button (later).
+- A profile circle to the left of the two rows shows the first letter of the name, or a person icon without one. The notification bell (6.14) is at the top right.
 - Tapping the circle opens the Profile screen, where the name can be added, changed, or removed. Back returns to Home and saves nothing. The Home tab stays highlighted, and there is no Add button there.
 - The name is optional, trimmed, and at most 15 characters when typed. Onboarding asks for it too (6.1). An older name of up to 30 characters keeps working until the user changes it.
 - It is only a name on this phone: no photo and no account.
+
+### 6.14 Notifications
+
+A bell at the top right of Home opens the Notifications screen: what needs attention in the current period.
+
+- The list, in this order:
+  1. The plan is over income: the same sentence as the banner on Budget, with the exact amount.
+  2. Each category near its limit or over budget, in Budget's order, with the same status and wording as Budget (6.7).
+- A category that is exactly used up is not listed. Savings is never listed.
+- An archived category follows the same rule as Budget (6.3), labelled "Archived".
+- It is always about the current period. Home's range presets never change it.
+- It is worked out from the saved data every time. Nothing is stored and nothing is marked as read: an item goes away when its cause does.
+- The bell shows a dot while the list has items. Screen readers hear the count ("Notifications, 2 warnings"). While Home loads, or if it cannot load, there is no dot.
+- Tapping an item opens Budget on the current period. Back returns to Notifications, and Back again to Home.
+- With nothing to list, it says "Nothing needs your attention."
+- A fixed plan with no income yet counts as over income, as on Budget. So after setup with Intern starter and no income, the list already has one item.
+- These are not phone notifications, and the app asks for no permission.
 
 ## 7. Formatting rules
 

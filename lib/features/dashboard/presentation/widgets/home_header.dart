@@ -7,23 +7,34 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_text_styles.dart';
 import '../../../../data/providers.dart';
 import '../../../../domain/calculators/greeting.dart';
+import '../../../../shared/widgets/buttons/app_icon_button.dart';
+import '../../../../shared/widgets/display/app_icons.dart';
 import '../../../../shared/widgets/display/profile_avatar.dart';
+import '../providers/dashboard_providers.dart';
+import '../screens/notifications_screen.dart';
 import '../screens/profile_screen.dart';
 
 /// Home's title: the profile circle, a greeting for the phone's local time,
-/// and the name under it (PRD 6.13).
+/// the name under it (PRD 6.13), and the notification bell (PRD 6.14).
 ///
 /// Not an app bar: that is one line of fixed height, and large text needs
-/// more. The top right stays free for a notification button.
+/// more.
 class HomeHeader extends ConsumerStatefulWidget {
   const HomeHeader({super.key});
+
+  /// What the bell is called. Carries the count, because the dot is silent.
+  static String bellLabel(int count) => switch (count) {
+    0 => 'Notifications',
+    1 => 'Notifications, 1 warning',
+    _ => 'Notifications, $count warnings',
+  };
 
   @override
   ConsumerState<HomeHeader> createState() => _HomeHeaderState();
 }
 
 class _HomeHeaderState extends ConsumerState<HomeHeader> {
-  /// The circle and its gap. The free top right corner is the same size.
+  /// The circle and its gap. The bell and its gap are the same size.
   static const double _sideWidth = AppSpacing.minTouchTarget + AppSpacing.md;
 
   late final AppLifecycleListener _lifecycle;
@@ -42,10 +53,10 @@ class _HomeHeaderState extends ConsumerState<HomeHeader> {
     super.dispose();
   }
 
-  void _openProfile() {
-    // "Name saved" from a moment ago could cover the screen's buttons.
+  void _open(String path) {
+    // "Name saved" from a moment ago could cover the screen's content.
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    context.push(ProfileScreen.path);
+    context.push(path);
   }
 
   @override
@@ -55,7 +66,21 @@ class _HomeHeaderState extends ConsumerState<HomeHeader> {
     );
     final now = ref.watch(clockProvider)().toLocal();
     final greeting = Greeting.forHour(now.hour);
-    final avatar = ProfileAvatar(name: name, onTap: _openProfile);
+    // None while Home loads or fails: the bell never claims what it does
+    // not know.
+    final alertCount = ref.watch(
+      dashboardSummaryProvider.select((v) => v.value?.alerts.count ?? 0),
+    );
+    final avatar = ProfileAvatar(
+      name: name,
+      onTap: () => _open(ProfileScreen.path),
+    );
+    final bell = AppIconButton(
+      icon: AppIcons.bell,
+      semanticLabel: HomeHeader.bellLabel(alertCount),
+      showDot: alertCount > 0,
+      onPressed: () => _open(NotificationsScreen.path),
+    );
     final text = _GreetingText(greeting: greeting, name: name);
     return Padding(
       padding: const EdgeInsets.only(
@@ -71,16 +96,20 @@ class _HomeHeaderState extends ConsumerState<HomeHeader> {
                 avatar,
                 const SizedBox(width: AppSpacing.md),
                 Expanded(child: text),
-                const SizedBox(width: _sideWidth),
+                const SizedBox(width: AppSpacing.md),
+                bell,
               ],
             );
           }
           // Large text on a small phone: a word would break in the middle
-          // beside the circle, so the text gets the full width below it.
+          // between the buttons, so the text gets the full width below them.
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              avatar,
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [avatar, bell],
+              ),
               const SizedBox(height: AppSpacing.sm),
               text,
             ],

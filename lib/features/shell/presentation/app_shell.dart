@@ -34,8 +34,8 @@ class AppShell extends ConsumerWidget {
     );
 
     final current = AppTab.forLocation(location);
-    // Only on the tab itself, not on a screen opened from it (Profile),
-    // which has its own main button.
+    // Only on the tab itself, not on a screen opened from it (Profile,
+    // Notifications).
     final showsAddButton = current.showsAddButton && location == current.path;
     return AppScaffold(
       padding: EdgeInsets.zero,
