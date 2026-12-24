@@ -13,7 +13,7 @@ enum AppButtonVariant {
   /// A softer secondary action.
   tonal,
 
-  /// A low-emphasis action, such as "Skip for now".
+  /// A low-emphasis action, such as "Skip".
   text,
 }
 

@@ -7,8 +7,8 @@ import '../../../../backup/presentation/providers/backup_flow_provider.dart';
 
 /// The tour's bottom row. Pages 1 and 2: Skip on the left, Next on the
 /// right. The last page: one centered "Get started". Skip and Get started
-/// both open Basics. Every button clears an old backup error, and all of
-/// them wait while a backup is being read.
+/// both open the name step. Every button clears an old backup error, and
+/// all of them wait while a backup is being read.
 class TourControls extends ConsumerWidget {
   const TourControls({
     required this.isLastPage,

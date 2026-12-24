@@ -111,7 +111,9 @@ lib/
     backup/                   # used by Settings and onboarding: providers/backup_flow_provider.dart (busy and error
                               # state), widgets/restore_preview_sheet.dart, backup_messages.dart (every line of copy)
     onboarding/               # presentation/providers: onboarding_controller.dart (steps and the intro tour page,
-                              # never saved); widgets: the setup steps, restore_backup_button.dart, and tour/
+                              # never saved); widgets: the five setup steps (name_step, currency_step, start_day_step,
+                              # template_step, income_step), setup_progress.dart ("Step 1 of 5"),
+                              # onboarding_actions.dart (the pinned buttons), restore_backup_button.dart, and tour/
                               # (intro_tour, tour_page, tour_controls, tour_playback (the one looping controller),
                               # tour_steps (progress to whole steps, integer money), tour_demo_data, tour_demo_frame,
                               # tour_category_row, welcome_demo, plan_demo, track_demo, piggy_bank, piggy_painter)
@@ -551,7 +553,7 @@ The wording is shared with Budget: `CategoryTile.statusLabel` and `SummaryCard.o
   - **Categories are written through the `CategoryActions` use case** (`domain/usecases/category_actions.dart`): `add`, `edit` (name, icon, color, and the per-unit defaults; a different kind is refused), `archive`, `restore`, and `reorder` (the ids must be exactly the active categories, or nothing is written). Each checks `CategoryValidator` first and writes in one `TransactionRunner` transaction. The Categories screen shows a new order right away and goes back to the saved order if `reorder` fails.
   - Currency is written with `SettingsRepository.update`. Every screen builds its `MoneyFormatter` from the saved currency, so a change shows everywhere at once.
   - **The start day is written through the `ChangeStartDay` use case** (`domain/usecases/change_start_day.dart`, rules in 8), never with `SettingsRepository.update` alone. It keeps every `period_key`, moves source bounds that are after today's new period back to it, and removes untouched later income rows, all in one transaction. `selectedPeriodProvider` goes back to today's period.
-  - The Data group (`data_section.dart`) and onboarding's "I already have a backup" (tour page 1 and Basics) both use `features/backup/` (see 16).
+  - The Data group (`data_section.dart`) and onboarding's "I already have a backup" (tour page 1 and the name step) both use `features/backup/` (see 16).
 - **Refresh after a restore: `dataEpochProvider`** (`data/providers.dart`, a `Notifier<int>`). Drift streams update by themselves, but providers that are not auto-disposed keep their state. A successful restore calls `dataReplaced()`, which adds 1, and every such provider watches it, so it rebuilds: `selectedPeriodProvider` (back to today's period), `dashboardRangeProvider` (This period), `periodSetupProvider` and `currentPeriodReadyProvider` (run again for the restored data), `activityFilterProvider` (All), `allCategoriesProvider` (read again; the shell keeps it open), and the two Settings counts (read again). **A new provider that keeps state across screens must watch `dataEpochProvider` too.**
 
 ## 11. Validation

@@ -54,11 +54,16 @@ Primary persona: an intern who gets paid per day worked, supports family, commut
 
 - No sign-in at launch. The user goes straight into the app.
 - First run opens with a short intro tour of three pages: Welcome, "Plan every peso", and "Track as you go", each with a small looping illustration of the app. The user can swipe, tap Next, or Skip to setup. The tour is not saved: closing the app before setup is finished starts it again from page 1.
-- Then setup asks for: a name (optional, see 6.13), currency (default PHP), budget period start day (default 1), and a starter template.
-- The start day comes with one sentence: it is the day each budget month begins, like a payday.
-- Last, it offers to add one income source (name, pay model, and amount or daily rate). This step is optional and can be skipped. Choosing the Intern starter pre-selects the Per day pay model.
-- The tour's first page, and the first setup step (Basics), also offer "I already have a backup". Restoring a backup file there skips the other steps and opens the app with the restored data (see 6.10). A file that cannot be restored shows why and keeps the user where they are.
-- Finishing is all or nothing: if saving fails, nothing is saved and the user can try again.
+- Then setup has five steps, one question per screen, each showing "Step 1 of 5" and so on:
+  1. Name (optional, see 6.13).
+  2. Currency (default PHP).
+  3. Budget period start day (default 1), with one sentence: it is the day each budget month begins, like a payday.
+  4. Starter template.
+  5. One income source (optional): name, pay model, and amount or daily rate. Choosing the Intern starter pre-selects the Per day pay model.
+- The two optional steps have a Skip action. Skipping drops anything typed on that step.
+- Back goes to the previous step and keeps every answer. From step 1 it returns to the tour.
+- The tour's first page, and the name step, also offer "I already have a backup". Restoring a backup file there skips the other steps and opens the app with the restored data (see 6.10). A file that cannot be restored shows why and keeps the user where they are.
+- Nothing is saved before the last step. Finishing is all or nothing: if saving fails, nothing is saved and the user can try again.
 - Templates in v1:
   - **Blank:** no categories.
   - **50/30/20:** Needs 50%, Wants 30%, Savings 20%.

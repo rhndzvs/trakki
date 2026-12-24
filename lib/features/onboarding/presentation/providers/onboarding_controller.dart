@@ -22,12 +22,19 @@ class OnboardingController extends Notifier<OnboardingState> {
   OnboardingState build() => const OnboardingState();
 
   /// Moves to the next step. From the tour (Skip or Get started) this opens
-  /// Basics, whatever tour page is showing.
+  /// the name step, whatever tour page is showing.
   void next() {
     const steps = OnboardingStep.values;
     if (state.step.index < steps.length - 1) {
       state = state.copyWith(step: steps[state.step.index + 1]);
     }
+  }
+
+  /// Moves on without a name. Anything typed is dropped, as when skipping
+  /// income: a name that is too long would make the final save fail.
+  void skipName() {
+    state = state.copyWith(profileName: '');
+    next();
   }
 
   /// The tour's Next button.
@@ -41,9 +48,9 @@ class OnboardingController extends Notifier<OnboardingState> {
     }
   }
 
-  /// One step back: the previous tour page, or the previous step. Basics
-  /// goes back to the tour page the user left. Returns false at the very
-  /// start, so the caller can leave.
+  /// One step back: the previous tour page, or the previous step. The name
+  /// step goes back to the tour page the user left. Returns false at the
+  /// very start, so the caller can leave.
   bool back() {
     if (state.isFirstStep || state.isSubmitting) {
       return false;
@@ -72,13 +79,19 @@ class OnboardingController extends Notifier<OnboardingState> {
   );
 
   /// The Intern starter is built around daily pay, so it pre-selects
-  /// Per day. The user can still switch.
-  void selectTemplate(StarterTemplate template) => state = state.copyWith(
-    template: template,
-    payModel: template.id == StarterTemplates.intern.id
-        ? PayModel.perDay
-        : PayModel.fixed,
-  );
+  /// Per day. The user can still switch, and tapping the template that is
+  /// already selected keeps their choice.
+  void selectTemplate(StarterTemplate template) {
+    if (template.id == state.template.id) {
+      return;
+    }
+    state = state.copyWith(
+      template: template,
+      payModel: template.id == StarterTemplates.intern.id
+          ? PayModel.perDay
+          : PayModel.fixed,
+    );
+  }
 
   void setIncomeName(String name) => state = state.copyWith(incomeName: name);
 

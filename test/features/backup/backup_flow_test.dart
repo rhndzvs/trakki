@@ -248,7 +248,7 @@ void main() {
     });
   });
 
-  group('Intro tour and Basics', () {
+  group('Intro tour and the name step', () {
     /// Where "I already have a backup" is tapped from, and the text that
     /// proves the user is still there.
     final places = {
@@ -256,9 +256,9 @@ void main() {
         open: (WidgetTester tester) async {},
         marker: 'Welcome to Trakki',
       ),
-      'Basics': (
+      'the name step': (
         open: (WidgetTester tester) => tapButton(tester, 'Skip'),
-        marker: 'The basics',
+        marker: 'What should we call you?',
       ),
     };
 

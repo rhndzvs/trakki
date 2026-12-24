@@ -48,19 +48,11 @@ class ChoiceTile extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      title,
-                      style: AppTextStyles.bodyStrong,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    // No line limit: the user needs the whole text to
+                    // choose, also at large text on a small phone.
+                    Text(title, style: AppTextStyles.bodyStrong),
                     if (subtitle != null)
-                      Text(
-                        subtitle,
-                        style: AppTextStyles.bodySmall,
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                      Text(subtitle, style: AppTextStyles.bodySmall),
                   ],
                 ),
               ),

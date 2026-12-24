@@ -8,15 +8,23 @@ import '../../../../domain/templates/starter_templates.dart';
 
 part 'onboarding_state.freezed.dart';
 
-/// The intro tour, then the three setup steps.
+/// The intro tour, then the setup steps, one question each.
 enum OnboardingStep {
   tour,
-  basics,
+  profileName,
+  currency,
+  startDay,
   template,
   income;
 
-  /// The setup steps the step dots count (the tour has its own dots).
-  static const List<OnboardingStep> setupSteps = [basics, template, income];
+  /// The steps "Step 1 of 5" counts (the tour has its own dots).
+  static const List<OnboardingStep> setupSteps = [
+    profileName,
+    currency,
+    startDay,
+    template,
+    income,
+  ];
 }
 
 /// What is wrong with the optional income input, if anything.

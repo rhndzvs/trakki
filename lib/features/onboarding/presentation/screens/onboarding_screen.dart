@@ -7,21 +7,25 @@ import '../../../../shared/widgets/display/app_icons.dart';
 import '../../../../shared/widgets/navigation/app_scaffold.dart';
 import '../providers/onboarding_controller.dart';
 import '../providers/onboarding_state.dart';
-import '../widgets/basics_step.dart';
+import '../widgets/currency_step.dart';
 import '../widgets/income_step.dart';
+import '../widgets/name_step.dart';
 import '../widgets/onboarding_actions.dart';
-import '../widgets/step_dots.dart';
+import '../widgets/setup_progress.dart';
+import '../widgets/start_day_step.dart';
 import '../widgets/template_step.dart';
 import '../widgets/tour/intro_tour.dart';
 
-/// First run: the intro tour, then basics, template, and optional income.
+/// First run: the intro tour, then five setup steps with one question each.
 /// When it finishes, the router sees `onboardingDone` and opens the app.
 class OnboardingScreen extends ConsumerWidget {
   const OnboardingScreen({super.key});
 
   static Widget _stepBody(OnboardingStep step) => switch (step) {
     OnboardingStep.tour => const IntroTour(),
-    OnboardingStep.basics => const BasicsStep(),
+    OnboardingStep.profileName => const NameStep(),
+    OnboardingStep.currency => const CurrencyStep(),
+    OnboardingStep.startDay => const StartDayStep(),
     OnboardingStep.template => const TemplateStep(),
     OnboardingStep.income => const IncomeStep(),
   };
@@ -55,7 +59,7 @@ class OnboardingScreen extends ConsumerWidget {
   }
 }
 
-/// Basics, Template, or Income, under the back button and step dots.
+/// One setup step, under the back button and the step progress.
 class _SetupStep extends ConsumerWidget {
   const _SetupStep({required this.step});
 
@@ -78,7 +82,7 @@ class _SetupStep extends ConsumerWidget {
               ),
             ),
             Expanded(
-              child: StepDots(
+              child: SetupProgress(
                 current: OnboardingStep.setupSteps.indexOf(step),
                 count: OnboardingStep.setupSteps.length,
               ),
@@ -88,11 +92,10 @@ class _SetupStep extends ConsumerWidget {
         ),
         Expanded(
           child: SingleChildScrollView(
+            // A new scroll view per step, so each one starts at the top.
+            key: ValueKey(step),
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
-            child: KeyedSubtree(
-              key: ValueKey(step),
-              child: OnboardingScreen._stepBody(step),
-            ),
+            child: OnboardingScreen._stepBody(step),
           ),
         ),
         const Padding(

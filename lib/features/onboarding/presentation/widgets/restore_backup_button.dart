@@ -8,8 +8,8 @@ import '../../../backup/presentation/providers/backup_flow_provider.dart';
 import '../../../backup/presentation/widgets/restore_preview_sheet.dart';
 
 /// "I already have a backup": the way back after a lost or reset phone.
-/// Shown on tour page 1 and on Basics (Skip jumps past page 1). A good
-/// backup is restored and the router opens the app by itself (the
+/// Shown on tour page 1 and on the name step (Skip jumps past page 1). A
+/// good backup is restored and the router opens the app by itself (the
 /// settings then say onboarding is done). A bad one shows why here, and
 /// the user stays where they are.
 class RestoreBackupButton extends ConsumerWidget {
@@ -41,6 +41,8 @@ class RestoreBackupButton extends ConsumerWidget {
                   offerBackupFirst: false,
                 ),
           expand: true,
+          // Wraps at large text instead of being cut off.
+          labelMaxLines: 3,
         ),
       ],
     );

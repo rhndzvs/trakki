@@ -1,0 +1,398 @@
+import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/services.dart' show FontLoader, rootBundle;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:trakki/app/app.dart';
+import 'package:trakki/app/theme/app_text_styles.dart';
+import 'package:trakki/data/database/app_database.dart';
+import 'package:trakki/data/providers.dart';
+import 'package:trakki/domain/usecases/finish_onboarding.dart';
+import 'package:trakki/features/onboarding/presentation/screens/onboarding_screen.dart';
+import 'package:trakki/features/shell/presentation/app_shell.dart';
+import 'package:trakki/shared/widgets/buttons/app_button.dart';
+import 'package:trakki/shared/widgets/cards/choice_tile.dart';
+
+import '../../data/test_harness.dart';
+import '../../support/app_test_cleanup.dart';
+
+// Midday UTC, so the phone's local day is Nov 20 in any common time zone.
+DateTime _clock() => DateTime.utc(2026, 11, 20, 12);
+
+/// The heading of each step, in order.
+const List<String> _headings = [
+  'What should we call you?',
+  'Which currency do you use?',
+  'When does your budget month start?',
+  'Pick a starting plan',
+  'Add your income (optional)',
+];
+
+const String _saveFailed =
+    "We couldn't finish setting up, and nothing was saved. Please try again.";
+
+/// Saving always fails.
+class _FailingFinish implements FinishOnboarding {
+  @override
+  Future<bool> call(OnboardingChoices choices) async =>
+      throw StateError('disk full');
+}
+
+void main() {
+  late AppDatabase db;
+
+  // Tests normally draw every letter as a full square, much wider than the
+  // real font. These check what fits, so they load the bundled one.
+  setUpAll(() async {
+    final loader = FontLoader(AppTextStyles.fontFamily);
+    for (final weight in [
+      'Regular',
+      'Medium',
+      'SemiBold',
+      'Bold',
+      'ExtraBold',
+    ]) {
+      loader.addFont(
+        rootBundle.load('assets/fonts/PlusJakartaSans-$weight.ttf'),
+      );
+    }
+    await loader.load();
+  });
+
+  setUp(() {
+    db = openTestDatabase();
+    closeDatabaseOnTearDown(db);
+  });
+
+  void useScreen(WidgetTester tester, {Size size = const Size(360, 780)}) {
+    tester.view.physicalSize = size * 3;
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+  }
+
+  Future<void> tap(WidgetTester tester, String text) async {
+    await tester.ensureVisible(find.text(text));
+    await tester.pump();
+    await tester.tap(find.text(text));
+    await settleDatabase(tester);
+  }
+
+  /// Opens the app on step 1.
+  Future<void> openSetup(WidgetTester tester, {bool failSave = false}) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          clockProvider.overrideWithValue(_clock),
+          if (failSave)
+            finishOnboardingProvider.overrideWithValue(_FailingFinish()),
+        ],
+        child: const TrakkiApp(),
+      ),
+    );
+    unmountOnTearDown(tester);
+    await settleDatabase(tester);
+    await tap(tester, 'Skip');
+  }
+
+  Future<void> goToStep(WidgetTester tester, int step) async {
+    for (var i = 1; i < step; i++) {
+      await tap(tester, 'Continue');
+    }
+  }
+
+  Future<void> backButton(WidgetTester tester) async {
+    await tester.tap(find.byTooltip('Back'));
+    await settleDatabase(tester);
+  }
+
+  Future<void> backGesture(WidgetTester tester) async {
+    await tester.binding.handlePopRoute();
+    await settleDatabase(tester);
+  }
+
+  void expectStep(int step) {
+    for (final (i, heading) in _headings.indexed) {
+      expect(
+        find.text(heading),
+        i == step - 1 ? findsOneWidget : findsNothing,
+        reason: '$heading on step $step',
+      );
+    }
+    expect(find.text('Step $step of 5'), findsOneWidget);
+  }
+
+  bool isSelected(WidgetTester tester, String title) => tester
+      .widget<ChoiceTile>(find.widgetWithText(ChoiceTile, title))
+      .selected;
+
+  String fieldText(WidgetTester tester, int index) => tester
+      .widget<EditableText>(find.byType(EditableText).at(index))
+      .controller
+      .text;
+
+  Future<AppSettingsRow?> settings(WidgetTester tester) =>
+      tester.runAsync(() => db.select(db.appSettingsTable).getSingle());
+
+  testWidgets('five steps in order, one question each, with Skip only on the '
+      'optional ones', (tester) async {
+    final handle = tester.ensureSemantics();
+    useScreen(tester);
+    await openSetup(tester);
+
+    for (var step = 1; step <= 5; step++) {
+      expectStep(step);
+      expect(find.bySemanticsLabel('Step $step of 5'), findsOneWidget);
+      expect(
+        find.text('Skip'),
+        step == 1 || step == 5 ? findsOneWidget : findsNothing,
+      );
+      expect(
+        find.text('I already have a backup'),
+        step == 1 ? findsOneWidget : findsNothing,
+      );
+      if (step < 5) {
+        await tap(tester, 'Continue');
+      }
+    }
+    expect(find.text('Start tracking'), findsOneWidget);
+    handle.dispose();
+  });
+
+  testWidgets('back, by button and gesture, keeps every answer', (
+    tester,
+  ) async {
+    useScreen(tester);
+    await openSetup(tester);
+
+    await tester.enterText(find.byType(TextField), 'Ana');
+    await tap(tester, 'Continue');
+    await tap(tester, r'$  US dollar');
+    await tap(tester, 'Continue');
+    expect(
+      find.text('Pick the day each budget month begins, like your payday.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byTooltip('Later day'));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Later day'));
+    await tester.pump();
+    await tap(tester, 'Continue');
+    await tap(tester, 'Intern starter');
+    await tap(tester, 'Continue');
+    await tester.enterText(find.byType(TextField).at(0), 'Internship');
+    await tester.enterText(find.byType(TextField).at(1), '700');
+    await tap(tester, 'Fixed');
+
+    await backButton(tester);
+    expectStep(4);
+    expect(isSelected(tester, 'Intern starter'), isTrue);
+    // Tapping the selected template again keeps the pay model.
+    await tap(tester, 'Intern starter');
+    await backGesture(tester);
+    expectStep(3);
+    expect(find.text('Day 3'), findsOneWidget);
+    await backButton(tester);
+    expectStep(2);
+    expect(isSelected(tester, r'$  US dollar'), isTrue);
+    await backGesture(tester);
+    expectStep(1);
+    expect(fieldText(tester, 0), 'Ana');
+
+    // Step 1 goes back to the tour, and the answers survive that too.
+    await backGesture(tester);
+    expect(find.text('Welcome to Trakki'), findsOneWidget);
+    await tap(tester, 'Skip');
+    expect(fieldText(tester, 0), 'Ana');
+
+    await goToStep(tester, 5);
+    expectStep(5);
+    expect(fieldText(tester, 0), 'Internship');
+    expect(fieldText(tester, 1), startsWith('700'));
+    expect(isSelected(tester, 'Fixed'), isTrue);
+
+    // Nothing is saved until the last step.
+    final before = await settings(tester);
+    expect(before?.profileName, isNull);
+    expect(before?.currencyCode, 'PHP');
+    expect(before?.periodStartDay, 1);
+    expect(before?.onboardingDone, isFalse);
+    expect(
+      await tester.runAsync(() => db.select(db.categoriesTable).get()),
+      isEmpty,
+    );
+
+    await tap(tester, 'Start tracking');
+    expect(find.byType(AppShell), findsOneWidget);
+    final after = await settings(tester);
+    expect(after?.profileName, 'Ana');
+    expect(after?.currencyCode, 'USD');
+    expect(after?.periodStartDay, 3);
+    expect(after?.onboardingDone, isTrue);
+  });
+
+  testWidgets('Skip drops a name that is too long, and typed income', (
+    tester,
+  ) async {
+    useScreen(tester);
+    await openSetup(tester);
+
+    await tester.enterText(find.byType(TextField), 'x' * 16);
+    await tester.pump();
+    final main = find.widgetWithText(AppButton, 'Continue');
+    expect(tester.widget<AppButton>(main).onPressed, isNull);
+
+    await tap(tester, 'Skip');
+    expectStep(2);
+    await backButton(tester);
+    expect(fieldText(tester, 0), isEmpty);
+
+    await goToStep(tester, 5);
+    await tester.enterText(find.byType(TextField).at(0), 'Allowance');
+    await tap(tester, 'Skip');
+
+    expect(find.byType(AppShell), findsOneWidget);
+    expect((await settings(tester))?.profileName, isNull);
+    expect(
+      await tester.runAsync(() => db.select(db.incomeSourcesTable).get()),
+      isEmpty,
+    );
+  });
+
+  testWidgets('each step starts at the top', (tester) async {
+    useScreen(tester, size: const Size(320, 568));
+    await openSetup(tester);
+    await goToStep(tester, 2);
+
+    // Scrolls the currency list down.
+    await tap(tester, r'S$  Singapore dollar');
+    await tap(tester, 'Continue');
+    await tap(tester, 'Continue');
+    expectStep(4);
+    final scroll = tester.state<ScrollableState>(find.byType(Scrollable).first);
+    expect(scroll.position.pixels, 0);
+  });
+
+  group('320 x 568 at 2x text', () {
+    const screen = Rect.fromLTWH(0, 0, 320, 568);
+
+    void small(WidgetTester tester) {
+      useScreen(tester, size: screen.size);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    }
+
+    void expectInside(WidgetTester tester, Finder finder, Rect area) {
+      final rect = tester.getRect(finder);
+      expect(
+        area.contains(rect.topLeft) &&
+            rect.right <= area.right &&
+            rect.bottom <= area.bottom,
+        isTrue,
+        reason: '$rect is not inside $area',
+      );
+    }
+
+    /// No text on the setup screen ends in "…".
+    void expectNothingCutOff(WidgetTester tester) {
+      final texts = find.descendant(
+        of: find.byType(OnboardingScreen),
+        matching: find.byType(RichText),
+      );
+      for (final element in texts.evaluate()) {
+        final paragraph = element.renderObject! as RenderParagraph;
+        expect(
+          paragraph.didExceedMaxLines,
+          isFalse,
+          reason: paragraph.text.toPlainText(),
+        );
+      }
+    }
+
+    testWidgets('every step fits, whole, with its buttons on screen', (
+      tester,
+    ) async {
+      small(tester);
+      await openSetup(tester);
+      for (var step = 1; step <= 5; step++) {
+        expectStep(step);
+        final main = step == 5 ? 'Start tracking' : 'Continue';
+        expectInside(tester, find.text('Step $step of 5'), screen);
+        expectInside(tester, find.widgetWithText(AppButton, main), screen);
+        if (step == 1 || step == 5) {
+          expectInside(tester, find.widgetWithText(AppButton, 'Skip'), screen);
+        }
+        expectNothingCutOff(tester);
+        expect(tester.takeException(), isNull);
+        if (step < 5) {
+          await tap(tester, 'Continue');
+        }
+      }
+    });
+
+    for (final (step, field, main) in [
+      (1, 0, 'Continue'),
+      (5, 0, 'Start tracking'),
+      (5, 1, 'Start tracking'),
+    ]) {
+      testWidgets('step $step, field $field: the field and the main button '
+          'stay above the keyboard', (tester) async {
+        small(tester);
+        await openSetup(tester);
+        await goToStep(tester, step);
+
+        final input = find.byType(EditableText).at(field);
+        await tester.ensureVisible(input);
+        await tester.pump();
+        await tester.tap(input);
+        await tester.pump();
+        const keyboard = 250.0;
+        tester.view.viewInsets = const FakeViewPadding(bottom: keyboard * 3);
+        await settleDatabase(tester);
+
+        final button = find.widgetWithText(AppButton, main);
+        expectInside(
+          tester,
+          button,
+          Rect.fromLTRB(0, 0, screen.width, screen.height - keyboard),
+        );
+        // Between the progress and the buttons.
+        expectInside(
+          tester,
+          input,
+          Rect.fromLTRB(
+            0,
+            tester.getRect(find.text('Step $step of 5')).bottom,
+            screen.width,
+            tester.getRect(button).top,
+          ),
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('a failed save says so in view, and keeps the answers', (
+      tester,
+    ) async {
+      small(tester);
+      await openSetup(tester, failSave: true);
+      await goToStep(tester, 5);
+      await tester.enterText(find.byType(TextField).at(0), 'Allowance');
+      await tester.enterText(find.byType(TextField).at(1), '5000');
+      await tap(tester, 'Start tracking');
+
+      expect(find.byType(AppShell), findsNothing);
+      expectStep(5);
+      expect(fieldText(tester, 0), 'Allowance');
+      final button = find.widgetWithText(AppButton, 'Start tracking');
+      expectInside(tester, button, screen);
+      final banner = tester.getRect(find.text(_saveFailed));
+      expect(banner.top, lessThan(tester.getRect(button).top));
+      expect(banner.bottom, greaterThan(0));
+      expect(tester.takeException(), isNull);
+    });
+  });
+}

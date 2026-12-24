@@ -17,7 +17,7 @@ DateTime _clock() => _now;
 const String _page1 = 'Welcome to Trakki';
 const String _page2 = 'Plan every peso';
 const String _page3 = 'Track as you go';
-const String _basics = 'The basics';
+const String _nameStep = 'What should we call you?';
 
 void main() {
   late AppDatabase db;
@@ -71,7 +71,7 @@ void main() {
   }
 
   group('flow (reduce motion)', () {
-    testWidgets('Next, Next, Get started opens Basics', (tester) async {
+    testWidgets('Next, Next, Get started opens the name step', (tester) async {
       useScreen(tester);
       reduceMotion(tester);
       await launch(tester);
@@ -98,16 +98,16 @@ void main() {
       expect(find.text('Get started'), findsOneWidget);
 
       await tap(tester, 'Get started');
-      expect(find.text(_basics), findsOneWidget);
+      expect(find.text(_nameStep), findsOneWidget);
     });
 
-    testWidgets('Skip on page 1 opens Basics', (tester) async {
+    testWidgets('Skip on page 1 opens the name step', (tester) async {
       useScreen(tester);
       reduceMotion(tester);
       await launch(tester);
 
       await tap(tester, 'Skip');
-      expect(find.text(_basics), findsOneWidget);
+      expect(find.text(_nameStep), findsOneWidget);
       expect(find.text('I already have a backup'), findsOneWidget);
     });
 
@@ -130,8 +130,8 @@ void main() {
       expect(find.text('Next'), findsOneWidget);
     });
 
-    testWidgets('back steps through the tour, and Basics returns to the '
-        'page the user left', (tester) async {
+    testWidgets('back steps through the tour, and the name step returns to '
+        'the page the user left', (tester) async {
       useScreen(tester);
       reduceMotion(tester);
       await launch(tester);
@@ -148,7 +148,7 @@ void main() {
       // Skip from page 2, then back (system gesture) lands on page 2.
       await tap(tester, 'Next');
       await tap(tester, 'Skip');
-      expect(find.text(_basics), findsOneWidget);
+      expect(find.text(_nameStep), findsOneWidget);
       await systemBack(tester);
       expect(find.text(_page2), findsOneWidget);
 
@@ -171,6 +171,8 @@ void main() {
       await tap(tester, 'Next');
       await tap(tester, 'Get started');
       await tap(tester, 'Continue');
+      await tap(tester, 'Continue');
+      await tap(tester, 'Continue');
       await tester.ensureVisible(find.text('Intern starter'));
       await tap(tester, 'Intern starter');
       await tap(tester, 'Continue');
@@ -179,8 +181,9 @@ void main() {
       await tap(tester, 'Start tracking');
 
       expect(find.byType(AppShell), findsOneWidget);
-      final categories =
-          (await tester.runAsync(() => db.select(db.categoriesTable).get()))!;
+      final categories = (await tester.runAsync(
+        () => db.select(db.categoriesTable).get(),
+      ))!;
       expect(categories.map((c) => c.name), [
         'Commute',
         'Savings',
@@ -283,7 +286,7 @@ void main() {
       await tester.tap(find.text('Get started'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
-      expect(find.text(_basics), findsOneWidget);
+      expect(find.text(_nameStep), findsOneWidget);
       expect(tester.binding.transientCallbackCount, 0);
     });
   });
@@ -311,7 +314,7 @@ void main() {
         await tap(tester, 'Next');
         expectOnScreen('Get started');
         await tap(tester, 'Get started');
-        expect(find.text(_basics), findsOneWidget);
+        expect(find.text(_nameStep), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
     }

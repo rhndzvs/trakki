@@ -50,6 +50,13 @@ Future<void> _tap(WidgetTester tester, String text) async {
   await _settle(tester);
 }
 
+/// Continues through [times] setup steps with their current answers.
+Future<void> _continue(WidgetTester tester, {required int times}) async {
+  for (var i = 0; i < times; i++) {
+    await _tap(tester, 'Continue');
+  }
+}
+
 Future<T> _db<T>(WidgetTester tester, Future<T> Function() work) async =>
     (await tester.runAsync(work)) as T;
 
@@ -118,8 +125,8 @@ void main() {
     await _launch(tester, db);
 
     await _tap(tester, 'Skip');
-    expect(find.text('The basics'), findsOneWidget);
-    await _tap(tester, 'Continue');
+    expect(find.text('What should we call you?'), findsOneWidget);
+    await _continue(tester, times: 3);
 
     await _tap(tester, 'Intern starter');
     await _tap(tester, 'Continue');
@@ -153,7 +160,7 @@ void main() {
     await closeApp(tester);
   });
 
-  testWidgets('Basics takes an optional name, and Home greets with it', (
+  testWidgets('setup takes an optional name, and Home greets with it', (
     tester,
   ) async {
     usePhoneScreen(tester);
@@ -169,13 +176,12 @@ void main() {
       findsOneWidget,
     );
     await _tap(tester, 'Continue');
-    expect(find.text('The basics'), findsOneWidget);
+    expect(find.text('What should we call you?'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), '  Ana ');
     await _settle(tester);
-    await _tap(tester, 'Continue');
-    await _tap(tester, 'Continue');
-    await _tap(tester, 'Skip for now');
+    await _continue(tester, times: 4);
+    await _tap(tester, 'Skip');
 
     expect(find.byType(AppShell), findsOneWidget);
     expect(find.text('Ana'), findsOneWidget);
@@ -186,9 +192,8 @@ void main() {
     usePhoneScreen(tester);
     await _launch(tester, db);
     await _tap(tester, 'Skip');
-    await _tap(tester, 'Continue');
-    await _tap(tester, 'Continue');
-    await _tap(tester, 'Skip for now');
+    await _continue(tester, times: 4);
+    await _tap(tester, 'Skip');
     expect(find.byType(AppShell), findsOneWidget);
 
     await closeApp(tester);
@@ -205,8 +210,7 @@ void main() {
     usePhoneScreen(tester);
     await _launch(tester, db);
     await _tap(tester, 'Skip');
-    await _tap(tester, 'Continue');
-    await _tap(tester, 'Continue');
+    await _continue(tester, times: 4);
 
     expect(find.text('Amount each month'), findsOneWidget);
     await tester.enterText(find.byType(TextField).at(0), 'Allowance');
@@ -226,13 +230,13 @@ void main() {
     await _launch(tester, db);
     await _tap(tester, 'Skip');
     await _tap(tester, 'Continue');
-    expect(find.text('Pick a starting plan'), findsOneWidget);
+    expect(find.text('Which currency do you use?'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Back'));
     await _settle(tester);
-    expect(find.text('The basics'), findsOneWidget);
+    expect(find.text('What should we call you?'), findsOneWidget);
 
-    // Basics goes back to the tour, on the page the user left (page 1).
+    // Step 1 goes back to the tour, on the page the user left (page 1).
     await tester.tap(find.byTooltip('Back'));
     await _settle(tester);
     expect(find.text('Welcome to Trakki'), findsOneWidget);
