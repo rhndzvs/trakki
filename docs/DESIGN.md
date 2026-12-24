@@ -166,12 +166,14 @@ Tokens live in `app_elevation.dart`.
 
 Rules:
 
-- No `BoxShadow`. No `Border` on cards. Set `elevation: 0` and `surfaceTintColor: transparent` in the theme.
+- No `BoxShadow`, except the tab bar's (below). No `Border` on cards. Set `elevation: 0` and `surfaceTintColor: transparent` in the theme.
 - Never put a Level 1 card inside another Level 1 card. Go to Level 2 instead.
 - Nothing deeper than Level 2, with one exception: Home's Balance card is solid `primary` (`AppCard`'s `prominent`), because it holds the screen's main figure. At most one such card per screen, still with no border, shadow, or gradient. All text and icons on it are full-strength `onPrimary` (4.8:1); status colors and faded text are too hard to read there.
 - Pressed state: overlay `primary` at 8% on top of the current surface.
 
 One exception to "no borders": **text inputs show a 2 dp `primary` outline while focused**. Without a visible focus indicator the field is hard to use. Cards, tiles, and buttons never get borders.
+
+One deliberate exception to "no shadows": **the bottom tab bar has a soft shadow along its top edge**. The bar and the cards are both `surface1`, so without it a card scrolling behind the bar blends into it. The shadow is `AppElevation.tabBarShadow`: `textPrimary` at 12%, blur 12, moved up 2 dp. It is drawn outside the bar and does not change its height. Nothing else gets a shadow, and a test checks that.
 
 ## 6. Editable versus calculated
 
@@ -280,7 +282,7 @@ Bottom navigation with four tabs, plus one add button.
 | Settings | `gearSix` | Categories, income sources, preferences |
 
 - A floating **Add** button (`plus`, `primary`) opens the add-transaction bottom sheet. It shows on Home, Budget, and Activity themselves, not on a screen opened from them (Profile, Notifications).
-- Use Material 3 `NavigationBar`, themed with `surface1`, no shadow, and a `primaryContainer` indicator.
+- Use Material 3 `NavigationBar`, themed with `surface1` and a `primaryContainer` indicator. Its Material elevation stays 0; the soft shadow on its top edge is `AppElevation.tabBarShadow`, the app's only shadow (section 5).
 - The bar is `tabBarHeight` (64) tall instead of Material's default 80, set once in the theme. Labels always show. Flutter stops growing tab labels at 1.3x text size, so the tallest content is about 57 dp (32 indicator, 4 gap, 21 label) and fits at every text size. If labels should ever grow past 1.3x, the bar must grow too: a 2x label needs at least 68 dp.
 - System bars: the app draws edge to edge, with a transparent status bar and navigation bar, dark icons, and no system contrast scrim (`AppSystemBars`, applied once in `app.dart` and the app bar theme). The screen background (`surface0`) shows behind the status bar. The tab bar (`surface1`) fills the gesture area on the shell; on other screens the screen background does. `AppScaffold` keeps content clear of both bars.
 

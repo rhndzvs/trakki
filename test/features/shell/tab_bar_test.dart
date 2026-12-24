@@ -1,8 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart' show FontLoader, rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:trakki/app/theme/app_elevation.dart';
 import 'package:trakki/app/theme/app_spacing.dart';
 import 'package:trakki/app/theme/app_text_styles.dart';
 import 'package:trakki/app/theme/app_theme.dart';
@@ -130,6 +133,38 @@ void main() {
       });
     }
   }
+
+  testWidgets('a soft shadow sits on the top edge of the bar', (tester) async {
+    await pumpShell(tester);
+
+    final shadowed = find.byWidgetPredicate(
+      (w) =>
+          w is DecoratedBox &&
+          w.decoration == BoxDecoration(boxShadow: AppElevation.tabBarShadow),
+    );
+    expect(shadowed, findsOneWidget);
+    expect(
+      tester.getRect(shadowed),
+      tester.getRect(find.byType(NavigationBar)),
+    );
+    // Upward, over the content behind the bar.
+    expect(AppElevation.tabBarShadow.single.offset.dy, isNegative);
+  });
+
+  test('the tab bar shadow is the only shadow in the app', () {
+    final files = Directory('lib')
+        .listSync(recursive: true)
+        .whereType<File>()
+        .where((f) => f.path.endsWith('.dart'));
+    List<String> using(Pattern pattern) => [
+      for (final file in files)
+        if (file.readAsStringSync().contains(pattern))
+          file.uri.pathSegments.last,
+    ];
+
+    expect(using(RegExp(r'\bBoxShadow\(')), ['app_elevation.dart']);
+    expect(using('boxShadow:'), ['app_shell.dart']);
+  });
 
   for (final (name, systemBar) in [
     ('gesture navigation', 24.0),

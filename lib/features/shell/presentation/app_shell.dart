@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/theme/app_elevation.dart';
 import '../../../data/providers.dart';
 import '../../../shared/widgets/display/app_icon.dart';
 import '../../../shared/widgets/display/app_icons.dart';
@@ -47,17 +48,22 @@ class AppShell extends ConsumerWidget {
               child: const AppIcon(AppIcons.plus),
             )
           : null,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: current.index,
-        onDestinationSelected: (index) => context.go(AppTab.values[index].path),
-        destinations: [
-          for (final tab in AppTab.values)
-            NavigationDestination(
-              icon: AppIcon(tab.icon),
-              selectedIcon: AppIcon(tab.activeIcon),
-              label: tab.label,
-            ),
-        ],
+      // Painted around the bar, so the bar's own height does not change.
+      bottomNavigationBar: DecoratedBox(
+        decoration: BoxDecoration(boxShadow: AppElevation.tabBarShadow),
+        child: NavigationBar(
+          selectedIndex: current.index,
+          onDestinationSelected: (index) =>
+              context.go(AppTab.values[index].path),
+          destinations: [
+            for (final tab in AppTab.values)
+              NavigationDestination(
+                icon: AppIcon(tab.icon),
+                selectedIcon: AppIcon(tab.activeIcon),
+                label: tab.label,
+              ),
+          ],
+        ),
       ),
     );
   }

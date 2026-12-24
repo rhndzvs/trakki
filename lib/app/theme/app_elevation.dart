@@ -3,7 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'app_colors.dart';
 
 /// Tonal elevation levels (DESIGN.md section 5). Depth comes from a deeper
-/// pink per level, never from shadows or borders.
+/// pink per level, never from shadows or borders. The one exception is
+/// [AppElevation.tabBarShadow].
 enum AppSurfaceLevel {
   /// Screen background.
   zero(AppColors.surface0),
@@ -33,4 +34,17 @@ abstract final class AppElevation {
   static final Color pressedOverlay = AppColors.primary.withValues(
     alpha: pressedOverlayOpacity,
   );
+
+  /// The app's only shadow: a soft one above the bottom tab bar. Cards share
+  /// the bar's color, so without it they blend in as they scroll behind it.
+  static const double tabBarShadowOpacity = 0.12;
+  static const double tabBarShadowBlur = 12;
+  static const Offset tabBarShadowOffset = Offset(0, -2);
+  static final List<BoxShadow> tabBarShadow = [
+    BoxShadow(
+      color: AppColors.textPrimary.withValues(alpha: tabBarShadowOpacity),
+      blurRadius: tabBarShadowBlur,
+      offset: tabBarShadowOffset,
+    ),
+  ];
 }

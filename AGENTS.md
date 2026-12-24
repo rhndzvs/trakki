@@ -60,7 +60,7 @@ This is the most important UI rule.
 ## UI rules
 
 - Use theme tokens for every color, spacing, radius, and text style. No hex codes, magic numbers, or inline `TextStyle` in widgets.
-- Cards have **no borders and no shadows**. Depth comes from tonal elevation (see `docs/DESIGN.md` section 5).
+- Cards have **no borders and no shadows**. Depth comes from tonal elevation (see `docs/DESIGN.md` section 5). The app's only shadow is `AppElevation.tabBarShadow` on the bottom tab bar; do not add others.
 - Editable fields and calculated fields must look different. Use `AmountField` and `CalculatedField` as described in `docs/DESIGN.md` section 6.
 - Icons are Phosphor glyphs from `AppIcons`, wrapped in `AppIcon`. Never import `package:phosphor_flutter` in Dart code: version 2.1.0 does not compile on Flutter 3.50 (see `docs/DESIGN.md` section 7). Category icons are saved as string keys.
 - Font is Plus Jakarta Sans, bundled as an asset.
