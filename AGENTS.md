@@ -60,7 +60,7 @@ This is the most important UI rule.
 ## UI rules
 
 - Use theme tokens for every color, spacing, radius, and text style. No hex codes, magic numbers, or inline `TextStyle` in widgets.
-- Cards have **no borders and no shadows**. Depth comes from tonal elevation (see `docs/DESIGN.md` section 5). The app's only shadow is `AppElevation.tabBarShadow` on the bottom tab bar; do not add others.
+- Surfaces are neutral whites and greys; pink is only the accent. Cards have a 1 dp `outline` border, which `AppCard` adds, and **no shadows** (see `docs/DESIGN.md` section 5). The app's only gradient is `AppGradients` on Home's Balance card; keep its light corner clear of text and icons, and do not add others. The app's only shadow is `AppElevation.tabBarShadow` on the bottom tab bar; do not add others.
 - Editable fields and calculated fields must look different. Use `AmountField` and `CalculatedField` as described in `docs/DESIGN.md` section 6.
 - Icons are Phosphor glyphs from `AppIcons`, wrapped in `AppIcon`. Never import `package:phosphor_flutter` in Dart code: version 2.1.0 does not compile on Flutter 3.50 (see `docs/DESIGN.md` section 7). Category icons are saved as string keys.
 - Font is Plus Jakarta Sans, bundled as an asset.
@@ -146,7 +146,7 @@ If one task touches unrelated things, tell me it should be split into separate c
 ## Do not
 
 - Do not use `double` for money.
-- Do not add borders or shadows to cards.
+- Do not add shadows to cards, or borders by hand: `AppCard` draws its own.
 - Do not hardcode colors, sizes, or text styles.
 - Do not duplicate a widget that already exists in `shared/widgets/`.
 - Do not store calculated totals in the database.

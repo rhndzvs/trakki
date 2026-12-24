@@ -2,10 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_elevation.dart';
+import '../../../app/theme/app_gradients.dart';
 import '../../../app/theme/app_spacing.dart';
 
-/// The standard container. No border and no shadow: depth comes from the
-/// tonal [level] (DESIGN.md section 5).
+/// The standard container (DESIGN.md section 5): a white card with a thin
+/// outline, because white on the light grey screen is faint. No shadow.
 ///
 /// Use [AppSurfaceLevel.one] for top-level cards and [AppSurfaceLevel.two]
 /// for anything nested inside one. Never nest level one in level one.
@@ -26,8 +27,8 @@ class AppCard extends StatelessWidget {
 
   final Widget child;
 
-  /// Fills the card with solid `primary`. For a screen's one main figure
-  /// only (DESIGN.md section 5). Everything on it must be `onPrimary`.
+  /// Fills the card with [AppGradients.base]. For Home's Balance card only
+  /// (DESIGN.md section 5). Everything on it must be `onPrimary`.
   final bool prominent;
 
   /// Fills the card with `primaryContainer`, the selected-state color
@@ -46,7 +47,15 @@ class AppCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final content = Padding(padding: padding, child: child);
+    final padded = Padding(padding: padding, child: child);
+    final content = prominent
+        ? DecoratedBox(
+            decoration: const BoxDecoration(gradient: AppGradients.base),
+            child: padded,
+          )
+        : padded;
+    // The other fills already stand out from what is behind them.
+    final outlined = !prominent && !selected && level == AppSurfaceLevel.one;
 
     return Material(
       color: prominent
@@ -57,7 +66,15 @@ class AppCard extends StatelessWidget {
       elevation: 0,
       shadowColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
-      borderRadius: AppRadius.mdAll,
+      shape: RoundedRectangleBorder(
+        borderRadius: AppRadius.mdAll,
+        side: outlined
+            ? const BorderSide(
+                color: AppColors.outline,
+                width: AppStroke.hairline,
+              )
+            : BorderSide.none,
+      ),
       clipBehavior: Clip.antiAlias,
       child: onTap == null
           ? content

@@ -8,9 +8,9 @@ import '../display/app_icon.dart';
 import '../display/app_icons.dart';
 
 /// One choice in a row of pill chips, such as a filter or a category to
-/// pick. Unselected chips sit on `surface2`; the selected one fills with
-/// `primaryContainer` and shows a check, so the choice never depends on
-/// color alone. At least 48 dp tall.
+/// pick. Unselected chips are white with a thin outline, like cards; the
+/// selected one fills with `primaryContainer` and shows a check, so the
+/// choice never depends on color alone. At least 48 dp tall.
 ///
 /// [leading] is an optional icon before the label, such as a category
 /// icon. It is swapped for the check while selected.
@@ -48,8 +48,16 @@ class AppChoiceChip extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: AppSpacing.minTouchTarget),
         child: Material(
-          color: selected ? AppColors.primaryContainer : AppElevation.level2,
-          borderRadius: AppRadius.fullAll,
+          color: selected ? AppColors.primaryContainer : AppElevation.level1,
+          shape: RoundedRectangleBorder(
+            borderRadius: AppRadius.fullAll,
+            side: selected
+                ? BorderSide.none
+                : const BorderSide(
+                    color: AppColors.outline,
+                    width: AppStroke.hairline,
+                  ),
+          ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onSelected,

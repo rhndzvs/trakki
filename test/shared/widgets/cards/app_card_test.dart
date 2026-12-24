@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trakki/app/theme/app_colors.dart';
 import 'package:trakki/app/theme/app_elevation.dart';
+import 'package:trakki/app/theme/app_gradients.dart';
+import 'package:trakki/app/theme/app_spacing.dart';
 import 'package:trakki/app/theme/app_theme.dart';
 import 'package:trakki/shared/widgets/cards/app_card.dart';
 
@@ -15,6 +17,9 @@ Material _cardMaterial(WidgetTester tester) => tester.widget<Material>(
       .descendant(of: find.byType(AppCard), matching: find.byType(Material))
       .first,
 );
+
+BorderSide _outline(WidgetTester tester) =>
+    (_cardMaterial(tester).shape! as RoundedRectangleBorder).side;
 
 void main() {
   testWidgets('renders its child on a level 1 surface with no shadow', (
@@ -30,12 +35,32 @@ void main() {
     expect(find.byType(InkWell), findsNothing);
   });
 
+  testWidgets('a plain card has a thin outline that takes no room', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _wrap(
+        const AppCard(
+          padding: EdgeInsets.zero,
+          child: SizedBox(width: 100, height: 60),
+        ),
+      ),
+    );
+
+    expect(
+      _outline(tester),
+      const BorderSide(color: AppColors.outline, width: AppStroke.hairline),
+    );
+    expect(tester.getSize(find.byType(AppCard)), const Size(100, 60));
+  });
+
   testWidgets('level two uses the nested surface color', (tester) async {
     await tester.pumpWidget(
       _wrap(const AppCard(level: AppSurfaceLevel.two, child: Text('Inner'))),
     );
 
     expect(_cardMaterial(tester).color, AppElevation.level2);
+    expect(_outline(tester), BorderSide.none);
   });
 
   testWidgets('selected uses the primary container color', (tester) async {
@@ -44,19 +69,26 @@ void main() {
     );
 
     expect(_cardMaterial(tester).color, AppColors.primaryContainer);
+    expect(_outline(tester), BorderSide.none);
   });
 
-  testWidgets('prominent is solid primary, still with no shadow', (
+  testWidgets('prominent has the gradient, with no shadow or outline', (
     tester,
   ) async {
     await tester.pumpWidget(
       _wrap(const AppCard(prominent: true, child: Text('Main'))),
     );
 
-    final material = _cardMaterial(tester);
-    expect(material.color, AppColors.primary);
-    expect(material.elevation, 0);
-    expect(material.shape, isNull);
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is DecoratedBox &&
+            w.decoration == const BoxDecoration(gradient: AppGradients.base),
+      ),
+      findsOneWidget,
+    );
+    expect(_cardMaterial(tester).elevation, 0);
+    expect(_outline(tester), BorderSide.none);
   });
 
   testWidgets('calls onTap when tapped', (tester) async {

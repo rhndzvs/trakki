@@ -104,8 +104,12 @@ abstract final class AppIconSize {
   static const double large = 32;
 }
 
-/// Line widths: the focus ring on inputs and progress spinners.
+/// Line widths.
 abstract final class AppStroke {
+  /// The outline of cards, unselected chips, and inputs at rest.
+  static const double hairline = 1;
+
+  /// The focus ring on inputs, and progress spinners.
   static const double thin = 2;
 
   /// Chart lines.

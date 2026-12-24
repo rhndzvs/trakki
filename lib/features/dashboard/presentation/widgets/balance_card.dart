@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_gradients.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_text_styles.dart';
 import '../../../../core/money/money.dart';
@@ -19,7 +20,7 @@ import '../../../../shared/widgets/display/money_text.dart';
 /// never follows Home's range chips.
 ///
 /// Everything on it is full-strength `onPrimary`: status colors and faded
-/// text are too hard to read on `primary`.
+/// text are too hard to read on the pink gradient.
 class BalanceCard extends StatelessWidget {
   const BalanceCard({
     required this.balance,
@@ -44,42 +45,133 @@ class BalanceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AppCard(
     prominent: true,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Semantics(
-          header: true,
-          child: Text(
-            title,
-            style: AppTextStyles.title.copyWith(color: AppColors.onPrimary),
+    padding: EdgeInsets.zero,
+    child: BalanceCardLayout(
+      header: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(
+              title,
+              style: AppTextStyles.title.copyWith(color: AppColors.onPrimary),
+            ),
           ),
-        ),
-        Text(
-          DateFormatter.range(period.start, period.end),
-          style: AppTextStyles.bodySmall.copyWith(color: AppColors.onPrimary),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        _Headline(balance: balance, formatter: formatter),
-        const SizedBox(height: AppSpacing.lg),
-        _Figures(
-          formatter: formatter,
-          income: _Figure(
-            icon: AppIcons.coins,
-            label: incomeLabel,
-            money: balance.income,
+          Text(
+            DateFormatter.range(period.start, period.end),
+            style: AppTextStyles.bodySmall.copyWith(color: AppColors.onPrimary),
+          ),
+        ],
+      ),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _Headline(balance: balance, formatter: formatter),
+          const SizedBox(height: AppSpacing.lg),
+          _Figures(
             formatter: formatter,
+            income: _Figure(
+              icon: AppIcons.coins,
+              label: incomeLabel,
+              money: balance.income,
+              formatter: formatter,
+            ),
+            expenses: _Figure(
+              icon: AppIcons.receipt,
+              label: expensesLabel,
+              money: balance.expenses,
+              formatter: formatter,
+            ),
           ),
-          expenses: _Figure(
-            icon: AppIcons.receipt,
-            label: expensesLabel,
-            money: balance.expenses,
-            formatter: formatter,
-          ),
-        ),
-      ],
+        ],
+      ),
     ),
   );
+}
+
+/// Keeps the card's light corner clear of content. [header] never enters
+/// the right third, and [body] starts below it, so the corner between them
+/// is always empty. It grows with the header at large text.
+class BalanceCardLayout extends StatelessWidget {
+  const BalanceCardLayout({
+    required this.header,
+    required this.body,
+    super.key,
+  });
+
+  final Widget header;
+  final Widget body;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      CustomPaint(
+        painter: const _ShinePainter(),
+        child: Row(
+          children: [
+            Expanded(
+              flex: AppGradients.textFlex,
+              child: Padding(
+                padding: const EdgeInsets.only(
+                  left: AppSpacing.cardPadding,
+                  top: AppSpacing.cardPadding,
+                  bottom: AppSpacing.sm,
+                ),
+                child: header,
+              ),
+            ),
+            const Spacer(flex: AppGradients.cornerFlex),
+          ],
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.only(
+          left: AppSpacing.cardPadding,
+          right: AppSpacing.cardPadding,
+          bottom: AppSpacing.cardPadding,
+        ),
+        child: body,
+      ),
+    ],
+  );
+}
+
+/// The light pink and the streak, in the header's empty right third. Both
+/// fade to nothing at its left and bottom edges.
+class _ShinePainter extends CustomPainter {
+  const _ShinePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const parts = AppGradients.textFlex + AppGradients.cornerFlex;
+    final corner = Rect.fromLTRB(
+      size.width * AppGradients.textFlex / parts,
+      0,
+      size.width,
+      size.height,
+    );
+    void fill(LinearGradient gradient, [BlendMode mode = BlendMode.srcOver]) =>
+        canvas.drawRect(
+          corner,
+          Paint()
+            ..shader = gradient.createShader(corner)
+            ..blendMode = mode,
+        );
+
+    canvas.saveLayer(corner, Paint());
+    fill(AppGradients.light);
+    fill(AppGradients.streak);
+    fill(AppGradients.fadeLeft, BlendMode.dstIn);
+    fill(AppGradients.fadeDown, BlendMode.dstIn);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_ShinePainter oldDelegate) => false;
 }
 
 class _Headline extends StatelessWidget {

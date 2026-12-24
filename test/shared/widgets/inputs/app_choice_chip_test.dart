@@ -47,6 +47,13 @@ void main() {
       ),
     );
 
+    // White with a line around it, so it shows on the grey screen.
+    final material = chipMaterial(tester);
+    expect(material.color, AppColors.surface1);
+    expect(
+      (material.shape! as RoundedRectangleBorder).side.color,
+      AppColors.outline,
+    );
     expect(find.byIcon(AppIcons.checkCircleFill), findsNothing);
     expect(find.byIcon(AppIcons.shoppingBag), findsOneWidget);
     await tester.tap(find.text('Wants'));

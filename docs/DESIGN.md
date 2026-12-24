@@ -17,41 +17,46 @@ Related docs: PRD.md, ARCHITECTURE.md, AGENTS.md
 
 All colors are tokens in `lib/app/theme/app_colors.dart`. Never write a hex value in a widget.
 
+The app is neutral: white cards on a light grey screen. Pink is only the accent, on buttons, the Add button, progress bars, selected states, and the active tab.
+
 ### 2.1 Brand
 
 | Token | Hex | Use |
 |---|---|---|
-| `primary` | `#C93B73` | Buttons, active nav item, links, focus, key figures, the fill of Home's Balance card |
+| `primary` | `#C93B73` | Buttons, active nav item, links, focus, key figures, the middle of the Balance card's gradient |
 | `onPrimary` | `#FFFFFF` | Text and icons on `primary` |
 | `primarySoft` | `#F8B4CB` | The "piggy pink". Illustrations, chart fills, highlights |
 | `primaryContainer` | `#FCE4EC` | Tinted chips, selected states, soft backgrounds |
 | `onPrimaryContainer` | `#7A1F45` | Text on `primaryContainer` |
+| `balanceDeep` | `#A92D63` | Bottom left of the Balance card's gradient (section 5) |
+| `balanceLight` | `#EC79A5` | Top right corner of the Balance card's gradient. Nothing may sit on it |
 
-`primary` is a deeper pink on purpose. A lighter pink looks nicer but white text on it fails the 4.5:1 contrast rule. Use `primarySoft` for decoration and `primary` for anything the user has to read or tap. Check contrast again if you change the hex.
+`primary` on `surface0` is 4.50:1, exactly at the limit: do not make either one lighter or darker without checking. `primary` is a deeper pink on purpose. A lighter pink looks nicer but white text on it fails the 4.5:1 contrast rule. Use `primarySoft` for decoration and `primary` for anything the user has to read or tap. Check contrast again if you change the hex.
 
 ### 2.2 Surfaces (see Elevation, section 5)
 
 | Token | Hex | Use |
 |---|---|---|
-| `surface0` | `#FFF8FA` | Screen background |
-| `surface1` | `#FBEDF2` | Cards |
-| `surface2` | `#F5DCE6` | Things inside cards: calculated fields, chips, nested rows |
+| `surface0` | `#F7F7F8` | Screen background, and Android's native splash |
+| `surface1` | `#FFFFFF` | Cards, the bottom tab bar, sheets, dialogs, unselected chips |
+| `surface2` | `#EDEDF0` | Things inside cards: calculated fields, icon circles, nested rows, progress tracks |
 | `surfaceInput` | `#FFFFFF` | Editable input fields |
-| `scrim` | `#2B1B22` at 40% | Behind bottom sheets and dialogs |
+| `outline` | `#ECECEF` | The 1 dp line around cards and unselected chips |
+| `scrim` | `#141416` at 40% | Behind bottom sheets and dialogs |
 
 ### 2.3 Text
 
 | Token | Hex | Use |
 |---|---|---|
-| `textPrimary` | `#2B1B22` | Main text, amounts |
-| `textSecondary` | `#6E5A63` | Labels, helper text |
-| `textDisabled` | `#9C8A92` | Disabled controls |
+| `textPrimary` | `#141416` | Main text, amounts |
+| `textSecondary` | `#66666E` | Labels, helper text, hints in empty fields |
+| `textDisabled` | `#9A9AA2` | Disabled controls, and the line around inputs at rest. Too light for text that must be read |
 
 ### 2.4 Status
 
 | Token | Hex | Use |
 |---|---|---|
-| `success` | `#2E8B62` | On track, target reached (at limit and savings in progress stay neutral, see section 11) |
+| `success` | `#24744F` | On track, target reached, income amounts (at least 4.5:1 on every surface and on `successContainer`; at limit and savings in progress stay neutral, see section 11) |
 | `warning` | `#B7791F` | Near limit |
 | `danger` | `#D9402B` | Over budget, errors |
 | `successContainer` / `warningContainer` / `dangerContainer` | `#DFF3E9` / `#FBEFD5` / `#FBE0DB` | Banner and chip backgrounds |
@@ -153,25 +158,36 @@ Layout rules:
 
 ## 5. Elevation
 
-Trakki uses **tonal elevation**. Cards have no borders and no drop shadows. Depth comes from a slightly deeper pink shade for every level, so the closer something is to the user's attention, the deeper its tint.
+Trakki uses **flat, neutral surfaces**: white cards on a light grey screen, and a slightly darker grey for anything inside a card. White on light grey is faint, so cards have a thin outline. There are no drop shadows.
 
-Tokens live in `app_elevation.dart`.
+Tokens live in `app_elevation.dart`, and the one gradient in `app_gradients.dart`.
 
 | Level | Color | What sits here |
 |---|---|---|
 | 0 | `surface0` | Screen background |
-| 1 | `surface1` | Cards, list groups |
-| 2 | `surface2` | Anything inside a card: calculated fields, chips, nested rows, progress bar tracks |
+| 1 | `surface1` | Cards, list groups, unselected chips |
+| 2 | `surface2` | Anything inside a card: calculated fields, icon circles, nested rows, progress bar tracks |
 | Overlay | `surface1` over a `scrim` that covers the whole screen, the Add button and tab bar included | Bottom sheets and dialogs |
 
 Rules:
 
-- No `BoxShadow`, except the tab bar's (below). No `Border` on cards. Set `elevation: 0` and `surfaceTintColor: transparent` in the theme.
+- No `BoxShadow`, except the tab bar's (below). Set `elevation: 0` and `surfaceTintColor: transparent` in the theme.
 - Never put a Level 1 card inside another Level 1 card. Go to Level 2 instead.
-- Nothing deeper than Level 2, with one exception: Home's Balance card is solid `primary` (`AppCard`'s `prominent`), because it holds the screen's main figure. At most one such card per screen, still with no border, shadow, or gradient. All text and icons on it are full-strength `onPrimary` (4.8:1); status colors and faded text are too hard to read there.
+- Nothing deeper than Level 2, with one exception: Home's Balance card (`AppCard`'s `prominent`), because it holds the screen's main figure.
 - Pressed state: overlay `primary` at 8% on top of the current surface.
 
-One exception to "no borders": **text inputs show a 2 dp `primary` outline while focused**. Without a visible focus indicator the field is hard to use. Cards, tiles, and buttons never get borders.
+**Borders.** Only these three, all drawn without changing any size:
+- Level 1 cards: 1 dp `outline`. `AppCard` adds it. Selected cards (pink fill), Level 2 cards, and the Balance card have none.
+- Unselected `AppChoiceChip`s: 1 dp `outline`, like cards.
+- Text inputs: 1 dp `textDisabled` at rest, because a white field on a white card would be invisible, and 2 dp `primary` while focused (`danger` with an error).
+
+Buttons never get borders.
+
+**The one gradient: Home's Balance card.** It is still, and nothing else in the app has a gradient (a test checks that).
+- The whole card goes from `balanceDeep` at the bottom left to `primary` at 0.55 and beyond. White on it is 4.8:1 or more.
+- `balanceLight` and a soft diagonal streak of white (22% at its middle, nothing at its sides) show only in the top right corner, beside the title and dates.
+- White text on that light area fails 4.5:1, so it stays empty: the title and dates never enter the card's right third, and the light fades to nothing at its left edge and before the balance starts. At large text the dates wrap and the corner grows with them.
+- All text and icons on the card are full-strength `onPrimary`; status colors and faded text are too hard to read there. A test draws the card and checks every pixel behind them.
 
 One deliberate exception to "no shadows": **the bottom tab bar has a soft shadow along its top edge**. The bar and the cards are both `surface1`, so without it a card scrolling behind the bar blends into it. The shadow is `AppElevation.tabBarShadow`: `textPrimary` at 12%, blur 12, moved up 2 dp. It is drawn outside the bar and does not change its height. Nothing else gets a shadow, and a test checks that.
 
@@ -182,6 +198,7 @@ This is a core requirement. The two types must never look alike.
 | | Editable field | Calculated field |
 |---|---|---|
 | Fill | `surfaceInput` (white) | `surface2` |
+| Line around it | 1 dp `textDisabled` (2 dp `primary` while focused) | None |
 | Text color | `textPrimary` | `textSecondary` |
 | Trailing icon | Pencil | Calculator |
 | Behavior | Tap to type | Not focusable |
@@ -224,7 +241,7 @@ Every reusable component lives in `lib/shared/widgets/`. This is the full list. 
 | Component | Purpose | Notes |
 |---|---|---|
 | `AppScaffold` | Page frame with consistent padding and app bar (built) | Background `surface0`. Optional `title` (headline style), FAB, and bottom navigation. Body always clears the status bar and system navigation bar. Side padding `lg`; pass `padding: EdgeInsets.zero` for frames that hold other screens. With a FAB, passes `addButtonClearance` down to the screens in its body; read it with `AppScaffold.contentBottomPadding(context)` (0 without a FAB, see section 4) |
-| `AppCard` | Level 1 container (built) | Radius `radiusMd`, padding `lg`, no border, no shadow. `level: AppSurfaceLevel.two` for a card nested inside another. Optional `onTap` with pressed overlay. `selected: true` fills it with `primaryContainer`. `prominent: true` fills it with solid `primary` for a screen's one main figure (section 5); it cannot be tapped or selected |
+| `AppCard` | Level 1 container (built) | Radius `radiusMd`, padding `lg`, 1 dp `outline` border, no shadow. `level: AppSurfaceLevel.two` for a card nested inside another. Optional `onTap` with pressed overlay. `selected: true` fills it with `primaryContainer`. `prominent: true` gives it the gradient, for Home's Balance card only (section 5); it cannot be tapped or selected. Only the plain Level 1 card has the border |
 | `ChoiceTile` | One option in a pick-one list (built) | Built on `AppCard`. Title, optional description and icon; both texts wrap and are never cut off. Selected: `primaryContainer` fill plus a filled check icon (never color alone), announced as selected |
 | `KpiCard` | One headline number with label and optional icon (built) | Built on `AppCard`. Label (`label` style, two lines, then ellipsis), the amount through `MoneyText` (`title`), an optional leading widget (a `CategoryIcon`) and an optional neutral caption (such as "Archived"). One size only: Home's one big number is Balance. No trend in v1 |
 | `ChartCard` | Titled card that holds a chart (built) | Built on `AppCard`. Title (`title`, a heading for screen readers), optional subtitle, the chart, an optional legend. An `empty` widget replaces the chart and legend when there is nothing to plot |
@@ -237,12 +254,12 @@ Every reusable component lives in `lib/shared/widgets/`. This is the full list. 
 | `AppTextField` | Editable text input (built) | See section 6. Label always visible above the field. Syncs from `value` only while unfocused. Errors are passed in, or come from an optional `validator` once the user has edited. Optional `leading` and `trailing` widgets beside the input. `large: true` uses `headline` for the main amount of a form. `maxLines` for notes. `readOnly` with `onTap` makes a field that cannot be typed in and opens no keyboard (used by `DateField`). A tap can still give it focus, but it always shows `value` |
 | `ProfileNameField` | The optional profile name (built) | An `AppTextField` that shows "Keep the name to 15 characters or fewer." while the name is too long. Empty is fine. An older, longer name passed as `savedName` shows no error until it is changed. Used by onboarding's name step and the Profile screen |
 | `AmountField` | Editable money input with currency prefix (built) | Returns `Money` (null while empty or invalid), parsed with integer math by `MoneyParser`. Refuses letters and a third decimal as they are typed. Optional `validator` on the parsed amount. `large: true` for the main amount |
-| `AppChoiceChip` | Pill chip for picking one of many (built) | 48 dp, `radiusFull`. Selected: `primaryContainer` with a filled check icon (never color alone), announced as selected. Unselected: `surface2`, optional leading icon. Used by the Activity filters and the transaction sheet's category picker. Label centered with `labelHeightBehavior` (section 3) |
+| `AppChoiceChip` | Pill chip for picking one of many (built) | 48 dp, `radiusFull`. Selected: `primaryContainer` with a filled check icon (never color alone), announced as selected. Unselected: `surface1` with a 1 dp `outline` border, optional leading icon. Used by the Activity filters and the transaction sheet's category picker. Label centered with `labelHeightBehavior` (section 3) |
 | `CountField` | Editable whole number with − and + (built) | Workdays, onsite days. `min` and `max`; reports only valid numbers that changed. Optional `onValidityChanged` reports on every edit whether the text is valid, so a form can turn Save off while the field shows an error. Errors: "Enter a number." and "Enter a number from 0 to 31.". Buttons are tonal `AppIconButton`s, disabled at the limits, and dismiss the keyboard |
 | `PercentField` | Editable percent input (built) | Returns basis points (`30.25` → 3025), up to two decimals, 0 to 100, parsed with integer math by `PercentParser`. `%` suffix. Refuses letters and a third decimal as they are typed. Error: "Enter a percent from 0 to 100.". Syncs from `value` only while unfocused |
 | `AppSegmentedControl` | Pick one of 2 or 3 options (built) | 48 dp, `surface2` track, selected option in `primaryContainer` with a filled check icon (never color alone), announced as selected in a group. Labels centered with `labelHeightBehavior` (section 3) |
 | `AppSwitchTile` | On/off setting with a label (built) | Label, optional helper text, Material 3 `Switch` (colors from the theme). The whole row toggles it, 48 dp minimum. Null `onChanged` disables it |
-| `DateField` | Date picker field (built) | Looks like an editable field (white, pencil icon) and shows the date as `DateFormatter.day` ("Nov 3, 2026"). Tapping opens the platform date picker, limited by optional `firstDate` and `lastDate`. Reports a calendar day (`DateOnly`). Cannot be typed in, so it always shows `value`, even when a tap gives it focus |
+| `DateField` | Date picker field (built) | Looks like an editable field (white, pencil icon) and shows the date as `DateFormatter.day` ("Nov 3, 2026"). Tapping opens the platform date picker (`surface1`, like other dialogs), limited by optional `firstDate` and `lastDate`. Reports a calendar day (`DateOnly`). Cannot be typed in, so it always shows `value`, even when a tap gives it focus |
 | `CalculatedField` | Read-only calculated value (built) | See section 6. Shows `Money` through `MoneyText`, `surface2` box, calculator icon, read-only semantics, optional helper text. `CalculatedField.text` shows a read-only value that is not money (such as a category's kind) in the same style |
 | `IconPicker` | Pick a category icon (built) | Grid of the 16 registry icons (section 7), each a 48 dp square. Selected: `primaryContainer` fill plus a filled check (never color alone). Each is announced by name ("Game controller") and selected state |
 | `ColorPicker` | Pick a category color (built) | The 8 category colors (section 2.5) as 48 dp circles. Selected: a `textPrimary` check on a `surface0` disc, readable on every swatch. Each is announced by name and selected state |
@@ -290,7 +307,7 @@ Bottom navigation with four tabs, plus one add button.
 ## 10. Screen notes
 
 **Splash** (`features/splash/`). Plays once per cold start over the whole app, which loads underneath. Background `surface0`. Times are in `AppSplashMotion`, sizes in `AppSplashSize`.
-- Android's own splash comes first: plain `#FFF8FA` with no picture and no launcher icon, the same in dark mode. It stays until all pictures and the saved onboarding setting are ready.
+- Android's own splash comes first: plain `#F7F7F8` (`surface0`) with no picture and no launcher icon, the same in dark mode. It stays until all pictures and the saved onboarding setting are ready.
 - Which splash plays is chosen once per app start: the full animation while onboarding is not done, the short logo after that. If the setting is not ready 1 s after the pictures, the short logo plays.
 - Full animation (3.45 s). The first frame is blank, like Android's splash:
 

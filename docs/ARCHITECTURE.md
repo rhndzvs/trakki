@@ -67,7 +67,8 @@ lib/
       app_colors.dart         # color tokens
       app_text_styles.dart    # type scale
       app_spacing.dart        # spacing and radius tokens
-      app_elevation.dart      # tonal elevation levels
+      app_elevation.dart      # surface levels and the tab bar shadow
+      app_gradients.dart      # the app's only gradient, on Home's Balance card
       app_motion.dart         # animation duration and curve, and the splash timeline (AppSplashMotion)
       app_system_bars.dart    # status and navigation bar style (edge to edge)
       app_theme.dart          # builds ThemeData from the tokens

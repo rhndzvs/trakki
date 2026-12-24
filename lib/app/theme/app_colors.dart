@@ -11,22 +11,30 @@ abstract final class AppColors {
   static const Color primaryContainer = Color(0xFFFCE4EC);
   static const Color onPrimaryContainer = Color(0xFF7A1F45);
 
+  // The two ends of the Balance card's gradient (AppGradients). White text
+  // is not readable on [balanceLight], so nothing may sit on it.
+  static const Color balanceDeep = Color(0xFFA92D63);
+  static const Color balanceLight = Color(0xFFEC79A5);
+
   // Surfaces
-  static const Color surface0 = Color(0xFFFFF8FA);
-  static const Color surface1 = Color(0xFFFBEDF2);
-  static const Color surface2 = Color(0xFFF5DCE6);
+  static const Color surface0 = Color(0xFFF7F7F8);
+  static const Color surface1 = Color(0xFFFFFFFF);
+  static const Color surface2 = Color(0xFFEDEDF0);
   static const Color surfaceInput = Color(0xFFFFFFFF);
 
-  /// `#2B1B22` at 40% opacity (0x66 = 102 / 255).
-  static const Color scrim = Color(0x662B1B22);
+  /// The thin line around cards and unselected chips.
+  static const Color outline = Color(0xFFECECEF);
+
+  /// `#141416` at 40% opacity (0x66 = 102 / 255).
+  static const Color scrim = Color(0x66141416);
 
   // Text
-  static const Color textPrimary = Color(0xFF2B1B22);
-  static const Color textSecondary = Color(0xFF6E5A63);
-  static const Color textDisabled = Color(0xFF9C8A92);
+  static const Color textPrimary = Color(0xFF141416);
+  static const Color textSecondary = Color(0xFF66666E);
+  static const Color textDisabled = Color(0xFF9A9AA2);
 
   // Status
-  static const Color success = Color(0xFF2E8B62);
+  static const Color success = Color(0xFF24744F);
   static const Color warning = Color(0xFFB7791F);
   static const Color danger = Color(0xFFD9402B);
   static const Color successContainer = Color(0xFFDFF3E9);

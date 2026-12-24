@@ -36,7 +36,7 @@ abstract final class AppTheme {
       shadow: Colors.transparent,
       scrim: AppColors.scrim,
       outline: AppColors.textDisabled,
-      outlineVariant: AppColors.surface2,
+      outlineVariant: AppColors.outline,
     );
 
     return ThemeData(
@@ -63,7 +63,10 @@ abstract final class AppTheme {
         shadowColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
+        shape: RoundedRectangleBorder(
+          borderRadius: AppRadius.mdAll,
+          side: BorderSide(color: AppColors.outline, width: AppStroke.hairline),
+        ),
       ),
       navigationBarTheme: _navigationBarTheme,
       inputDecorationTheme: _inputDecorationTheme,
@@ -78,7 +81,7 @@ abstract final class AppTheme {
         splashColor: AppElevation.pressedOverlay,
       ),
       // Dark text color as the background, light surface as the text, so
-      // the message stands out from the pink screens with good contrast.
+      // the message stands out from the light screens with good contrast.
       snackBarTheme: SnackBarThemeData(
         backgroundColor: AppColors.textPrimary,
         contentTextStyle: AppTextStyles.bodySmall.copyWith(
@@ -115,6 +118,14 @@ abstract final class AppTheme {
         shadowColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: AppRadius.lgAll),
+      ),
+      // The picker ignores dialogTheme's color and would be `surface2`.
+      datePickerTheme: const DatePickerThemeData(
+        backgroundColor: AppElevation.overlay,
+        elevation: 0,
+        shadowColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        dividerColor: AppColors.outline,
       ),
     );
   }
@@ -156,7 +167,7 @@ abstract final class AppTheme {
       );
 
   // On: white thumb on a primary track. Off: secondary thumb on a Level 2
-  // track. The track outline is dropped: no borders outside text inputs.
+  // track, whose dark thumb is easy to see without a track outline.
   static final SwitchThemeData _switchTheme = SwitchThemeData(
     thumbColor: WidgetStateProperty.resolveWith((states) {
       if (states.contains(WidgetState.disabled)) {
@@ -178,12 +189,15 @@ abstract final class AppTheme {
     overlayColor: WidgetStatePropertyAll(AppElevation.pressedOverlay),
   );
 
-  static const OutlineInputBorder _noBorder = OutlineInputBorder(
+  // Inputs are white and so are cards and sheets, so an input needs a line
+  // darker than `outline` to be found.
+  static const OutlineInputBorder _restingBorder = OutlineInputBorder(
     borderRadius: AppRadius.smAll,
-    borderSide: BorderSide.none,
+    borderSide: BorderSide(
+      color: AppColors.textDisabled,
+      width: AppStroke.hairline,
+    ),
   );
-
-  // The one allowed border in the app: a 2 dp focus ring on text inputs.
   static const double _focusBorderWidth = AppStroke.thin;
 
   static final InputDecorationThemeData _inputDecorationTheme =
@@ -196,12 +210,13 @@ abstract final class AppTheme {
         ),
         labelStyle: AppTextStyles.label,
         floatingLabelBehavior: FloatingLabelBehavior.never,
-        hintStyle: AppTextStyles.body.copyWith(color: AppColors.textDisabled),
+        // Hints must be read, so not `textDisabled`.
+        hintStyle: AppTextStyles.body.copyWith(color: AppColors.textSecondary),
         helperStyle: AppTextStyles.bodySmall,
         errorStyle: AppTextStyles.bodySmall,
-        border: _noBorder,
-        enabledBorder: _noBorder,
-        disabledBorder: _noBorder,
+        border: _restingBorder,
+        enabledBorder: _restingBorder,
+        disabledBorder: _restingBorder,
         focusedBorder: const OutlineInputBorder(
           borderRadius: AppRadius.smAll,
           borderSide: BorderSide(
@@ -209,7 +224,7 @@ abstract final class AppTheme {
             width: _focusBorderWidth,
           ),
         ),
-        errorBorder: _noBorder,
+        errorBorder: _restingBorder,
         focusedErrorBorder: const OutlineInputBorder(
           borderRadius: AppRadius.smAll,
           borderSide: BorderSide(

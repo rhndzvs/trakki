@@ -234,31 +234,20 @@ void main() {
     });
   });
 
-  testWidgets('everything on it is readable: 4.5:1 or more', (tester) async {
+  // What is behind them is checked in balance_card_contrast_test.dart.
+  testWidgets('all text and icons are full-strength white', (tester) async {
     h.useTallPhone(tester);
     await h.onboard(tester, income: _salary);
     await spend(tester, 'Wants', 1432000);
     await launch(tester);
 
-    final fill = tester
-        .widget<Material>(inCard(find.byType(Material)).first)
-        .color!;
-    expect(fill, AppColors.primary);
-
-    double contrast(Color a, Color b) {
-      final l = [a.computeLuminance(), b.computeLuminance()]..sort();
-      return (l.last + 0.05) / (l.first + 0.05);
-    }
-
     // Icons are drawn as text, so this covers them too.
     final texts = tester.widgetList<RichText>(inCard(find.byType(RichText)));
     expect(texts.length, 10); // 7 texts, 3 icons
     for (final text in texts) {
-      final color = text.text.style!.color!;
-      expect(color.a, 1);
       expect(
-        contrast(color, fill),
-        greaterThanOrEqualTo(4.5),
+        text.text.style!.color,
+        AppColors.onPrimary,
         reason: text.text.toPlainText(),
       );
     }

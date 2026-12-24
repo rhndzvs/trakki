@@ -11,7 +11,7 @@ import 'package:material_ui/material_ui.dart';
 abstract final class AppSystemBars {
   static const SystemUiOverlayStyle style = SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
-    // Dark icons on the light pink background. Android reads the icon
+    // Dark icons on the light grey background. Android reads the icon
     // brightness, iOS reads the bar brightness.
     statusBarIconBrightness: Brightness.dark,
     statusBarBrightness: Brightness.light,

@@ -2,9 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_colors.dart';
 
-/// Tonal elevation levels (DESIGN.md section 5). Depth comes from a deeper
-/// pink per level, never from shadows or borders. The one exception is
-/// [AppElevation.tabBarShadow].
+/// Surface levels (DESIGN.md section 5): white cards with a thin outline on
+/// a light grey screen, and a darker grey for anything inside a card. No
+/// shadows, except [AppElevation.tabBarShadow].
 enum AppSurfaceLevel {
   /// Screen background.
   zero(AppColors.surface0),
