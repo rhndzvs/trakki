@@ -176,10 +176,11 @@ Rules:
 - Nothing deeper than Level 2, with one exception: Home's Balance card (`AppCard`'s `prominent`), because it holds the screen's main figure.
 - Pressed state: overlay `primary` at 8% on top of the current surface.
 
-**Borders.** Only these three, all drawn without changing any size:
+**Borders.** Only these four, all drawn without changing any size:
 - Level 1 cards: 1 dp `outline`. `AppCard` adds it. Selected cards (pink fill), Level 2 cards, and the Balance card have none.
 - Unselected `AppChoiceChip`s: 1 dp `outline`, like cards.
 - Text inputs: 1 dp `textDisabled` at rest, because a white field on a white card would be invisible, and 2 dp `primary` while focused (`danger` with an error).
+- The intro tour's speech bubble: 1 dp `outline`, like cards.
 
 Buttons never get borders.
 
@@ -189,7 +190,7 @@ Buttons never get borders.
 - White text on that light area fails 4.5:1, so it stays empty: the title and dates never enter the card's right third, and the light fades to nothing at its left edge and before the balance starts. At large text the dates wrap and the corner grows with them.
 - All text and icons on the card are full-strength `onPrimary`; status colors and faded text are too hard to read there. A test draws the card and checks every pixel behind them.
 
-One deliberate exception to "no shadows": **the bottom tab bar has a soft shadow along its top edge**. The bar and the cards are both `surface1`, so without it a card scrolling behind the bar blends into it. The shadow is `AppElevation.tabBarShadow`: `textPrimary` at 12%, blur 12, moved up 2 dp. It is drawn outside the bar and does not change its height. Nothing else gets a shadow, and a test checks that.
+One deliberate exception to "no shadows": **the bottom tab bar has a soft shadow along its top edge**. The bar and the cards are both `surface1`, so without it a card scrolling behind the bar blends into it. The shadow is `AppElevation.tabBarShadow`: `textPrimary` at 12%, blur 12, moved up 2 dp. It is drawn outside the bar and does not change its height. Nothing else gets a shadow, and a test checks that. (The ground under the intro tour's mascot is part of her pictures, not a shadow drawn by the app.)
 
 ## 6. Editable versus calculated
 
@@ -231,8 +232,9 @@ Starter registry (add more as needed): `wallet`, `piggyBank`, `bus`, `car`, `for
 
 **The logo** is a soft pink pig with a dark plum outline, peeking over the word "Trakki" in `primary`. The pictures are finished files: do not redraw, recolor, or edit them.
 - `assets/brand/`: `pig_open`, `pig_happy`, `pig_arms`, and `coin` share one 1152 × 1152 canvas; `peek` and `letter_0` to `letter_5` share one 1200 × 960 canvas. Stack them at the same size and they line up. Only the splash uses them (section 10).
+- The mascot, only in the intro tour (section 10): `guide_shadow`, `guide_base`, `guide_eyes_open`, `guide_eyes_happy`, `guide_mouth_smile`, `guide_mouth_open`, and `guide_arm` share one 1200 × 1360 canvas, stacked in that order. The arm turns around the point 66.7% across and 71.8% down. `guide_peek` is a separate 1200 × 960 picture.
 - App icon (Android): the pig peeking over a `primary` band, on `primaryContainer`. Android 8 and later use the adaptive icon (`ic_launcher_foreground` over `ic_launcher_background`, cut to the phone's own shape); older versions use `ic_launcher.png`.
-- The `piggyBank` icon is still the one for savings and empty states. The intro tour's pig (section 10) is still the code-drawn placeholder.
+- The `piggyBank` icon is still the one for savings and empty states.
 
 ## 8. Components
 
@@ -269,7 +271,7 @@ Every reusable component lives in `lib/shared/widgets/`. This is the full list. 
 | `SectionHeader` | Section title with optional action (built) | `title` style, marked as a heading for screen readers. The action is a text `AppButton` |
 | `CategoryTile` | Icon, name, allocated, actual, progress (built) | Used on budget screen and dashboard. Takes a `CategoryLine` and a formatter, does no math. Category icon in its category color on a `surface2` circle, name (2 lines), `StatusChip` with the section 11 text, `AppProgressBar`, then Allocated (Target for savings), Spent / Saved / Actual, and Left (To go for savings, never below zero). No allocation and nothing spent shows "Not set". An archived category also shows a neutral "Archived" `StatusChip` (no icon, no status color). Optional `onTap` |
 | `AppListTile` | One row in a settings list (built) | Optional leading widget, title, optional subtitle (`textSecondary`), optional trailing widget. 56 dp minimum (`listTileMinHeight`), one line each with ellipsis; `titleMaxLines` (default 1) lets a title wrap where it must stay whole at large text. When the subtitle loads later than the row, `reserveSubtitle: true` keeps an empty subtitle line until it arrives, so the row never changes height. With `onTap`, the whole row is pressable with the pressed overlay. Sits inside an `AppCard`, no border |
-| `TransactionTile` | One transaction row (built) | `CategoryIcon` (income: `coins` in `primary`), the note or else the category name ("Income" for income), then "Category · Nov 3, 2026", and the signed amount through `MoneyText` ("-₱250.00", income "+₱1,000.00" in `success`). Text ends with ellipsis; the amount never takes more than half the row. Optional `onTap`, 48 dp minimum |
+| `TransactionTile` | One transaction row (built) | `CategoryIcon` (income: `coins` in `primary`), the note or else the category name ("Income" for income), then "Category · Nov 3, 2026", and the signed amount through `MoneyText` ("-₱250.00", income "+₱1,000.00" in `success`). Text ends with ellipsis; the amount never takes more than half the row. Optional `dateLabel` replaces the full date where it cannot fit (only the intro tour, "Today"). Optional `onTap`, 48 dp minimum |
 | `AppProgressBar` | Progress toward an allocation (built) | Track `surface2`, fill uses status color, `radiusFull`, 8 dp tall. Fill clamped to 0–100%; animates with `AppMotion`. Also shows onboarding's setup progress, filled with `primary` |
 | `StatusChip` | Small label such as Over budget or On track (built) | Icon plus text. Background is the status container (`surface2` for neutral states), text `textPrimary`, icon in the status color. Colors and icons come from `StatusStyle` (section 11). No status: neutral label without an icon. Label centered with `labelHeightBehavior` (section 3) |
 | `WarningBanner` | Inline warning or error message (built) | Uses status containers. Tones `warning` and `danger`, each with its own icon. Announced when it appears |
@@ -343,9 +345,11 @@ Bottom navigation with four tabs, plus one add button.
 - Pages 1 and 2: "Skip" (text `AppButton`) on the bottom left, "Next" (primary) on the bottom right; at large text they share the row. Page 3: only "Get started" (primary), centered, at most `maxSingleButtonWidth` (280) wide. Skip and Get started open the name step; Next moves one page (200 ms, `easeOutCubic`; a jump with reduce motion).
 - Back: the system back gesture on pages 2 and 3 goes to the previous page; on page 1 it leaves the app. Back on the name step (button or gesture) returns to the tour on the page the user left.
 - Illustrations (decorative: no taps, skipped by screen readers, text scale held at 1.0 inside, drawn on a fixed `AppTourSize.canvas` and scaled to fit). Amounts are fixed demo values from the PRD 6.5 reference case, shown through `MoneyText`:
-  1. A piggy bank drawn in code (`PiggyBank` and `PiggyPainter`, a logo placeholder in `primarySoft`, `primary`, and `primaryContainer`). Three peso coins drop into its slot one after another and the pig dips a little as each lands.
-  2. A "Total income" card (₱14,000.00), then Commute, Savings, Wants, and Family Support (Intern starter icons and colors) appear one by one, each counting up to its amount (₱1,760.00, ₱4,200.00, ₱2,800.00, ₱4,200.00) while its bar fills to its share. Then "Unallocated" ₱1,040.00 fades in.
-  3. Wants ("On track" the whole time) and Savings, with an empty "Today" list. The "+" pulses, "Lunch" (−₱350.00, Wants) slides in, the Wants bar grows and Left counts down to ₱2,450.00. Then a ₱500.00 savings deposit slides in on top and Savings moves forward. No warning look anywhere.
+  - The mascot is the `guide_*` pictures (section 7), moved by `TourGuidePose` and `TourPeekPose`. Times are in `AppTourMotion`, sizes in `AppTourSize`. Everything stays inside the canvas, at every moment (a test checks the pixels).
+  - On pages 2 and 3 the cards play once (3.5 s) and hold; only she keeps moving. They replay when the page comes back.
+  1. The mascot (280 dp tall, open eyes) says hello, in a 5 s loop. She bobs up 6 dp at 0.5, 1.5, and 2.5 s over a shadow that stays still. Her arm turns to -20° at 0.5 s and +10° at 1 s, and so on until 3 s, then rests by 3.5 s. Her mouth swaps between open and smile every 0.3 s from 0.3 to 3 s, then smiles. A `SpeechBubble` "Hi!" (`surface1`, 1 dp `outline`, `headline` in `primary`) at her top right pops in at the start of the loop and out at its end. Reduce motion: arm at rest, smile, bubble showing.
+  2. The mascot (`guide_peek`, 110 dp wide) rises once from behind the right side of the "Total income" card, rests her paws 5 dp over its top edge, and bobs 3 dp every 2 s. The card (₱14,000.00) is there from the start, then Commute, Savings, Wants, and Family Support (Intern starter icons and colors) appear one by one, each counting up to its amount (₱1,760.00, ₱4,200.00, ₱2,800.00, ₱4,200.00) while its bar fills to its share. Then "Unallocated" ₱1,040.00 fades in.
+  3. Wants ("On track" the whole time) and Savings, with an empty "Today" list. The "+" pulses, "Lunch" (−₱350.00, Wants) slides in, the Wants bar grows and Left counts down to ₱2,450.00. Then a ₱500.00 savings deposit slides in on top and Savings moves forward. No warning look anywhere. The mascot (110 dp tall) stands to the right of the two rows and waves gently; when the deposit lands she gets happy eyes, which stay, and hops twice (8 dp). The rows are narrower to make room and slide in beside her, never across her. The full date does not fit there, so they say "Wants · Today" and "Savings · Today". Reduce motion: happy eyes, arm at rest.
 - "I already have a backup" (loading while the file is read) opens the file picker and then the restore sheet, without "Back up current data first" (there is nothing to keep yet). After a restore the app opens on Home. A file that cannot be restored shows a danger `WarningBanner` above the button and stays where it is; cancelling the picker does nothing. The label wraps at large text.
 
 *Setup steps.* One question per screen.
@@ -517,7 +521,7 @@ As built (`lib/shared/widgets/charts/`):
 - Animate progress bars, number changes, and sheet transitions. Nothing else, with the two exceptions below: the splash and the intro tour.
 - Respect the system "reduce motion" setting: `AppMotion.durationFor(context)` gives zero when it is on.
 - **The splash plays once per cold start** (section 10): the full animation, about 3.5 s with its fade, until onboarding is done, then a short still logo of 0.8 s. It never loops or replays, and a tap skips it. All its times and curves are in `AppSplashMotion` (`app_motion.dart`). With reduce motion it is a still picture for 0.6 s.
-- **The onboarding intro tour is the one place with looping illustration animations** (section 10). It waits until the splash no longer hides it. Each is built in Flutter code (no animation files or packages) and played by `TourPlayback`: one `AnimationController` per page over `AppMotion.illustrationCycle` (5 s: about 3.5 s playing, then 1.5 s holding the finished frame), then it replays. It runs only on the current page and while the app is in the foreground; it stops and rewinds when the page changes, the app goes to the background, or the widget is disposed. With reduce motion on, nothing runs and each page shows its finished frame. Progress becomes a whole step from 0 to 100 (`TourSteps`) before any amount is worked out, so money never passes through a `double` and the finished frame is exact. Charts stay unanimated.
+- **The onboarding intro tour is the one place with looping illustration animations** (section 10). It waits until the splash no longer hides it. Each is built in Flutter code (no animation files or packages) and played by `TourPlayback`: one clock (a `Ticker`) per page, which hands out a `TourClock`. Its step plays the cards once over `AppTourMotion.play` (3.5 s) and then stays at the finished frame. Its elapsed time never ends and moves only the mascot; page 1 repeats every `AppTourMotion.cycle` (5 s). It runs only on the current page and while the app is in the foreground; it stops and rewinds when the page changes, the app goes to the background, or the widget is disposed. With reduce motion on, nothing runs and each page shows its finished frame. Progress becomes a whole step from 0 to 100 (`TourSteps`) before any amount is worked out, so money never passes through a `double` and the finished frame is exact. Charts stay unanimated.
 
 ## 14. Voice and copy
 

@@ -56,6 +56,19 @@ void main() {
     expect(find.text('-₱250.00'), findsOneWidget);
   });
 
+  testWidgets('dateLabel replaces the full date', (tester) async {
+    await pumpInApp(
+      tester,
+      TransactionTile(
+        transaction: tx(note: 'Lunch'),
+        category: wants,
+        dateLabel: 'Today',
+      ),
+    );
+    expect(find.text('Wants · Today'), findsOneWidget);
+    expect(find.textContaining('2026'), findsNothing);
+  });
+
   testWidgets('without a note the category name is the title', (tester) async {
     await pumpTile(tester, tx(), category: wants);
     expect(find.text('Wants'), findsOneWidget);

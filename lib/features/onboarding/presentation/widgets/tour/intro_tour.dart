@@ -12,6 +12,7 @@ import '../restore_backup_button.dart';
 import 'plan_demo.dart';
 import 'tour_controls.dart';
 import 'tour_demo_frame.dart';
+import 'tour_guide_images.dart';
 import 'tour_page.dart';
 import 'tour_playback.dart';
 import 'track_demo.dart';
@@ -37,8 +38,18 @@ class _IntroTourState extends ConsumerState<IntroTour> {
     initialPage: ref.read(onboardingControllerProvider).tourPage,
   );
 
+  TourGuideImages? _images;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_images != null) return;
+    _images = TourGuideImages.of(context)..precache(context);
+  }
+
   @override
   void dispose() {
+    _images?.evict();
     _pages.dispose();
     super.dispose();
   }
@@ -64,10 +75,10 @@ class _IntroTourState extends ConsumerState<IntroTour> {
     return TourDemoFrame(
       child: TourPlayback(
         active: active,
-        builder: (context, step) => switch (index) {
-          0 => WelcomeDemo(step: step),
-          1 => PlanDemo(step: step),
-          _ => TrackDemo(step: step, today: today),
+        builder: (context, clock) => switch (index) {
+          0 => WelcomeDemo(clock: clock),
+          1 => PlanDemo(clock: clock),
+          _ => TrackDemo(clock: clock, today: today),
         },
       ),
     );

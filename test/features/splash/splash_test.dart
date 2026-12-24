@@ -440,7 +440,11 @@ void main() {
     testWidgets('the intro tour starts only after it', (tester) async {
       await launch(tester, showSplash: true);
       await waitForFirstFrame(tester);
-      int step() => tester.widget<WelcomeDemo>(find.byType(WelcomeDemo)).step;
+      Duration elapsed() => tester
+          .widget<WelcomeDemo>(find.byType(WelcomeDemo))
+          .clock
+          .elapsed
+          .value;
 
       // The app has loaded underneath, but page 1 has not started playing.
       for (var i = 0; i < 24; i++) {
@@ -451,14 +455,14 @@ void main() {
       // short logo would be gone.
       expect(_splash, findsOneWidget);
       expect(_picture('pig_happy'), findsOneWidget);
-      expect(step(), 0);
+      expect(elapsed(), Duration.zero);
 
       await tester.tapAt(const Offset(180, 390));
       await tester.pump();
       await pumpPast(tester, AppSplashMotion.fadeOut);
       await tester.pump(const Duration(seconds: 1));
       expect(_splash, findsNothing);
-      expect(step(), greaterThan(0));
+      expect(elapsed(), greaterThan(Duration.zero));
     });
   });
 

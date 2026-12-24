@@ -6,13 +6,18 @@ import 'package:trakki/features/onboarding/presentation/widgets/tour/tour_steps.
 
 void main() {
   group('TourSteps', () {
-    test('of: plays over the first 70% of a cycle, then holds at full', () {
-      expect(TourSteps.of(0), 0);
-      expect(TourSteps.of(0.35), 50);
-      expect(TourSteps.of(0.7), TourSteps.full);
-      expect(TourSteps.of(0.85), TourSteps.full);
-      expect(TourSteps.of(1), TourSteps.full);
-      expect(TourSteps.of(-0.1), 0);
+    test('at: plays once over 3.5 s, then stays at full', () {
+      expect(TourSteps.at(Duration.zero), 0);
+      expect(TourSteps.at(const Duration(milliseconds: 1750)), 50);
+      expect(TourSteps.at(const Duration(milliseconds: 3499)), 99);
+      expect(TourSteps.at(const Duration(milliseconds: 3500)), TourSteps.full);
+      expect(TourSteps.at(const Duration(minutes: 5)), TourSteps.full);
+    });
+
+    test('timeOf: the time a step is reached', () {
+      for (final step in [0, 33, 76, TourSteps.full]) {
+        expect(TourSteps.at(TourSteps.timeOf(step)), step);
+      }
     });
 
     test('window: 0 before, full after, whole steps between', () {

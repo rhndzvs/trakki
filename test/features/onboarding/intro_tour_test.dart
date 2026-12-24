@@ -5,6 +5,7 @@ import 'package:trakki/app/app.dart';
 import 'package:trakki/data/database/app_database.dart';
 import 'package:trakki/data/providers.dart';
 import 'package:trakki/features/onboarding/presentation/widgets/tour/tour_demo_frame.dart';
+import 'package:trakki/features/onboarding/presentation/widgets/tour/tour_guide_peek.dart';
 import 'package:trakki/features/shell/presentation/app_shell.dart';
 
 import '../../data/test_harness.dart';
@@ -228,13 +229,16 @@ void main() {
       expect(find.text('Lunch'), findsOneWidget);
       expect(find.text('-₱350.00'), findsOneWidget);
       expect(find.text('-₱500.00'), findsOneWidget);
-      expect(find.text('Wants · Nov 20, 2026'), findsOneWidget);
+      expect(find.text('Wants · Today'), findsOneWidget);
+      expect(find.text('Savings · Today'), findsOneWidget);
     });
   });
 
   group('playback (motion on)', () {
-    testWidgets('starts on entry, holds, replays, and stops when the page '
-        'or the app goes away', (tester) async {
+    testWidgets('the cards play once and hold while she keeps moving, replay '
+        'on coming back, and stop when the page or the app goes away', (
+      tester,
+    ) async {
       useScreen(tester);
       await launch(tester);
       expect(
@@ -252,23 +256,46 @@ void main() {
       expect(find.text('₱1,760.00'), findsNothing);
       expect(find.text('₱4,200.00'), findsNothing);
 
-      // In the hold (3.5 s to 5 s): the finished, exact amounts.
+      // After 3.5 s: the finished, exact amounts.
       await tester.pump(const Duration(milliseconds: 3900));
       expect(find.text('₱1,760.00'), findsOneWidget);
       expect(find.text('₱4,200.00'), findsNWidgets(2));
       expect(find.text('₱1,040.00'), findsOneWidget);
-      await tester.pump(const Duration(milliseconds: 800));
-      expect(find.text('₱4,200.00'), findsNWidgets(2), reason: 'still held');
 
-      // A new cycle starts from the beginning.
-      await tester.pump(const Duration(milliseconds: 500));
-      expect(find.text('₱4,200.00'), findsNothing, reason: 'replaying');
+      // The cards never replay by themselves, but she keeps bobbing.
+      final lifts = <double>{};
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+        expect(find.text('₱4,200.00'), findsNWidgets(2), reason: 'held');
+        lifts.add(
+          tester
+              .widgetList<TourGuidePeek>(find.byType(TourGuidePeek))
+              .first
+              .pose
+              .lift,
+        );
+      }
+      expect(lifts.length, greaterThan(2));
 
       await tester.tap(find.text('Next'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.text(_page3), findsOneWidget);
       expect(tester.binding.transientCallbackCount, greaterThan(0));
+
+      // Swiping back replays page 2 from the start.
+      await tester.fling(find.byType(PageView), const Offset(300, 0), 1000);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.text(_page2), findsOneWidget);
+      expect(find.text('₱4,200.00'), findsNothing, reason: 'replaying');
+      await tester.pump(const Duration(milliseconds: 3600));
+      expect(find.text('₱4,200.00'), findsNWidgets(2));
+
+      await tester.tap(find.text('Next'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text(_page3), findsOneWidget);
 
       // The app goes to the background: nothing runs.
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);

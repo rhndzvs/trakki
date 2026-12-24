@@ -58,13 +58,35 @@ abstract final class AppTourSize {
   /// scale 1. Multiplied by the text scale, so large text shrinks the demo.
   static const double textReserve = 220;
 
-  /// The placeholder piggy bank and its coins.
-  static const Size piggy = Size(200, 150);
-  static const double coin = AppSpacing.xxl;
+  /// Width over height of the standing mascot's pictures.
+  static const double guideAspect = 1200 / 1360;
 
-  /// How far each coin falls, and how far the pig dips when one lands.
-  static const double coinDrop = 120;
-  static const double bounce = 6;
+  /// Page 1: her height, how high she bobs, and the bubble's tail.
+  static const double welcomeGuide = 280;
+  static const double bob = 6;
+  static const double bubbleTail = AppSpacing.sm;
+
+  /// Page 2: the peeking mascot, how high she bobs, and the top edge of the
+  /// card she looks over. Her paws hang [_pawOverlap] over that edge.
+  static const Size peek = Size(110, 88);
+  static const double peekBob = 3;
+  static const double peekEdge = 82;
+  static const double _pawOverlap = 5;
+
+  /// Where the paws end, as a share of the picture's height.
+  static const double _pawBottom = 942 / 960;
+
+  /// Top of her picture once she has risen.
+  static double get peekTop =>
+      peekEdge + _pawOverlap - peek.height * _pawBottom;
+
+  /// Page 3: her height, her left edge, the width of the rows beside her,
+  /// and how high she hops. Her picture has an empty margin on its left, so
+  /// the rows can end a little past its edge.
+  static const double trackGuide = 110;
+  static const double trackGuideLeft = 230;
+  static const double trackRowWidth = 234;
+  static const double hop = AppSpacing.sm;
 
   /// The pulsing "+" on the track demo.
   static const double addButton = AppSpacing.addButtonSize;

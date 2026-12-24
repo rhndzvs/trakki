@@ -13,21 +13,65 @@ import '../../../../../shared/widgets/display/status_chip.dart';
 import '../../../../../shared/widgets/display/transaction_tile.dart';
 import 'tour_category_row.dart';
 import 'tour_demo_data.dart';
+import 'tour_guide.dart';
+import 'tour_guide_pose.dart';
+import 'tour_playback.dart';
 import 'tour_steps.dart';
 
-/// Tour page 3: logging as you go. The "+" pulses, a Lunch expense slides
-/// into the list, and the Wants bar grows while what is left counts down.
-/// Then a savings deposit slides in on top and the Savings bar moves
-/// forward. Wants stays "On track" the whole time, and Savings never shows
-/// a warning.
+/// Tour page 3: logging as you go, played once. The mascot stands beside the
+/// rows and keeps waving, and is happy once the deposit has landed.
 class TrackDemo extends StatelessWidget {
-  const TrackDemo({required this.step, required this.today, super.key});
+  const TrackDemo({required this.clock, required this.today, super.key});
+
+  final TourClock clock;
+
+  /// The day the demo transactions are on, the phone's local day.
+  final DateTime today;
+
+  /// When the deposit row reaches its place.
+  static final Duration depositLanded = TourSteps.timeOf(
+    _TrackCards._depositSlide + _TrackCards._slideSteps,
+  );
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: clock.step,
+    // Built once and passed through, so a new step never rebuilds her.
+    child: RepaintBoundary(
+      child: ValueListenableBuilder(
+        valueListenable: clock.elapsed,
+        builder: (context, elapsed, _) => TourGuide(
+          height: AppTourSize.trackGuide,
+          pose: clock.isStill
+              ? TourGuidePose.trackStill
+              : TourGuidePose.track(elapsed, depositLanded: depositLanded),
+        ),
+      ),
+    ),
+    builder: (context, step, guide) =>
+        _TrackCards(step: step, today: today, guide: guide!),
+  );
+}
+
+/// The "+" pulses, a Lunch expense slides into the list, and the Wants bar
+/// grows while what is left counts down. Then a savings deposit slides in on
+/// top and the Savings bar moves forward. Wants stays "On track" the whole
+/// time, and Savings never shows a warning.
+class _TrackCards extends StatelessWidget {
+  const _TrackCards({
+    required this.step,
+    required this.today,
+    required this.guide,
+  });
 
   /// 0 to [TourSteps.full].
   final int step;
-
-  /// The date the demo transactions show, the phone's local day.
   final DateTime today;
+
+  /// The mascot, beside the rows.
+  final Widget guide;
+
+  static const String _today = 'Today';
 
   // The timeline, in steps: pulse, slide in, then the totals follow.
   static const int _lunchPulse = 4;
@@ -103,10 +147,10 @@ class TrackDemo extends StatelessWidget {
         const SizedBox(height: AppSpacing.md),
         Row(
           children: [
-            const Expanded(
-              child: Text('Today', style: AppTextStyles.title),
-            ),
+            const Expanded(child: Text(_today, style: AppTextStyles.title)),
             _AddButton(growthPercent: _pulseGrowth * pulse ~/ TourSteps.full),
+            // Room to grow without leaving the canvas.
+            const SizedBox(width: AppSpacing.sm),
           ],
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -115,35 +159,17 @@ class TrackDemo extends StatelessWidget {
           child: Stack(
             clipBehavior: Clip.none,
             children: [
-              ?_slideIn(
-                from: _lunchSlide,
-                // Moves down a row when the newer deposit arrives on top.
-                top:
-                    _rowHeight *
-                    TourSteps.window(
-                      step,
-                      _depositSlide,
-                      _depositSlide + _slideSteps,
-                    ) /
-                    TourSteps.full,
-                transaction: _transaction(
-                  'tour-lunch',
-                  TourDemoData.lunch,
-                  wants.category.id,
-                  TourDemoData.lunchNote,
-                ),
-                line: wants,
-              ),
-              ?_slideIn(
-                from: _depositSlide,
+              Positioned(
+                left: 0,
                 top: 0,
-                transaction: _transaction(
-                  'tour-deposit',
-                  TourDemoData.deposit,
-                  savings.category.id,
-                  null,
-                ),
-                line: savings,
+                bottom: 0,
+                width: AppTourSize.trackRowWidth,
+                child: _rows(wants, savings),
+              ),
+              Positioned(
+                left: AppTourSize.trackGuideLeft,
+                bottom: 0,
+                child: guide,
               ),
             ],
           ),
@@ -151,6 +177,45 @@ class TrackDemo extends StatelessWidget {
       ],
     );
   }
+
+  /// The two transactions, clipped to their own space, so they slide in
+  /// beside the mascot and never across her.
+  Widget _rows(TourDemoLine wants, TourDemoLine savings) => ClipRect(
+    child: Stack(
+      children: [
+        ?_slideIn(
+          from: _lunchSlide,
+          // Moves down a row when the newer deposit arrives on top.
+          top:
+              _rowHeight *
+              TourSteps.window(
+                step,
+                _depositSlide,
+                _depositSlide + _slideSteps,
+              ) /
+              TourSteps.full,
+          transaction: _transaction(
+            'tour-lunch',
+            TourDemoData.lunch,
+            wants.category.id,
+            TourDemoData.lunchNote,
+          ),
+          line: wants,
+        ),
+        ?_slideIn(
+          from: _depositSlide,
+          top: 0,
+          transaction: _transaction(
+            'tour-deposit',
+            TourDemoData.deposit,
+            savings.category.id,
+            null,
+          ),
+          line: savings,
+        ),
+      ],
+    ),
+  );
 
   Transaction _transaction(
     String id,
@@ -187,12 +252,14 @@ class TrackDemo extends StatelessWidget {
         opacity: w / TourSteps.full,
         child: Transform.translate(
           offset: Offset(
-            AppTourSize.canvas.width * (TourSteps.full - w) / TourSteps.full,
+            AppTourSize.trackRowWidth * (TourSteps.full - w) / TourSteps.full,
             0,
           ),
           child: TransactionTile(
             transaction: transaction,
             category: line.category,
+            // The full date does not fit beside the mascot.
+            dateLabel: _today,
           ),
         ),
       ),

@@ -39,7 +39,10 @@ class TourPage extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SizedBox(height: demoHeight, child: Center(child: demo)),
+                SizedBox(
+                  height: demoHeight,
+                  child: Center(child: demo),
+                ),
                 const SizedBox(height: AppSpacing.xl),
                 Semantics(
                   header: true,

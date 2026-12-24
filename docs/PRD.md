@@ -54,7 +54,7 @@ Primary persona: an intern who gets paid per day worked, supports family, commut
 
 - Every cold start (the app was fully closed) shows a splash while the app loads underneath. Until onboarding is finished it is an animation of about 3.5 seconds. After that it is only the finished logo, still, for under a second. Before either one, while the app starts, the screen is plain light grey. A tap skips either one. With reduce motion it is always a still logo for 0.6 seconds. It looks the same in the phone's dark mode, because the app is light only. Details are in DESIGN.md section 10.
 - No sign-in at launch. The user goes straight into the app.
-- First run opens with a short intro tour of three pages: Welcome, "Plan every peso", and "Track as you go", each with a small looping illustration of the app. The user can swipe, tap Next, or Skip to setup. The tour is not saved: closing the app before setup is finished starts it again from page 1.
+- First run opens with a short intro tour of three pages: Welcome, "Plan every peso", and "Track as you go", each with a small animated illustration. The mascot greets the user on the first page. On the other two, sample cards play once and hold while the mascot keeps moving; they replay when the user comes back to the page. The user can swipe, tap Next, or Skip to setup. The tour is not saved: closing the app before setup is finished starts it again from page 1.
 - Then setup has five steps, one question per screen, each showing "Step 1 of 5" and so on:
   1. Name (optional, see 6.13).
   2. Currency (default PHP).

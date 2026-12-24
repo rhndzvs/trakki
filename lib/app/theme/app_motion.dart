@@ -1,19 +1,55 @@
 import 'package:material_ui/material_ui.dart';
 
 /// Motion tokens (DESIGN.md section 13). Only progress bars, number changes,
-/// sheets, the onboarding intro tour's illustrations, and the splash
+/// sheets, the onboarding intro tour ([AppTourMotion]), and the splash
 /// ([AppSplashMotion]) animate.
 abstract final class AppMotion {
   static const Duration duration = Duration(milliseconds: 200);
   static const Curve curve = Curves.easeOutCubic;
 
-  /// One loop of an intro tour illustration: it plays for the first 70%
-  /// (3.5 s), then holds the finished frame (1.5 s) before it replays.
-  static const Duration illustrationCycle = Duration(milliseconds: 5000);
-
   /// [duration], or no animation when the user turned on reduce motion.
   static Duration durationFor(BuildContext context) =>
       MediaQuery.disableAnimationsOf(context) ? Duration.zero : duration;
+}
+
+/// The intro tour's illustrations (DESIGN.md section 10). Every time counts
+/// from the moment the page starts to play.
+abstract final class AppTourMotion {
+  /// The cards on pages 2 and 3 play once for this long, then hold.
+  static const Duration play = Duration(milliseconds: 3500);
+
+  /// One loop of the greeting on page 1.
+  static const Duration cycle = Duration(milliseconds: 5000);
+
+  /// She bobs, waves, and talks until here. Then the arm goes to rest.
+  static const Duration greetEnd = Duration(milliseconds: 3000);
+
+  /// One bob, highest in its middle (0.5 s, 1.5 s, and 2.5 s).
+  static const Duration bobPeriod = Duration(milliseconds: 1000);
+
+  /// From one end of a wave to the other, and the angles there.
+  static const Duration armSwing = Duration(milliseconds: 500);
+  static const double armUp = -20;
+  static const double armDown = 10;
+
+  /// The mouth opens here, then swaps every [talkSwap].
+  static const Duration talkStart = Duration(milliseconds: 300);
+  static const Duration talkSwap = Duration(milliseconds: 300);
+
+  /// The bubble pops in at the start of the loop and out at its end.
+  static const Duration bubblePop = Duration(milliseconds: 250);
+  static const Curve bubbleCurve = Curves.easeOutBack;
+
+  /// Page 2: she rises from behind the card once, then bobs.
+  static const Duration riseStart = Duration(milliseconds: 200);
+  static const Duration riseEnd = Duration(milliseconds: 700);
+  static const Duration peekBobPeriod = Duration(milliseconds: 2000);
+
+  /// Page 3: a small, endless wave, and [hops] hops after the deposit.
+  static const Duration gentleWavePeriod = Duration(milliseconds: 1600);
+  static const double gentleWaveDegrees = 10;
+  static const Duration hop = Duration(milliseconds: 350);
+  static const int hops = 2;
 }
 
 /// The splash timeline (DESIGN.md section 10). Every time counts from the

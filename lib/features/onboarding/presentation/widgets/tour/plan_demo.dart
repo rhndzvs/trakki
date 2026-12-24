@@ -7,14 +7,54 @@ import '../../../../../shared/widgets/cards/app_card.dart';
 import '../../../../../shared/widgets/display/money_text.dart';
 import 'tour_category_row.dart';
 import 'tour_demo_data.dart';
+import 'tour_guide_peek.dart';
+import 'tour_guide_pose.dart';
+import 'tour_playback.dart';
 import 'tour_steps.dart';
 
-/// Tour page 2: a month's income split into categories. The four Intern
-/// starter categories appear one after another, each counting up to its
-/// amount while its bar fills to its share, then the unallocated rest
-/// fades in. Every amount is exact on the finished frame (PRD 6.5).
+/// Tour page 2: a month's income split into categories, played once. The
+/// mascot rises from behind the income card and keeps bobbing with her paws
+/// on its edge.
 class PlanDemo extends StatelessWidget {
-  const PlanDemo({required this.step, super.key});
+  const PlanDemo({required this.clock, super.key});
+
+  final TourClock clock;
+
+  Widget _mascot(Widget Function(TourPeekPose pose) builder) => Positioned.fill(
+    child: RepaintBoundary(
+      child: ValueListenableBuilder(
+        valueListenable: clock.elapsed,
+        builder: (context, elapsed, _) => builder(
+          clock.isStill ? TourPeekPose.still : TourPeekPose.at(elapsed),
+        ),
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      _mascot((pose) => TourGuidePeek(pose: pose)),
+      Positioned(
+        left: 0,
+        right: 0,
+        top: AppTourSize.peekEdge,
+        child: ValueListenableBuilder(
+          valueListenable: clock.step,
+          builder: (context, step, _) => _PlanCards(step: step),
+        ),
+      ),
+      _mascot((pose) => TourGuidePeek.paws(pose: pose)),
+    ],
+  );
+}
+
+/// The income card, then the four Intern starter categories. They appear one
+/// after another, each counting up to its amount while its bar fills to its
+/// share, then the unallocated rest fades in. Every amount is exact on the
+/// finished frame (PRD 6.5).
+class _PlanCards extends StatelessWidget {
+  const _PlanCards({required this.step});
 
   /// 0 to [TourSteps.full].
   final int step;

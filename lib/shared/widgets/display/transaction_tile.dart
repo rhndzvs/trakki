@@ -21,6 +21,7 @@ class TransactionTile extends StatelessWidget {
     required this.transaction,
     super.key,
     this.category,
+    this.dateLabel,
     this.formatter = const MoneyFormatter(),
     this.onTap,
   });
@@ -30,6 +31,9 @@ class TransactionTile extends StatelessWidget {
   /// The expense's category, archived ones included. Null for income, or
   /// when the category can no longer be found.
   final Category? category;
+
+  /// Replaces the full date where there is no room for it (the intro tour).
+  final String? dateLabel;
   final MoneyFormatter formatter;
   final VoidCallback? onTap;
 
@@ -43,7 +47,7 @@ class TransactionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final note = transaction.note;
     final title = note == null || note.isEmpty ? _kindName : note;
-    final date = DateFormatter.day(transaction.occurredOn);
+    final date = dateLabel ?? DateFormatter.day(transaction.occurredOn);
     return Material(
       color: Colors.transparent,
       child: InkWell(

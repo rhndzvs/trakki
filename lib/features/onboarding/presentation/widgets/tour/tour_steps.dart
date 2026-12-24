@@ -1,3 +1,4 @@
+import '../../../../../app/theme/app_motion.dart';
 import '../../../../../core/money/money.dart';
 
 /// Turns an illustration's progress into whole steps, so every amount it
@@ -8,16 +9,15 @@ import '../../../../../core/money/money.dart';
 abstract final class TourSteps {
   static const int full = 100;
 
-  /// The share of a playback cycle (in percent) that plays. The rest of the
-  /// cycle holds the finished frame.
-  static const int playPercent = 70;
+  /// The step at [elapsed]: [full] after [AppTourMotion.play], where it
+  /// stays. Whole microseconds in, a whole step out, so money never meets a
+  /// double.
+  static int at(Duration elapsed) =>
+      (elapsed.inMicroseconds * full ~/ AppTourMotion.play.inMicroseconds)
+          .clamp(0, full);
 
-  /// The step for an animation controller value from 0 to 1. The only place
-  /// a double becomes a step: nothing downstream touches a double for money.
-  static int of(double cycleValue) {
-    final step = (cycleValue * full * full / playPercent).floor();
-    return step.clamp(0, full);
-  }
+  /// The time at which [step] is reached.
+  static Duration timeOf(int step) => AppTourMotion.play * step ~/ full;
 
   /// [step] mapped onto the part of the timeline from [from] to [to]
   /// (both steps): 0 before it, [full] after it, and in between counting
