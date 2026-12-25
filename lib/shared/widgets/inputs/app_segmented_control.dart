@@ -114,14 +114,19 @@ class _Segment extends StatelessWidget {
                     const SizedBox(width: AppSpacing.xs),
                   ],
                   Flexible(
-                    child: Text(
-                      label,
-                      style: colors.textStyles.bodyStrong.copyWith(
-                        color: color,
+                    // Shrinks instead of cutting the label: three options at
+                    // large text have little room each.
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        label,
+                        style: colors.textStyles.bodyStrong.copyWith(
+                          color: color,
+                        ),
+                        maxLines: 1,
+                        softWrap: false,
+                        textHeightBehavior: AppTextStyles.labelHeightBehavior,
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textHeightBehavior: AppTextStyles.labelHeightBehavior,
                     ),
                   ),
                 ],

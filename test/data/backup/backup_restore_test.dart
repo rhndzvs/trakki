@@ -13,6 +13,7 @@ import 'package:trakki/domain/backup/backup_document.dart';
 import 'package:trakki/domain/backup/backup_file_service.dart';
 import 'package:trakki/domain/backup/backup_parser.dart';
 import 'package:trakki/domain/models/allocation.dart';
+import 'package:trakki/domain/models/app_theme_mode.dart';
 import 'package:trakki/domain/models/category.dart';
 import 'package:trakki/domain/models/income_source.dart';
 import 'package:trakki/domain/models/transaction.dart';
@@ -305,6 +306,23 @@ void main() {
           .restore((picked as RestorePicked).document);
       final restored = await target.read(settingsRepositoryProvider).get();
       expect(restored.currencyCode, currency.code);
+    }
+  });
+
+  test('every appearance choice survives a backup and restore', () async {
+    final source = _Env();
+    await source.seedEverything();
+    final target = _Env();
+    for (final mode in AppThemeMode.values) {
+      await source.read(settingsRepositoryProvider).update(themeMode: mode);
+      final picked = target
+          .read(restoreBackupProvider)
+          .check(_fileText(await source.export()));
+      await target
+          .read(restoreBackupProvider)
+          .restore((picked as RestorePicked).document);
+      final restored = await target.read(settingsRepositoryProvider).get();
+      expect(restored.themeMode, mode);
     }
   });
 

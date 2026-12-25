@@ -8,6 +8,7 @@ import 'package:trakki/app/theme/app_palette.dart';
 import 'package:trakki/app/theme/app_system_bars.dart';
 import 'package:trakki/core/money/money.dart';
 import 'package:trakki/data/providers.dart';
+import 'package:trakki/domain/models/app_theme_mode.dart';
 import 'package:trakki/domain/models/transaction.dart';
 import 'package:trakki/domain/usecases/transaction_actions.dart';
 import 'package:trakki/features/onboarding/presentation/widgets/tour/tour_guide_images.dart';
@@ -80,7 +81,8 @@ List<String> _lightLeftovers(WidgetTester tester) {
   return found;
 }
 
-/// The whole app follows the phone's light or dark setting.
+/// The whole app follows the phone's light or dark setting, or the choice in
+/// Settings (`test/features/settings/appearance_test.dart` has the rest).
 void main() {
   late BudgetHarness h;
   late FakeBackupFileService files;
@@ -295,6 +297,34 @@ void main() {
       if (phone == Brightness.dark) expectDark(tester, 'after the switch');
     }
   });
+
+  // The intro tour has the mascot, so the choice is saved before setup here.
+  for (final (choice, phone) in [
+    (AppThemeMode.dark, Brightness.light),
+    (AppThemeMode.light, Brightness.dark),
+  ]) {
+    testWidgets('${choice.name} on a ${phone.name} phone: the colors, the bar '
+        'icons, and the shadow follow the choice', (tester) async {
+      await h.run(
+        tester,
+        () => h.data.read(settingsRepositoryProvider).update(themeMode: choice),
+      );
+      await launch(tester, phone);
+
+      final dark = choice == AppThemeMode.dark;
+      final palette = dark ? AppPalette.dark : AppPalette.light;
+      expect(
+        tester.widget<Scaffold>(find.byType(Scaffold).first).backgroundColor,
+        palette.surface0,
+      );
+      expect(shadowTints(tester), {palette.mascotShadow});
+      expect(
+        barStyles(tester),
+        everyElement(AppSystemBars.styleFor(palette.brightness)),
+      );
+      if (dark) expectDark(tester, 'tour page 1');
+    });
+  }
 
   testWidgets('light: the mascot pictures are drawn as they are', (
     tester,

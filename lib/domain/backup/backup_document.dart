@@ -57,6 +57,7 @@ abstract final class BackupValues {
   };
   static const Set<String> allocationModes = {'percent', 'fixed'};
   static const Set<String> transactionTypes = {'income', 'expense'};
+  static const Set<String> themeModes = {'system', 'light', 'dark'};
 
   static const String percent = 'percent';
   static const String income = 'income';
@@ -97,6 +98,7 @@ class BackupSettings extends BackupRow {
     required this.currencyCode,
     required this.periodStartDay,
     required this.onboardingDone,
+    required this.themeMode,
     this.profileName,
   });
 
@@ -104,6 +106,7 @@ class BackupSettings extends BackupRow {
   final int periodStartDay;
   final bool onboardingDone;
   final String? profileName;
+  final String themeMode;
 
   @override
   JsonMap get _columns => {
@@ -111,6 +114,7 @@ class BackupSettings extends BackupRow {
     'period_start_day': periodStartDay,
     'onboarding_done': onboardingDone,
     'profile_name': profileName,
+    'theme_mode': themeMode,
   };
 }
 

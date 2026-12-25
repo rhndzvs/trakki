@@ -336,6 +336,7 @@ abstract final class BackupParser {
       periodStartDay: startDay,
       onboardingDone: r.boolean('onboarding_done'),
       profileName: profileName,
+      themeMode: r.oneOf('theme_mode', BackupValues.themeModes),
     );
   }
 

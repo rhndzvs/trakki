@@ -3,6 +3,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../core/utils/clock.dart';
 import '../../domain/models/app_settings.dart';
+import '../../domain/models/app_theme_mode.dart';
 import '../../domain/repositories/settings_repository.dart';
 import '../../domain/validators/profile_validator.dart';
 import '../database/app_database.dart';
@@ -66,6 +67,7 @@ class LocalSettingsRepository implements SettingsRepository {
     String? currencyCode,
     int? periodStartDay,
     bool? onboardingDone,
+    AppThemeMode? themeMode,
   }) async {
     if (currencyCode != null && !_currencyCodePattern.hasMatch(currencyCode)) {
       throw ArgumentError.value(
@@ -92,6 +94,7 @@ class LocalSettingsRepository implements SettingsRepository {
         currencyCode: Value.absentIfNull(currencyCode),
         periodStartDay: Value.absentIfNull(periodStartDay),
         onboardingDone: Value.absentIfNull(onboardingDone),
+        themeMode: Value.absentIfNull(themeModeToDb[themeMode]),
         updatedAt: Value(_clock().toUtc()),
       ),
     );

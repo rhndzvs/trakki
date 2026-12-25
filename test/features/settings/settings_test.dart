@@ -6,6 +6,7 @@ import 'package:trakki/app/app.dart';
 import 'package:trakki/core/money/money.dart';
 import 'package:trakki/data/providers.dart';
 import 'package:trakki/domain/models/app_settings.dart';
+import 'package:trakki/domain/models/app_theme_mode.dart';
 import 'package:trakki/domain/models/category.dart';
 import 'package:trakki/domain/models/income_source.dart';
 import 'package:trakki/domain/models/transaction.dart';
@@ -103,6 +104,7 @@ class _FailingCurrency implements SettingsRepository {
     String? currencyCode,
     int? periodStartDay,
     bool? onboardingDone,
+    AppThemeMode? themeMode,
   }) => Future.error(StateError('disk full'));
 
   @override
@@ -231,6 +233,36 @@ void main() {
     await h.settle(tester);
     expect(find.text('4 active'), findsOneWidget);
     await h.close(tester);
+  });
+
+  testWidgets('an appearance that cannot be saved changes nothing', (
+    tester,
+  ) async {
+    await h.onboard(tester);
+    await launch(
+      tester,
+      overrides: [
+        settingsRepositoryProvider.overrideWithValue(
+          _FailingCurrency(h.data.read(settingsRepositoryProvider)),
+        ),
+      ],
+    );
+    await goTo(tester, 'Settings');
+
+    await h.tapText(tester, 'Dark');
+
+    expect(
+      find.text("We couldn't save that. Please try again."),
+      findsOneWidget,
+    );
+    final control = tester.widget<AppSegmentedControl<AppThemeMode>>(
+      find.byType(AppSegmentedControl<AppThemeMode>),
+    );
+    expect(control.selected, AppThemeMode.system);
+    expect(
+      Theme.of(tester.element(find.text('Dark'))).brightness,
+      Brightness.light,
+    );
   });
 
   testWidgets('blank start: add a category, plan it, and spend from it', (

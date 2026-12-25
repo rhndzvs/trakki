@@ -101,6 +101,18 @@ class $AppSettingsTableTable extends AppSettingsTable
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _themeModeMeta = const VerificationMeta(
+    'themeMode',
+  );
+  @override
+  late final GeneratedColumn<String> themeMode = GeneratedColumn<String>(
+    'theme_mode',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('system'),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -111,6 +123,7 @@ class $AppSettingsTableTable extends AppSettingsTable
     periodStartDay,
     onboardingDone,
     profileName,
+    themeMode,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -187,6 +200,12 @@ class $AppSettingsTableTable extends AppSettingsTable
         ),
       );
     }
+    if (data.containsKey('theme_mode')) {
+      context.handle(
+        _themeModeMeta,
+        themeMode.isAcceptableOrUnknown(data['theme_mode']!, _themeModeMeta),
+      );
+    }
     return context;
   }
 
@@ -228,6 +247,10 @@ class $AppSettingsTableTable extends AppSettingsTable
         DriftSqlType.string,
         data['${effectivePrefix}profile_name'],
       ),
+      themeMode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}theme_mode'],
+      )!,
     );
   }
 
@@ -255,6 +278,9 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
 
   /// What Home calls the user. Null when they gave no name. Schema 2.
   final String? profileName;
+
+  /// `system`, `light`, or `dark`. Schema 3.
+  final String themeMode;
   const AppSettingsRow({
     required this.id,
     required this.createdAt,
@@ -264,6 +290,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     required this.periodStartDay,
     required this.onboardingDone,
     this.profileName,
+    required this.themeMode,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -280,6 +307,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     if (!nullToAbsent || profileName != null) {
       map['profile_name'] = Variable<String>(profileName);
     }
+    map['theme_mode'] = Variable<String>(themeMode);
     return map;
   }
 
@@ -297,6 +325,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       profileName: profileName == null && nullToAbsent
           ? const Value.absent()
           : Value(profileName),
+      themeMode: Value(themeMode),
     );
   }
 
@@ -314,6 +343,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       periodStartDay: serializer.fromJson<int>(json['periodStartDay']),
       onboardingDone: serializer.fromJson<bool>(json['onboardingDone']),
       profileName: serializer.fromJson<String?>(json['profileName']),
+      themeMode: serializer.fromJson<String>(json['themeMode']),
     );
   }
   @override
@@ -328,6 +358,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       'periodStartDay': serializer.toJson<int>(periodStartDay),
       'onboardingDone': serializer.toJson<bool>(onboardingDone),
       'profileName': serializer.toJson<String?>(profileName),
+      'themeMode': serializer.toJson<String>(themeMode),
     };
   }
 
@@ -340,6 +371,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     int? periodStartDay,
     bool? onboardingDone,
     Value<String?> profileName = const Value.absent(),
+    String? themeMode,
   }) => AppSettingsRow(
     id: id ?? this.id,
     createdAt: createdAt ?? this.createdAt,
@@ -349,6 +381,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     periodStartDay: periodStartDay ?? this.periodStartDay,
     onboardingDone: onboardingDone ?? this.onboardingDone,
     profileName: profileName.present ? profileName.value : this.profileName,
+    themeMode: themeMode ?? this.themeMode,
   );
   AppSettingsRow copyWithCompanion(AppSettingsTableCompanion data) {
     return AppSettingsRow(
@@ -368,6 +401,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       profileName: data.profileName.present
           ? data.profileName.value
           : this.profileName,
+      themeMode: data.themeMode.present ? data.themeMode.value : this.themeMode,
     );
   }
 
@@ -381,7 +415,8 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
           ..write('currencyCode: $currencyCode, ')
           ..write('periodStartDay: $periodStartDay, ')
           ..write('onboardingDone: $onboardingDone, ')
-          ..write('profileName: $profileName')
+          ..write('profileName: $profileName, ')
+          ..write('themeMode: $themeMode')
           ..write(')'))
         .toString();
   }
@@ -396,6 +431,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     periodStartDay,
     onboardingDone,
     profileName,
+    themeMode,
   );
   @override
   bool operator ==(Object other) =>
@@ -408,7 +444,8 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
           other.currencyCode == this.currencyCode &&
           other.periodStartDay == this.periodStartDay &&
           other.onboardingDone == this.onboardingDone &&
-          other.profileName == this.profileName);
+          other.profileName == this.profileName &&
+          other.themeMode == this.themeMode);
 }
 
 class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
@@ -420,6 +457,7 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
   final Value<int> periodStartDay;
   final Value<bool> onboardingDone;
   final Value<String?> profileName;
+  final Value<String> themeMode;
   final Value<int> rowid;
   const AppSettingsTableCompanion({
     this.id = const Value.absent(),
@@ -430,6 +468,7 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
     this.periodStartDay = const Value.absent(),
     this.onboardingDone = const Value.absent(),
     this.profileName = const Value.absent(),
+    this.themeMode = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   AppSettingsTableCompanion.insert({
@@ -441,6 +480,7 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
     this.periodStartDay = const Value.absent(),
     this.onboardingDone = const Value.absent(),
     this.profileName = const Value.absent(),
+    this.themeMode = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        createdAt = Value(createdAt),
@@ -454,6 +494,7 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
     Expression<int>? periodStartDay,
     Expression<bool>? onboardingDone,
     Expression<String>? profileName,
+    Expression<String>? themeMode,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -465,6 +506,7 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
       if (periodStartDay != null) 'period_start_day': periodStartDay,
       if (onboardingDone != null) 'onboarding_done': onboardingDone,
       if (profileName != null) 'profile_name': profileName,
+      if (themeMode != null) 'theme_mode': themeMode,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -478,6 +520,7 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
     Value<int>? periodStartDay,
     Value<bool>? onboardingDone,
     Value<String?>? profileName,
+    Value<String>? themeMode,
     Value<int>? rowid,
   }) {
     return AppSettingsTableCompanion(
@@ -489,6 +532,7 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
       periodStartDay: periodStartDay ?? this.periodStartDay,
       onboardingDone: onboardingDone ?? this.onboardingDone,
       profileName: profileName ?? this.profileName,
+      themeMode: themeMode ?? this.themeMode,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -520,6 +564,9 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
     if (profileName.present) {
       map['profile_name'] = Variable<String>(profileName.value);
     }
+    if (themeMode.present) {
+      map['theme_mode'] = Variable<String>(themeMode.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -537,6 +584,7 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
           ..write('periodStartDay: $periodStartDay, ')
           ..write('onboardingDone: $onboardingDone, ')
           ..write('profileName: $profileName, ')
+          ..write('themeMode: $themeMode, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4245,6 +4293,7 @@ typedef $$AppSettingsTableTableCreateCompanionBuilder =
       Value<int> periodStartDay,
       Value<bool> onboardingDone,
       Value<String?> profileName,
+      Value<String> themeMode,
       Value<int> rowid,
     });
 typedef $$AppSettingsTableTableUpdateCompanionBuilder =
@@ -4257,6 +4306,7 @@ typedef $$AppSettingsTableTableUpdateCompanionBuilder =
       Value<int> periodStartDay,
       Value<bool> onboardingDone,
       Value<String?> profileName,
+      Value<String> themeMode,
       Value<int> rowid,
     });
 
@@ -4306,6 +4356,11 @@ class $$AppSettingsTableTableFilterComposer
 
   ColumnFilters<String> get profileName => $composableBuilder(
     column: $table.profileName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get themeMode => $composableBuilder(
+    column: $table.themeMode,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -4358,6 +4413,11 @@ class $$AppSettingsTableTableOrderingComposer
     column: $table.profileName,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get themeMode => $composableBuilder(
+    column: $table.themeMode,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$AppSettingsTableTableAnnotationComposer
@@ -4400,6 +4460,9 @@ class $$AppSettingsTableTableAnnotationComposer
     column: $table.profileName,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get themeMode =>
+      $composableBuilder(column: $table.themeMode, builder: (column) => column);
 }
 
 class $$AppSettingsTableTableTableManager
@@ -4447,6 +4510,7 @@ class $$AppSettingsTableTableTableManager
                 Value<int> periodStartDay = const Value.absent(),
                 Value<bool> onboardingDone = const Value.absent(),
                 Value<String?> profileName = const Value.absent(),
+                Value<String> themeMode = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AppSettingsTableCompanion(
                 id: id,
@@ -4457,6 +4521,7 @@ class $$AppSettingsTableTableTableManager
                 periodStartDay: periodStartDay,
                 onboardingDone: onboardingDone,
                 profileName: profileName,
+                themeMode: themeMode,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -4469,6 +4534,7 @@ class $$AppSettingsTableTableTableManager
                 Value<int> periodStartDay = const Value.absent(),
                 Value<bool> onboardingDone = const Value.absent(),
                 Value<String?> profileName = const Value.absent(),
+                Value<String> themeMode = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AppSettingsTableCompanion.insert(
                 id: id,
@@ -4479,6 +4545,7 @@ class $$AppSettingsTableTableTableManager
                 periodStartDay: periodStartDay,
                 onboardingDone: onboardingDone,
                 profileName: profileName,
+                themeMode: themeMode,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

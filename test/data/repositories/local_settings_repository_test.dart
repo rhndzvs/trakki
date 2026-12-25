@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:trakki/data/database/app_database.dart';
 import 'package:trakki/data/repositories/local_settings_repository.dart';
 import 'package:trakki/domain/models/app_settings.dart';
+import 'package:trakki/domain/models/app_theme_mode.dart';
 import 'package:uuid/uuid.dart';
 
 import '../test_harness.dart';
@@ -65,6 +66,14 @@ void main() {
     await sub.cancel();
 
     expect(values, [1, 15]);
+  });
+
+  test('saves the appearance, and other updates keep it', () async {
+    expect((await repo.get()).themeMode, AppThemeMode.system);
+    for (final mode in AppThemeMode.values) {
+      expect((await repo.update(themeMode: mode)).themeMode, mode);
+      expect((await repo.update(periodStartDay: 3)).themeMode, mode);
+    }
   });
 
   test('updates the currency code', () async {

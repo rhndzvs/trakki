@@ -75,7 +75,7 @@ class _SplashGateState extends State<SplashGate> with TickerProviderStateMixin {
     super.initState();
     // Android keeps its own splash up until Flutter's first frame, so holding
     // that frame until the images and the settings are ready means nothing
-    // pops in, and the wrong splash never starts.
+    // pops in, and neither the wrong splash nor the wrong theme ever shows.
     WidgetsBinding.instance.deferFirstFrame();
   }
 
@@ -102,18 +102,20 @@ class _SplashGateState extends State<SplashGate> with TickerProviderStateMixin {
 
   void _startWhenReady() {
     if (!mounted || !_imagesReady || _phase != _Phase.loading) return;
-    if (_reduceMotion) return _start(_Style.still);
+    // Reduce motion waits for the settings too: they also hold the theme.
     switch (widget.onboardingDone) {
-      case true:
-        _start(_Style.logo);
-      case false:
-        _start(_Style.full);
       case null:
         // Slow or failing settings must not keep the app from opening.
         _settingsTimeout ??= Timer(
           AppSplashMotion.maxSettingsWait,
-          () => _start(_Style.logo),
+          () => _start(_reduceMotion ? _Style.still : _Style.logo),
         );
+      case _ when _reduceMotion:
+        _start(_Style.still);
+      case true:
+        _start(_Style.logo);
+      case false:
+        _start(_Style.full);
     }
   }
 

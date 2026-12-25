@@ -18,22 +18,39 @@ typedef BackupUpgradeStep = JsonMap Function(JsonMap raw);
 /// the same way for changes to the file's own layout.
 abstract final class BackupUpgrades {
   /// Keyed by the schema version the step upgrades from.
-  static const Map<int, BackupUpgradeStep> schemaSteps = {1: _schema1To2};
+  static const Map<int, BackupUpgradeStep> schemaSteps = {
+    1: _schema1To2,
+    2: _schema2To3,
+  };
 
   /// Schema 2 added `app_settings.profile_name`. Older files have no name.
+  static JsonMap _schema1To2(JsonMap raw) =>
+      _withSetting(raw, 2, 'profile_name', null);
+
+  /// Schema 3 added `app_settings.theme_mode`. Older files follow the phone,
+  /// as the app did then.
+  static JsonMap _schema2To3(JsonMap raw) =>
+      _withSetting(raw, 3, 'theme_mode', 'system');
+
+  /// [raw] as schema [version], with [column] added to the settings row.
   /// Anything malformed is passed on as it is, for the parser to refuse.
-  static JsonMap _schema1To2(JsonMap raw) {
+  static JsonMap _withSetting(
+    JsonMap raw,
+    int version,
+    String column,
+    Object? value,
+  ) {
     final tables = raw['tables'];
     final settings = tables is JsonMap ? tables[BackupTables.settings] : null;
     return {
       ...raw,
-      'schemaVersion': 2,
+      'schemaVersion': version,
       if (tables is JsonMap && settings is List<Object?>)
         'tables': {
           ...tables,
           BackupTables.settings: [
             for (final row in settings)
-              row is JsonMap ? {...row, 'profile_name': null} : row,
+              row is JsonMap ? {...row, column: value} : row,
           ],
         },
     };

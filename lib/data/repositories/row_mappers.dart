@@ -2,6 +2,7 @@ import '../../core/money/money.dart';
 import '../../core/utils/date_only.dart';
 import '../../domain/models/allocation.dart';
 import '../../domain/models/app_settings.dart';
+import '../../domain/models/app_theme_mode.dart';
 import '../../domain/models/category.dart' as domain;
 import '../../domain/models/income_source.dart';
 import '../../domain/models/period_budget.dart';
@@ -23,6 +24,12 @@ const Map<domain.TransactionType, String> transactionTypeToDb = {
   domain.TransactionType.expense: 'expense',
 };
 
+const Map<AppThemeMode, String> themeModeToDb = {
+  AppThemeMode.system: 'system',
+  AppThemeMode.light: 'light',
+  AppThemeMode.dark: 'dark',
+};
+
 T _fromDb<T>(Map<T, String> map, String value) => map.entries
     .firstWhere(
       (e) => e.value == value,
@@ -36,6 +43,7 @@ extension AppSettingsRowMapper on AppSettingsRow {
     periodStartDay: periodStartDay,
     onboardingDone: onboardingDone,
     profileName: profileName,
+    themeMode: _fromDb(themeModeToDb, themeMode),
   );
 }
 

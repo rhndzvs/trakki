@@ -60,6 +60,7 @@ String _tiedFile(Random random) {
           'period_start_day': 1,
           'onboarding_done': true,
           'profile_name': null,
+          'theme_mode': 'system',
         },
       ],
       'income_sources': shuffled([
@@ -143,9 +144,7 @@ class _Db {
     c = ProviderContainer(
       overrides: [
         appDatabaseProvider.overrideWithValue(db),
-        clockProvider.overrideWithValue(
-          () => DateTime.utc(2026, 11, 20, 12),
-        ),
+        clockProvider.overrideWithValue(() => DateTime.utc(2026, 11, 20, 12)),
       ],
     );
   }
@@ -166,12 +165,12 @@ class _Db {
       for (final r in rows) (r as dynamic).id as String,
     ];
     final categories = await read(categoryRepositoryProvider).watchAll().first;
-    final allocations = await read(
-      allocationRepositoryProvider,
-    ).watchForPeriod('2026-11').first;
-    final transactions = await read(
-      transactionRepositoryProvider,
-    ).watchInRange(DateTime.utc(2026), DateTime.utc(2026, 12, 31)).first;
+    final allocations = await read(allocationRepositoryProvider)
+        .watchForPeriod('2026-11')
+        .first;
+    final transactions = await read(transactionRepositoryProvider)
+        .watchInRange(DateTime.utc(2026), DateTime.utc(2026, 12, 31))
+        .first;
     final doc = await read(backupReaderProvider).readAll();
     return {
       'sources.watchAll': idsOf(
@@ -186,23 +185,24 @@ class _Db {
       ),
       'allocations.watchForPeriod': idsOf(allocations),
       'allocations.watchInKeyRange': idsOf(
-        await read(
-          allocationRepositoryProvider,
-        ).watchInKeyRange('2026-01', '2026-12').first,
+        await read(allocationRepositoryProvider)
+            .watchInKeyRange('2026-01', '2026-12')
+            .first,
       ),
       'periodIncome.watchForPeriod': idsOf(
-        await read(periodIncomeRepositoryProvider).watchForPeriod('2026-11')
+        await read(periodIncomeRepositoryProvider)
+            .watchForPeriod('2026-11')
             .first,
       ),
       'periodIncome.watchInKeyRange': idsOf(
-        await read(
-          periodIncomeRepositoryProvider,
-        ).watchInKeyRange('2026-01', '2026-12').first,
+        await read(periodIncomeRepositoryProvider)
+            .watchInKeyRange('2026-01', '2026-12')
+            .first,
       ),
       'periodBudgets.watchInKeyRange': idsOf(
-        await read(
-          periodBudgetRepositoryProvider,
-        ).watchInKeyRange('2026-01', '2026-12').first,
+        await read(periodBudgetRepositoryProvider)
+            .watchInKeyRange('2026-01', '2026-12')
+            .first,
       ),
       'transactions.watchInRange': idsOf(transactions),
       'PeriodCategories.forPeriod': idsOf(
@@ -223,50 +223,57 @@ class _Db {
 }
 
 void main() {
-  test('every list keeps its order through a backup and restore, for '
-      '$_rounds sets of random ids with tied timestamps and sort values', () async {
-    for (var seed = 0; seed < _rounds; seed++) {
-      final random = Random(seed);
-      final file = BackupParser.parse(
-        _tiedFile(random),
-        currentSchemaVersion: AppDatabase.currentSchemaVersion,
-      );
-      expect(file, isA<BackupValid>(), reason: 'seed $seed: $file');
+  test(
+    'every list keeps its order through a backup and restore, for '
+    '$_rounds sets of random ids with tied timestamps and sort values',
+    () async {
+      for (var seed = 0; seed < _rounds; seed++) {
+        final random = Random(seed);
+        final file = BackupParser.parse(
+          _tiedFile(random),
+          currentSchemaVersion: AppDatabase.currentSchemaVersion,
+        );
+        expect(file, isA<BackupValid>(), reason: 'seed $seed: $file');
 
-      // The original phone: rows inserted in a random order.
-      final original = _Db();
-      await original
-          .read(backupWriterProvider)
-          .replaceAll((file as BackupValid).document);
-      final before = await original.lists();
-      final backup = await original.read(backupReaderProvider).readAll();
-      await original.close();
+        // The original phone: rows inserted in a random order.
+        final original = _Db();
+        await original
+            .read(backupWriterProvider)
+            .replaceAll((file as BackupValid).document);
+        final before = await original.lists();
+        final backup = await original.read(backupReaderProvider).readAll();
+        await original.close();
 
-      // The new phone, restored from the original's backup.
-      final restored = _Db();
-      await restored.read(backupWriterProvider).replaceAll(backup);
-      final after = await restored.lists();
-      await restored.close();
+        // The new phone, restored from the original's backup.
+        final restored = _Db();
+        await restored.read(backupWriterProvider).replaceAll(backup);
+        final after = await restored.lists();
+        await restored.close();
 
-      for (final name in before.keys) {
-        expect(after[name], before[name], reason: 'seed $seed: $name');
+        for (final name in before.keys) {
+          expect(after[name], before[name], reason: 'seed $seed: $name');
+        }
+        // The tie always goes to the id, whatever the insertion order.
+        List<String> sorted(List<String> ids) => [...ids]..sort();
+        for (final name in [
+          'sources.watchAll',
+          'categories.watchAll',
+          'allocations.watchForPeriod',
+          'periodIncome.watchForPeriod',
+          'PeriodCategories.forPeriod',
+        ]) {
+          expect(
+            before[name],
+            sorted(before[name]!),
+            reason: 'seed $seed: $name',
+          );
+        }
+        expect(
+          before['transactions.watchInRange'],
+          sorted(before['transactions.watchInRange']!).reversed,
+          reason: 'seed $seed: newest first, so ids descend on a tie',
+        );
       }
-      // The tie always goes to the id, whatever the insertion order.
-      List<String> sorted(List<String> ids) => [...ids]..sort();
-      for (final name in [
-        'sources.watchAll',
-        'categories.watchAll',
-        'allocations.watchForPeriod',
-        'periodIncome.watchForPeriod',
-        'PeriodCategories.forPeriod',
-      ]) {
-        expect(before[name], sorted(before[name]!), reason: 'seed $seed: $name');
-      }
-      expect(
-        before['transactions.watchInRange'],
-        sorted(before['transactions.watchInRange']!).reversed,
-        reason: 'seed $seed: newest first, so ids descend on a tie',
-      );
-    }
-  });
+    },
+  );
 }

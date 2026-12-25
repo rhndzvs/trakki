@@ -202,14 +202,30 @@ void main() {
 
     test('a schema 1 file gets no profile name, and loses nothing', () {
       final file = fullFile()..['schemaVersion'] = 1;
-      rowsIn(file, 'app_settings').first.remove('profile_name');
+      rowsIn(file, 'app_settings').first
+        ..remove('profile_name')
+        ..remove('theme_mode');
 
       final doc = (_parse(encode(file)) as BackupValid).document;
 
-      expect(doc.schemaVersion, 2);
+      expect(doc.schemaVersion, 3);
       expect(doc.settings.profileName, isNull);
       final expected = fullFile();
-      rowsIn(expected, 'app_settings').first['profile_name'] = null;
+      rowsIn(expected, 'app_settings').first
+        ..['profile_name'] = null
+        ..['theme_mode'] = 'system';
+      expect(doc.toJson(), expected);
+    });
+
+    test('a schema 2 file follows the phone, and loses nothing', () {
+      final file = fullFile()..['schemaVersion'] = 2;
+      rowsIn(file, 'app_settings').first.remove('theme_mode');
+
+      final doc = (_parse(encode(file)) as BackupValid).document;
+
+      expect(doc.schemaVersion, 3);
+      final expected = fullFile();
+      rowsIn(expected, 'app_settings').first['theme_mode'] = 'system';
       expect(doc.toJson(), expected);
     });
 
@@ -532,6 +548,23 @@ void main() {
       );
       _refusedAfter(
         (f) => rowsIn(f, 'app_settings').first['profile_name'] = 7,
+        BackupProblem.badField,
+      );
+    });
+
+    test('an appearance is required, and one the app knows', () {
+      for (final mode in ['system', 'light', 'dark']) {
+        final file = fullFile();
+        rowsIn(file, 'app_settings').first['theme_mode'] = mode;
+        final doc = (_parse(encode(file)) as BackupValid).document;
+        expect(doc.settings.themeMode, mode);
+      }
+      _refusedAfter(
+        (f) => rowsIn(f, 'app_settings').first['theme_mode'] = 'pink',
+        BackupProblem.badValue,
+      );
+      _refusedAfter(
+        (f) => rowsIn(f, 'app_settings').first.remove('theme_mode'),
         BackupProblem.badField,
       );
     });

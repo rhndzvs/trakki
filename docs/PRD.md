@@ -52,7 +52,7 @@ Primary persona: an intern who gets paid per day worked, supports family, commut
 
 ### 6.1 Onboarding and guest mode
 
-- Every cold start (the app was fully closed) shows a splash while the app loads underneath. Until onboarding is finished it is an animation of about 3.5 seconds. After that it is only the finished logo, still, for under a second. Before either one, while the app starts, the screen is plain light grey, or near-black in dark mode. A tap skips either one. With reduce motion it is always a still logo for 0.6 seconds. Details are in DESIGN.md section 10.
+- Every cold start (the app was fully closed) shows a splash while the app loads underneath. Until onboarding is finished it is an animation of about 3.5 seconds. After that it is only the finished logo, still, for under a second. Before either one, while the app starts, the screen is plain light grey, or near-black in the dark theme (6.9). On Android 11 and older that plain screen follows the phone, not the Appearance setting. A tap skips either one. With reduce motion it is always a still logo for 0.6 seconds. Details are in DESIGN.md section 10.
 - No sign-in at launch. The user goes straight into the app.
 - First run opens with a short intro tour of three pages: Welcome, "Plan every peso", and "Track as you go", each with a small animated illustration. The mascot greets the user on the first page. On the other two, sample cards play once and hold while the mascot keeps moving; they replay when the user comes back to the page. The user can swipe, tap Next, or Skip to setup. The tour is not saved: closing the app before setup is finished starts it again from page 1.
 - Then setup has five steps, one question per screen, each showing "Step 1 of 5" and so on:
@@ -222,6 +222,7 @@ Rules:
 - Currency (default PHP; the list is in section 7)
 - Budget period start day
 - Manage categories and income sources
+- Appearance: System (default, follows the phone), Light, or Dark. It applies immediately to the whole app, system bar icons included, and stays after a restart
 - Data: back up, restore from a backup, and export transactions as CSV (see 6.10)
 - About, app version
 
@@ -233,6 +234,7 @@ Rules:
 - A restore **replaces all data**; it never merges. It is all or nothing: if anything fails, the phone keeps exactly what it had. Deleted transactions are not in a backup, so they do not come back.
 - Restoring is only in Settings. On a new phone, the user finishes setup first (6.1), then restores. The backup replaces everything entered in setup: name, currency, start day, categories, and income.
 - The profile name (6.13) is part of the backup. A backup made before the app had names restores in full and leaves no name. A name of up to 30 characters, from before the 15-character limit, still restores.
+- The Appearance choice (6.9) is part of the backup, and restoring brings it back at once. A backup made before the app had it restores as System.
 - An income source name over 30 characters, which setup once allowed, is shortened to 30 when it is restored. No other value is ever changed to fit: a category name, unit label, or note that is too long still counts as damaged.
 - A file that is not a Trakki backup, is damaged, is over 20 MB, or comes from a newer app version is refused with a plain message, and nothing changes.
 - After a restore, every tab shows the restored data, and Budget, Activity, and Home go back to today's period.
@@ -321,7 +323,7 @@ A bell at the top right of Home opens the Notifications screen: what needs atten
 ## 8. Non-functional requirements
 
 - Works fully offline.
-- Light and dark themes. The app follows the phone's setting, and changes at once when it does.
+- Light and dark themes. The app follows the phone's setting, and changes at once when it does, unless the user picks Light or Dark in Settings (6.9). The right theme shows from the app's first frame.
 - Cold start under 2 seconds on a mid-range Android phone. This is loading time: the splash (6.1) plays over it and can be skipped with a tap.
 - No crash on empty states: every screen needs a designed empty state.
 - Money math is exact (integer centavos, see ARCHITECTURE.md).
@@ -332,8 +334,8 @@ A bell at the top right of Home opens the Notifications screen: what needs atten
 
 | Milestone | Contents |
 |---|---|
-| **MVP (v1.0)** | Guest mode, onboarding with templates, income sources (fixed and per day), categories with three kinds, monthly allocation with validation, transactions, category tracking with warnings, dashboard with 4 charts and date range, settings, backup and restore with a file, CSV export of transactions, a dark theme that follows the phone's setting |
-| **v1.1** | A Light, Dark, or System choice in Settings, recurring transactions, per-period notes |
+| **MVP (v1.0)** | Guest mode, onboarding with templates, income sources (fixed and per day), categories with three kinds, monthly allocation with validation, transactions, category tracking with warnings, dashboard with 4 charts and date range, settings, backup and restore with a file, CSV export of transactions, light and dark themes with a System, Light, or Dark choice in Settings |
+| **v1.1** | Recurring transactions, per-period notes |
 | **v1.2** | Optional sign-in, cloud backup and sync, guest-to-account migration |
 | **v2** | iOS, hourly and tiered pay, daily work log with per-day rate override, reminders, spending insights |
 

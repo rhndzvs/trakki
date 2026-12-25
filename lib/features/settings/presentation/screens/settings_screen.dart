@@ -15,11 +15,13 @@ import '../../../../shared/widgets/display/section_header.dart';
 import '../../../../shared/widgets/feedback/empty_state.dart';
 import '../../../../shared/widgets/navigation/app_scaffold.dart';
 import '../providers/settings_providers.dart';
+import '../widgets/appearance_section.dart';
 import '../widgets/currency_sheet.dart';
 import '../widgets/data_section.dart';
 import '../widgets/start_day_sheet.dart';
 
-/// Settings: budget setup, preferences, and data (DESIGN.md section 10).
+/// Settings: budget setup, preferences, appearance, and data (DESIGN.md
+/// section 10).
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -112,6 +114,8 @@ class _SettingsList extends ConsumerWidget {
             ],
           ),
         ),
+        const SizedBox(height: AppSpacing.sectionGap),
+        AppearanceSection(selected: settings.themeMode),
         const SizedBox(height: AppSpacing.sectionGap),
         const DataSection(),
       ],

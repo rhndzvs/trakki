@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 mixin _$AppSettings {
 
  String get currencyCode; int get periodStartDay; bool get onboardingDone;/// Trimmed and never blank. Null when the user gave no name.
- String? get profileName;
+ String? get profileName; AppThemeMode get themeMode;
 /// Create a copy of AppSettings
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -28,20 +28,20 @@ $AppSettingsCopyWith<AppSettings> get copyWith => _$AppSettingsCopyWithImpl<AppS
 @override
 bool operator ==(Object other) {
   final _this = this as AppSettings;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppSettings&&(identical(other.currencyCode, _this.currencyCode) || other.currencyCode == _this.currencyCode)&&(identical(other.periodStartDay, _this.periodStartDay) || other.periodStartDay == _this.periodStartDay)&&(identical(other.onboardingDone, _this.onboardingDone) || other.onboardingDone == _this.onboardingDone)&&(identical(other.profileName, _this.profileName) || other.profileName == _this.profileName));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppSettings&&(identical(other.currencyCode, _this.currencyCode) || other.currencyCode == _this.currencyCode)&&(identical(other.periodStartDay, _this.periodStartDay) || other.periodStartDay == _this.periodStartDay)&&(identical(other.onboardingDone, _this.onboardingDone) || other.onboardingDone == _this.onboardingDone)&&(identical(other.profileName, _this.profileName) || other.profileName == _this.profileName)&&(identical(other.themeMode, _this.themeMode) || other.themeMode == _this.themeMode));
 }
 
 
 @override
 int get hashCode {
   final _this = this as AppSettings;
-  return Object.hash(runtimeType,_this.currencyCode,_this.periodStartDay,_this.onboardingDone,_this.profileName);
+  return Object.hash(runtimeType,_this.currencyCode,_this.periodStartDay,_this.onboardingDone,_this.profileName,_this.themeMode);
 }
 
 @override
 String toString() {
   final _this = this as AppSettings;
-  return 'AppSettings(currencyCode: ${_this.currencyCode}, periodStartDay: ${_this.periodStartDay}, onboardingDone: ${_this.onboardingDone}, profileName: ${_this.profileName})';
+  return 'AppSettings(currencyCode: ${_this.currencyCode}, periodStartDay: ${_this.periodStartDay}, onboardingDone: ${_this.onboardingDone}, profileName: ${_this.profileName}, themeMode: ${_this.themeMode})';
 }
 
 
@@ -52,7 +52,7 @@ abstract mixin class $AppSettingsCopyWith<$Res>  {
   factory $AppSettingsCopyWith(AppSettings value, $Res Function(AppSettings) _then) = _$AppSettingsCopyWithImpl;
 @useResult
 $Res call({
- String currencyCode, int periodStartDay, bool onboardingDone, String? profileName
+ String currencyCode, int periodStartDay, bool onboardingDone, String? profileName, AppThemeMode themeMode
 });
 
 
@@ -69,13 +69,14 @@ class _$AppSettingsCopyWithImpl<$Res>
 
 /// Create a copy of AppSettings
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? currencyCode = null,Object? periodStartDay = null,Object? onboardingDone = null,Object? profileName = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? currencyCode = null,Object? periodStartDay = null,Object? onboardingDone = null,Object? profileName = freezed,Object? themeMode = null,}) {
   return _then(AppSettings(
 currencyCode: null == currencyCode ? _self.currencyCode : currencyCode // ignore: cast_nullable_to_non_nullable
 as String,periodStartDay: null == periodStartDay ? _self.periodStartDay : periodStartDay // ignore: cast_nullable_to_non_nullable
 as int,onboardingDone: null == onboardingDone ? _self.onboardingDone : onboardingDone // ignore: cast_nullable_to_non_nullable
 as bool,profileName: freezed == profileName ? _self.profileName : profileName // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,themeMode: null == themeMode ? _self.themeMode : themeMode // ignore: cast_nullable_to_non_nullable
+as AppThemeMode,
   ));
 }
 
@@ -160,10 +161,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String currencyCode,  int periodStartDay,  bool onboardingDone,  String? profileName)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String currencyCode,  int periodStartDay,  bool onboardingDone,  String? profileName,  AppThemeMode themeMode)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AppSettings() when $default != null:
-return $default(_that.currencyCode,_that.periodStartDay,_that.onboardingDone,_that.profileName);case _:
+return $default(_that.currencyCode,_that.periodStartDay,_that.onboardingDone,_that.profileName,_that.themeMode);case _:
   return orElse();
 
 }
@@ -181,10 +182,10 @@ return $default(_that.currencyCode,_that.periodStartDay,_that.onboardingDone,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String currencyCode,  int periodStartDay,  bool onboardingDone,  String? profileName)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String currencyCode,  int periodStartDay,  bool onboardingDone,  String? profileName,  AppThemeMode themeMode)  $default,) {final _that = this;
 switch (_that) {
 case _AppSettings():
-return $default(_that.currencyCode,_that.periodStartDay,_that.onboardingDone,_that.profileName);case _:
+return $default(_that.currencyCode,_that.periodStartDay,_that.onboardingDone,_that.profileName,_that.themeMode);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -201,10 +202,10 @@ return $default(_that.currencyCode,_that.periodStartDay,_that.onboardingDone,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String currencyCode,  int periodStartDay,  bool onboardingDone,  String? profileName)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String currencyCode,  int periodStartDay,  bool onboardingDone,  String? profileName,  AppThemeMode themeMode)?  $default,) {final _that = this;
 switch (_that) {
 case _AppSettings() when $default != null:
-return $default(_that.currencyCode,_that.periodStartDay,_that.onboardingDone,_that.profileName);case _:
+return $default(_that.currencyCode,_that.periodStartDay,_that.onboardingDone,_that.profileName,_that.themeMode);case _:
   return null;
 
 }
@@ -216,7 +217,7 @@ return $default(_that.currencyCode,_that.periodStartDay,_that.onboardingDone,_th
 
 
 class _AppSettings implements AppSettings {
-  const _AppSettings({required this.currencyCode, required this.periodStartDay, required this.onboardingDone, this.profileName});
+  const _AppSettings({required this.currencyCode, required this.periodStartDay, required this.onboardingDone, this.profileName, this.themeMode = AppThemeMode.system});
   
 
 @override final  String currencyCode;
@@ -224,6 +225,7 @@ class _AppSettings implements AppSettings {
 @override final  bool onboardingDone;
 /// Trimmed and never blank. Null when the user gave no name.
 @override final  String? profileName;
+@override@JsonKey() final  AppThemeMode themeMode;
 
 /// Create a copy of AppSettings
 /// with the given fields replaced by the non-null parameter values.
@@ -235,18 +237,18 @@ _$AppSettingsCopyWith<_AppSettings> get copyWith => __$AppSettingsCopyWithImpl<_
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AppSettings&&(identical(other.currencyCode, currencyCode) || other.currencyCode == currencyCode)&&(identical(other.periodStartDay, periodStartDay) || other.periodStartDay == periodStartDay)&&(identical(other.onboardingDone, onboardingDone) || other.onboardingDone == onboardingDone)&&(identical(other.profileName, profileName) || other.profileName == profileName));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AppSettings&&(identical(other.currencyCode, currencyCode) || other.currencyCode == currencyCode)&&(identical(other.periodStartDay, periodStartDay) || other.periodStartDay == periodStartDay)&&(identical(other.onboardingDone, onboardingDone) || other.onboardingDone == onboardingDone)&&(identical(other.profileName, profileName) || other.profileName == profileName)&&(identical(other.themeMode, themeMode) || other.themeMode == themeMode));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,currencyCode,periodStartDay,onboardingDone,profileName);
+    return Object.hash(runtimeType,currencyCode,periodStartDay,onboardingDone,profileName,themeMode);
 }
 
 @override
 String toString() {
-    return 'AppSettings(currencyCode: $currencyCode, periodStartDay: $periodStartDay, onboardingDone: $onboardingDone, profileName: $profileName)';
+    return 'AppSettings(currencyCode: $currencyCode, periodStartDay: $periodStartDay, onboardingDone: $onboardingDone, profileName: $profileName, themeMode: $themeMode)';
 }
 
 
@@ -257,7 +259,7 @@ abstract mixin class _$AppSettingsCopyWith<$Res> implements $AppSettingsCopyWith
   factory _$AppSettingsCopyWith(_AppSettings value, $Res Function(_AppSettings) _then) = __$AppSettingsCopyWithImpl;
 @override @useResult
 $Res call({
- String currencyCode, int periodStartDay, bool onboardingDone, String? profileName
+ String currencyCode, int periodStartDay, bool onboardingDone, String? profileName, AppThemeMode themeMode
 });
 
 
@@ -274,13 +276,14 @@ class __$AppSettingsCopyWithImpl<$Res>
 
 /// Create a copy of AppSettings
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? currencyCode = null,Object? periodStartDay = null,Object? onboardingDone = null,Object? profileName = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? currencyCode = null,Object? periodStartDay = null,Object? onboardingDone = null,Object? profileName = freezed,Object? themeMode = null,}) {
   return _then(_AppSettings(
 currencyCode: null == currencyCode ? _self.currencyCode : currencyCode // ignore: cast_nullable_to_non_nullable
 as String,periodStartDay: null == periodStartDay ? _self.periodStartDay : periodStartDay // ignore: cast_nullable_to_non_nullable
 as int,onboardingDone: null == onboardingDone ? _self.onboardingDone : onboardingDone // ignore: cast_nullable_to_non_nullable
 as bool,profileName: freezed == profileName ? _self.profileName : profileName // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,themeMode: null == themeMode ? _self.themeMode : themeMode // ignore: cast_nullable_to_non_nullable
+as AppThemeMode,
   ));
 }
 

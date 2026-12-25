@@ -1,4 +1,5 @@
 import '../models/app_settings.dart';
+import '../models/app_theme_mode.dart';
 
 abstract interface class SettingsRepository {
   /// Emits the settings now and after every change. Creates the default row
@@ -14,6 +15,7 @@ abstract interface class SettingsRepository {
     String? currencyCode,
     int? periodStartDay,
     bool? onboardingDone,
+    AppThemeMode? themeMode,
   });
 
   /// Saves the trimmed [name]. Null or blank clears it, which is why this is

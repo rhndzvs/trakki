@@ -52,6 +52,7 @@ class BackupRestorer implements BackupWriter {
         // A restored phone is set up, so the router opens the app.
         onboardingDone: const Value(true),
         profileName: Value(s.profileName),
+        themeMode: Value(s.themeMode),
       ),
     ]);
     await _insert(_db.incomeSourcesTable, BackupTables.incomeSources, [

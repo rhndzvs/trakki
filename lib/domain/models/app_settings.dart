@@ -1,5 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import 'app_theme_mode.dart';
+
 part 'app_settings.freezed.dart';
 
 /// App-wide preferences. There is only ever one.
@@ -12,6 +14,7 @@ abstract class AppSettings with _$AppSettings {
 
     /// Trimmed and never blank. Null when the user gave no name.
     String? profileName,
+    @Default(AppThemeMode.system) AppThemeMode themeMode,
   }) = _AppSettings;
 
   static const String defaultCurrencyCode = 'PHP';

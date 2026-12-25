@@ -50,6 +50,7 @@ class BackupExporter implements BackupReader {
         periodStartDay: s.periodStartDay,
         onboardingDone: s.onboardingDone,
         profileName: s.profileName,
+        themeMode: s.themeMode,
       ),
       incomeSources: [
         for (final r in await _live(_db.incomeSourcesTable))

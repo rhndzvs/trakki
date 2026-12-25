@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/providers.dart';
+import '../domain/models/app_theme_mode.dart';
 import '../features/splash/presentation/widgets/splash_gate.dart';
 import 'router.dart';
+import 'theme/app_night_mode.dart';
 import 'theme/app_palette.dart';
 import 'theme/app_system_bars.dart';
 import 'theme/app_theme.dart';
@@ -22,13 +26,24 @@ class TrakkiApp extends ConsumerWidget {
     // that earlier exports left in the cache. Not auto-disposed, so
     // rebuilds never run it again.
     ref.watch(exportLeftoversCleanupProvider);
+    // The stream the router and the splash already use. The splash holds the
+    // first frame until it has a value, so the wrong theme never shows.
+    final savedTheme = settingsStreamProvider.select((s) => s.value?.themeMode);
+    // On every start, on each change, and after a restore.
+    ref.listen(savedTheme, (_, mode) {
+      if (mode != null) unawaited(AppNightMode.apply(mode));
+    });
     return MaterialApp.router(
       title: 'Trakki',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
-      // The one place that chooses the theme. For now, the phone does.
-      themeMode: ThemeMode.system,
+      // The one place that chooses the theme: Settings, Appearance.
+      themeMode: switch (ref.watch(savedTheme)) {
+        AppThemeMode.light => ThemeMode.light,
+        AppThemeMode.dark => ThemeMode.dark,
+        AppThemeMode.system || null => ThemeMode.system,
+      },
       // The new colors show at once (DESIGN.md section 13).
       themeAnimationStyle: AnimationStyle.noAnimation,
       routerConfig: ref.watch(routerProvider),

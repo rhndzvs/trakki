@@ -72,6 +72,7 @@ lib/
       app_gradients.dart      # the app's only gradient, on Home's Balance card
       app_motion.dart         # animation duration and curve, and the tour, "all set" (AppCheerMotion), and splash (AppSplashMotion) timelines
       app_system_bars.dart    # status and navigation bar style (edge to edge)
+      app_night_mode.dart     # tells Android 12+ the chosen theme, for its own splash (see 14)
       app_theme.dart          # builds the light and dark ThemeData from the two palettes
   core/
     money/
@@ -136,7 +137,8 @@ lib/
                               # getting_started_card, balance_card, and notification_tile
     settings/                 # settings_screen, income_sources_screen (/settings/income), income_source_sheet,
                               # categories_screen (/settings/categories), category_sheet, currency_sheet,
-                              # start_day_sheet, data_section (the Data group), providers/settings_providers.dart,
+                              # start_day_sheet, appearance_section (System, Light, Dark),
+                              # data_section (the Data group), providers/settings_providers.dart,
                               # providers/income_source_providers.dart
       # each feature has:
       #   presentation/screens/
@@ -148,8 +150,9 @@ test/
   domain/backup/              # parser rules, CSV, file names; backup_fixtures.dart builds valid files to break
   shared/widgets/
   data/backup/                # round trip, replace, all or nothing, refusals, 5,000-row timing, package import guard
-  data/database/              # schema_test.dart, migration_v1_to_v2_test.dart; generated/ holds drift_dev's schema helpers (see 7, Migrations)
-  fixtures/v1/                # a database, its backup, and its screen numbers, all written by the schema 1 app. Never regenerate them
+  data/database/              # schema_test.dart, one migration test per version (migration_v1_to_v2_test.dart, migration_v2_to_v3_test.dart) on
+                              # migration_harness.dart; generated/ holds drift_dev's schema helpers (see 7, Migrations)
+  fixtures/v1/, v2/           # a database, its backup, and its screen numbers, all written by the app of that schema version. Never regenerate them
   features/
   support/                    # app_test_cleanup.dart: widget-test tear-downs (AGENTS.md, Testing);
                               # app_fonts.dart: loads the real app font, for tests that check what fits;
@@ -248,6 +251,7 @@ The base columns live in one Drift mixin (`BaseColumns`). Timestamps are written
 | period_start_day | int | 1 to 28, default 1 |
 | onboarding_done | bool | |
 | profile_name | text, nullable | Added in schema 2. What Home calls the user: trimmed, at most 15 characters when typed. Older and restored names can have up to 30. Null means no name, never an empty text |
+| theme_mode | text, not null | Added in schema 3. The Appearance choice: `system` (default), `light`, or `dark` (`AppThemeMode`) |
 
 **income_sources**
 
@@ -352,9 +356,10 @@ Index `transactions(occurred_on)` and `transactions(category_id, occurred_on)`.
 ### Migrations
 
 - Schema version 1 is the first shipped schema, saved in `drift_schemas/drift_schema_v1.json`. Never edit a shipped schema version or a migration that has shipped.
-- Schema version 2 (current) adds the nullable column `app_settings.profile_name`. No existing row is rewritten.
+- Schema version 2 adds the nullable column `app_settings.profile_name`. No existing row is rewritten.
+- Schema version 3 (current) adds `app_settings.theme_mode` with the default `system`, so existing users keep following the phone.
 - **All steps and the new version number are saved in one transaction** (`onUpgrade` sets `PRAGMA user_version` itself, because Drift does it only afterwards). An update cut short leaves a complete old database that upgrades on the next start. An app older than the database refuses to open it and changes nothing.
-- `migration_v1_to_v2_test.dart` runs the upgrade on `test/fixtures/v1/trakki_v1.sqlite`, a file the schema 1 app wrote. It compares every column of every row before and after, and every Budget and Home number with what the old app showed.
+- `migration_v1_to_v2_test.dart` and `migration_v2_to_v3_test.dart` run the upgrade on `test/fixtures/v1/trakki_v1.sqlite` and `v2/trakki_v2.sqlite`, files the schema 1 and schema 2 code wrote. Each upgrades to the current version, and compares every column of every row before and after, and every Budget and Home number with what the old app showed. Make the next fixture before changing the schema, while the code still writes the old version.
 - Every schema change, from now on:
   1. bumps `schemaVersion` in `app_database.dart`;
   2. adds a migration step for it in `MigrationStrategy.onUpgrade`;
@@ -535,10 +540,10 @@ The wording is shared with Budget: `CategoryTile.statusLabel` and `SummaryCard.o
 - Screens watch `AsyncNotifier`s that combine repository streams and calculators.
 - Drift exposes `Stream`s, so the UI updates automatically after any write. This is what makes "everything updates immediately" work without manual refresh.
 - Selected period and dashboard range are small `Notifier`s in `features/.../providers/`.
-- **Light and dark.** `AppPalette` is a `ThemeExtension` with every color of one theme. `AppTheme.light` and `AppTheme.dark` each carry one, and a widget that reads `context.colors` or `context.textStyles` is rebuilt when the theme changes. `TrakkiApp` is the only place that picks the theme: `ThemeMode.system`, so the phone decides and nothing is stored. A saved Light, Dark, or System choice would only change that one line. Android's own splash would still follow the phone, because it is drawn before the app can read a saved choice.
+- **Light and dark.** `AppPalette` is a `ThemeExtension` with every color of one theme. `AppTheme.light` and `AppTheme.dark` each carry one, and a widget that reads `context.colors` or `context.textStyles` is rebuilt when the theme changes. `TrakkiApp` is the only place that picks the theme: it turns `AppSettings.themeMode` from `settingsStreamProvider` into a `ThemeMode`, so a tap in Settings and a restore both apply at once. While the settings load, the phone decides, but the splash holds the first frame until they are there (below). The system bars and the mascot's shadow read the palette, never the phone's brightness. `TrakkiApp` also passes the choice to `AppNightMode` on every start and every change, for Android's own splash (see 14).
 - **The splash sits above the router.** `SplashGate` wraps the router's child in `MaterialApp.router`'s `builder`, so its state lasts the whole app start and navigation never replays it. It reads no provider and stores nothing.
   - **Which splash plays:** `TrakkiApp` passes it `onboardingDone` from `settingsStreamProvider`, the stream the router already loads, so there is no extra read. False plays the full animation, true shows the still logo (the last moment of the same `SplashScene`), and null means still loading. The gate chooses once; later changes, such as finishing onboarding, do nothing.
-  - The app builds and loads its data underneath from the first moment. The gate holds Flutter's first frame (`deferFirstFrame`) until the pictures are decoded and `onboardingDone` is known, so Android's splash stays up and nothing pops in. The two load at the same time. A picture that fails to load is skipped, and settings that are not there `AppSplashMotion.maxSettingsWait` (1 s) after the pictures give the short logo, so neither ever blocks the app.
+  - The app builds and loads its data underneath from the first moment. The gate holds Flutter's first frame (`deferFirstFrame`) until the pictures are decoded and `onboardingDone` is known, also with reduce motion, so Android's splash stays up and nothing pops in. The theme choice comes in the same settings row, so the first frame already has it. The two load at the same time. A picture that fails to load is skipped, and settings that are not there `AppSplashMotion.maxSettingsWait` (1 s) after the pictures give the short logo, so neither ever blocks the app. Only in that last case can the first frame be in the phone's theme on Android 11 and older; Android 12 and later already report the chosen one.
   - It hides the app with `Visibility` (state kept). `TourPlayback` reads `Visibility.of`, so the intro tour starts only once it can be seen.
   - `TrakkiApp.showSplash` is off by default and only `main` turns it on, so widget tests start on the first screen. `test/features/splash/splash_test.dart` turns it on.
 - **Routing follows the settings stream.** `routerProvider` (in `app/router.dart`) listens to `settingsStreamProvider` and refreshes go_router when `onboarding_done` changes. While settings load, it shows `/startup`. Before onboarding is done, everything goes to `/onboarding`. After that, everything goes to the shell. Screens never navigate after onboarding themselves.
@@ -574,6 +579,7 @@ The wording is shared with Budget: `CategoryTile.statusLabel` and `SummaryCard.o
   - **Income sources are written through the `IncomeActions` use case** (`domain/usecases/income_actions.dart`): `add`, `rename`, `archive`, and `restore` (rules in 7). Each runs in one `TransactionRunner` transaction and reads today's period from the start day and `DateOnly.today(clock)`. There is no way to change the pay model, and the amount for a month is changed only on the Budget tab, because each period keeps its own.
   - **Categories are written through the `CategoryActions` use case** (`domain/usecases/category_actions.dart`): `add`, `edit` (name, icon, color, and the per-unit defaults; a different kind is refused), `archive`, `restore`, and `reorder` (the ids must be exactly the active categories, or nothing is written). Each checks `CategoryValidator` first and writes in one `TransactionRunner` transaction. The Categories screen shows a new order right away and goes back to the saved order if `reorder` fails.
   - Currency is written with `SettingsRepository.update`. Every screen builds its `MoneyFormatter` from the saved currency, so a change shows everywhere at once.
+  - The Appearance choice (`appearance_section.dart`) is written the same way, with `update(themeMode:)`. The theme changes when the settings stream delivers it.
   - **The start day is written through the `ChangeStartDay` use case** (`domain/usecases/change_start_day.dart`, rules in 8), never with `SettingsRepository.update` alone. It keeps every `period_key`, moves source bounds that are after today's new period back to it, and removes untouched later income rows, all in one transaction. `selectedPeriodProvider` goes back to today's period.
   - The Data group (`data_section.dart`) uses `features/backup/` (see 16). It is the only place to restore a backup.
 - **Refresh after a restore: `dataEpochProvider`** (`data/providers.dart`, a `Notifier<int>`). Drift streams update by themselves, but providers that are not auto-disposed keep their state. A successful restore calls `dataReplaced()`, which adds 1, and every such provider watches it, so it rebuilds: `selectedPeriodProvider` (back to today's period), `dashboardRangeProvider` (This period), `periodSetupProvider` and `currentPeriodReadyProvider` (run again for the restored data), `activityFilterProvider` (All), `allCategoriesProvider` (read again; the shell keeps it open), and the two Settings counts (read again). **A new provider that keeps state across screens must watch `dataEpochProvider` too.**
@@ -629,6 +635,10 @@ Plan for later:
   - `launch_background.xml` is the window background on every version. On Android 11 and older it is the whole splash.
   - Android 12 and later also draw their own splash over it, from `values-v31/styles.xml`. It has the same color, and `splash_empty.xml` (a transparent drawable) as its icon, because without one Android shows the launcher icon.
   - `MainActivity` uses the full screen from the start and removes the Android 12 splash without its fade, so Flutter's splash continues from it.
+- **The splash and the Appearance choice:** Android draws its splash before the app can read the database.
+  - **Android 12 and later:** `AppNightMode` (`lib/app/theme/app_night_mode.dart`) sends the choice over a method channel (`com.rhundei.trakki/night_mode`) to `MainActivity`, which calls `UiModeManager.setApplicationNightMode`: `MODE_NIGHT_NO` for Light, `MODE_NIGHT_YES` for Dark, and `MODE_NIGHT_AUTO` for System, which for a single app means "no choice, follow the phone". Android remembers it between starts and picks `values` or `values-night` by it. No package and no permission. `uiMode` in the manifest's `configChanges` keeps the activity from restarting.
+  - **Android 11 and older** have no such setting. The splash follows the phone, so it can differ from the app until Flutter's first frame. Accepted.
+  - No test runs the Kotlin side: check it on a phone after changing it.
 - **`values-night` holds only values:** `colors.xml` (the splash color) and `bools.xml` (`light_system_bars`, which gives the system bars light icons in dark mode). Never put a style there: Android prefers a night folder over `values-v31`, so it would bring back the launcher icon on the splash in dark mode. A test checks it.
 - **No forced darkening:** `TrakkiBase` in `values/styles.xml` sets `android:forceDarkAllowed` to false (Android 10 and later; older versions ignore it), so Android never changes the app's own light or dark colors by itself. `LaunchTheme` (both versions) and `NormalTheme` inherit it, and a test checks that. A phone maker's own dark mode may still ignore it.
 - **What the file packages add to the release manifest** (checked on the merged release manifest, Flutter 3.50.2): no permissions at all, so still no `INTERNET` and no storage permission (`READ_/WRITE_EXTERNAL_STORAGE`, `READ_MEDIA_*`, `MANAGE_EXTERNAL_STORAGE`). `file_picker` adds `<queries>` for `GET_CONTENT`, `OPEN_DOCUMENT`, `OPEN_DOCUMENT_TREE`, and `CREATE_DOCUMENT`, which only let the app find the system picker (not permissions). `share_plus` adds a non-exported `FileProvider` (`com.rhundei.trakki.flutter.share_provider`, which hands the file to the chosen app) and a non-exported receiver (`SharePlusPendingIntent`, which reports which app was chosen). `path_provider` adds nothing. None of them needs a lint workaround or Gradle override; do not add one.
@@ -675,7 +685,7 @@ A backup is one file the user saves anywhere (Drive, Files, a chat with themselv
 ### The backup file
 
 - Plain JSON text, **not encrypted**. The UI says so next to every place that makes one.
-- Top level: `"format": "trakki-backup"`, `"formatVersion"` (1), `"schemaVersion"` (the database schema it came from, now 2), `"appVersion"` (`AppInfo.version`), `"exportedAt"` (UTC ISO-8601), and `"tables"`: one list per table (`app_settings`, `income_sources`, `period_income`, `categories`, `period_budgets`, `allocations`, `transactions`).
+- Top level: `"format": "trakki-backup"`, `"formatVersion"` (1), `"schemaVersion"` (the database schema it came from, now 3), `"appVersion"` (`AppInfo.version`), `"exportedAt"` (UTC ISO-8601), and `"tables"`: one list per table (`app_settings`, `income_sources`, `period_income`, `categories`, `period_budgets`, `allocations`, `transactions`).
 - Rows use the database column names (snake_case) and keep their `id`, `created_at`, and `updated_at`, so a restored phone has the same records as the old one (and sync can match them later).
 - **Live rows only.** Soft-deleted rows are left out and `deleted_at` is never written, so a deleted transaction does not come back.
 - **Inputs only, never totals.** Money is integer centavos and percentages are basis points; there are no `double`s. Nothing calculated (category totals, unallocated, dashboard numbers) is in the file: it is all calculated again after a restore.
@@ -693,14 +703,14 @@ A backup is one file the user saves anywhere (Drive, Files, a chat with themselv
 - duplicate ids in a table, and duplicates of a live unique key (one budget per period, one allocation per period and category, one income row per period and source), so an insert can never fail on an index;
 - a row that points at a missing category or income source;
 - a negative amount where the database forbids one, a transaction amount of 0 or less, a percent above 100%, units outside 0 to 31, a bad `YYYY-MM` key or `YYYY-MM-DD` date, a bad timestamp, `ends_in_period` before `starts_in_period`, an expense without a category or an income with one;
-- not exactly one settings row, an unknown currency, a start day outside 1 to 28;
+- not exactly one settings row, an unknown currency, an unknown Appearance choice, a start day outside 1 to 28;
 - a category name, unit label, note, or profile name that is too long. The profile name may have up to 30 characters here, more than the 15 a user can type now (see 11).
 
 **One value is changed instead of refused:** an income source name over 30 characters. Setup once saved names of any length, so `IncomeValidator.shortenName` cuts it to 30 and the rest of the file restores as it is. The cut is between code points and drops a trailing space. An empty income name is still refused. Do not give other fields this leniency.
 
 Unknown icon and color keys are accepted, because screens already fall back; otherwise a backup from a newer app with a new icon would fail here. `BackupMessages.forProblem` turns each problem into one plain sentence that ends "Nothing was changed."
 
-**Older files: upgrade steps.** `BackupUpgrades.schemaSteps` and `formatSteps` (`domain/backup/backup_upgrades.dart`) map a version `n` to a function that turns the raw JSON of version `n` into `n + 1`. The parser runs them from the file's version up to the current one before checking any row. `schemaSteps[1]` gives the settings row an empty `profile_name`, so a schema 1 backup restores in full, with no name. `formatSteps` is empty: the file's own layout is still version 1. A test fails when a version between 1 and the current one has no step, so **every future schema bump (7, Migrations) also adds a backup upgrade step**.
+**Older files: upgrade steps.** `BackupUpgrades.schemaSteps` and `formatSteps` (`domain/backup/backup_upgrades.dart`) map a version `n` to a function that turns the raw JSON of version `n` into `n + 1`. The parser runs them from the file's version up to the current one before checking any row. `schemaSteps[1]` gives the settings row an empty `profile_name`, so a schema 1 backup restores in full, with no name. `schemaSteps[2]` gives it the `theme_mode` `system`. `formatSteps` is empty: the file's own layout is still version 1. A test fails when a version between 1 and the current one has no step, so **every future schema bump (7, Migrations) also adds a backup upgrade step**.
 
 ### Restoring
 

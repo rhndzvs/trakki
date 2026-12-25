@@ -10,6 +10,7 @@ import 'package:trakki/app/theme/app_spacing.dart';
 import 'package:trakki/data/database/app_database.dart';
 import 'package:trakki/data/providers.dart';
 import 'package:trakki/data/repositories/local_settings_repository.dart';
+import 'package:trakki/domain/models/app_theme_mode.dart';
 import 'package:trakki/features/onboarding/presentation/widgets/tour/welcome_demo.dart';
 import 'package:trakki/features/shell/presentation/app_shell.dart';
 import 'package:trakki/features/splash/presentation/widgets/splash_gate.dart';
@@ -214,6 +215,24 @@ void main() {
       });
     }
 
+    // The settings hold the theme too, so an early frame could be in the
+    // wrong one.
+    testWidgets('reduce motion waits for a late setting too', (tester) async {
+      reduceMotion(tester);
+      final setting = ValueNotifier<bool?>(null);
+      await pumpGate(tester, settings: setting);
+      await loadPictures(tester);
+      expect(tester.binding.sendFramesToEngine, isFalse);
+
+      setting.value = true;
+      await tester.pump();
+      expect(tester.binding.sendFramesToEngine, isTrue);
+      await tester.pump();
+      expect(_picture('peek'), findsOneWidget);
+      await pumpPast(tester, AppSplashMotion.logoHold);
+      expect(_splash, findsNothing);
+    });
+
     testWidgets('settings that never load end in the short logo', (
       tester,
     ) async {
@@ -414,6 +433,44 @@ void main() {
         );
         expect(background.color, palette.surface0);
       });
+    }
+
+    for (final reduced in [false, true]) {
+      for (final (choice, phone, palette) in [
+        (AppThemeMode.dark, Brightness.light, AppPalette.dark),
+        (AppThemeMode.light, Brightness.dark, AppPalette.light),
+      ]) {
+        testWidgets('the first frame is ${choice.name} on a ${phone.name} '
+            'phone (reduce motion: $reduced)', (tester) async {
+          await tester.runAsync(
+            () => LocalSettingsRepository(
+              db,
+              uuid: const Uuid(),
+              clock: _clock,
+            ).update(themeMode: choice),
+          );
+          tester.platformDispatcher.platformBrightnessTestValue = phone;
+          addTearDown(
+            tester.platformDispatcher.clearPlatformBrightnessTestValue,
+          );
+          if (reduced) reduceMotion(tester);
+          await launch(tester, showSplash: true);
+
+          // One pump at a time, so nothing is missed: the first frame that
+          // reaches the screen must already have the chosen color.
+          for (var i = 0; i < 200 && !tester.binding.sendFramesToEngine; i++) {
+            await tester.runAsync(
+              () => Future<void>.delayed(const Duration(milliseconds: 10)),
+            );
+            await tester.pump();
+          }
+          expect(tester.binding.sendFramesToEngine, isTrue);
+          final background = tester.widget<ColoredBox>(
+            find.ancestor(of: _splash, matching: find.byType(ColoredBox)).first,
+          );
+          expect(background.color, palette.surface0);
+        });
+      }
     }
 
     testWidgets('is off unless it is turned on', (tester) async {

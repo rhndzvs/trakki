@@ -99,7 +99,9 @@ Color keys live in `lib/domain/models/category_style_keys.dart` (`CategoryColorK
 
 ### 2.6 Dark mode
 
-The app follows the phone's light or dark setting, and changes at once when it does. There is no setting for it in the app yet. `ThemeMode` is chosen in one place, `TrakkiApp`.
+Part of v1.0: Settings has an Appearance choice, System (default), Light, or Dark (section 10). System follows the phone, and changes at once when it does. Light and Dark ignore the phone. `ThemeMode` is chosen in one place, `TrakkiApp`, from the saved choice.
+
+Everything follows the app's theme, not the phone's: the colors, the status and navigation bar icons, the mascot's shadow, and, on Android 12 and later, Android's own splash. On Android 11 and older that splash follows the phone, so it can be the other color for a moment before the app's first frame.
 
 | Token | Dark hex |
 |---|---|
@@ -289,7 +291,7 @@ Every reusable component lives in `lib/shared/widgets/`. This is the full list. 
 | `AppChoiceChip` | Pill chip for picking one of many (built) | 48 dp, `radiusFull`. Selected: solid `primary` with `onPrimary` text and a filled check icon (never color alone), announced as selected. Unselected: `surface1` with a 1 dp `outline` border, optional leading icon. Used by Home's range chips, the Activity filters, and the transaction sheet's category picker. Label centered with `labelHeightBehavior` (section 3) |
 | `CountField` | Editable whole number with − and + (built) | Workdays, onsite days. `min` and `max`; reports only valid numbers that changed. Optional `onValidityChanged` reports on every edit whether the text is valid, so a form can turn Save off while the field shows an error. Errors: "Enter a number." and "Enter a number from 0 to 31.". Buttons are tonal `AppIconButton`s, disabled at the limits, and dismiss the keyboard |
 | `PercentField` | Editable percent input (built) | Returns basis points (`30.25` → 3025), up to two decimals, 0 to 100, parsed with integer math by `PercentParser`. `%` suffix. Refuses letters and a third decimal as they are typed. Error: "Enter a percent from 0 to 100.". Syncs from `value` only while unfocused |
-| `AppSegmentedControl` | Pick one of 2 or 3 options (built) | 48 dp, `surface2` track, selected option in `primaryContainer` with a filled check icon (never color alone), announced as selected in a group. Labels centered with `labelHeightBehavior` (section 3) |
+| `AppSegmentedControl` | Pick one of 2 or 3 options (built) | 48 dp, `surface2` track, selected option in `primaryContainer` with a filled check icon (never color alone), announced as selected in a group. Labels centered with `labelHeightBehavior` (section 3). A label that does not fit gets smaller; it is never cut off |
 | `AppSwitchTile` | On/off setting with a label (built) | Label, optional helper text, Material 3 `Switch` (colors from the theme). The whole row toggles it, 48 dp minimum. Null `onChanged` disables it |
 | `DateField` | Date picker field (built) | Looks like an editable field (same fill, pencil icon) and shows the date as `DateFormatter.day` ("Nov 3, 2026"). Tapping opens the platform date picker (`surface1`, like other dialogs), limited by optional `firstDate` and `lastDate`. Reports a calendar day (`DateOnly`). Cannot be typed in, so it always shows `value`, even when a tap gives it focus |
 | `CalculatedField` | Read-only calculated value (built) | See section 6. Shows `Money` through `MoneyText`, `surface2` box, calculator icon, read-only semantics, optional helper text. `CalculatedField.text` shows a read-only value that is not money (such as a category's kind) in the same style |
@@ -334,13 +336,13 @@ Bottom navigation with four tabs, plus one add button.
 - While any sheet is open, its scrim covers the Add button and the tab bar, so neither can be tapped. Back, a tap on the scrim, or a swipe down closes only the sheet.
 - Use Material 3 `NavigationBar`, themed with `surface1`. There is no pill behind the active tab (the indicator is transparent): its icon is filled, and its icon and label are `accent`. The others are `textSecondary`. Its Material elevation stays 0, and a 1 dp `outline` line is painted over its top edge, so its height does not change (section 5).
 - The bar is `tabBarHeight` (64) tall instead of Material's default 80, set once in the theme. Labels always show. Flutter stops growing tab labels at 1.3x text size, so the tallest content is about 57 dp (32 for the transparent indicator around the icon, 4 gap, 21 label) and fits at every text size. If labels should ever grow past 1.3x, the bar must grow too: a 2x label needs at least 68 dp.
-- System bars: the app draws edge to edge, with a transparent status bar and navigation bar, dark icons in light and light icons in dark, and no system contrast scrim (`AppSystemBars.styleFor`, applied once in `app.dart` and the app bar theme). The screen background (`surface0`) shows behind the status bar. The tab bar (`surface1`) fills the gesture area on the shell; on other screens the screen background does. `AppScaffold` keeps content clear of both bars.
+- System bars: the app draws edge to edge, with a transparent status bar and navigation bar, dark icons in the app's light theme and light icons in its dark theme (whatever the phone uses), and no system contrast scrim (`AppSystemBars.styleFor`, applied once in `app.dart` and the app bar theme). The screen background (`surface0`) shows behind the status bar. The tab bar (`surface1`) fills the gesture area on the shell; on other screens the screen background does. `AppScaffold` keeps content clear of both bars.
 
 ## 10. Screen notes
 
 **Splash** (`features/splash/`). Plays once per cold start over the whole app, which loads underneath. Background `surface0`. Times are in `AppSplashMotion`, sizes in `AppSplashSize`.
-- Android's own splash comes first: plain `surface0` (`#F7F7F8`, or `#111113` in dark mode) with no picture and no launcher icon. It stays until all pictures and the saved onboarding setting are ready.
-- Which splash plays is chosen once per app start: the full animation while onboarding is not done, the short logo after that. If the setting is not ready 1 s after the pictures, the short logo plays.
+- Android's own splash comes first: plain `surface0` (`#F7F7F8`, or `#111113` in dark) with no picture and no launcher icon. On Android 12 and later it follows the Appearance choice, on older versions the phone. It stays until all pictures and the saved settings (onboarding and Appearance) are ready, so Flutter's first frame is already in the chosen theme, also with reduce motion.
+- Which splash plays is chosen once per app start: the full animation while onboarding is not done, the short logo after that. If the settings are not ready 1 s after the pictures, the short logo plays, in the phone's theme until they are.
 - Full animation (3.45 s). The first frame is blank, like Android's splash:
 
 | Time | What happens |
@@ -488,9 +490,10 @@ What is built so far:
 - Edit mode adds a text button Delete. It asks inside the sheet ("Delete this transaction? This can't be undone." with Keep it / Delete), then removes it (a soft delete), closes, and shows "Deleted".
 - The form starts from the transaction once; data saved elsewhere never overwrites what the user is typing.
 
-**Settings.** No Add button. Three groups, each a `SectionHeader` over an `AppCard` of `AppListTile`s:
+**Settings.** No Add button. Four groups, each a `SectionHeader` over an `AppCard`. Appearance holds one control, the others `AppListTile`s:
 - Budget: "Income sources" and then "Categories", each with its active count ("1 active", "4 active"), opening its own screen. Until a count has loaded, its line stays empty but keeps its height (`reserveSubtitle`), so nothing moves and no made-up zero shows. Coming back to the tab shows the last counts right away.
 - Preferences: "Currency" ("PHP · ₱", or just "AED" when the symbol is the code) and "Month starts on" ("Day 3"), each opening a sheet.
+- Appearance: an `AppSegmentedControl` "System", "Light", "Dark", with no description. A tap saves it and the whole app changes at once, with no snackbar. If saving fails, nothing changes and a snackbar says "We couldn't save that. Please try again." The card's padding is `sm`, so the labels stay readable on a 320 dp phone at 200% text.
 - Data: "Back up data" (`uploadSimple`), "Restore from backup" (`downloadSimple`), and "Export transactions (CSV)" (`fileCsv`), each with `caretRight`. While one is working, that row shows a small spinner (announced "Working") instead of the caret, and all three ignore taps. Under the card, a `bodySmall` `textSecondary` line: "This file is not encrypted. Keep it somewhere private, like your own cloud storage." The words "JSON" and file formats are never shown (only "CSV", in the row name).
   - Back up and CSV open the share sheet, then show the snackbar "Backup file ready" or "Transactions file ready". Closing the share sheet without choosing an app shows nothing. No transactions: snackbar "No transactions to export yet.".
   - Restore opens the system file picker. Cancelling does nothing. A file that cannot be restored shows a danger `WarningBanner` under the note, for example "This isn't a Trakki backup file. Nothing was changed.", "This backup was made by a newer version of Trakki. Update the app, then try again.", "This file is too big to be a Trakki backup. Nothing was changed.", or "This backup file is damaged or incomplete. Nothing was changed.". A good file opens the restore sheet.
@@ -571,7 +574,7 @@ As built (`lib/shared/widgets/charts/`):
 
 - Duration 200 ms, `Curves.easeOutCubic`. Tokens: `AppMotion` in `app_motion.dart`.
 - Animate progress bars, number changes, and sheet transitions. Nothing else, with four exceptions: the start day on setup step 3 (the selected circle and the two calendar pages fade to the new day, with the same duration and curve), and the splash, the intro tour, and "You're all set!", all below.
-- Switching between light and dark is not animated: the whole app changes at once. Only the icons inside Flutter's own buttons take 200 ms to change color.
+- Switching between light and dark, by the phone or in Settings, is not animated: the whole app changes at once. Only the icons inside Flutter's own buttons take 200 ms to change color.
 - Respect the system "reduce motion" setting: `AppMotion.durationFor(context)` gives zero when it is on.
 - **The splash plays once per cold start** (section 10): the full animation, about 3.5 s with its fade, until onboarding is done, then a short still logo of 0.8 s. It never loops or replays, and a tap skips it. All its times and curves are in `AppSplashMotion` (`app_motion.dart`). With reduce motion it is a still picture for 0.6 s.
 - **"You're all set!" loops the mascot's jump and plays confetti once** (section 10), built in Flutter code. One clock runs both, only in the foreground; coming back continues it. With reduce motion nothing runs.

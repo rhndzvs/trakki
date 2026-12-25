@@ -31,7 +31,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Also written into backups, and used to refuse a backup made by a
   /// newer schema.
-  static const int currentSchemaVersion = 2;
+  static const int currentSchemaVersion = 3;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -51,6 +51,9 @@ class AppDatabase extends _$AppDatabase {
       await transaction(() async {
         if (from < 2) {
           await m.addColumn(appSettingsTable, appSettingsTable.profileName);
+        }
+        if (from < 3) {
+          await m.addColumn(appSettingsTable, appSettingsTable.themeMode);
         }
         await customStatement('PRAGMA user_version = $to');
       });

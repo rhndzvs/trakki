@@ -115,9 +115,8 @@ void main() {
     final expected = ['a-id', 'b-id', 'c-id', 'd-id'];
     for (var i = 0; i < rows.length; i++) {
       final input = [...rows.skip(i), ...rows.take(i)];
-      final notes = _rows(
-        TransactionsCsv.build(input, _categories),
-      ).map((r) => r.split(',').last);
+      final notes = _rows(TransactionsCsv.build(input, _categories))
+          .map((r) => r.split(',').last);
       expect(notes, expected, reason: 'rotation $i');
       expect(
         _rows(TransactionsCsv.build(input.reversed.toList(), _categories))

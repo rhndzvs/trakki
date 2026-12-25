@@ -22,4 +22,7 @@ class AppSettingsTable extends Table with BaseColumns {
 
   /// What Home calls the user. Null when they gave no name. Schema 2.
   TextColumn get profileName => text().nullable()();
+
+  /// `system`, `light`, or `dark`. Schema 3.
+  TextColumn get themeMode => text().withDefault(const Constant('system'))();
 }

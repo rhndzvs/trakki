@@ -15,6 +15,7 @@ JsonMap settingsRow({String id = 'settings-1'}) => {
   'period_start_day': 3,
   'onboarding_done': true,
   'profile_name': 'Ana',
+  'theme_mode': 'dark',
 };
 
 JsonMap sourceRow({String id = 'src-1'}) => {
@@ -90,7 +91,7 @@ JsonMap incomeRow({String id = 'tx-2'}) => {
 JsonMap _file(Map<String, List<JsonMap>> tables) => {
   'format': 'trakki-backup',
   'formatVersion': 1,
-  'schemaVersion': 2,
+  'schemaVersion': 3,
   'appVersion': '1.0.0+1',
   'exportedAt': '2026-11-20T12:00:00.000Z',
   'tables': tables,
