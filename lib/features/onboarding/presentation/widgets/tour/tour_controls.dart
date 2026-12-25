@@ -24,11 +24,7 @@ class TourControls extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (isLastPage) {
-      return AppButton(
-        label: 'Get started',
-        onPressed: onFinish,
-        expand: true,
-      );
+      return AppButton(label: 'Get started', onPressed: onFinish, expand: true);
     }
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,

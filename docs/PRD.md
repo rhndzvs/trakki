@@ -58,7 +58,7 @@ Primary persona: an intern who gets paid per day worked, supports family, commut
 - Then setup has five steps, one question per screen, each showing "Step 1 of 5" and so on:
   1. Name (optional, see 6.13).
   2. Currency (default PHP; the list is in section 7).
-  3. Budget period start day (default 1), with one sentence: it is the day each budget month begins, like a payday.
+  3. Budget period start day (default 1): the user taps a day from 1 to 28 on a calendar grid, with the hint "Tap the day you usually get paid." Below it, "Your budget month" shows the first and last day of the current period for that day, and "Starts again every 15th".
   4. Starter template.
   5. One income source (optional): name, pay model, and amount or daily rate. Choosing the Intern starter pre-selects the Per day pay model.
 - The two optional steps have a Skip action. Skipping drops anything typed on that step.

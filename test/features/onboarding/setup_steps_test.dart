@@ -12,6 +12,7 @@ import 'package:trakki/data/providers.dart';
 import 'package:trakki/domain/usecases/finish_onboarding.dart';
 import 'package:trakki/features/onboarding/presentation/screens/onboarding_screen.dart';
 import 'package:trakki/features/onboarding/presentation/widgets/setup_progress.dart';
+import 'package:trakki/features/onboarding/presentation/widgets/start_day_grid.dart';
 import 'package:trakki/features/shell/presentation/app_shell.dart';
 import 'package:trakki/shared/widgets/buttons/app_button.dart';
 import 'package:trakki/shared/widgets/buttons/app_icon_button.dart';
@@ -179,14 +180,9 @@ void main() {
     await tap(tester, 'Continue');
     await tap(tester, 'US Dollar');
     await tap(tester, 'Continue');
-    expect(
-      find.text('Pick the day each budget month begins, like your payday.'),
-      findsOneWidget,
-    );
-    await tester.tap(find.byTooltip('Later day'));
-    await tester.pump();
-    await tester.tap(find.byTooltip('Later day'));
-    await tester.pump();
+    expect(find.text('Tap the day you usually get paid.'), findsOneWidget);
+    expect(find.text('Starts again every 1st'), findsOneWidget);
+    await tap(tester, '3');
     await tap(tester, 'Continue');
     await tap(tester, 'Intern starter');
     await tap(tester, 'Continue');
@@ -201,7 +197,7 @@ void main() {
     await tap(tester, 'Intern starter');
     await backGesture(tester);
     expectStep(3);
-    expect(find.text('Day 3'), findsOneWidget);
+    expect(find.text('Starts again every 3rd'), findsOneWidget);
     await backButton(tester);
     expectStep(2);
     expect(isSelected(tester, 'US Dollar'), isTrue);
@@ -334,7 +330,7 @@ void main() {
       final firstInputs = [
         find.byType(TextField),
         find.byType(ChoiceTile),
-        find.widgetWithIcon(AppIconButton, AppIcons.minus),
+        find.byType(StartDayGrid),
         find.byType(ChoiceTile),
         find.byType(TextField),
       ];

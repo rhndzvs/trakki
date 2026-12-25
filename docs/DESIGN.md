@@ -357,13 +357,16 @@ Bottom navigation with four tabs, plus one add button.
 - On top, one under the other: the back button alone on its row, then `xs` below it `SetupProgress`: "Step 1 of 5" (`label`, left-aligned) over an `AppProgressBar` in `primary`, the full content width, that is full on step 5. Announced only as "Step 1 of 5". The question starts `xl` below the bar.
 - These three stay in the same place on every step and while the content scrolls under them, at every text size. Scrolled content stops `sm` below the bar.
 - The step text, the bar, the question, and the fields share one left edge, the screen padding. The back arrow's drawn line starts there too. Its glyph has empty space on its left (`AppIconSize.caretInset`), so the 48 dp button starts at the screen edge and `iconStart` places the arrow inside it (a test checks the pixels).
-- Each step is a heading (`headline`) and its input, starts scrolled to the top, and has no explanatory text except the start day's one sentence and the choices' own descriptions.
+- Each step is a heading (`headline`) and its input, starts scrolled to the top, and has no explanatory text except the start day's hint and preview and the choices' own descriptions.
 - The main button is pinned at the bottom and stays above the keyboard: "Continue", or "Start tracking" on the last step. The optional steps (1 and 5) have the text button "Skip" pinned under it, which drops what was typed on that step.
 - Back (button or gesture) goes to the previous step and keeps every answer; from step 1 it returns to the tour. Nothing is saved until step 5 is finished.
 
 1. "What should we call you?": a `ProfileNameField` "Your name". A name that is too long turns "Continue" off, but not "Skip".
 2. "Which currency do you use?": the 15 currencies (PRD section 7) as `CurrencyTile`s (PHP selected).
-3. "When does your budget month start?": "Pick the day each budget month begins, like your payday.", then a −/+ stepper (1 to 28).
+3. "When does your budget month start?": "Tap the day you usually get paid.", then two parts (sizes in `AppCalendarSize`):
+   - `StartDayGrid`: an `AppCard` with days 1 to 28, seven to a row (1 selected). The selected day is a 40 dp filled `primary` circle with its number in `bodyStrong`, `onPrimary`; the others are `body` with no circle. The whole cell can be tapped. It is 48 dp tall, and as wide as the screen allows: 48 dp from a 376 dp wide screen, about 46 dp at 360, and 40 dp at 320, the one exception to the 48 dp minimum. The card's side padding is only `xs` for this reason. A number shrinks only when large text would not fit its circle. Each is announced as the button "Day 15" and its selected state.
+   - `BudgetMonthPreview`: the `SectionHeader` "Your budget month", then two calendar pages (`AppCard`s, 96 dp wide: the short month in `title`, `onPrimary` on a `primary` header, over the day in `display`) with an `arrowRight` between them, for the first and last day of the current period (`BudgetPeriod.containing` and the app's clock), then "Starts again every 15th" (`bodySmall`, `DateFormatter.ordinal`). Announced as one sentence with the full dates, again whenever it changes: "Your budget month: Dec 15, 2026 to Jan 14, 2027. Starts again every 15th". The arrow is silent.
+   - A new day fades in on the grid and the pages (section 13).
 4. "Pick a starting plan": Blank, 50/30/20, and Intern starter as `ChoiceTile`s with a one-line description each.
 5. "Add your income": name, pay model (Fixed or Per day, Per day pre-selected when Intern starter is picked), and an `AmountField` labelled "Amount each month" or "Daily rate". "Start tracking" has a loading state. If saving fails, a `WarningBanner` at the end of the content scrolls into view and says nothing was saved.
 
@@ -521,7 +524,7 @@ As built (`lib/shared/widgets/charts/`):
 ## 13. Motion
 
 - Duration 200 ms, `Curves.easeOutCubic`. Tokens: `AppMotion` in `app_motion.dart`.
-- Animate progress bars, number changes, and sheet transitions. Nothing else, with the two exceptions below: the splash and the intro tour.
+- Animate progress bars, number changes, and sheet transitions. Nothing else, with three exceptions: the start day on setup step 3 (the selected circle and the two calendar pages fade to the new day, with the same duration and curve), and the splash and the intro tour, both below.
 - Respect the system "reduce motion" setting: `AppMotion.durationFor(context)` gives zero when it is on.
 - **The splash plays once per cold start** (section 10): the full animation, about 3.5 s with its fade, until onboarding is done, then a short still logo of 0.8 s. It never loops or replays, and a tap skips it. All its times and curves are in `AppSplashMotion` (`app_motion.dart`). With reduce motion it is a still picture for 0.6 s.
 - **The onboarding intro tour is the one place with looping illustration animations** (section 10). It waits until the splash no longer hides it. Each is built in Flutter code (no animation files or packages) and played by `TourPlayback`: one clock (a `Ticker`) per page, which hands out a `TourClock`. Its step plays the cards once over `AppTourMotion.play` (3.5 s) and then stays at the finished frame. Its elapsed time never ends and moves only the mascot; page 1 repeats every `AppTourMotion.cycle` (5 s). It runs only on the current page and while the app is in the foreground; it stops and rewinds when the page changes, the app goes to the background, or the widget is disposed. With reduce motion on, nothing runs and each page shows its finished frame. Progress becomes a whole step from 0 to 100 (`TourSteps`) before any amount is worked out, so money never passes through a `double` and the finished frame is exact. Charts stay unanimated.
@@ -536,7 +539,7 @@ As built (`lib/shared/widgets/charts/`):
 ## 15. Accessibility checklist
 
 - Text contrast is at least 4.5:1 and large text at least 3:1.
-- Touch targets are at least 48 × 48 dp.
+- Touch targets are at least 48 × 48 dp. The one exception is the width of a day on setup step 3 on screens narrower than 376 dp (section 10).
 - Status uses icon plus text, not color alone.
 - Every icon-only button has a semantic label.
 - The UI holds up at 200% font scale.

@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 /// Motion tokens (DESIGN.md section 13). Only progress bars, number changes,
-/// sheets, the onboarding intro tour ([AppTourMotion]), and the splash
-/// ([AppSplashMotion]) animate.
+/// sheets, the start day on setup step 3, the onboarding intro tour
+/// ([AppTourMotion]), and the splash ([AppSplashMotion]) animate.
 abstract final class AppMotion {
   static const Duration duration = Duration(milliseconds: 200);
   static const Curve curve = Curves.easeOutCubic;

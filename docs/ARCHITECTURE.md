@@ -115,7 +115,8 @@ lib/
                               # state), widgets/restore_preview_sheet.dart, backup_messages.dart (every line of copy)
     onboarding/               # presentation/providers: onboarding_controller.dart (steps and the intro tour page,
                               # never saved); widgets: the five setup steps (name_step, currency_step, start_day_step,
-                              # template_step, income_step), setup_progress.dart ("Step 1 of 5"),
+                              # template_step, income_step), start_day_grid.dart and budget_month_preview.dart
+                              # (the two parts of start_day_step), setup_progress.dart ("Step 1 of 5"),
                               # onboarding_actions.dart (the pinned buttons), and tour/
                               # (intro_tour, tour_page, tour_controls, tour_playback (the one clock per page),
                               # tour_steps (time to whole steps, integer money), tour_demo_data, tour_demo_frame,

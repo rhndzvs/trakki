@@ -90,6 +90,18 @@ abstract final class AppTourSize {
   static const double addButton = AppSpacing.addButtonSize;
 }
 
+/// Sizes of setup step 3, the budget month start (DESIGN.md section 10).
+abstract final class AppCalendarSize {
+  /// Days in one row of the grid.
+  static const int columns = 7;
+
+  /// The circle on the selected day. As wide as a day gets on a 320 dp phone.
+  static const double dayCircle = 40;
+
+  /// One small calendar page.
+  static const double pageWidth = 96;
+}
+
 /// Sizes of the splash (DESIGN.md section 10).
 abstract final class AppSplashSize {
   /// The standing pig's square canvas.

@@ -125,6 +125,14 @@ abstract final class AppIcons {
     matchTextDirection: true,
   );
 
+  /// From the first to the last day of a budget month.
+  static const IconData arrowRight = IconData(
+    0xe06c,
+    fontFamily: _regular,
+    fontPackage: _package,
+    matchTextDirection: true,
+  );
+
   /// Drag handle on reorderable rows.
   static const IconData dotsSixVertical = IconData(
     0xeae2,

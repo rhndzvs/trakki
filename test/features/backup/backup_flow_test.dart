@@ -258,10 +258,7 @@ void main() {
     await tapButton(tester, 'Continue');
     await h.tapText(tester, 'US Dollar');
     await tapButton(tester, 'Continue');
-    for (var day = 1; day < 25; day++) {
-      await tester.tap(find.byTooltip('Later day'));
-      await tester.pump();
-    }
+    await h.tapText(tester, '25');
     await tapButton(tester, 'Continue');
     await h.tapText(tester, '50/30/20');
     await tapButton(tester, 'Continue');

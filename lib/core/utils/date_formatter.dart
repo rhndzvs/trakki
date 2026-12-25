@@ -20,4 +20,18 @@ abstract final class DateFormatter {
   /// A short chart label: `Nov`, or `Nov 26` with [withYear].
   static String shortMonth(DateTime date, {bool withYear = false}) =>
       (withYear ? _monthShortYear : _month).format(date);
+
+  /// A day of the month in words: `1st`, `2nd`, `3rd`, `11th`, `21st`.
+  static String ordinal(int day) {
+    // 11, 12, and 13 do not follow their last digit.
+    final suffix = day >= 11 && day <= 13
+        ? 'th'
+        : switch (day % 10) {
+            1 => 'st',
+            2 => 'nd',
+            3 => 'rd',
+            _ => 'th',
+          };
+    return '$day$suffix';
+  }
 }

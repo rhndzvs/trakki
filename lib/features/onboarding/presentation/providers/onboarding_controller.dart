@@ -71,8 +71,8 @@ class OnboardingController extends Notifier<OnboardingState> {
   void selectCurrency(String code) =>
       state = state.copyWith(currencyCode: code);
 
-  void changeStartDay(int delta) => state = state.copyWith(
-    periodStartDay: (state.periodStartDay + delta).clamp(
+  void setStartDay(int day) => state = state.copyWith(
+    periodStartDay: day.clamp(
       AppSettings.minPeriodStartDay,
       AppSettings.maxPeriodStartDay,
     ),

@@ -27,6 +27,18 @@ void main() {
     );
   });
 
+  test('ordinal for every day a budget month can start on', () {
+    expect(
+      [for (var day = 1; day <= 28; day++) DateFormatter.ordinal(day)],
+      [
+        ...['1st', '2nd', '3rd', '4th', '5th', '6th', '7th'],
+        ...['8th', '9th', '10th', '11th', '12th', '13th', '14th'],
+        ...['15th', '16th', '17th', '18th', '19th', '20th', '21st'],
+        ...['22nd', '23rd', '24th', '25th', '26th', '27th', '28th'],
+      ],
+    );
+  });
+
   test('short month for chart labels, with a two digit year on request', () {
     expect(DateFormatter.shortMonth(DateTime.utc(2026, 11, 3)), 'Nov');
     expect(
