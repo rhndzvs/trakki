@@ -27,9 +27,6 @@ enum OnboardingStep {
   ];
 }
 
-/// What is wrong with the optional income input, if anything.
-enum IncomeFieldError { nameEmpty, amountMissing }
-
 @freezed
 abstract class OnboardingState with _$OnboardingState {
   const OnboardingState._();
@@ -47,30 +44,26 @@ abstract class OnboardingState with _$OnboardingState {
     @Default(AppSettings.defaultCurrencyCode) String currencyCode,
     @Default(AppSettings.defaultPeriodStartDay) int periodStartDay,
     @Default(StarterTemplates.fiftyThirtyTwenty) StarterTemplate template,
+
+    /// As typed. Blank is saved as [defaultIncomeName].
     @Default('') String incomeName,
     @Default(PayModel.fixed) PayModel payModel,
+
+    /// The amount each month, or the daily rate. Required to finish.
     Money? incomeAmount,
 
-    /// Field errors stay hidden until the user first tries to finish.
-    @Default(false) bool showIncomeErrors,
+    /// How many times the user tried to finish without an amount. The error
+    /// stays hidden until the first one, and each one scrolls to it.
+    @Default(0) int missingAmountTries,
     @Default(false) bool isSubmitting,
     @Default(false) bool submitFailed,
   }) = _OnboardingState;
 
-  /// The user typed something into the income step. An untouched step means
-  /// "no income yet", the same as skipping.
-  bool get hasIncomeInput =>
-      incomeName.trim().isNotEmpty || incomeAmount != null;
+  /// The name field's hint, and the name saved when it is left blank.
+  static const String defaultIncomeName = 'Salary';
 
-  IncomeFieldError? get incomeNameError =>
-      incomeName.trim().isEmpty ? IncomeFieldError.nameEmpty : null;
-
-  IncomeFieldError? get incomeAmountError {
-    final amount = incomeAmount;
-    return amount == null || !amount.isPositive
-        ? IncomeFieldError.amountMissing
-        : null;
-  }
+  bool get showAmountError =>
+      missingAmountTries > 0 && !(incomeAmount?.isPositive ?? false);
 
   static const int tourPageCount = 3;
 

@@ -60,8 +60,8 @@ Primary persona: an intern who gets paid per day worked, supports family, commut
   2. Currency (default PHP; the list is in section 7).
   3. Budget period start day (default 1): the user taps a day from 1 to 28 on a calendar grid, with the hint "Tap the day you usually get paid." Below it, "Your budget month" shows the first and last day of the current period for that day, and "Starts again every 15th".
   4. Starter template. 50/30/20 is pre-selected. Each one says its percentages in words and shows them as a small bar in the category colors (Blank has no bar).
-  5. One income source (optional): name, pay model, and amount or daily rate. The pay model starts on Fixed; the template never changes it.
-- The two optional steps have a Skip action. Skipping drops anything typed on that step.
+  5. One income source: name, pay model, and amount or daily rate. The pay model starts on Fixed; the template never changes it. The amount or daily rate is required and must be more than zero: finishing without one shows an error and saves nothing. A name left blank is saved as "Salary".
+- Only the name step can be skipped. Skipping drops anything typed on it.
 - Back goes to the previous step and keeps every answer. From step 1 it returns to the tour.
 - There is no restore during onboarding. A user with a backup finishes setup first, then restores it in Settings (see 6.10).
 - Nothing is saved before the last step. Finishing is all or nothing: if saving fails, nothing is saved and the user can try again.
@@ -142,7 +142,7 @@ With family is for people who also support their family:
 | Wants | Spending | 15% |
 | Savings | Savings | 15% |
 
-It splits the whole income, so nothing is unallocated. No template creates an income source: a source is created only when the user enters income in onboarding's last step.
+It splits the whole income, so nothing is unallocated. No template creates an income source: onboarding's last step does, from what the user enters.
 
 **Reference calculation.** This plan is not a template. It is the example the calculation tests use, because it covers daily pay, a per-unit cost, a fixed amount, and leftover money. A user can build it by hand.
 
@@ -251,7 +251,7 @@ Home shows a card with three first steps until all three are done. Each step say
 - A percent counts even while there is no income yet.
 - With no data at all, the card is all Home shows under the greeting. With some data, it sits above the totals and charts. With all three done, it is gone.
 - Going back from a screen a step opened returns to Home.
-- Already done after onboarding: Blank none, 50/30/20 and With family "Plan your budget". Entering income during onboarding also finishes "Add your income".
+- Already done after onboarding: "Add your income" always, and "Plan your budget" with 50/30/20 and With family. "Add your income" can still be to do on a phone set up before income was required, or after restoring a backup without any.
 
 ### 6.12 Balance
 

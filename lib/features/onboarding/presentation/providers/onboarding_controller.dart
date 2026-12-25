@@ -29,8 +29,8 @@ class OnboardingController extends Notifier<OnboardingState> {
     }
   }
 
-  /// Moves on without a name. Anything typed is dropped, as when skipping
-  /// income: a name that is too long would make the final save fail.
+  /// Moves on without a name. Anything typed is dropped: a name that is too
+  /// long would make the final save fail.
   void skipName() {
     state = state.copyWith(profileName: '');
     next();
@@ -87,32 +87,35 @@ class OnboardingController extends Notifier<OnboardingState> {
   void setIncomeAmount(Money? amount) =>
       state = state.copyWith(incomeAmount: amount);
 
-  /// Saves everything. With [skipIncome], any income input is ignored.
-  /// On failure nothing is saved and the screen shows an error; on success
-  /// the router moves to the app by itself.
-  Future<void> finish({bool skipIncome = false}) async {
+  /// Saves everything, or shows the amount error when there is no amount
+  /// above zero. On failure nothing is saved and the screen shows an error;
+  /// on success the router moves to the app by itself.
+  Future<void> finish() async {
     if (state.isSubmitting) {
       return;
     }
-    final includeIncome = !skipIncome && state.hasIncomeInput;
-    if (includeIncome &&
-        (state.incomeNameError != null || state.incomeAmountError != null)) {
-      state = state.copyWith(showIncomeErrors: true);
+    final amount = state.incomeAmount;
+    if (amount == null || !amount.isPositive) {
+      state = state.copyWith(
+        missingAmountTries: state.missingAmountTries + 1,
+        submitFailed: false,
+      );
       return;
     }
+    final incomeName = state.incomeName.trim();
     state = state.copyWith(isSubmitting: true, submitFailed: false);
     final choices = OnboardingChoices(
       profileName: state.profileName,
       currencyCode: state.currencyCode,
       periodStartDay: state.periodStartDay,
       template: state.template,
-      income: includeIncome
-          ? IncomeDraft(
-              name: state.incomeName.trim(),
-              payModel: state.payModel,
-              amount: state.incomeAmount!,
-            )
-          : null,
+      income: IncomeDraft(
+        name: incomeName.isEmpty
+            ? OnboardingState.defaultIncomeName
+            : incomeName,
+        payModel: state.payModel,
+        amount: amount,
+      ),
     );
     try {
       await ref.read(finishOnboardingProvider).call(choices);

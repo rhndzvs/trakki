@@ -175,6 +175,13 @@ class _Env {
   Future<String> numbers() => screenNumbers(c, clock.call);
 }
 
+/// The income of the phone that a restore replaces.
+const _allowance = IncomeDraft(
+  name: 'Allowance',
+  payModel: PayModel.fixed,
+  amount: Money(500000),
+);
+
 /// The tables of [d] as JSON, without the export time.
 Object? _tables(BackupDocument d) => d.toJson()['tables'];
 
@@ -260,6 +267,7 @@ void main() {
         currencyCode: 'USD',
         periodStartDay: 1,
         template: StarterTemplates.fiftyThirtyTwenty,
+        income: _allowance,
       ),
     );
     final old = await target.spend('Wants', 5000, DateTime.utc(2026, 11, 2));
@@ -346,6 +354,7 @@ void main() {
           currencyCode: 'USD',
           periodStartDay: 1,
           template: StarterTemplates.fiftyThirtyTwenty,
+          income: _allowance,
         ),
       );
       await target.spend('Wants', 5000, DateTime.utc(2026, 11, 2));

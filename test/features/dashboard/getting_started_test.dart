@@ -129,6 +129,7 @@ void main() {
     await h.settle(tester);
   }
 
+  // Without income: a phone set up before setup asked for it.
   group('steps already done after setup', () {
     final cases = <(StarterTemplate, IncomeDraft?, Set<String>)>[
       (StarterTemplates.blank, null, {}),

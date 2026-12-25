@@ -7,8 +7,8 @@ import '../../../../shared/widgets/buttons/app_button.dart';
 import '../providers/onboarding_controller.dart';
 import '../providers/onboarding_state.dart';
 
-/// The buttons pinned under each setup step: the main one, and Skip on the
-/// optional steps (name and income).
+/// The buttons pinned under each setup step: the main one, and Skip under it
+/// on the name step, the only optional one.
 class OnboardingActions extends ConsumerWidget {
   const OnboardingActions({super.key});
 
@@ -19,27 +19,32 @@ class OnboardingActions extends ConsumerWidget {
 
     switch (state.step) {
       case OnboardingStep.profileName:
-        return _MainAndSkip(
-          main: AppButton(
-            label: 'Continue',
-            onPressed: ProfileValidator.isTooLong(state.profileName)
-                ? null
-                : controller.next,
-            expand: true,
-          ),
-          onSkip: controller.skipName,
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AppButton(
+              label: 'Continue',
+              onPressed: ProfileValidator.isTooLong(state.profileName)
+                  ? null
+                  : controller.next,
+              expand: true,
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            AppButton(
+              label: 'Skip',
+              variant: AppButtonVariant.text,
+              onPressed: controller.skipName,
+              expand: true,
+            ),
+          ],
         );
       case OnboardingStep.income:
-        return _MainAndSkip(
-          main: AppButton(
-            label: 'Start tracking',
-            onPressed: controller.finish,
-            isLoading: state.isSubmitting,
-            expand: true,
-          ),
-          onSkip: state.isSubmitting
-              ? null
-              : () => controller.finish(skipIncome: true),
+        return AppButton(
+          label: 'Start tracking',
+          onPressed: controller.finish,
+          isLoading: state.isSubmitting,
+          expand: true,
         );
       case OnboardingStep.tour:
       case OnboardingStep.currency:
@@ -52,27 +57,4 @@ class OnboardingActions extends ConsumerWidget {
         );
     }
   }
-}
-
-class _MainAndSkip extends StatelessWidget {
-  const _MainAndSkip({required this.main, required this.onSkip});
-
-  final Widget main;
-  final VoidCallback? onSkip;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      main,
-      const SizedBox(height: AppSpacing.xs),
-      AppButton(
-        label: 'Skip',
-        variant: AppButtonVariant.text,
-        onPressed: onSkip,
-        expand: true,
-      ),
-    ],
-  );
 }

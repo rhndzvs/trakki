@@ -10,7 +10,7 @@ import '../repositories/transaction_runner.dart';
 import '../templates/starter_template.dart';
 import '../templates/template_applier.dart';
 
-/// The optional income source entered during onboarding.
+/// The income source entered during onboarding.
 class IncomeDraft {
   const IncomeDraft({
     required this.name,
@@ -31,8 +31,8 @@ class OnboardingChoices {
     required this.currencyCode,
     required this.periodStartDay,
     required this.template,
+    required this.income,
     this.profileName,
-    this.income,
   });
 
   /// Optional. Null or blank saves no name.
@@ -40,7 +40,7 @@ class OnboardingChoices {
   final String currencyCode;
   final int periodStartDay;
   final StarterTemplate template;
-  final IncomeDraft? income;
+  final IncomeDraft income;
 }
 
 /// Saves the onboarding choices and marks onboarding done.
@@ -82,14 +82,12 @@ class FinishOnboarding {
     ).key;
     await _templates.apply(choices.template, periodKey);
     final income = choices.income;
-    if (income != null) {
-      await _incomeSources.add(
-        name: income.name,
-        payModel: income.payModel,
-        amount: income.amount,
-        startsInPeriod: periodKey,
-      );
-    }
+    await _incomeSources.add(
+      name: income.name,
+      payModel: income.payModel,
+      amount: income.amount,
+      startsInPeriod: periodKey,
+    );
     await _periodIncome.ensurePeriod(periodKey);
     await _settings.update(onboardingDone: true);
     return true;

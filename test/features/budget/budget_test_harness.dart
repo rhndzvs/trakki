@@ -16,6 +16,7 @@ import 'package:trakki/shared/widgets/inputs/app_text_field.dart';
 import '../../data/test_harness.dart';
 import '../../support/app_test_cleanup.dart';
 import '../../support/intern_template.dart';
+import '../../support/setup_without_income.dart';
 
 // Midday UTC, so the phone's local day is Nov 20, 2026 in any common time
 // zone. With start day 3 that is the period Nov 3 - Dec 2, 2026 (2026-11).
@@ -64,20 +65,23 @@ class BudgetHarness {
   Future<void> settle(WidgetTester tester) => settleDatabase(tester);
 
   /// Finishes onboarding with start day 3; the template goes into 2026-11.
+  /// A null [income] gives a phone that was set up without any.
   Future<void> onboard(
     WidgetTester tester, {
     StarterTemplate template = internTemplate,
     IncomeDraft? income = internship,
   }) => run(
     tester,
-    () => data.read(finishOnboardingProvider)(
-      OnboardingChoices(
-        currencyCode: 'PHP',
-        periodStartDay: 3,
-        template: template,
-        income: income,
-      ),
-    ),
+    () => income == null
+        ? setUpWithoutIncome(data, template: template, startDay: 3)
+        : data.read(finishOnboardingProvider)(
+            OnboardingChoices(
+              currencyCode: 'PHP',
+              periodStartDay: 3,
+              template: template,
+              income: income,
+            ),
+          ),
   );
 
   /// Adds [income] the way Settings does, starting in [startsInPeriod], so

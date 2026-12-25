@@ -152,8 +152,11 @@ void main() {
   Future<AppSettingsRow?> settings(WidgetTester tester) =>
       tester.runAsync(() => db.select(db.appSettingsTable).getSingle());
 
+  Future<List<IncomeSourceRow>> sources(WidgetTester tester) async =>
+      (await tester.runAsync(() => db.select(db.incomeSourcesTable).get()))!;
+
   testWidgets('five steps in order, one question each, with Skip only on the '
-      'optional ones', (tester) async {
+      'name', (tester) async {
     final handle = tester.ensureSemantics();
     useScreen(tester);
     await openSetup(tester);
@@ -161,10 +164,7 @@ void main() {
     for (var step = 1; step <= 5; step++) {
       expectStep(step);
       expect(find.bySemanticsLabel('Step $step of 5'), findsOneWidget);
-      expect(
-        find.text('Skip'),
-        step == 1 || step == 5 ? findsOneWidget : findsNothing,
-      );
+      expect(find.text('Skip'), step == 1 ? findsOneWidget : findsNothing);
       if (step < 5) {
         await tap(tester, 'Continue');
       }
@@ -331,9 +331,7 @@ void main() {
     }
   });
 
-  testWidgets('Skip drops a name that is too long, and typed income', (
-    tester,
-  ) async {
+  testWidgets('Skip drops a name that is too long', (tester) async {
     useScreen(tester);
     await openSetup(tester);
 
@@ -348,16 +346,89 @@ void main() {
     expect(fieldText(tester, 0), isEmpty);
 
     await goToStep(tester, 5);
-    await tester.enterText(find.byType(TextField).at(0), 'Allowance');
-    await tap(tester, 'Skip');
+    await tester.enterText(find.byType(TextField).at(1), '5000');
+    await tap(tester, 'Start tracking');
 
     expect(find.byType(AppShell), findsOneWidget);
     expect((await settings(tester))?.profileName, isNull);
-    expect(
-      await tester.runAsync(() => db.select(db.incomeSourcesTable).get()),
-      isEmpty,
-    );
   });
+
+  testWidgets('step 5: a blank name is saved as Salary', (tester) async {
+    useScreen(tester);
+    await openSetup(tester);
+    await goToStep(tester, 5);
+
+    // Only a hint: nothing is typed in the field, and nothing says optional.
+    expect(find.text('Salary'), findsOneWidget);
+    expect(fieldText(tester, 0), isEmpty);
+    expect(find.textContaining('optional'), findsNothing);
+
+    await tester.enterText(find.byType(TextField).at(0), '   ');
+    await tester.enterText(find.byType(TextField).at(1), '5000');
+    await tap(tester, 'Start tracking');
+
+    expect(find.byType(AppShell), findsOneWidget);
+    final source = (await sources(tester)).single;
+    expect(source.name, 'Salary');
+    expect(source.amountMinor, 500000);
+  });
+
+  for (final (payModel, error) in [
+    ('Fixed', 'Enter an amount above zero.'),
+    ('Per day', 'Enter a daily rate above zero.'),
+  ]) {
+    testWidgets('step 5, $payModel: no amount or zero shows the error and '
+        'saves nothing', (tester) async {
+      useScreen(tester);
+      await openSetup(tester);
+      await goToStep(tester, 5);
+      await tap(tester, payModel);
+      expect(find.text(error), findsNothing);
+
+      for (final amount in ['', '0']) {
+        await tester.enterText(find.byType(TextField).at(1), amount);
+        await tap(tester, 'Start tracking');
+
+        expect(find.text(error), findsOneWidget, reason: '"$amount"');
+        expectStep(5);
+        expect((await settings(tester))?.onboardingDone, isFalse);
+        expect(await sources(tester), isEmpty);
+        expect(
+          await tester.runAsync(() => db.select(db.categoriesTable).get()),
+          isEmpty,
+        );
+      }
+
+      await tester.enterText(find.byType(TextField).at(1), '700');
+      // The error fades out into the helper text.
+      await settleDatabase(tester);
+      expect(find.text(error), findsNothing);
+      await tap(tester, 'Start tracking');
+      expect(find.byType(AppShell), findsOneWidget);
+      expect((await sources(tester)).single.amountMinor, 70000);
+    });
+  }
+
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('at ${scale}x text, Start tracking is exactly where Continue '
+        'is on steps 2 to 4', (tester) async {
+      useScreen(tester);
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await openSetup(tester);
+
+      Rect button(String label) =>
+          tester.getRect(find.widgetWithText(AppButton, label));
+      await goToStep(tester, 2);
+      final place = button('Continue');
+      for (var step = 3; step <= 4; step++) {
+        await tap(tester, 'Continue');
+        expect(button('Continue'), place, reason: 'step $step');
+      }
+      await tap(tester, 'Continue');
+      expect(button('Start tracking'), place);
+    });
+  }
 
   testWidgets('each step starts at the top', (tester) async {
     useScreen(tester, size: const Size(320, 568));
@@ -532,7 +603,7 @@ void main() {
         final main = step == 5 ? 'Start tracking' : 'Continue';
         expectInside(tester, find.text('Step $step of 5'), screen);
         expectInside(tester, find.widgetWithText(AppButton, main), screen);
-        if (step == 1 || step == 5) {
+        if (step == 1) {
           expectInside(tester, find.widgetWithText(AppButton, 'Skip'), screen);
         }
         expectNothingCutOff(tester);
@@ -583,6 +654,35 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
+
+    testWidgets('every try without an amount scrolls to the error', (
+      tester,
+    ) async {
+      small(tester);
+      await openSetup(tester);
+      await goToStep(tester, 5);
+
+      final button = find.widgetWithText(AppButton, 'Start tracking');
+      final scroll = find.byType(SingleChildScrollView);
+      for (var attempt = 1; attempt <= 2; attempt++) {
+        // Back to the top, where the amount is out of sight.
+        await tester.drag(scroll, const Offset(0, 2000));
+        await settleDatabase(tester);
+        expect(
+          tester.getRect(find.byType(TextField).at(1)).top,
+          greaterThan(tester.getRect(button).top),
+        );
+
+        await tester.tap(button);
+        await settleDatabase(tester);
+        expectInside(
+          tester,
+          find.text('Enter an amount above zero.'),
+          tester.getRect(scroll),
+        );
+      }
+      expect(tester.takeException(), isNull);
+    });
 
     testWidgets('a failed save says so in view, and keeps the answers', (
       tester,

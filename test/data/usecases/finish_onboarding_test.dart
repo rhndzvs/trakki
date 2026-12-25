@@ -119,6 +119,12 @@ void main() {
     ),
   );
 
+  const salary = IncomeDraft(
+    name: 'Salary',
+    payModel: PayModel.fixed,
+    amount: Money(500000),
+  );
+
   Future<int> rowCount() async =>
       (await db.select(db.categoriesTable).get()).length +
       (await db.select(db.allocationsTable).get()).length +
@@ -175,20 +181,24 @@ void main() {
     expect(await periodIncome.watchForPeriod('2026-10').first, hasLength(1));
   });
 
-  test('without income, no source and no income row are created', () async {
+  test('fixed income, another currency, and no profile name', () async {
     await build().call(
       const OnboardingChoices(
         currencyCode: 'USD',
         periodStartDay: 1,
         template: StarterTemplates.fiftyThirtyTwenty,
+        income: salary,
       ),
     );
 
     expect((await settings.get()).currencyCode, 'USD');
     expect((await settings.get()).profileName, isNull);
     expect(await categories.watchActive().first, hasLength(3));
-    expect(await sources.watchAll().first, isEmpty);
-    expect(await db.select(db.periodIncomeTable).get(), isEmpty);
+    final source = (await sources.watchAll().first).single;
+    expect(source.payModel, PayModel.fixed);
+    final row = (await periodIncome.watchForPeriod('2026-11').first).single;
+    expect(row.incomeSourceId, source.id);
+    expect(row.amount, const Money(500000));
     expect((await settings.get()).onboardingDone, isTrue);
   });
 
@@ -202,6 +212,7 @@ void main() {
         currencyCode: 'USD',
         periodStartDay: 15,
         template: StarterTemplates.fiftyThirtyTwenty,
+        income: salary,
       ),
     );
 

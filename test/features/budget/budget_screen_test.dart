@@ -22,6 +22,7 @@ import 'package:trakki/shared/widgets/inputs/app_text_field.dart';
 import '../../data/test_harness.dart';
 import '../../support/app_test_cleanup.dart';
 import '../../support/intern_template.dart';
+import '../../support/setup_without_income.dart';
 
 // Midday UTC, so the phone's local day is Nov 20, 2026 in any common time
 // zone. With start day 3 that is the period Nov 3 - Dec 2, 2026 (2026-11).
@@ -120,21 +121,24 @@ void main() {
   Future<void> settle(WidgetTester tester) => settleDatabase(tester);
 
   /// Finishes onboarding with start day 3. [income] also creates this
-  /// period's income row, as onboarding does.
+  /// period's income row, as onboarding does. Without it, the phone was set
+  /// up with no income.
   Future<void> onboard(
     WidgetTester tester, {
     StarterTemplate template = internTemplate,
     IncomeDraft? income,
   }) => run(
     tester,
-    () => data.read(finishOnboardingProvider)(
-      OnboardingChoices(
-        currencyCode: 'PHP',
-        periodStartDay: 3,
-        template: template,
-        income: income,
-      ),
-    ),
+    () => income == null
+        ? setUpWithoutIncome(data, template: template, startDay: 3)
+        : data.read(finishOnboardingProvider)(
+            OnboardingChoices(
+              currencyCode: 'PHP',
+              periodStartDay: 3,
+              template: template,
+              income: income,
+            ),
+          ),
   );
 
   const internship = IncomeDraft(

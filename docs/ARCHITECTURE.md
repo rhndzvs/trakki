@@ -151,7 +151,8 @@ test/
                               # app_fonts.dart: loads the real app font, for tests that check what fits;
                               # fake_backup_file_service.dart: records shares, returns a chosen file text;
                               # intern_template.dart: the PRD 6.5 reference plan, which the app does not offer;
-                              # screen_numbers.dart: every Budget and Home number as text
+                              # screen_numbers.dart: every Budget and Home number as text;
+                              # setup_without_income.dart: a finished setup with no income, as older phones can have
 drift_schemas/                # one saved schema dump per shipped schema version
 assets/
   brand/                      # logo pictures for the splash (DESIGN.md section 7)

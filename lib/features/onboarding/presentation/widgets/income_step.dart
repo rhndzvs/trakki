@@ -14,29 +14,54 @@ import '../providers/onboarding_controller.dart';
 import '../providers/onboarding_state.dart';
 import 'step_heading.dart';
 
-class IncomeStep extends ConsumerWidget {
+class IncomeStep extends ConsumerStatefulWidget {
   const IncomeStep({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<IncomeStep> createState() => _IncomeStepState();
+}
+
+class _IncomeStepState extends ConsumerState<IncomeStep> {
+  final GlobalKey _amountKey = GlobalKey();
+
+  /// Brings the amount error into view. On a small screen, at large text, or
+  /// above the keyboard it can be below the fold, and the button would seem
+  /// to do nothing.
+  void _showAmountError() {
+    // After the frame that adds the error under the field.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final field = _amountKey.currentContext;
+      if (field != null) {
+        Scrollable.ensureVisible(
+          field,
+          duration: AppMotion.durationFor(field),
+          curve: AppMotion.curve,
+          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+        );
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(
+      onboardingControllerProvider.select((s) => s.missingAmountTries),
+      (_, _) => _showAmountError(),
+    );
     final state = ref.watch(onboardingControllerProvider);
     final controller = ref.read(onboardingControllerProvider.notifier);
     final perDay = state.payModel == PayModel.perDay;
-    final show = state.showIncomeErrors;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const StepHeading(title: 'Add your income'),
         AppTextField(
           label: 'Name',
-          hintText: 'Salary',
+          hintText: OnboardingState.defaultIncomeName,
           value: state.incomeName,
           onChanged: controller.setIncomeName,
           textCapitalization: TextCapitalization.sentences,
           textInputAction: TextInputAction.next,
-          errorText: show && state.incomeNameError != null
-              ? 'Give this income a name.'
-              : null,
         ),
         const SizedBox(height: AppSpacing.sectionGap),
         const SectionHeader(title: 'How are you paid?'),
@@ -56,6 +81,7 @@ class IncomeStep extends ConsumerWidget {
         ),
         const SizedBox(height: AppSpacing.sectionGap),
         AmountField(
+          key: _amountKey,
           label: perDay ? 'Daily rate' : 'Amount each month',
           currencySymbol: Currencies.byCode(state.currencyCode).symbol,
           value: state.incomeAmount,
@@ -64,9 +90,7 @@ class IncomeStep extends ConsumerWidget {
           helperText: perDay
               ? "You'll enter your workdays each month on the Budget screen."
               : null,
-          errorText: show && state.incomeAmountError != null
-              ? _amountError(state)
-              : null,
+          errorText: state.showAmountError ? _amountError(state) : null,
         ),
         if (state.submitFailed) ...[
           const SizedBox(height: AppSpacing.md),

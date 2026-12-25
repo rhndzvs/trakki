@@ -183,7 +183,8 @@ void main() {
     await tester.enterText(find.byType(TextField), '  Ana ');
     await _settle(tester);
     await _continue(tester, times: 4);
-    await _tap(tester, 'Skip');
+    await tester.enterText(find.byType(TextField).at(1), '5000');
+    await _tap(tester, 'Start tracking');
 
     expect(find.byType(AppShell), findsOneWidget);
     expect(find.text('Ana'), findsOneWidget);
@@ -195,7 +196,8 @@ void main() {
     await _launch(tester, db);
     await _tap(tester, 'Skip');
     await _continue(tester, times: 4);
-    await _tap(tester, 'Skip');
+    await tester.enterText(find.byType(TextField).at(1), '5000');
+    await _tap(tester, 'Start tracking');
     expect(find.byType(AppShell), findsOneWidget);
 
     await closeApp(tester);
