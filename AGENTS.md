@@ -24,7 +24,7 @@ If these docs and the code disagree, stop and ask. Do not guess. If you change b
 flutter pub get
 dart run build_runner build   # after changing Drift tables or freezed models
 flutter analyze
-flutter test
+flutter test --concurrency=1
 flutter run
 ```
 
@@ -108,6 +108,7 @@ This is the most important UI rule.
 
 ## Testing
 
+- **Always run the full test suite in one process with `flutter test --concurrency=1`.** Never split it or run it in parallel. This overrides any other instruction about splitting slow runs. Running only the changed files first is fine, but it does not replace the full run.
 - Every calculator and the `Money` type need unit tests, including the edge cases listed in `docs/ARCHITECTURE.md` section 9.
 - Every new shared widget gets a basic widget test.
 - Fix a bug by writing a failing test first when practical.

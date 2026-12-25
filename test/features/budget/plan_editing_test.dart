@@ -85,6 +85,7 @@ void main() {
     // Close the sheet without saving: nothing was written.
     await tester.tapAt(const Offset(20, 20));
     await h.settle(tester);
+    expect(find.byType(BottomSheet), findsNothing);
     final after = await h.allocation(tester, '2026-11', 'Commute');
     expect(after.units, before.units);
     expect(after.updatedAt, before.updatedAt);

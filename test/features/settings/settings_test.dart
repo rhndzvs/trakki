@@ -528,12 +528,20 @@ void main() {
     await goTo(tester, 'Activity');
     expect(find.widgetWithText(AppChoiceChip, 'Wants'), findsOneWidget);
 
-    // Not offered for new transactions.
+    // Not offered for new transactions. Look only inside the sheet: Activity's
+    // own Wants filter is still on the screen behind it.
     await tester.tap(find.byTooltip('Add transaction'));
     await h.settle(tester);
-    expect(find.widgetWithText(AppChoiceChip, 'Wants'), findsNWidgets(1));
+    expect(find.text('Add expense'), findsOneWidget);
+    Finder sheetChip(String label) => find.descendant(
+      of: find.byType(BottomSheet),
+      matching: find.widgetWithText(AppChoiceChip, label),
+    );
+    expect(sheetChip('Savings'), findsOneWidget);
+    expect(sheetChip('Wants'), findsNothing);
     await tester.tapAt(const Offset(20, 20));
     await h.settle(tester);
+    expect(find.byType(BottomSheet), findsNothing);
 
     // Not copied into a new plan: October copies November's plan now.
     await goTo(tester, 'Budget');
@@ -696,6 +704,7 @@ void main() {
     // Close the sheet without saving: the start day is still 3.
     await tester.tapAt(const Offset(20, 20));
     await h.settle(tester);
+    expect(find.byType(BottomSheet), findsNothing);
     final settings = await h.run(
       tester,
       () => h.db.select(h.db.appSettingsTable).getSingle(),

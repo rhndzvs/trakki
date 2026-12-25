@@ -323,6 +323,7 @@ void main() {
     // Close without saving: nothing was written.
     await tester.tapAt(const Offset(20, 20));
     await h.settle(tester);
+    expect(find.byType(BottomSheet), findsNothing);
     expect(
       await h.run(tester, () => h.db.select(h.db.incomeSourcesTable).get()),
       isEmpty,

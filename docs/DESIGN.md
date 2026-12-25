@@ -145,7 +145,7 @@ Defined in `lib/app/theme/app_text_styles.dart`.
 Rules:
 
 - Use only these seven styles. Home's greeting is a `headline` that may shrink to 17 sp to stay on one row (section 10).
-- Amounts use `bodyStrong` or larger. Turn on tabular figures for money text if the font supports it, so digits line up in lists.
+- Amounts use `bodyStrong` or larger. The one exception is an amount inside a pill or status chip (such as `BalancePill` and `StatusChip`), which uses `label`. Turn on tabular figures for money text if the font supports it, so digits line up in lists.
 - Sentence case everywhere. No ALL CAPS.
 - Do not go below 12 sp.
 - A one-line label inside a button or pill (`AppButton`, `AppChoiceChip`, `AppSegmentedControl`, `StatusChip`) passes `AppTextStyles.labelHeightBehavior` to its `Text`. Plus Jakarta Sans has much more empty space above its capitals than below its baseline, so text centered by its line box looks low; this setting splits the extra line height evenly and leaves it off above the first line, which centers the letters within 1 px at any text scale. The seven styles themselves do not change.
