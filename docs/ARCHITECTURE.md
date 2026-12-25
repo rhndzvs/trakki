@@ -77,7 +77,7 @@ lib/
       money.dart              # Money value type (int centavos)
       money_formatter.dart
       money_parser.dart       # typed text to Money, integer math only
-      currencies.dart         # the fixed currency list (code, symbol, name)
+      currencies.dart         # the fixed currency list (code, symbol, name, emoji flag)
     utils/                    # clock.dart (injectable clock), date_only.dart, date_formatter.dart (the one date format), percent_parser.dart (typed percent to basis points, integer math), extensions
     constants/                # app_info.dart (AppInfo.version, kept equal to pubspec.yaml by a test)
   domain/
@@ -146,6 +146,7 @@ test/
   fixtures/v1/                # a database, its backup, and its screen numbers, all written by the schema 1 app. Never regenerate them
   features/
   support/                    # app_test_cleanup.dart: widget-test tear-downs (AGENTS.md, Testing);
+                              # app_fonts.dart: loads the real app font, for tests that check what fits;
                               # fake_backup_file_service.dart: records shares, returns a chosen file text;
                               # screen_numbers.dart: every Budget and Home number as text
 drift_schemas/                # one saved schema dump per shipped schema version
@@ -164,7 +165,7 @@ This is the rule for reusable UI. It is repeated in AGENTS.md so the AI follows 
 ```
 shared/widgets/
   buttons/       app_button.dart, app_icon_button.dart
-  cards/         app_card.dart, choice_tile.dart, kpi_card.dart, chart_card.dart
+  cards/         app_card.dart, choice_tile.dart, currency_tile.dart, kpi_card.dart, chart_card.dart
   charts/        chart_series.dart, chart_style.dart (ChartStyle, ChartScale),
                  app_bar_chart.dart, app_line_chart.dart, chart_legend.dart
   inputs/        app_text_field.dart, profile_name_field.dart, amount_field.dart, percent_field.dart,
@@ -210,9 +211,9 @@ class Money {
 - Percentages are stored as **basis points** (integers). 30% is `3000`.
 - Rounding: round half up to the nearest centavo, once per allocation. Negative amounts round half away from zero. The rounding uses integer math only, never `double`.
 - Because each allocation is rounded on its own, the sum of allocations can differ from a total by a centavo. The Unallocated line absorbs the difference.
-- Formatting happens only in `MoneyFormatter` and `MoneyText`. `MoneyFormatter.compact` gives short chart-axis text ("₱15k") with integer math.
+- Formatting happens only in `MoneyFormatter` and `MoneyText`. `MoneyFormatter.compact` gives short chart-axis text ("₱15k") with integer math. `MoneyFormatter.prefixFor` is the one place that decides what goes before the digits: the symbol, plus a non-breaking space when it ends in a letter ("AED 1,760.00").
 - **One narrow exception to "no double":** fl_chart positions bars and points with `double`, so `ChartScale` in `lib/shared/widgets/charts/chart_style.dart` turns centavos into `double` (`plotY`, `maxY`, `interval`) for plot positions and axis scaling only. No displayed amount ever comes from that double: axis labels are formatted from a `Money` tick (`tickAt`) and tooltips from the original `Money`. Nowhere else may money become a `double`.
-- v1 assumes currencies with two decimal places.
+- v1 assumes currencies with two decimal places. The list is `Currencies.all`. Only the code is stored, so adding a currency needs no schema or backup format change. Never remove one or change its code: saved settings and backups use it. An older app refuses a backup whose currency it does not know, so update the app before restoring.
 
 ## 7. Data model
 

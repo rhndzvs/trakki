@@ -4,6 +4,7 @@ import 'package:drift/drift.dart' hide isNull;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:trakki/core/money/currencies.dart';
 import 'package:trakki/core/money/money.dart';
 import 'package:trakki/data/backup/backup_restorer.dart';
 import 'package:trakki/data/database/app_database.dart';
@@ -278,6 +279,24 @@ void main() {
     final settings = await target.read(settingsRepositoryProvider).get();
     expect(settings.currencyCode, 'PHP');
     expect(settings.periodStartDay, 3);
+  });
+
+  test('every currency saves, backs up, and restores', () async {
+    final source = _Env();
+    final target = _Env();
+    for (final currency in Currencies.all) {
+      await source
+          .read(settingsRepositoryProvider)
+          .update(currencyCode: currency.code);
+      final picked = target
+          .read(restoreBackupProvider)
+          .check(_fileText(await source.export()));
+      await target
+          .read(restoreBackupProvider)
+          .restore((picked as RestorePicked).document);
+      final restored = await target.read(settingsRepositoryProvider).get();
+      expect(restored.currencyCode, currency.code);
+    }
   });
 
   test('a restore saves onboarding as done', () async {

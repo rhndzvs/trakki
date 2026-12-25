@@ -185,7 +185,7 @@ void main() {
     await launch(tester);
     await goTo(tester, 'Settings');
     await h.tapText(tester, 'Currency');
-    await h.tapText(tester, 'USD');
+    await h.tapText(tester, 'US Dollar');
     expect(sheet, findsNothing);
     expect(find.text('Currency set to USD').hitTestable(), findsOneWidget);
   });

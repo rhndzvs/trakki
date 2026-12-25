@@ -51,6 +51,12 @@ class AppBarChart extends StatelessWidget {
           for (final s in series) _valueAt(s, i),
     ]);
 
+    final axisWidth = ChartStyle.axisWidth(
+      context,
+      scale: scale,
+      formatter: formatter,
+    );
+
     final chart = BarChart(
       BarChartData(
         minY: 0,
@@ -60,6 +66,7 @@ class AppBarChart extends StatelessWidget {
         borderData: ChartStyle.border,
         gridData: ChartStyle.grid(scale),
         titlesData: ChartStyle.titles(
+          axisWidth: axisWidth,
           scale: scale,
           formatter: formatter,
           xLabels: xLabels,
@@ -100,7 +107,11 @@ class AppBarChart extends StatelessWidget {
 
     return ChartStyle.describe(
       summary: semanticLabel,
-      chart: ChartStyle.frame(groups: groups, chart: chart),
+      chart: ChartStyle.frame(
+        groups: groups,
+        axisWidth: axisWidth,
+        chart: chart,
+      ),
     );
   }
 

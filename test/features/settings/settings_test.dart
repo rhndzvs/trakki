@@ -5,10 +5,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:trakki/app/app.dart';
 import 'package:trakki/core/money/money.dart';
 import 'package:trakki/data/providers.dart';
+import 'package:trakki/domain/models/app_settings.dart';
 import 'package:trakki/domain/models/category.dart';
 import 'package:trakki/domain/models/income_source.dart';
 import 'package:trakki/domain/models/transaction.dart';
 import 'package:trakki/domain/repositories/category_repository.dart';
+import 'package:trakki/domain/repositories/settings_repository.dart';
 import 'package:trakki/domain/templates/starter_templates.dart';
 import 'package:trakki/domain/usecases/finish_onboarding.dart';
 import 'package:trakki/domain/usecases/transaction_actions.dart';
@@ -82,6 +84,30 @@ class _FailingReorder implements CategoryRepository {
 
   @override
   Future<void> delete(String id) => _inner.delete(id);
+}
+
+/// Reads the real settings, but saving always fails.
+class _FailingCurrency implements SettingsRepository {
+  _FailingCurrency(this._inner);
+
+  final SettingsRepository _inner;
+
+  @override
+  Stream<AppSettings> watch() => _inner.watch();
+
+  @override
+  Future<AppSettings> get() => _inner.get();
+
+  @override
+  Future<AppSettings> update({
+    String? currencyCode,
+    int? periodStartDay,
+    bool? onboardingDone,
+  }) => Future.error(StateError('disk full'));
+
+  @override
+  Future<AppSettings> setProfileName(String? name) =>
+      _inner.setProfileName(name);
 }
 
 void main() {
@@ -534,7 +560,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    await h.tapText(tester, r'US dollar ($)');
+    await h.tapText(tester, 'US Dollar');
     expect(find.text(r'USD · $'), findsOneWidget);
 
     await goTo(tester, 'Budget');
@@ -545,6 +571,29 @@ void main() {
     expect(find.text(r'-$5.00'), findsOneWidget);
     expect(find.textContaining('₱'), findsNothing);
     await h.close(tester);
+  });
+
+  testWidgets('a currency that cannot be saved says so in view, over the '
+      'long list', (tester) async {
+    await h.onboard(tester);
+    await launch(
+      tester,
+      overrides: [
+        settingsRepositoryProvider.overrideWith(
+          (ref) => _FailingCurrency(h.data.read(settingsRepositoryProvider)),
+        ),
+      ],
+    );
+    await goTo(tester, 'Settings');
+    await h.tapText(tester, 'Currency');
+    await h.tapText(tester, 'US Dollar');
+
+    // Still open, with the banner on the screen and not below the list.
+    expect(find.text('Philippine Peso'), findsOneWidget);
+    expect(
+      find.text("We couldn't save that. Please try again.").hitTestable(),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a new start day warns, saves, and resets the period', (

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -92,8 +94,37 @@ abstract final class ChartStyle {
 
   static const Color tooltipColor = AppColors.surface2;
 
+  /// Room for the widest left axis label at the user's text size, so
+  /// `AED 2.5k` is never cut off.
+  static double axisWidth(
+    BuildContext context, {
+    required ChartScale scale,
+    required MoneyFormatter formatter,
+  }) {
+    var widest = 0.0;
+    for (var line = 0; line <= AppChartSize.guideLines; line++) {
+      final painter = TextPainter(
+        text: TextSpan(
+          text: formatter.compact(Money(scale.stepMinor * line)),
+          style: DefaultTextStyle.of(context).style.merge(axisText),
+        ),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout();
+      widest = math.max(widest, painter.width);
+      painter.dispose();
+    }
+    return math.max(
+      AppChartSize.axisReserved,
+      widest.ceilToDouble() + AppChartSize.axisGap,
+    );
+  }
+
   /// Left axis with short amounts (`₱15k`) and bottom axis with [xLabels].
+  /// [axisWidth] is the room for the left labels.
   static FlTitlesData titles({
+    required double axisWidth,
     required ChartScale scale,
     required MoneyFormatter formatter,
     required List<String> xLabels,
@@ -104,9 +135,10 @@ abstract final class ChartStyle {
       sideTitles: SideTitles(
         showTitles: true,
         interval: scale.interval,
-        reservedSize: AppChartSize.axisReserved,
+        reservedSize: axisWidth,
         getTitlesWidget: (value, meta) => SideTitleWidget(
           meta: meta,
+          space: AppChartSize.axisGap,
           child: Text(
             formatter.compact(scale.tickAt(value)),
             style: axisText,
@@ -147,14 +179,17 @@ abstract final class ChartStyle {
   /// [AppChartSize.maxGroupsWithoutScroll] groups it gets a minimum width
   /// per group and scrolls sideways inside its own box, so the page never
   /// scrolls sideways.
-  static Widget frame({required int groups, required Widget chart}) {
+  static Widget frame({
+    required int groups,
+    required double axisWidth,
+    required Widget chart,
+  }) {
     if (groups <= AppChartSize.maxGroupsWithoutScroll) {
       return SizedBox(height: AppChartSize.height, child: chart);
     }
     return LayoutBuilder(
       builder: (context, constraints) {
-        final wanted =
-            AppChartSize.axisReserved + groups * AppChartSize.minGroupWidth;
+        final wanted = axisWidth + groups * AppChartSize.minGroupWidth;
         final width = wanted > constraints.maxWidth
             ? wanted
             : constraints.maxWidth;

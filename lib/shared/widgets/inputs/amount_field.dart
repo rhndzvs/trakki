@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/money/money.dart';
+import '../../../core/money/money_formatter.dart';
 import '../../../core/money/money_parser.dart';
 import 'app_text_field.dart';
 
@@ -57,7 +58,7 @@ class AmountField extends StatelessWidget {
     return AppTextField(
       label: label,
       value: saved == null ? '' : _editableText(saved),
-      prefixText: currencySymbol,
+      prefixText: MoneyFormatter.prefixFor(currencySymbol),
       hintText: '0.00',
       validator: check == null
           ? null
@@ -66,6 +67,7 @@ class AmountField extends StatelessWidget {
       helperText: helperText,
       textInputAction: textInputAction,
       large: large,
+      shrinkToFit: true,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       inputFormatters: [
         TextInputFormatter.withFunction(

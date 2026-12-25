@@ -98,7 +98,7 @@ class _SettingsList extends ConsumerWidget {
               AppListTile(
                 leading: const AppIcon(AppIcons.coins),
                 title: 'Currency',
-                subtitle: '${currency.code} · ${currency.symbol}',
+                subtitle: currency.codeAndSymbol,
                 trailing: chevron,
                 onTap: () => CurrencySheet.open(context),
               ),

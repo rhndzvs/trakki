@@ -42,6 +42,18 @@ void main() {
       expect(usd.format(const Money(176000)), r'$1,760.00');
     });
 
+    test('a symbol ending in a letter gets a space that never breaks', () {
+      const aed = MoneyFormatter(symbol: 'AED');
+      expect(aed.format(const Money(176000)), 'AED\u00A01,760.00');
+      expect(aed.format(const Money(-32000)), '-AED\u00A0320.00');
+      expect(aed.formatSigned(const Money(100000)), '+AED\u00A01,000.00');
+      expect(aed.compact(const Money(90000)), 'AED\u00A0900');
+      expect(aed.compact(const Money(-1500000)), '-AED\u00A015k');
+      const hkd = MoneyFormatter(symbol: r'HK$');
+      expect(hkd.format(const Money(176000)), r'HK$1,760.00');
+      expect(hkd.compact(const Money(1500000)), r'HK$15k');
+    });
+
     test('formatSigned puts the direction in the text', () {
       expect(formatter.formatSigned(const Money(100000)), '+₱1,000.00');
       expect(formatter.formatSigned(const Money(-25000)), '-₱250.00');

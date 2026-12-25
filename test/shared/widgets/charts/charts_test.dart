@@ -1,6 +1,9 @@
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trakki/app/theme/app_colors.dart';
+import 'package:trakki/app/theme/app_spacing.dart';
+import 'package:trakki/core/money/currencies.dart';
 import 'package:trakki/core/money/money.dart';
 import 'package:trakki/core/money/money_formatter.dart';
 import 'package:trakki/shared/widgets/charts/app_bar_chart.dart';
@@ -9,6 +12,7 @@ import 'package:trakki/shared/widgets/charts/chart_legend.dart';
 import 'package:trakki/shared/widgets/charts/chart_series.dart';
 import 'package:trakki/shared/widgets/charts/chart_style.dart';
 
+import '../../../support/app_fonts.dart';
 import '../widget_harness.dart';
 
 /// Charts are checked for building and for their screen-reader summary,
@@ -122,6 +126,77 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(find.bySemanticsLabel('Line $n'), findsOneWidget);
       }
+    });
+  });
+
+  group('axis labels', () {
+    setUpAll(loadAppFonts);
+
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('are whole for every currency at ${scale}x text', (
+        tester,
+      ) async {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        for (final currency in Currencies.all) {
+          final money = MoneyFormatter(symbol: currency.symbol);
+          for (final chart in <Widget>[
+            AppBarChart(
+              xLabels: labels(2),
+              series: [
+                series('A', [1000000, 500000]),
+              ],
+              formatter: money,
+              semanticLabel: 'Bars',
+            ),
+            AppLineChart(
+              xLabels: labels(2),
+              series: [
+                series('A', [1000000, 500000]),
+              ],
+              formatter: money,
+              semanticLabel: 'Line',
+            ),
+          ]) {
+            await pumpChart(tester, chart);
+            // Lines at 2.5k, 5k, 7.5k, and 10k.
+            final label = find.text(money.compact(const Money(250000)));
+            final paragraph = tester.renderObject<RenderParagraph>(
+              find.descendant(of: label, matching: find.byType(RichText)),
+            );
+            expect(
+              paragraph.size.width,
+              greaterThanOrEqualTo(
+                paragraph.getMaxIntrinsicWidth(double.infinity) - 0.01,
+              ),
+              reason: currency.code,
+            );
+            expect(
+              tester.getRect(label).left,
+              greaterThanOrEqualTo(tester.getRect(find.byWidget(chart)).left),
+              reason: currency.code,
+            );
+          }
+        }
+      });
+    }
+
+    testWidgets('peso charts keep their width at normal text', (tester) async {
+      late double width;
+      await pumpInApp(
+        tester,
+        Builder(
+          builder: (context) {
+            width = ChartStyle.axisWidth(
+              context,
+              scale: ChartScale.forValues([const Money(1000000)]),
+              formatter: formatter,
+            );
+            return const SizedBox();
+          },
+        ),
+      );
+      expect(width, AppChartSize.axisReserved);
     });
   });
 

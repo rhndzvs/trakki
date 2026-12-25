@@ -148,8 +148,12 @@ abstract final class AppChartSize {
   /// Plot height inside a `ChartCard`, axis labels included.
   static const double height = 200;
 
-  /// Room for the left axis labels (`₱15k`).
+  /// Least room for the left axis labels (`₱15k`). It grows for longer
+  /// symbols and large text (`ChartStyle.axisWidth`).
   static const double axisReserved = 44;
+
+  /// Space between the axis labels and the plot.
+  static const double axisGap = AppSpacing.sm;
 
   /// Room for the bottom axis labels.
   static const double bottomReserved = AppSpacing.xl;

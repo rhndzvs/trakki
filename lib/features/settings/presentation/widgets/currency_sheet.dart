@@ -6,7 +6,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_text_styles.dart';
 import '../../../../core/money/currencies.dart';
 import '../../../../data/providers.dart';
-import '../../../../shared/widgets/cards/choice_tile.dart';
+import '../../../../shared/widgets/cards/currency_tile.dart';
 import '../../../../shared/widgets/feedback/app_snackbar.dart';
 import '../../../../shared/widgets/feedback/warning_banner.dart';
 import '../../../../shared/widgets/navigation/app_bottom_sheet.dart';
@@ -57,6 +57,12 @@ class _CurrencySheetState extends ConsumerState<CurrencySheet> {
     final current = ref.watch(settingsStreamProvider).value?.currencyCode;
     return AppSheetBody(
       title: 'Currency',
+      // Pinned, because the list is longer than the screen.
+      footer: _failed
+          ? const WarningBanner(
+              message: "We couldn't save that. Please try again.",
+            )
+          : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -69,18 +75,13 @@ class _CurrencySheetState extends ConsumerState<CurrencySheet> {
           ),
           const SizedBox(height: AppSpacing.md),
           for (final currency in Currencies.all) ...[
-            ChoiceTile(
-              title: '${currency.name} (${currency.symbol})',
-              description: currency.code,
+            CurrencyTile(
+              currency: currency,
               selected: currency.code == current,
               onTap: () => _pick(currency),
             ),
             const SizedBox(height: AppSpacing.sm),
           ],
-          if (_failed)
-            const WarningBanner(
-              message: "We couldn't save that. Please try again.",
-            ),
         ],
       ),
     );

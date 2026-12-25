@@ -177,7 +177,7 @@ void main() {
 
     await tester.enterText(find.byType(TextField), 'Ana');
     await tap(tester, 'Continue');
-    await tap(tester, r'$  US dollar');
+    await tap(tester, 'US Dollar');
     await tap(tester, 'Continue');
     expect(
       find.text('Pick the day each budget month begins, like your payday.'),
@@ -204,7 +204,7 @@ void main() {
     expect(find.text('Day 3'), findsOneWidget);
     await backButton(tester);
     expectStep(2);
-    expect(isSelected(tester, r'$  US dollar'), isTrue);
+    expect(isSelected(tester, 'US Dollar'), isTrue);
     await backGesture(tester);
     expectStep(1);
     expect(fieldText(tester, 0), 'Ana');
@@ -275,7 +275,7 @@ void main() {
     await goToStep(tester, 2);
 
     // Scrolls the currency list down.
-    await tap(tester, r'S$  Singapore dollar');
+    await tap(tester, 'Chinese Yuan');
     await tap(tester, 'Continue');
     await tap(tester, 'Continue');
     expectStep(4);

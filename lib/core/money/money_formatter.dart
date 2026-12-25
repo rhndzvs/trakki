@@ -15,6 +15,14 @@ class MoneyFormatter {
   // v1 assumes two decimal places (ARCHITECTURE.md section 6).
   static const int _minorPerMajor = 100;
 
+  static final RegExp _endsInLetter = RegExp(r'[A-Za-z]$');
+
+  /// What goes right before the digits: the symbol, plus a space when it
+  /// ends in a letter, so `AED 1,760.00` does not run together. The space
+  /// never breaks across lines.
+  static String prefixFor(String symbol) =>
+      _endsInLetter.hasMatch(symbol) ? '$symbol\u00A0' : symbol;
+
   /// Formats with a currency symbol, thousands separators, and two decimals.
   /// Negative amounts get a leading minus: `-₱320.00`.
   String format(Money money) {
@@ -26,7 +34,7 @@ class MoneyFormatter {
     final centsText = cents.toString().padLeft(2, '0');
     final sign = money.isNegative ? '-' : '';
 
-    return '$sign$symbol$wholeText.$centsText';
+    return '$sign${prefixFor(symbol)}$wholeText.$centsText';
   }
 
   /// Like [format], with the direction in the text itself: `+₱1,000.00`
@@ -48,11 +56,11 @@ class MoneyFormatter {
   /// `₱15k`, `₱1.2M`. Below 10k and 10M it keeps one decimal when it is
   /// not zero. Integer math only. Exact amounts use [format].
   String compact(Money money) {
-    final sign = money.isNegative ? '-' : '';
+    final start = '${money.isNegative ? '-' : ''}${prefixFor(symbol)}';
     // Whole units, rounded half up.
     final whole = (money.minor.abs() + _minorPerMajor ~/ 2) ~/ _minorPerMajor;
     if (whole < 1000) {
-      return '$sign$symbol$whole';
+      return '$start$whole';
     }
     const thousand = 1000;
     const million = 1000000;
@@ -70,6 +78,6 @@ class MoneyFormatter {
           ? '${tenths ~/ 10}'
           : '${tenths ~/ 10}.${tenths % 10}';
     }
-    return '$sign$symbol$text$suffix';
+    return '$start$text$suffix';
   }
 }

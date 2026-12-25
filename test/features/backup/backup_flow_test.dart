@@ -256,7 +256,7 @@ void main() {
     await tapButton(tester, 'Skip');
     await tester.enterText(find.byType(TextField), 'Ben');
     await tapButton(tester, 'Continue');
-    await h.tapText(tester, r'$  US dollar');
+    await h.tapText(tester, 'US Dollar');
     await tapButton(tester, 'Continue');
     for (var day = 1; day < 25; day++) {
       await tester.tap(find.byTooltip('Later day'));

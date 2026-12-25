@@ -38,7 +38,13 @@ class AppTextField extends StatefulWidget {
     this.readOnly = false,
     this.onTap,
     this.maxLines = 1,
+    this.shrinkToFit = false,
   });
+
+  /// Makes the text and prefix smaller, never larger, while they would not
+  /// fit on the line, so an amount can always be read whole. The field's
+  /// height barely moves (2 dp at most). For a single line.
+  final bool shrinkToFit;
 
   /// Shows the text in the `headline` style, for the one main input of a
   /// form, such as a transaction's amount.
@@ -138,7 +144,18 @@ class _AppTextFieldState extends State<AppTextField> {
         (_edited && validator != null ? validator(_controller.text) : null);
     final leading = widget.leading;
     final trailing = widget.trailing;
-    final field = _buildField(error);
+    final style = widget.large ? AppTextStyles.headline : AppTextStyles.body;
+    final field = widget.shrinkToFit
+        ? LayoutBuilder(
+            builder: (context, constraints) => ListenableBuilder(
+              listenable: _controller,
+              builder: (context, _) => _buildField(
+                error,
+                _fittedStyle(context, style, constraints.maxWidth),
+              ),
+            ),
+          )
+        : _buildField(error, style);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -171,7 +188,35 @@ class _AppTextFieldState extends State<AppTextField> {
     );
   }
 
-  Widget _buildField(String? error) {
+  /// [style], smaller when the prefix and text are wider than the field's
+  /// line. The line height stays, so the field does not jump while typing.
+  TextStyle _fittedStyle(BuildContext context, TextStyle style, double width) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: '${widget.prefixText ?? ''}${_controller.text}',
+        style: style,
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final needed = painter.width;
+    painter.dispose();
+    // The left padding, the pencil, and the gap before it with the cursor
+    // and some room for rounding.
+    const taken = AppSpacing.lg + AppSpacing.minTouchTarget + AppSpacing.xl;
+    final room = width - taken;
+    if (needed <= room || room <= 0) {
+      return style;
+    }
+    final factor = room / needed;
+    return style.copyWith(
+      fontSize: style.fontSize! * factor,
+      height: style.height! / factor,
+    );
+  }
+
+  Widget _buildField(String? error, TextStyle style) {
     return TextField(
       controller: _controller,
       focusNode: _focusNode,
@@ -185,7 +230,7 @@ class _AppTextFieldState extends State<AppTextField> {
       onTap: widget.onTap,
       maxLines: widget.maxLines,
       minLines: 1,
-      style: widget.large ? AppTextStyles.headline : AppTextStyles.body,
+      style: style,
       decoration: InputDecoration(
         hintText: widget.hintText,
         errorText: error,
@@ -193,7 +238,7 @@ class _AppTextFieldState extends State<AppTextField> {
         helperText: widget.helperText,
         helperMaxLines: 3,
         prefixText: widget.prefixText,
-        prefixStyle: widget.large ? AppTextStyles.headline : AppTextStyles.body,
+        prefixStyle: style,
         suffixText: widget.suffixText,
         suffixStyle: AppTextStyles.body,
         // Part of the "this is editable" signal, so screen readers can

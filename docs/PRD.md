@@ -57,7 +57,7 @@ Primary persona: an intern who gets paid per day worked, supports family, commut
 - First run opens with a short intro tour of three pages: Welcome, "Plan every peso", and "Track as you go", each with a small animated illustration. The mascot greets the user on the first page. On the other two, sample cards play once and hold while the mascot keeps moving; they replay when the user comes back to the page. The user can swipe, tap Next, or Skip to setup. The tour is not saved: closing the app before setup is finished starts it again from page 1.
 - Then setup has five steps, one question per screen, each showing "Step 1 of 5" and so on:
   1. Name (optional, see 6.13).
-  2. Currency (default PHP).
+  2. Currency (default PHP; the list is in section 7).
   3. Budget period start day (default 1), with one sentence: it is the day each budget month begins, like a payday.
   4. Starter template.
   5. One income source (optional): name, pay model, and amount or daily rate. Choosing the Intern starter pre-selects the Per day pay model.
@@ -207,7 +207,7 @@ Rules:
 
 ### 6.9 Settings
 
-- Currency (default PHP)
+- Currency (default PHP; the list is in section 7)
 - Budget period start day
 - Manage categories and income sources
 - Data: back up, restore from a backup, and export transactions as CSV (see 6.10)
@@ -299,7 +299,8 @@ A bell at the top right of Home opens the Notifications screen: what needs atten
 
 ## 7. Formatting rules
 
-- All money is shown with the currency symbol and two decimals, for example `₱1,760.00`. Thousands separators on.
+- All money is shown with the currency symbol and two decimals, for example `₱1,760.00`. Thousands separators on. A symbol that ends in a letter is followed by a space: `AED 1,760.00`, `RM 1,760.00`. An amount that does not fit gets smaller; it is never cut off.
+- The currencies, in this order: PHP ₱, USD $, EUR €, GBP £, SGD S$, AUD A$, CAD C$, HKD HK$, NZD NZ$, AED, SAR, QAR, CHF (the code is the symbol for these four), MYR RM, CNY ¥. All use two decimals. No two share a symbol.
 - Percentages are shown as whole or one-decimal numbers, for example `30%`.
 - Dates use one consistent format across the app, for example `Nov 3, 2026`.
 - Editable fields and calculated fields must look different (see DESIGN.md).

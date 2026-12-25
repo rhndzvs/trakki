@@ -18,18 +18,29 @@ class ChoiceTile extends StatelessWidget {
     required this.onTap,
     super.key,
     this.description,
+    this.descriptionSemanticsLabel,
     this.icon,
-  });
+    this.leading,
+  }) : assert(icon == null || leading == null, 'Pass an icon or a leading');
 
   final String title;
   final String? description;
+
+  /// What screen readers say instead of [description], when it differs.
+  final String? descriptionSemanticsLabel;
   final IconData? icon;
+
+  /// Shown on the left when it is not an [icon], such as a flag.
+  final Widget? leading;
   final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final leading = icon;
+    final glyph = icon;
+    final start = glyph == null
+        ? leading
+        : AppIcon(glyph, color: AppColors.primary);
     final subtitle = description;
     return MergeSemantics(
       child: Semantics(
@@ -40,8 +51,8 @@ class ChoiceTile extends StatelessWidget {
           selected: selected,
           child: Row(
             children: [
-              if (leading != null) ...[
-                AppIcon(leading, color: AppColors.primary),
+              if (start != null) ...[
+                start,
                 const SizedBox(width: AppSpacing.md),
               ],
               Expanded(
@@ -52,7 +63,11 @@ class ChoiceTile extends StatelessWidget {
                     // choose, also at large text on a small phone.
                     Text(title, style: AppTextStyles.bodyStrong),
                     if (subtitle != null)
-                      Text(subtitle, style: AppTextStyles.bodySmall),
+                      Text(
+                        subtitle,
+                        style: AppTextStyles.bodySmall,
+                        semanticsLabel: descriptionSemanticsLabel,
+                      ),
                   ],
                 ),
               ),

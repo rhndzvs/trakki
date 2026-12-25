@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/money/currencies.dart';
-import '../../../../shared/widgets/cards/choice_tile.dart';
+import '../../../../shared/widgets/cards/currency_tile.dart';
 import '../providers/onboarding_controller.dart';
 import 'step_heading.dart';
 
@@ -21,9 +21,8 @@ class CurrencyStep extends ConsumerWidget {
       children: [
         const StepHeading(title: 'Which currency do you use?'),
         for (final currency in Currencies.all) ...[
-          ChoiceTile(
-            title: '${currency.symbol}  ${currency.name}',
-            description: currency.code,
+          CurrencyTile(
+            currency: currency,
             selected: selected == currency.code,
             onTap: () => controller.selectCurrency(currency.code),
           ),

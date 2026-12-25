@@ -38,6 +38,11 @@ class AppLineChart extends StatelessWidget {
       for (final s in series)
         for (var i = 0; i < points; i++) _valueAt(s, i),
     ]);
+    final axisWidth = ChartStyle.axisWidth(
+      context,
+      scale: scale,
+      formatter: formatter,
+    );
     // Half a slot on each side, so one point sits in the middle and the
     // first and last labels are not cut off.
     const edge = 0.5;
@@ -51,6 +56,7 @@ class AppLineChart extends StatelessWidget {
         borderData: ChartStyle.border,
         gridData: ChartStyle.grid(scale),
         titlesData: ChartStyle.titles(
+          axisWidth: axisWidth,
           scale: scale,
           formatter: formatter,
           xLabels: xLabels,
@@ -88,7 +94,11 @@ class AppLineChart extends StatelessWidget {
 
     return ChartStyle.describe(
       summary: semanticLabel,
-      chart: ChartStyle.frame(groups: points, chart: chart),
+      chart: ChartStyle.frame(
+        groups: points,
+        axisWidth: axisWidth,
+        chart: chart,
+      ),
     );
   }
 

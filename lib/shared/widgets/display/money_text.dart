@@ -6,6 +6,9 @@ import '../../../core/money/money_formatter.dart';
 
 /// The only way to show money on screen. Formats through [MoneyFormatter]
 /// and uses tabular figures so amounts line up in lists.
+///
+/// An amount that does not fit shrinks instead of being cut off: half an
+/// amount would be a wrong amount.
 class MoneyText extends StatelessWidget {
   const MoneyText(
     this.money, {
@@ -30,18 +33,28 @@ class MoneyText extends StatelessWidget {
   final Color? color;
 
   final MoneyFormatter formatter;
+
+  /// Which side of its space the amount sits on.
   final TextAlign? textAlign;
 
   @override
   Widget build(BuildContext context) {
     final resolved = AppTextStyles.money(style);
-    return Text(
-      signed ? formatter.formatSigned(money) : formatter.format(money),
-      style: color == null ? resolved : resolved.copyWith(color: color),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      softWrap: false,
-      textAlign: textAlign,
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: switch (textAlign) {
+        TextAlign.end => AlignmentDirectional.centerEnd,
+        TextAlign.right => Alignment.centerRight,
+        TextAlign.center => Alignment.center,
+        _ => AlignmentDirectional.centerStart,
+      },
+      child: Text(
+        signed ? formatter.formatSigned(money) : formatter.format(money),
+        style: color == null ? resolved : resolved.copyWith(color: color),
+        maxLines: 1,
+        softWrap: false,
+        textAlign: textAlign,
+      ),
     );
   }
 }

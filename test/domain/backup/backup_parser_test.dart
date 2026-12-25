@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:trakki/core/money/currencies.dart';
 import 'package:trakki/data/database/app_database.dart';
 import 'package:trakki/domain/backup/backup_document.dart';
 import 'package:trakki/domain/backup/backup_parser.dart';
@@ -491,9 +492,11 @@ void main() {
         (f) => rowsIn(f, 'app_settings').first['currency_code'] = 'XYZ',
         BackupProblem.badValue,
       );
-      final file = fullFile();
-      rowsIn(file, 'app_settings').first['currency_code'] = 'USD';
-      expect(_parse(encode(file)), isA<BackupValid>());
+      for (final currency in Currencies.all) {
+        final file = fullFile();
+        rowsIn(file, 'app_settings').first['currency_code'] = currency.code;
+        expect(_parse(encode(file)), isA<BackupValid>(), reason: currency.code);
+      }
     });
 
     // 30, not the 15 a user can type: older names must still restore.
