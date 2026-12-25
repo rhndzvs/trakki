@@ -152,7 +152,7 @@ Layout rules:
 - Minimum touch target: 48 × 48 dp.
 - Bottom tab bar height: `tabBarHeight` (64), plus the system navigation area below it (see section 9).
 - Room for the Add button: on screens that show the floating Add button (Home, Budget, Activity), scrolling content ends with extra bottom padding `addButtonClearance` (88 = `lg` margin + the 56 dp button + `lg` gap). The last item can then scroll fully clear of the button and the tab bar. The value comes from `AppScaffold.contentBottomPadding(context)`, so screens without the button (Settings, onboarding) get 0. A screen's main scrolling list uses it as its bottom padding. `EmptyState` adds it by itself when it is a screen's whole content.
-- A lone, centered button (the tour's "Get started") is at most `maxSingleButtonWidth` (280) wide. The intro tour's sizes live in `AppTourSize` (`app_spacing.dart`).
+- A lone main button at the bottom of a screen (the tour's "Get started", setup's "Continue") fills the content width: `AppButton` with `expand: true` inside the screen padding. The intro tour's sizes live in `AppTourSize` (`app_spacing.dart`).
 - Label and value rows (such as Total income): the label takes the free width and wraps; it is never cut off. The value keeps its natural width, right-aligned at the row's end, and never takes more than half the row.
 - Content stays in one column on phones. Do not build multi-column layouts for v1.
 
@@ -343,7 +343,7 @@ Bottom navigation with four tabs, plus one add button.
   2. "Plan every peso" / "Split your income into categories like savings, wants and family support, each with its own budget."
   3. "Track as you go" / "Log an expense in a few taps and see right away how each category is doing."
 - `AppPageIndicator` centered above the bottom row on every page ("Page 1 of 3").
-- Pages 1 and 2: "Skip" (text `AppButton`) on the bottom left, "Next" (primary) on the bottom right; at large text they share the row. Page 3: only "Get started" (primary), centered, at most `maxSingleButtonWidth` (280) wide. Skip and Get started open the name step; Next moves one page (200 ms, `easeOutCubic`; a jump with reduce motion).
+- Pages 1 and 2: "Skip" (text `AppButton`) on the bottom left, "Next" (primary) on the bottom right; at large text they share the row. Page 3: only "Get started" (primary), full content width, the same width, height, and side padding as "Continue" on the setup steps, and `lg` from the bottom like the "Continue" on steps 2 to 4 (a test compares them). On step 1 "Continue" sits higher, because Skip is under it. Skip and Get started open the name step; Next moves one page (200 ms, `easeOutCubic`; a jump with reduce motion).
 - Back: the system back gesture on pages 2 and 3 goes to the previous page; on page 1 it leaves the app. Back on the name step (button or gesture) returns to the tour on the page the user left.
 - Illustrations (decorative: no taps, skipped by screen readers, text scale held at 1.0 inside, drawn on a fixed `AppTourSize.canvas` and scaled to fit). Amounts are fixed demo values from the PRD 6.5 reference case, shown through `MoneyText`:
   - The mascot is the `guide_*` pictures (section 7), moved by `TourGuidePose` and `TourPeekPose`. Times are in `AppTourMotion`, sizes in `AppTourSize`. Everything stays inside the canvas, at every moment (a test checks the pixels).

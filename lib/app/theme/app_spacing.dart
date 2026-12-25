@@ -33,9 +33,6 @@ abstract final class AppSpacing {
   /// The button sits above the tab bar, so this clears both.
   static const double addButtonClearance = lg + addButtonSize + lg;
 
-  /// Widest a lone, centered button gets (the tour's "Get started").
-  static const double maxSingleButtonWidth = 280;
-
   /// Page indicator dot, and the wider pill of the current page.
   static const double pageDot = sm;
   static const double pageDotActive = xl;

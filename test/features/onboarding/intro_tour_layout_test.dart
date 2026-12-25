@@ -5,11 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trakki/app/app.dart';
+import 'package:trakki/app/theme/app_spacing.dart';
 import 'package:trakki/app/theme/app_text_styles.dart';
 import 'package:trakki/data/database/app_database.dart';
 import 'package:trakki/data/providers.dart';
 import 'package:trakki/features/onboarding/presentation/widgets/tour/tour_demo_frame.dart';
 import 'package:trakki/features/onboarding/presentation/widgets/tour/tour_page.dart';
+import 'package:trakki/shared/widgets/buttons/app_button.dart';
 
 import '../../data/test_harness.dart';
 import '../../support/app_test_cleanup.dart';
@@ -28,7 +30,7 @@ const List<String> _descriptions = [
 ];
 
 /// The intro tour's text sits in the same place on every page, so nothing
-/// jumps on a swipe.
+/// jumps on a swipe, and its last button matches the setup steps' button.
 void main() {
   late AppDatabase db;
 
@@ -145,6 +147,45 @@ void main() {
             reason: 'description, $reason',
           );
         }
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('${size.width.toInt()} x ${size.height.toInt()} at text '
+          'scale $scale: Get started matches Continue', (tester) async {
+        await launch(tester, size, scale);
+
+        Finder button(String label) => find.widgetWithText(AppButton, label);
+        EdgeInsetsGeometry? padding(String label) => tester
+            .widget<TextButton>(find.widgetWithText(TextButton, label))
+            .style
+            ?.padding
+            ?.resolve({});
+
+        for (var i = 1; i < _titles.length; i++) {
+          await tester.tap(find.text('Next'));
+          await settleDatabase(tester);
+        }
+        final getStarted = tester.getRect(button('Get started'));
+        final getStartedPadding = padding('Get started');
+        expect(getStarted.left, AppSpacing.screenPadding);
+        expect(getStarted.right, size.width - AppSpacing.screenPadding);
+        expect(size.height - getStarted.bottom, AppSpacing.lg);
+
+        // The first setup step: same size and sides. It sits higher there,
+        // because Skip is under it.
+        await tester.tap(button('Get started'));
+        await settleDatabase(tester);
+        final first = tester.getRect(button('Continue'));
+        expect(getStarted.size, first.size);
+        expect(getStarted.left, first.left);
+        expect(getStartedPadding, isNotNull);
+        expect(getStartedPadding, padding('Continue'));
+
+        // The second one has no Skip: exactly the same place.
+        await tester.tap(button('Continue'));
+        await settleDatabase(tester);
+        expect(find.text('Skip'), findsNothing);
+        expect(tester.getRect(button('Continue')), getStarted);
         expect(tester.takeException(), isNull);
       });
     }
