@@ -14,7 +14,7 @@ import 'package:trakki/domain/models/period_income.dart';
 import 'package:trakki/domain/repositories/period_income_repository.dart';
 import 'package:trakki/domain/templates/starter_templates.dart';
 import 'package:trakki/domain/usecases/finish_onboarding.dart';
-import 'package:trakki/domain/validators/input_validators.dart';
+import 'package:trakki/domain/validators/income_validator.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../support/intern_template.dart';
@@ -223,33 +223,44 @@ void main() {
     expect(saved.periodStartDay, 3);
   });
 
-  test('a failure midway saves nothing, and a retry works', () async {
-    // The template is applied, then the empty name fails validation.
-    const badIncome = OnboardingChoices(
-      currencyCode: 'USD',
-      periodStartDay: 3,
-      template: internTemplate,
-      income: IncomeDraft(
-        name: '  ',
-        payModel: PayModel.perDay,
-        amount: Money(70000),
-      ),
-    );
+  for (final (label, name, error) in [
+    ('an empty name', '  ', IncomeValidationError.nameEmpty),
+    ('a 31-character name', 'x' * 31, IncomeValidationError.nameTooLong),
+  ]) {
+    test('$label fails midway and saves nothing, and a retry works', () async {
+      // The template is applied, then the name fails validation.
+      final badIncome = OnboardingChoices(
+        currencyCode: 'USD',
+        periodStartDay: 3,
+        template: internTemplate,
+        income: IncomeDraft(
+          name: name,
+          payModel: PayModel.perDay,
+          amount: const Money(70000),
+        ),
+      );
 
-    await expectLater(
-      build().call(badIncome),
-      throwsInputValidation(ValidationError.nameEmpty),
-    );
+      await expectLater(
+        build().call(badIncome),
+        throwsA(
+          isA<IncomeValidationException>().having(
+            (e) => e.error,
+            'error',
+            error,
+          ),
+        ),
+      );
 
-    final saved = await settings.get();
-    expect(saved.onboardingDone, isFalse);
-    expect(saved.currencyCode, 'PHP');
-    expect(saved.periodStartDay, 1);
-    expect(await rowCount(), 0);
+      final saved = await settings.get();
+      expect(saved.onboardingDone, isFalse);
+      expect(saved.currencyCode, 'PHP');
+      expect(saved.periodStartDay, 1);
+      expect(await rowCount(), 0);
 
-    expect(await build().call(internWithJob), isTrue);
-    expect(await categories.watchActive().first, hasLength(4));
-  });
+      expect(await build().call(internWithJob), isTrue);
+      expect(await categories.watchActive().first, hasLength(4));
+    });
+  }
 
   test('a failure at the last step before the flag saves nothing', () async {
     final failing = _FailingPeriodIncome(periodIncome);

@@ -5,6 +5,7 @@ import '../../../../domain/models/app_settings.dart';
 import '../../../../domain/models/income_source.dart';
 import '../../../../domain/templates/starter_template.dart';
 import '../../../../domain/templates/starter_templates.dart';
+import '../../../../domain/validators/income_validator.dart';
 
 part 'onboarding_state.freezed.dart';
 
@@ -52,9 +53,10 @@ abstract class OnboardingState with _$OnboardingState {
     /// The amount each month, or the daily rate. Required to finish.
     Money? incomeAmount,
 
-    /// How many times the user tried to finish without an amount. The error
-    /// stays hidden until the first one, and each one scrolls to it.
-    @Default(0) int missingAmountTries,
+    /// How many times the user tried to finish with a field that is not
+    /// valid. A missing amount shows no error until the first one, and each
+    /// one scrolls to the first error.
+    @Default(0) int blockedTries,
     @Default(false) bool isSubmitting,
     @Default(false) bool submitFailed,
   }) = _OnboardingState;
@@ -62,8 +64,12 @@ abstract class OnboardingState with _$OnboardingState {
   /// The name field's hint, and the name saved when it is left blank.
   static const String defaultIncomeName = 'Salary';
 
+  /// The same limit as in Settings. Blank is fine here.
+  bool get incomeNameTooLong =>
+      IncomeValidator.name(incomeName) == IncomeValidationError.nameTooLong;
+
   bool get showAmountError =>
-      missingAmountTries > 0 && !(incomeAmount?.isPositive ?? false);
+      blockedTries > 0 && !(incomeAmount?.isPositive ?? false);
 
   static const int tourPageCount = 3;
 

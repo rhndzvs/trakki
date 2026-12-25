@@ -87,17 +87,17 @@ class OnboardingController extends Notifier<OnboardingState> {
   void setIncomeAmount(Money? amount) =>
       state = state.copyWith(incomeAmount: amount);
 
-  /// Saves everything, or shows the amount error when there is no amount
-  /// above zero. On failure nothing is saved and the screen shows an error;
-  /// on success the router moves to the app by itself.
+  /// Saves everything, or shows what to fix when the income name is too long
+  /// or there is no amount above zero. On failure nothing is saved and the
+  /// screen shows an error; on success the router moves to the app by itself.
   Future<void> finish() async {
     if (state.isSubmitting) {
       return;
     }
     final amount = state.incomeAmount;
-    if (amount == null || !amount.isPositive) {
+    if (amount == null || !amount.isPositive || state.incomeNameTooLong) {
       state = state.copyWith(
-        missingAmountTries: state.missingAmountTries + 1,
+        blockedTries: state.blockedTries + 1,
         submitFailed: false,
       );
       return;

@@ -454,10 +454,6 @@ void main() {
         BackupProblem.badValue,
       );
       _refusedAfter(
-        (f) => rowsIn(f, 'income_sources').first['name'] = 'x' * 31,
-        BackupProblem.badValue,
-      );
-      _refusedAfter(
         (f) => rowsIn(f, 'categories').first['unit_label'] = 'x' * 21,
         BackupProblem.badValue,
       );
@@ -469,6 +465,25 @@ void main() {
       rowsIn(file, 'categories').first['name'] = 'x' * 30;
       rowsIn(file, 'transactions').first['note'] = 'x' * 200;
       expect(_parse(encode(file)), isA<BackupValid>());
+    });
+
+    test('a long income name is shortened, but an empty one is refused', () {
+      for (final length in [30, 31, 200]) {
+        final file = fullFile();
+        rowsIn(file, 'income_sources').first['name'] = 'x' * length;
+        final result = _parse(encode(file));
+        expect(result, isA<BackupValid>(), reason: '$length');
+        final sources = (result as BackupValid).document.incomeSources;
+        expect(sources.first.name, 'x' * 30, reason: '$length');
+      }
+      _refusedAfter(
+        (f) => rowsIn(f, 'income_sources').first['name'] = '   ',
+        BackupProblem.badValue,
+      );
+      _refusedAfter(
+        (f) => rowsIn(f, 'income_sources').first['name'] = 7,
+        BackupProblem.badField,
+      );
     });
   });
 

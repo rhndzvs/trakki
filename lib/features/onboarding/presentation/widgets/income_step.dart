@@ -5,6 +5,7 @@ import '../../../../app/theme/app_motion.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/money/currencies.dart';
 import '../../../../domain/models/income_source.dart';
+import '../../../../domain/validators/income_validator.dart';
 import '../../../../shared/widgets/cards/choice_tile.dart';
 import '../../../../shared/widgets/display/section_header.dart';
 import '../../../../shared/widgets/feedback/warning_banner.dart';
@@ -22,21 +23,30 @@ class IncomeStep extends ConsumerStatefulWidget {
 }
 
 class _IncomeStepState extends ConsumerState<IncomeStep> {
+  static const String _nameTooLong =
+      'Keep the name to ${IncomeValidator.maxNameLength} characters or fewer.';
+
+  final GlobalKey _nameKey = GlobalKey();
   final GlobalKey _amountKey = GlobalKey();
 
-  /// Brings the amount error into view. On a small screen, at large text, or
-  /// above the keyboard it can be below the fold, and the button would seem
-  /// to do nothing.
-  void _showAmountError() {
+  /// Brings the first field with an error into view. On a small screen, at
+  /// large text, or above the keyboard it can be off screen, and the button
+  /// would seem to do nothing.
+  void _showFirstError() {
+    final nameTooLong = ref
+        .read(onboardingControllerProvider)
+        .incomeNameTooLong;
+    final key = nameTooLong ? _nameKey : _amountKey;
     // After the frame that adds the error under the field.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final field = _amountKey.currentContext;
+      final field = key.currentContext;
       if (field != null) {
         Scrollable.ensureVisible(
           field,
           duration: AppMotion.durationFor(field),
           curve: AppMotion.curve,
-          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+          // The field's end, where its error is.
+          alignment: 1,
         );
       }
     });
@@ -45,8 +55,8 @@ class _IncomeStepState extends ConsumerState<IncomeStep> {
   @override
   Widget build(BuildContext context) {
     ref.listen(
-      onboardingControllerProvider.select((s) => s.missingAmountTries),
-      (_, _) => _showAmountError(),
+      onboardingControllerProvider.select((s) => s.blockedTries),
+      (_, _) => _showFirstError(),
     );
     final state = ref.watch(onboardingControllerProvider);
     final controller = ref.read(onboardingControllerProvider.notifier);
@@ -56,12 +66,14 @@ class _IncomeStepState extends ConsumerState<IncomeStep> {
       children: [
         const StepHeading(title: 'Add your income'),
         AppTextField(
+          key: _nameKey,
           label: 'Name',
           hintText: OnboardingState.defaultIncomeName,
           value: state.incomeName,
           onChanged: controller.setIncomeName,
           textCapitalization: TextCapitalization.sentences,
           textInputAction: TextInputAction.next,
+          errorText: state.incomeNameTooLong ? _nameTooLong : null,
         ),
         const SizedBox(height: AppSpacing.sectionGap),
         const SectionHeader(title: 'How are you paid?'),

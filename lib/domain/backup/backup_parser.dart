@@ -349,7 +349,9 @@ abstract final class BackupParser {
       id: r.id(),
       createdAt: r.timestamp('created_at'),
       updatedAt: r.timestamp('updated_at'),
-      name: r.name('name', IncomeValidator.maxNameLength),
+      // Setup once saved names of any length, so a long one is shortened
+      // instead of refusing the user's own backup.
+      name: IncomeValidator.shortenName(r.name('name')),
       payModel: r.oneOf('pay_model', BackupValues.payModels),
       amountMinor: r.nonNegative('amount_minor'),
       archived: r.boolean('archived'),
@@ -382,7 +384,7 @@ abstract final class BackupParser {
       id: r.id(),
       createdAt: r.timestamp('created_at'),
       updatedAt: r.timestamp('updated_at'),
-      name: r.name('name', CategoryValidator.maxNameLength),
+      name: r.name('name', maxLength: CategoryValidator.maxNameLength),
       kind: r.oneOf('kind', BackupValues.categoryKinds),
       // Unknown icon and color keys are kept: screens fall back to a
       // default, and a newer app may have added keys this one lacks.
@@ -561,12 +563,13 @@ class _Row {
     return value;
   }
 
-  String name(String key, int maxLength) {
+  /// Not empty, and at most [maxLength] characters when it is given.
+  String name(String key, {int? maxLength}) {
     final trimmed = str(key).trim();
     if (trimmed.isEmpty) {
       fail(key, 'empty');
     }
-    if (trimmed.length > maxLength) {
+    if (maxLength != null && trimmed.length > maxLength) {
       fail(key, 'too long');
     }
     return map[key]! as String;

@@ -40,6 +40,25 @@ abstract final class IncomeValidator {
     return null;
   }
 
+  /// [name] cut to [maxNameLength], for a backup made before setup checked
+  /// the length. A name that fits comes back unchanged. The cut is between
+  /// whole characters, so it never leaves half of an emoji's two units.
+  static String shortenName(String name) {
+    final trimmed = name.trim();
+    if (trimmed.length <= maxNameLength) {
+      return name;
+    }
+    final kept = StringBuffer();
+    for (final rune in trimmed.runes) {
+      final character = String.fromCharCode(rune);
+      if (kept.length + character.length > maxNameLength) {
+        break;
+      }
+      kept.write(character);
+    }
+    return kept.toString().trimRight();
+  }
+
   /// The first broken rule for a new source, in field order, or null when
   /// it can be saved. [currentKey] is today's period.
   static IncomeValidationError? check({

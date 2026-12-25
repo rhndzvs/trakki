@@ -341,6 +341,40 @@ void main() {
     expect((await env.export()).settings.profileName, old);
   });
 
+  test('a long income name from an older setup is shortened, and nothing '
+      'else changes', () async {
+    final source = _Env();
+    await source.seedEverything();
+    final numbers = await source.numbers();
+    final internship = (await source.export()).incomeSources.singleWhere(
+      (s) => s.name == 'Internship',
+    );
+    // The repository has no length limit, as setup once had none.
+    await source
+        .read(incomeSourceRepositoryProvider)
+        .rename(internship.id, 'x' * 45);
+    final file = await source.export();
+
+    final target = _Env();
+    target.files.nextPick = _fileText(file);
+    final picked = await target.read(restoreBackupProvider).pick();
+    expect(picked, isA<RestorePicked>());
+    await target
+        .read(restoreBackupProvider)
+        .restore((picked as RestorePicked).document);
+
+    final expected = file.toJson();
+    ((expected['tables']! as JsonMap)[BackupTables.incomeSources]! as List)
+            .cast<JsonMap>()
+            .singleWhere((s) => s['id'] == internship.id)['name'] =
+        'x' * 30;
+    expect(_tables(await target.export()), expected['tables']);
+    expect(
+      (await target.numbers()).replaceAll('x' * 30, 'Internship'),
+      numbers,
+    );
+  });
+
   test(
     'all or nothing: a failure halfway leaves the old data intact',
     () async {

@@ -26,6 +26,29 @@ void main() {
     expect(check(name: 'a' * 31), IncomeValidationError.nameTooLong);
   });
 
+  group('shortenName', () {
+    test('a name that fits is unchanged', () {
+      for (final name in ['Salary', 'a' * 30, '  ${'a' * 30}  ']) {
+        expect(IncomeValidator.shortenName(name), name);
+      }
+    });
+
+    test('a longer one keeps its first 30 characters', () {
+      expect(IncomeValidator.shortenName('${'a' * 30}b'), 'a' * 30);
+      expect(IncomeValidator.shortenName('  ${'a' * 40}'), 'a' * 30);
+    });
+
+    test('no space is left at the cut', () {
+      expect(IncomeValidator.shortenName('${'a' * 29} bcd'), 'a' * 29);
+    });
+
+    test('an emoji at the cut is kept whole or left out', () {
+      // An emoji counts as two.
+      expect(IncomeValidator.shortenName('${'a' * 28}💰b'), '${'a' * 28}💰');
+      expect(IncomeValidator.shortenName('${'a' * 29}💰b'), 'a' * 29);
+    });
+  });
+
   test('amount must be more than zero', () {
     expect(check(amount: null), IncomeValidationError.amountNotPositive);
     expect(check(amount: Money.zero), IncomeValidationError.amountNotPositive);

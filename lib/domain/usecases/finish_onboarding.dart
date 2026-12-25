@@ -9,6 +9,7 @@ import '../repositories/settings_repository.dart';
 import '../repositories/transaction_runner.dart';
 import '../templates/starter_template.dart';
 import '../templates/template_applier.dart';
+import '../validators/income_validator.dart';
 
 /// The income source entered during onboarding.
 class IncomeDraft {
@@ -82,6 +83,10 @@ class FinishOnboarding {
     ).key;
     await _templates.apply(choices.template, periodKey);
     final income = choices.income;
+    final nameError = IncomeValidator.name(income.name);
+    if (nameError != null) {
+      throw IncomeValidationException(nameError);
+    }
     await _incomeSources.add(
       name: income.name,
       payModel: income.payModel,

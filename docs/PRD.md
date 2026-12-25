@@ -60,7 +60,7 @@ Primary persona: an intern who gets paid per day worked, supports family, commut
   2. Currency (default PHP; the list is in section 7).
   3. Budget period start day (default 1): the user taps a day from 1 to 28 on a calendar grid, with the hint "Tap the day you usually get paid." Below it, "Your budget month" shows the first and last day of the current period for that day, and "Starts again every 15th".
   4. Starter template. 50/30/20 is pre-selected. Each one says its percentages in words and shows them as a small bar in the category colors (Blank has no bar).
-  5. One income source: name, pay model, and amount or daily rate. The pay model starts on Fixed; the template never changes it. The amount or daily rate is required and must be more than zero: finishing without one shows an error and saves nothing. A name left blank is saved as "Salary".
+  5. One income source: name, pay model, and amount or daily rate. The pay model starts on Fixed; the template never changes it. The amount or daily rate is required and must be more than zero: finishing without one shows an error and saves nothing. The name is at most 30 characters, as in Settings (6.2), and a longer one saves nothing either. A name left blank is saved as "Salary".
 - Only the name step can be skipped. Skipping drops anything typed on it.
 - Back goes to the previous step and keeps every answer. From step 1 it returns to the tour.
 - There is no restore during onboarding. A user with a backup finishes setup first, then restores it in Settings (see 6.10).
@@ -230,6 +230,7 @@ Rules:
 - A restore **replaces all data**; it never merges. It is all or nothing: if anything fails, the phone keeps exactly what it had. Deleted transactions are not in a backup, so they do not come back.
 - Restoring is only in Settings. On a new phone, the user finishes setup first (6.1), then restores. The backup replaces everything entered in setup: name, currency, start day, categories, and income.
 - The profile name (6.13) is part of the backup. A backup made before the app had names restores in full and leaves no name. A name of up to 30 characters, from before the 15-character limit, still restores.
+- An income source name over 30 characters, which setup once allowed, is shortened to 30 when it is restored. No other value is ever changed to fit: a category name, unit label, or note that is too long still counts as damaged.
 - A file that is not a Trakki backup, is damaged, is over 20 MB, or comes from a newer app version is refused with a plain message, and nothing changes.
 - After a restore, every tab shows the restored data, and Budget, Activity, and Home go back to today's period.
 - **Export transactions (CSV)** makes a spreadsheet file of every transaction (Date, Type, Category, Amount, Note), oldest first, and opens the share sheet. With no transactions it says "No transactions to export yet." A CSV cannot be restored.

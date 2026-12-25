@@ -41,6 +41,8 @@ const List<String> _headings = [
 const String _saveFailed =
     "We couldn't finish setting up, and nothing was saved. Please try again.";
 
+const String _incomeNameTooLong = 'Keep the name to 30 characters or fewer.';
+
 /// Saving always fails.
 class _FailingFinish implements FinishOnboarding {
   @override
@@ -373,6 +375,32 @@ void main() {
     expect(source.amountMinor, 500000);
   });
 
+  testWidgets('step 5: a name over 30 characters shows an error and saves '
+      'nothing', (tester) async {
+    useScreen(tester);
+    await openSetup(tester);
+    await goToStep(tester, 5);
+    await tester.enterText(find.byType(TextField).at(1), '5000');
+
+    // The error shows while typing, before any tap.
+    await tester.enterText(find.byType(TextField).at(0), 'x' * 31);
+    await settleDatabase(tester);
+    expect(find.text(_incomeNameTooLong), findsOneWidget);
+
+    await tap(tester, 'Start tracking');
+    expectStep(5);
+    expect((await settings(tester))?.onboardingDone, isFalse);
+    expect(await sources(tester), isEmpty);
+
+    // Spaces around it do not count.
+    await tester.enterText(find.byType(TextField).at(0), ' ${'x' * 30} ');
+    await settleDatabase(tester);
+    expect(find.text(_incomeNameTooLong), findsNothing);
+    await tap(tester, 'Start tracking');
+    expect(find.byType(AppShell), findsOneWidget);
+    expect((await sources(tester)).single.name, 'x' * 30);
+  });
+
   for (final (payModel, error) in [
     ('Fixed', 'Enter an amount above zero.'),
     ('Per day', 'Enter a daily rate above zero.'),
@@ -680,6 +708,37 @@ void main() {
           find.text('Enter an amount above zero.'),
           tester.getRect(scroll),
         );
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('with a long name and no amount, every try scrolls to the '
+        'name first', (tester) async {
+      small(tester);
+      await openSetup(tester);
+      await goToStep(tester, 5);
+      await tester.enterText(find.byType(TextField).at(0), 'x' * 31);
+      await settleDatabase(tester);
+
+      final button = find.widgetWithText(AppButton, 'Start tracking');
+      final scroll = find.byType(SingleChildScrollView);
+      for (var attempt = 1; attempt <= 2; attempt++) {
+        // Down to the amount, where the name is out of sight.
+        await tester.drag(scroll, const Offset(0, -2000));
+        await settleDatabase(tester);
+        expect(
+          tester.getRect(find.text(_incomeNameTooLong)).bottom,
+          lessThan(tester.getRect(scroll).top),
+        );
+
+        await tester.tap(button);
+        await settleDatabase(tester);
+        expectInside(
+          tester,
+          find.text(_incomeNameTooLong),
+          tester.getRect(scroll),
+        );
+        expect(find.text('Enter an amount above zero.'), findsOneWidget);
       }
       expect(tester.takeException(), isNull);
     });
