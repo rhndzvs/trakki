@@ -14,16 +14,17 @@ abstract final class AppMotion {
 }
 
 /// The intro tour's illustrations (DESIGN.md section 10). Every time counts
-/// from the moment the page starts to play.
+/// from the moment the page starts to play. Each page plays once and then
+/// nothing runs: page 1 until [greetRest], page 2 until [peekEnd], and page 3
+/// until [gentleWaveEnd].
 abstract final class AppTourMotion {
   /// The cards on pages 2 and 3 play once for this long, then hold.
   static const Duration play = Duration(milliseconds: 3500);
 
-  /// One loop of the greeting on page 1.
-  static const Duration cycle = Duration(milliseconds: 5000);
-
-  /// She bobs, waves, and talks until here. Then the arm goes to rest.
+  /// Page 1: she bobs, waves, and talks until [greetEnd]. Then the arm goes
+  /// down, and from [greetRest] on she stands still.
   static const Duration greetEnd = Duration(milliseconds: 3000);
+  static const Duration greetRest = Duration(milliseconds: 3500);
 
   /// One bob, highest in its middle (0.5 s, 1.5 s, and 2.5 s).
   static const Duration bobPeriod = Duration(milliseconds: 1000);
@@ -37,20 +38,30 @@ abstract final class AppTourMotion {
   static const Duration talkStart = Duration(milliseconds: 300);
   static const Duration talkSwap = Duration(milliseconds: 300);
 
-  /// The bubble pops in at the start of the loop and out at its end.
+  /// The bubble pops in at the start and stays.
   static const Duration bubblePop = Duration(milliseconds: 250);
   static const Curve bubbleCurve = Curves.easeOutBack;
 
-  /// Page 2: she rises from behind the card once, then bobs.
+  /// Page 2: she rises from behind the card once, bobs [peekBobs] times, and
+  /// is still from [peekEnd] on.
   static const Duration riseStart = Duration(milliseconds: 200);
   static const Duration riseEnd = Duration(milliseconds: 700);
   static const Duration peekBobPeriod = Duration(milliseconds: 2000);
+  static const int peekBobs = 2;
+  static final Duration peekEnd = riseEnd + peekBobPeriod * peekBobs;
 
-  /// Page 3: a small, endless wave, and [hops] hops after the deposit.
+  /// Page 3: a small wave, and [hops] hops after the deposit. After the hops
+  /// the wave gets smaller, until the arm is at rest at [gentleWaveEnd]. That
+  /// is a whole number of half waves, so the arm gets there by itself.
   static const Duration gentleWavePeriod = Duration(milliseconds: 1600);
+  static const Duration gentleWaveEnd = Duration(milliseconds: 4000);
   static const double gentleWaveDegrees = 10;
   static const Duration hop = Duration(milliseconds: 350);
   static const int hops = 2;
+
+  /// "Get started": the last page fades into the first setup step.
+  static const Duration setupFade = Duration(milliseconds: 250);
+  static const Curve setupFadeCurve = AppMotion.curve;
 }
 
 /// The "You're all set!" screen (DESIGN.md section 10).

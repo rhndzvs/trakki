@@ -20,7 +20,7 @@ import 'welcome_demo.dart';
 /// The three intro pages before setup. The current page lives in
 /// `OnboardingController` (`tourPage`): swipes report it, and the Next and
 /// back actions change it there, which moves the pages. Only the current
-/// page plays its illustration.
+/// page plays its illustration, once.
 class IntroTour extends ConsumerStatefulWidget {
   const IntroTour({super.key});
 
@@ -89,6 +89,11 @@ class _IntroTourState extends ConsumerState<IntroTour> {
     return TourDemoFrame(
       child: TourPlayback(
         active: active,
+        end: switch (index) {
+          0 => AppTourMotion.greetRest,
+          1 => AppTourMotion.peekEnd,
+          _ => AppTourMotion.gentleWaveEnd,
+        },
         builder: (context, clock) => switch (index) {
           0 => WelcomeDemo(clock: clock),
           1 => PlanDemo(clock: clock),

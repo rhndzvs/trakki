@@ -15,6 +15,7 @@ import '../widgets/setup_progress.dart';
 import '../widgets/start_day_step.dart';
 import '../widgets/template_step.dart';
 import '../widgets/tour/intro_tour.dart';
+import '../widgets/tour/tour_setup_fade.dart';
 
 /// First run: the intro tour, then five setup steps with one question each.
 /// When it finishes, the router sees `onboardingDone` and opens
@@ -37,6 +38,11 @@ class OnboardingScreen extends ConsumerWidget {
     final isFirst = ref.watch(
       onboardingControllerProvider.select((s) => s.isFirstStep),
     );
+    final onLastTourPage = ref.watch(
+      onboardingControllerProvider.select(
+        (s) => s.tourPage == OnboardingState.tourPageCount - 1,
+      ),
+    );
     final controller = ref.read(onboardingControllerProvider.notifier);
     final isTour = step == OnboardingStep.tour;
 
@@ -53,7 +59,12 @@ class OnboardingScreen extends ConsumerWidget {
         // The tour pads each page itself, so swipes run edge to edge. A setup
         // step pads its parts, so the back button can reach the screen edge.
         padding: EdgeInsets.zero,
-        body: isTour ? const IntroTour() : _SetupStep(step: step),
+        body: TourSetupFade(
+          showTour: isTour,
+          fromLastPage: onLastTourPage,
+          tour: const IntroTour(),
+          setup: _SetupStep(step: step),
+        ),
       ),
     );
   }

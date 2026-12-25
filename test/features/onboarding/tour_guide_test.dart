@@ -66,28 +66,35 @@ void main() {
       expect(at(3400).mouthOpen, isFalse);
     });
 
-    test('the bubble pops in and out, and the loop replays', () {
+    test('the bubble pops in and stays, and nothing replays', () {
       expect(at(0).bubble, 0);
       expect(at(250).bubble, 1);
-      expect(at(4700).bubble, 1);
-      expect(at(4999).bubble, lessThan(0.01));
-      expect(at(5500).lift, at(500).lift);
-      expect(at(5500).armDegrees, at(500).armDegrees);
+      expect(at(3499).bubble, 1);
       expect(at(1000).happy, isFalse);
+      // The same frame as with reduce motion, for good.
+      for (final ms in [3500, 4999, 5500, 60000]) {
+        expect(at(ms), same(TourGuidePose.welcomeStill), reason: '$ms');
+      }
+      expect(TourGuidePose.welcomeStill.bubble, 1);
     });
   });
 
-  test('peek pose: rises once, then bobs with her paws on the edge', () {
+  test('peek pose: rises once, bobs twice, then holds the edge, still', () {
     expect(TourPeekPose.at(Duration.zero).risen, 0);
     expect(TourPeekPose.at(_ms(690)).pawsOut, isFalse);
     expect(TourPeekPose.at(_ms(700)).pawsOut, isTrue);
     expect(TourPeekPose.at(_ms(1700)).lift, closeTo(3, 0.001));
     expect(TourPeekPose.at(_ms(2700)).lift, closeTo(0, 0.001));
-    // Never goes back behind the card.
-    expect(TourPeekPose.at(const Duration(minutes: 1)).risen, 1);
+    expect(TourPeekPose.at(_ms(3700)).lift, closeTo(3, 0.001));
+    // No jump into the still frame, which she never leaves.
+    expect(TourPeekPose.at(_ms(4699)).lift, closeTo(0, 0.001));
+    for (final ms in [4700, 5700, 60000]) {
+      expect(TourPeekPose.at(_ms(ms)), same(TourPeekPose.still), reason: '$ms');
+    }
   });
 
-  test('track pose: two hops and happy eyes after the deposit lands', () {
+  test('track pose: two hops and happy eyes after the deposit lands, then '
+      'the wave ends', () {
     final landed = TrackDemo.depositLanded;
     TourGuidePose at(int afterMs) =>
         TourGuidePose.track(landed + _ms(afterMs), depositLanded: landed);
@@ -100,12 +107,69 @@ void main() {
     expect(at(350).lift, closeTo(0, 0.001));
     expect(at(525).lift, closeTo(8, 0.001));
     expect(at(701).lift, 0);
-    expect(at(60000).happy, isTrue);
-    // Still waving a minute later.
-    expect(
-      {for (var i = 0; i < 8; i++) at(60000 + i * 200).armDegrees}.length,
-      greaterThan(3),
+
+    // She waves up to the end of the hops. From there the arm goes to rest
+    // without a jump: less than 1 degree from one frame to the next.
+    TourGuidePose after(int ms) =>
+        TourGuidePose.track(_ms(ms), depositLanded: landed);
+    expect(after(400).armDegrees, closeTo(-10, 0.001));
+    expect(after(1200).armDegrees, closeTo(10, 0.001));
+    for (var ms = 3360; ms < 4100; ms += 16) {
+      expect(
+        after(ms + 16).armDegrees,
+        closeTo(after(ms).armDegrees, 1),
+        reason: '$ms',
+      );
+    }
+    for (final ms in [4000, 4400, 60000]) {
+      expect(after(ms), same(TourGuidePose.trackStill), reason: '$ms');
+    }
+    expect(TourGuidePose.trackStill.happy, isTrue);
+    expect(TourGuidePose.trackStill.armDegrees, 0);
+  });
+
+  testWidgets('playback: runs once to its end, and a rebuild never starts it '
+      'again', (tester) async {
+    late TourClock clock;
+    Widget page({required bool active, bool dark = false}) => MediaQuery(
+      data: MediaQueryData(
+        platformBrightness: dark ? Brightness.dark : Brightness.light,
+      ),
+      child: TourPlayback(
+        active: active,
+        end: _ms(4700),
+        builder: (_, c) {
+          clock = c;
+          return const SizedBox.shrink();
+        },
+      ),
     );
+
+    await tester.pumpWidget(page(active: true));
+    await tester.pump(_ms(4000));
+    expect(clock.elapsed.value, _ms(4000));
+    expect(clock.step.value, TourSteps.full);
+    expect(tester.binding.transientCallbackCount, 1);
+
+    // A late frame still ends on exactly the finished frame.
+    await tester.pump(_ms(900));
+    expect(clock.elapsed.value, _ms(4700));
+    expect(tester.binding.transientCallbackCount, 0);
+    expect(tester.binding.hasScheduledFrame, isFalse);
+
+    await tester.pumpWidget(page(active: true, dark: true));
+    await tester.pump(_ms(100));
+    expect(clock.elapsed.value, _ms(4700));
+    expect(tester.binding.transientCallbackCount, 0);
+
+    // Leaving rewinds it, and coming back plays it once more.
+    await tester.pumpWidget(page(active: false));
+    expect(clock.elapsed.value, Duration.zero);
+    await tester.pumpWidget(page(active: true));
+    expect(tester.binding.transientCallbackCount, 1);
+    await tester.pump(_ms(5000));
+    expect(clock.elapsed.value, _ms(4700));
+    expect(tester.binding.transientCallbackCount, 0);
   });
 
   group('drawn with the real font and pictures', () {

@@ -17,11 +17,9 @@ class TourGuidePose {
     this.bubble = 1,
   });
 
-  /// Page 1: bobs, waves, and talks, then rests until the loop replays.
-  factory TourGuidePose.welcome(Duration elapsed) {
-    final t = Duration(
-      microseconds: elapsed.inMicroseconds % AppTourMotion.cycle.inMicroseconds,
-    );
+  /// Page 1: bobs, waves, and talks once, then stands still.
+  factory TourGuidePose.welcome(Duration t) {
+    if (t >= AppTourMotion.greetRest) return welcomeStill;
     final sinceTalk = t - AppTourMotion.talkStart;
     return TourGuidePose(
       lift: t < AppTourMotion.greetEnd
@@ -37,21 +35,30 @@ class TourGuidePose {
     );
   }
 
-  /// Page 3: waves gently without end. From [depositLanded] on she has happy
-  /// eyes, and she hops twice.
+  /// Page 3: waves gently. From [depositLanded] on she has happy eyes, and
+  /// she hops twice. After the hops the wave gets smaller until she is still.
   factory TourGuidePose.track(
     Duration elapsed, {
     required Duration depositLanded,
   }) {
+    const waveEnd = AppTourMotion.gentleWaveEnd;
+    if (elapsed >= waveEnd) return trackStill;
     final since = elapsed - depositLanded;
     final happy = !since.isNegative;
     final hops = _share(since, AppTourMotion.hop);
+    final hopsEnd = depositLanded + AppTourMotion.hop * AppTourMotion.hops;
+    // Full size until the hops are done, then down to nothing.
+    final waveSize = _share(
+      waveEnd - elapsed,
+      waveEnd - hopsEnd,
+    ).clamp(0.0, 1.0);
     return TourGuidePose(
       lift: happy && hops < AppTourMotion.hops
           ? AppTourSize.hop * math.sin(math.pi * hops).abs()
           : 0,
       armDegrees:
           -AppTourMotion.gentleWaveDegrees *
+          waveSize *
           math.sin(
             2 * math.pi * _share(elapsed, AppTourMotion.gentleWavePeriod),
           ),
@@ -59,10 +66,10 @@ class TourGuidePose {
     );
   }
 
-  /// The finished frame of page 1 (reduce motion).
+  /// The finished frame of page 1, also the still one with reduce motion.
   static const TourGuidePose welcomeStill = TourGuidePose();
 
-  /// The finished frame of page 3 (reduce motion).
+  /// The finished frame of page 3, also the still one with reduce motion.
   static const TourGuidePose trackStill = TourGuidePose(happy: true);
 
   /// How far she is above her place, in dp. Her shadow stays put.
@@ -100,11 +107,7 @@ class TourGuidePose {
 
   static double _bubble(Duration t) {
     const pop = AppTourMotion.bubblePop;
-    if (t < pop) {
-      return AppTourMotion.bubbleCurve.transform(_share(t, pop));
-    }
-    final left = AppTourMotion.cycle - t;
-    return left < pop ? _share(left, pop) : 1;
+    return t < pop ? AppTourMotion.bubbleCurve.transform(_share(t, pop)) : 1;
   }
 }
 
@@ -113,8 +116,9 @@ class TourGuidePose {
 class TourPeekPose {
   const TourPeekPose({this.risen = 1, this.lift = 0, this.pawsOut = true});
 
-  /// Rises once from behind the card, then bobs without end.
+  /// Rises once from behind the card, bobs twice, then stays still.
   factory TourPeekPose.at(Duration elapsed) {
+    if (elapsed >= AppTourMotion.peekEnd) return still;
     final sinceRisen = elapsed - AppTourMotion.riseEnd;
     if (!sinceRisen.isNegative) {
       return TourPeekPose(
@@ -134,7 +138,7 @@ class TourPeekPose {
     );
   }
 
-  /// The finished frame (reduce motion).
+  /// The finished frame, also the still one with reduce motion.
   static const TourPeekPose still = TourPeekPose();
 
   /// 0 fully behind the card, 1 in her place.

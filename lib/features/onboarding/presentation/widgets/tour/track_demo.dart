@@ -18,7 +18,8 @@ import 'tour_playback.dart';
 import 'tour_steps.dart';
 
 /// Tour page 3: logging as you go, played once. The mascot stands beside the
-/// rows and keeps waving, and is happy once the deposit has landed.
+/// rows and waves. Once the deposit has landed she is happy, hops twice, and
+/// then stands still.
 class TrackDemo extends StatelessWidget {
   const TrackDemo({required this.clock, required this.today, super.key});
 

@@ -6,8 +6,8 @@ import 'tour_guide.dart';
 import 'tour_guide_pose.dart';
 import 'tour_playback.dart';
 
-/// Tour page 1: the mascot says "Hi!". She bobs, waves, and talks, then
-/// rests, and the loop replays.
+/// Tour page 1: the mascot says "Hi!". She bobs, waves, and talks
+/// once, then stands still beside the bubble.
 class WelcomeDemo extends StatelessWidget {
   const WelcomeDemo({required this.clock, super.key});
 

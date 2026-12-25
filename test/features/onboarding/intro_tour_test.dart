@@ -5,7 +5,10 @@ import 'package:trakki/app/app.dart';
 import 'package:trakki/data/database/app_database.dart';
 import 'package:trakki/data/providers.dart';
 import 'package:trakki/features/onboarding/presentation/widgets/tour/tour_demo_frame.dart';
+import 'package:trakki/features/onboarding/presentation/widgets/tour/tour_guide.dart';
 import 'package:trakki/features/onboarding/presentation/widgets/tour/tour_guide_peek.dart';
+import 'package:trakki/features/onboarding/presentation/widgets/tour/tour_guide_pose.dart';
+import 'package:trakki/features/onboarding/presentation/widgets/tour/tour_setup_fade.dart';
 import 'package:trakki/features/shell/presentation/app_shell.dart';
 
 import '../../data/test_harness.dart';
@@ -231,17 +234,152 @@ void main() {
   });
 
   group('playback (motion on)', () {
-    testWidgets('the cards play once and hold while she keeps moving, replay '
-        'on coming back, and stop when the page or the app goes away', (
+    TourGuidePose standing(WidgetTester tester) =>
+        tester.widget<TourGuide>(find.byType(TourGuide)).pose;
+
+    TourPeekPose peeking(WidgetTester tester) =>
+        tester.widgetList<TourGuidePeek>(find.byType(TourGuidePeek)).first.pose;
+
+    void expectNothingRuns(WidgetTester tester, String reason) {
+      expect(tester.binding.transientCallbackCount, 0, reason: reason);
+      expect(tester.binding.hasScheduledFrame, isFalse, reason: reason);
+    }
+
+    /// Taps [text], then lets [ms] pass from the frame after the tap.
+    Future<void> tapAndWait(WidgetTester tester, String text, int ms) async {
+      await tester.tap(find.text(text));
+      await tester.pump();
+      await tester.pump(Duration(milliseconds: ms));
+    }
+
+    double opacityOver(WidgetTester tester, String text) => tester
+        .widget<FadeTransition>(
+          find
+              .ancestor(
+                of: find.text(text),
+                matching: find.descendant(
+                  of: find.byType(TourSetupFade),
+                  matching: find.byType(FadeTransition),
+                ),
+              )
+              .last,
+        )
+        .opacity
+        .value;
+
+    /// Lets [ms] pass in small steps, so the bars, which take 200 ms to
+    /// follow each new amount, move as they do on a phone.
+    Future<void> play(WidgetTester tester, int ms) async {
+      for (var passed = 0; passed < ms; passed += 50) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    testWidgets('each page plays once, then nothing runs and she stands '
+        'still', (tester) async {
+      useScreen(tester);
+      await launch(tester);
+      expect(tester.binding.transientCallbackCount, greaterThan(0));
+      await tester.pump(const Duration(milliseconds: 3600));
+      expectNothingRuns(tester, 'page 1');
+      expect(standing(tester), same(TourGuidePose.welcomeStill));
+      expect(find.text('Hi!'), findsOneWidget);
+
+      await tapAndWait(tester, 'Next', 300);
+      expect(tester.binding.transientCallbackCount, greaterThan(0));
+      await play(tester, 4800);
+      expectNothingRuns(tester, 'page 2');
+      expect(peeking(tester), same(TourPeekPose.still));
+
+      await tapAndWait(tester, 'Next', 300);
+      expect(tester.binding.transientCallbackCount, greaterThan(0));
+      await play(tester, 4100);
+      expectNothingRuns(tester, 'page 3');
+      expect(standing(tester), same(TourGuidePose.trackStill));
+      expect(find.text('₱500.00'), findsOneWidget);
+
+      // Much later, still the same.
+      await tester.pump(const Duration(seconds: 30));
+      expectNothingRuns(tester, 'page 3, later');
+      expect(standing(tester), same(TourGuidePose.trackStill));
+    });
+
+    testWidgets('Get started fades into the name step, and a double tap '
+        'cannot skip it', (tester) async {
+      useScreen(tester);
+      await launch(tester);
+      await tapAndWait(tester, 'Next', 300);
+      await tapAndWait(tester, 'Next', 300);
+      final button = tester.getCenter(find.text('Get started'));
+
+      await tapAndWait(tester, 'Get started', 100);
+      // Both show, and together they make one full screen.
+      final tour = opacityOver(tester, _page3);
+      final setup = opacityOver(tester, _nameStep);
+      expect(tour, inExclusiveRange(0, 1));
+      expect(setup, inExclusiveRange(0, 1));
+      expect(tour + setup, moreOrLessEquals(1));
+
+      // Skip is where the button was, but not yet for taps.
+      await tester.tapAt(button);
+      await tester.pump(const Duration(milliseconds: 160));
+      await tester.pump();
+      expect(find.text(_page3), findsNothing);
+      expect(find.text(_nameStep), findsOneWidget);
+      expect(opacityOver(tester, _nameStep), 1);
+      expectNothingRuns(tester, 'after the fade');
+
+      // Now it can be used. The next step comes at once.
+      await tester.tap(find.text('Skip'));
+      await tester.pump();
+      expect(find.text(_nameStep), findsNothing);
+      expect(find.text('Which currency do you use?'), findsOneWidget);
+      expect(opacityOver(tester, 'Which currency do you use?'), 1);
+    });
+
+    testWidgets('going back during the fade shows the tour at once', (
       tester,
     ) async {
       useScreen(tester);
       await launch(tester);
-      expect(
-        tester.binding.transientCallbackCount,
-        greaterThan(0),
-        reason: 'page 1 plays',
-      );
+      await tapAndWait(tester, 'Next', 300);
+      await tapAndWait(tester, 'Next', 300);
+      await tapAndWait(tester, 'Get started', 100);
+
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      expect(find.text(_nameStep), findsNothing);
+      expect(opacityOver(tester, _page3), 1);
+    });
+
+    testWidgets('no fade from Skip on page 1, going back, or with reduce '
+        'motion', (tester) async {
+      useScreen(tester);
+      await launch(tester);
+
+      await tester.tap(find.text('Skip'));
+      await tester.pump();
+      expect(find.text(_page1), findsNothing);
+      expect(opacityOver(tester, _nameStep), 1);
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      expect(find.text(_nameStep), findsNothing);
+      expect(opacityOver(tester, _page1), 1);
+
+      reduceMotion(tester);
+      await tester.pump();
+      await tapAndWait(tester, 'Next', 0);
+      await tapAndWait(tester, 'Next', 0);
+      await tester.tap(find.text('Get started'));
+      await tester.pump();
+      expect(find.text(_page3), findsNothing);
+      expect(opacityOver(tester, _nameStep), 1);
+    });
+
+    testWidgets('a page plays again on coming back, and stops when the page '
+        'or the app goes away', (tester) async {
+      useScreen(tester);
+      await launch(tester);
 
       await tester.tap(find.text('Next'));
       // One frame to start the page change, then page 2 comes into view.
@@ -258,20 +396,12 @@ void main() {
       expect(find.text('₱2,800.00'), findsOneWidget);
       expect(find.text('₱2,100.00'), findsNWidgets(2));
 
-      // The cards never replay by themselves, but she keeps bobbing.
-      final lifts = <double>{};
+      // Nothing replays by itself.
       for (var i = 0; i < 40; i++) {
         await tester.pump(const Duration(milliseconds: 250));
         expect(find.text('₱2,100.00'), findsNWidgets(2), reason: 'held');
-        lifts.add(
-          tester
-              .widgetList<TourGuidePeek>(find.byType(TourGuidePeek))
-              .first
-              .pose
-              .lift,
-        );
       }
-      expect(lifts.length, greaterThan(2));
+      expectNothingRuns(tester, 'page 2');
 
       await tester.tap(find.text('Next'));
       await tester.pump();
@@ -309,6 +439,8 @@ void main() {
       await tester.tap(find.text('Get started'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
+      expect(find.text(_page3), findsNothing);
       expect(find.text(_nameStep), findsOneWidget);
       expect(tester.binding.transientCallbackCount, 0);
     });

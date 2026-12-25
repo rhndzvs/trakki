@@ -12,8 +12,8 @@ import 'tour_playback.dart';
 import 'tour_steps.dart';
 
 /// Tour page 2: a month's income split into categories, played once. The
-/// mascot rises from behind the income card and keeps bobbing with her paws
-/// on its edge.
+/// mascot rises from behind the income card, bobs twice, and stays there with
+/// her paws on its edge.
 class PlanDemo extends StatelessWidget {
   const PlanDemo({required this.clock, super.key});
 

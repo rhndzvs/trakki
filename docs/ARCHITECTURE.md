@@ -124,7 +124,8 @@ lib/
                               # (the two parts of start_day_step), template_split_bar.dart (the bar on
                               # template_step's cards), setup_progress.dart ("Step 1 of 5"),
                               # onboarding_actions.dart (the pinned buttons), and tour/
-                              # (intro_tour, tour_page, tour_controls, tour_playback (the one clock per page),
+                              # (intro_tour, tour_page, tour_controls, tour_playback (the one clock per page, stops at its end),
+                              # tour_setup_fade (the fade from "Get started" into step 1),
                               # tour_steps (time to whole steps, integer money), tour_demo_data, tour_demo_frame,
                               # tour_category_row, welcome_demo, plan_demo, track_demo, speech_bubble, and the mascot:
                               # tour_guide, tour_guide_peek, tour_guide_pose (time to pose), tour_guide_images)
