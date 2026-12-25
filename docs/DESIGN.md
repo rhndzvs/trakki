@@ -123,7 +123,7 @@ The same in both: `primary`, `onPrimary`, the Balance card's gradient, the other
 - Tests check every dark pair: text at least 4.5:1 on all three surfaces and on its container, category colors and the line around inputs at least 3:1. Disabled text is not held to this.
 - `primarySoft` is quiet on purpose (2.7:1 on a card). It never carries meaning alone: budget bars and the target line have a legend and stand beside `accent`.
 - The pictures are never edited. Only the mascot's ground shadow is drawn in `surface2` (`mascotShadow`), because its light grey would glow.
-- Known limits of the pictures: the pig's plum outline and curly tail nearly disappear on a dark screen, and the splash word "Trakki" is 3.9:1, enough for large text only.
+- Known limits of the pictures: the pig's plum outline nearly disappears on a dark screen (her curly tail is filled with pink, so it still shows), and the splash word "Trakki" is 3.9:1, enough for large text only.
 - To add a color, give it a light and a dark value in `AppPalette`, and add it to `test/app/theme/app_palette_test.dart`.
 
 ## 3. Typography
@@ -262,7 +262,7 @@ Starter registry (add more as needed): `wallet`, `piggyBank`, `bus`, `car`, `for
 `user` is the person icon in the profile circle, and `bell` is the notification button on Home. They are not category icons, so they are not in the registry.
 
 **The logo** is a soft pink pig with a dark plum outline, peeking over the word "Trakki" in `primary`. The pictures are finished files: do not redraw, recolor, or edit them.
-- `assets/brand/`: `pig_open`, `pig_happy`, `pig_arms`, and `coin` share one 1152 × 1152 canvas; `peek` and `letter_0` to `letter_5` share one 1200 × 960 canvas. Stack them at the same size and they line up. Only the splash uses them (section 10).
+- `assets/brand/`: `peek` and `letter_0` to `letter_5` share one 1200 × 960 canvas. Stack them at the same size and they line up. Only the splash uses them (section 10).
 - The mascot, only in the intro tour and on "You're all set!" (section 10): `guide_shadow`, `guide_base`, `guide_eyes_open`, `guide_eyes_happy`, `guide_mouth_smile`, `guide_mouth_open`, and `guide_arm` share one 1200 × 1360 canvas, stacked in that order. In dark, only `guide_shadow` is tinted as it is drawn (section 2.6). The arm turns around the point 66.7% across and 71.8% down. `guide_peek` is a separate 1200 × 960 picture. `guide_cheer_base`, `guide_cheer_arm_left`, and `guide_cheer_arm_right` are the celebrating mascot, on the same canvas as the standing one.
 - App icon (Android): the pig peeking over a `primary` band, on `primaryContainer`. Android 8 and later use the adaptive icon (`ic_launcher_foreground` over `ic_launcher_background`, cut to the phone's own shape); older versions use `ic_launcher.png`.
 - The `piggyBank` icon is still the one for savings and empty states.
@@ -343,26 +343,19 @@ Settings is not a tab. The profile circle on Home opens it, and Back returns to 
 ## 10. Screen notes
 
 **Splash** (`features/splash/`). Plays once per cold start over the whole app, which loads underneath. Background `surface0`. Times are in `AppSplashMotion`, sizes in `AppSplashSize`.
-- Android's own splash comes first: plain `surface0` (`#F7F7F8`, or `#111113` in dark) with no picture and no launcher icon. On Android 12 and later it follows the Appearance choice, on older versions the phone. It stays until all pictures and the saved settings (onboarding and Appearance) are ready, so Flutter's first frame is already in the chosen theme, also with reduce motion.
-- Which splash plays is chosen once per app start: the full animation while onboarding is not done, the short logo after that. If the settings are not ready 1 s after the pictures, the short logo plays, in the phone's theme until they are.
-- Full animation (3.45 s). The first frame is blank, like Android's splash:
+- Android's own splash comes first: plain `surface0` (`#F7F7F8`, or `#111113` in dark) with no picture and no launcher icon. On Android 12 and later it follows the Appearance choice, on older versions the phone. It stays until all pictures and the saved settings (they hold the Appearance choice) are ready, so Flutter's first frame is already in the chosen theme, also with reduce motion. If the settings are not ready 1 s after the pictures, the splash plays anyway, in the phone's theme until they are.
+- The same animation plays on every cold start, before and after onboarding. It takes 1 s and starts to move at once:
 
 | Time | What happens |
 |---|---|
-| 0 to 0.35 s | The standing pig (288 dp) hops up from below the screen to the center, with a slight overshoot |
-| 0.35 to 0.5 s | Still |
-| 0.5 to 0.95 s | The coin falls from above the screen, between the pig and its arms. When it lands, the pig turns happy |
-| 1.05 to 1.4 s | A 24 dp hop |
-| 1.45 to 1.7 s | The standing pig shrinks and fades out |
-| 1.65 to 2.0 s | The peeking pig rises with a slight overshoot, in a 300 × 240 dp box, cut off at 61% of its height so it comes from behind the word |
-| 1.65 to 2.25 s | The six letters bounce in one after another |
-| 2.25 to 3.25 s | The finished logo holds for 1 s |
-| 3.25 to 3.45 s | Fade out |
+| 0 to 0.35 s | The peeking pig rises with a slight overshoot, in a 300 × 240 dp box in the center of the screen, cut off at 61% of its height so it comes from behind the word |
+| 0 to 0.6 s | The six letters bounce in one after another |
+| 0.6 to 0.8 s | The finished logo holds |
+| 0.8 to 1.0 s | Fade out |
 
-- Short logo (0.8 s): the finished logo, the peeking pig over "Trakki", is there from the first frame and never moves. It holds for 0.6 s, then fades out over 0.2 s. The standing pig never shows.
-
+- Coming back from the background never replays it.
 - Taps never reach the app while it shows. A tap skips to the fade.
-- Reduce motion, in both cases: no movement and no fade. The finished logo shows for 0.6 s.
+- Reduce motion: no movement and no fade. The finished logo shows for 0.6 s.
 - Screen readers get one label, "Trakki". The app underneath is hidden from them until the splash is gone.
 
 **Startup.** Normally hidden behind the splash, and seen only if loading takes longer. While settings load, a plain `surface0` screen with a small spinner and nothing else, so neither onboarding nor the app flashes. If settings cannot load, an `EmptyState` with "Try again".
@@ -590,7 +583,7 @@ As built (`lib/shared/widgets/charts/`):
 - Animate progress bars, number changes, and sheet transitions. Nothing else, with four exceptions: the start day on setup step 3 (the selected circle and the two calendar pages fade to the new day, with the same duration and curve), and the splash, the intro tour, and "You're all set!", all below.
 - Switching between light and dark, by the phone or in Settings, is not animated: the whole app changes at once. Only the icons inside Flutter's own buttons take 200 ms to change color.
 - Respect the system "reduce motion" setting: `AppMotion.durationFor(context)` gives zero when it is on.
-- **The splash plays once per cold start** (section 10): the full animation, about 3.5 s with its fade, until onboarding is done, then a short still logo of 0.8 s. It never loops or replays, and a tap skips it. All its times and curves are in `AppSplashMotion` (`app_motion.dart`). With reduce motion it is a still picture for 0.6 s.
+- **The splash plays once per cold start** (section 10): the logo pops in, 1 s with its fade, the same before and after onboarding. It never loops or replays, and a tap skips it. All its times and curves are in `AppSplashMotion` (`app_motion.dart`). With reduce motion it is a still picture for 0.6 s.
 - **"You're all set!" loops the mascot's jump and plays confetti once** (section 10), built in Flutter code. One clock runs both, only in the foreground; coming back continues it. With reduce motion nothing runs.
 - **The onboarding intro tour is the only other place with looping illustration animations** (section 10). It waits until the splash no longer hides it. Each is built in Flutter code (no animation files or packages) and played by `TourPlayback`: one clock (a `Ticker`) per page, which hands out a `TourClock`. Its step plays the cards once over `AppTourMotion.play` (3.5 s) and then stays at the finished frame. Its elapsed time never ends and moves only the mascot; page 1 repeats every `AppTourMotion.cycle` (5 s). It runs only on the current page and while the app is in the foreground; it stops and rewinds when the page changes, the app goes to the background, or the widget is disposed. With reduce motion on, nothing runs and each page shows its finished frame. Progress becomes a whole step from 0 to 100 (`TourSteps`) before any amount is worked out, so money never passes through a `double` and the finished frame is exact. Charts stay unanimated.
 

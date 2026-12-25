@@ -7,7 +7,7 @@ import '../../../../app/theme/app_spacing.dart';
 import 'splash_images.dart';
 
 /// One moment of the splash (DESIGN.md section 10). At zero nothing is on
-/// screen, like the native splash; at [AppSplashMotion.total] it is the
+/// screen yet, like the native splash; at [AppSplashMotion.total] it is the
 /// finished lockup.
 class SplashScene extends StatelessWidget {
   const SplashScene({required this.images, required this.elapsed, super.key});
@@ -21,75 +21,19 @@ class SplashScene extends StatelessWidget {
     return (done / (end - start).inMicroseconds).clamp(0.0, 1.0);
   }
 
+  // The lockup keeps its size on a window smaller than the picture.
   @override
-  Widget build(BuildContext context) => Stack(
-    fit: StackFit.expand,
-    children: [
-      if (elapsed < AppSplashMotion.pigOutEnd)
-        _centered(
-          const Size.square(AppSplashSize.pig),
-          _standingPig(MediaQuery.sizeOf(context).height),
-        ),
-      if (elapsed >= AppSplashMotion.peekStart)
-        _centered(AppSplashSize.lockup, _lockup()),
-    ],
-  );
-
-  /// Keeps its size on a window smaller than the picture.
-  Widget _centered(Size size, Widget child) => OverflowBox(
+  Widget build(BuildContext context) => OverflowBox(
     minWidth: 0,
     minHeight: 0,
     maxWidth: double.infinity,
     maxHeight: double.infinity,
-    child: SizedBox.fromSize(size: size, child: child),
+    child: SizedBox.fromSize(size: AppSplashSize.lockup, child: _lockup()),
   );
-
-  Widget _standingPig(double screenHeight) {
-    final enter = AppSplashMotion.pigInCurve.transform(
-      _progress(Duration.zero, AppSplashMotion.pigInEnd),
-    );
-    final fall = AppSplashMotion.coinCurve.transform(
-      _progress(AppSplashMotion.coinStart, AppSplashMotion.coinLand),
-    );
-    final hop = _progress(AppSplashMotion.hopStart, AppSplashMotion.hopEnd);
-    final out = _progress(
-      AppSplashMotion.pigOutStart,
-      AppSplashMotion.pigOutEnd,
-    );
-    // This far from the center, a whole canvas is off the screen: above it
-    // for the coin, below it for the pig.
-    final offScreen = (screenHeight + AppSplashSize.pig) / 2;
-    final hopHeight = AppSplashSize.hop * math.sin(math.pi * hop);
-    final happy = elapsed >= AppSplashMotion.coinLand;
-
-    return Opacity(
-      opacity: 1 - out,
-      child: Transform.scale(
-        scale: 1 - (1 - AppSplashSize.pigOutScale) * out,
-        child: Transform.translate(
-          offset: Offset(0, offScreen * (1 - enter) - hopHeight),
-          child: Stack(
-            fit: StackFit.expand,
-            clipBehavior: Clip.none,
-            children: [
-              _SplashImage(happy ? images.pigHappy : images.pigOpen),
-              // Not before its fall: it would ride in with the pig.
-              if (elapsed >= AppSplashMotion.coinStart)
-                Transform.translate(
-                  offset: Offset(0, -offScreen * (1 - fall)),
-                  child: _SplashImage(images.coin),
-                ),
-              _SplashImage(images.pigArms),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 
   Widget _lockup() {
     final rise = AppSplashMotion.peekCurve.transform(
-      _progress(AppSplashMotion.peekStart, AppSplashMotion.peekEnd),
+      _progress(Duration.zero, AppSplashMotion.peekEnd),
     );
     final hidden = AppSplashSize.lockup.height * AppSplashSize.peekClip;
 
@@ -110,8 +54,7 @@ class SplashScene extends StatelessWidget {
   }
 
   Widget _letter(int index, ImageProvider image) {
-    final start =
-        AppSplashMotion.lettersStart + AppSplashMotion.letterStagger * index;
+    final start = AppSplashMotion.letterStagger * index;
     final progress = _progress(start, start + AppSplashMotion.letterDuration);
     final rise = AppSplashMotion.letterCurve.transform(progress);
     return Opacity(

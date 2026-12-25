@@ -8,35 +8,22 @@ import '../../../../app/theme/app_spacing.dart';
 /// size, which would take several times the memory.
 class SplashImages {
   SplashImages(double devicePixelRatio)
-    : _pigWidth = (AppSplashSize.pig * devicePixelRatio).ceil(),
-      _lockupWidth = (AppSplashSize.lockup.width * devicePixelRatio).ceil();
+    : _width = (AppSplashSize.lockup.width * devicePixelRatio).ceil();
 
   static const String folder = 'assets/brand';
   static const int letterCount = 6;
 
-  final int _pigWidth;
-  final int _lockupWidth;
+  final int _width;
 
-  late final ImageProvider pigOpen = _image('pig_open', _pigWidth);
-  late final ImageProvider pigHappy = _image('pig_happy', _pigWidth);
-  late final ImageProvider pigArms = _image('pig_arms', _pigWidth);
-  late final ImageProvider coin = _image('coin', _pigWidth);
-  late final ImageProvider peek = _image('peek', _lockupWidth);
+  late final ImageProvider peek = _image('peek');
   late final List<ImageProvider> letters = [
-    for (var i = 0; i < letterCount; i++) _image('letter_$i', _lockupWidth),
+    for (var i = 0; i < letterCount; i++) _image('letter_$i'),
   ];
 
-  List<ImageProvider> get _all => [
-    pigOpen,
-    pigHappy,
-    pigArms,
-    coin,
-    peek,
-    ...letters,
-  ];
+  List<ImageProvider> get _all => [peek, ...letters];
 
-  static ImageProvider _image(String name, int width) =>
-      ResizeImage(AssetImage('$folder/$name.png'), width: width);
+  ImageProvider _image(String name) =>
+      ResizeImage(AssetImage('$folder/$name.png'), width: _width);
 
   /// Finishes when every image is ready to draw. A picture that cannot load
   /// is skipped: it must never keep the app from opening.

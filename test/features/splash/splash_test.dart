@@ -27,7 +27,7 @@ DateTime _clock() => _now;
 
 const Size _screen = Size(360, 780);
 
-/// A splash picture by file name, for example `coin`.
+/// A splash picture by file name, for example `peek`.
 Finder _picture(String name) => find.byWidgetPredicate((widget) {
   if (widget is! Image) return false;
   final image = widget.image;
@@ -36,6 +36,31 @@ Finder _picture(String name) => find.byWidgetPredicate((widget) {
 });
 
 final Finder _splash = find.byType(SplashScene);
+
+/// Where every part of the finished logo sits: the center of the screen.
+final Rect _place = Rect.fromCenter(
+  center: _screen.center(Offset.zero),
+  width: 300,
+  height: 240,
+);
+
+/// Where the parts of the logo are now.
+Map<String, Rect> _logo(WidgetTester tester) => {
+  for (final name in ['peek', for (var i = 0; i < 6; i++) 'letter_$i'])
+    name: tester.getRect(_picture(name)),
+};
+
+/// How solid a letter is.
+double _letterOpacity(WidgetTester tester, int index) => tester
+    .widget<Opacity>(
+      find
+          .ancestor(
+            of: _picture('letter_$index'),
+            matching: find.byType(Opacity),
+          )
+          .first,
+    )
+    .opacity;
 
 void main() {
   setUp(() {
@@ -89,23 +114,22 @@ void main() {
 
   group('gate', () {
     /// The splash over one button. Returns how often the button was tapped.
-    /// [settings] stands for the saved onboarding setting.
+    /// [settingsReady] says when the saved settings are there.
     Future<int Function()> pumpGate(
       WidgetTester tester, {
-      bool onboardingDone = false,
-      ValueNotifier<bool?>? settings,
+      ValueNotifier<bool>? settingsReady,
     }) async {
       var taps = 0;
-      final setting = settings ?? ValueNotifier<bool?>(onboardingDone);
-      addTearDown(setting.dispose);
+      final ready = settingsReady ?? ValueNotifier(true);
+      addTearDown(ready.dispose);
       useScreen(tester);
       tester.binding.resetFirstFrameSent();
       await tester.pumpWidget(
         MaterialApp(
-          builder: (context, child) => ValueListenableBuilder<bool?>(
-            valueListenable: setting,
-            builder: (context, done, child) =>
-                SplashGate(onboardingDone: done, child: child!),
+          builder: (context, child) => ValueListenableBuilder<bool>(
+            valueListenable: ready,
+            builder: (context, isReady, child) =>
+                SplashGate(settingsReady: isReady, child: child!),
             child: child,
           ),
           home: Center(
@@ -116,7 +140,7 @@ void main() {
           ),
         ),
       );
-      if (setting.value != null) await waitForFirstFrame(tester);
+      if (ready.value) await waitForFirstFrame(tester);
       return () => taps;
     }
 
@@ -130,12 +154,6 @@ void main() {
       }
     }
 
-    /// Where the parts of the finished lockup are.
-    Map<String, Rect> lockup(WidgetTester tester) => {
-      for (final name in ['peek', for (var i = 0; i < 6; i++) 'letter_$i'])
-        name: tester.getRect(_picture(name)),
-    };
-
     /// How solid the whole splash is: below 1 only during the fade out.
     double splashOpacity(WidgetTester tester) => tester
         .widget<FadeTransition>(
@@ -146,196 +164,144 @@ void main() {
         .opacity
         .value;
 
-    void expectNoStandingPig() {
-      for (final name in ['pig_open', 'pig_happy', 'pig_arms', 'coin']) {
-        expect(_picture(name), findsNothing);
+    /// Every part is in its final place, up to a rounding error.
+    void expectFinished(WidgetTester tester) {
+      for (final rect in _logo(tester).values) {
+        expect(rect, rectMoreOrLessEquals(_place, epsilon: 0.01));
+      }
+      for (var i = 0; i < 6; i++) {
+        expect(_letterOpacity(tester, i), 1);
       }
     }
 
-    testWidgets('after onboarding: the finished logo, hold, fade out', (
+    test('takes at most 1 second', () {
+      expect(
+        AppSplashMotion.total + AppSplashMotion.fadeOut,
+        lessThanOrEqualTo(const Duration(seconds: 1)),
+      );
+    });
+
+    testWidgets('the logo pops in at once, holds, then fades out', (
       tester,
     ) async {
-      await pumpGate(tester, onboardingDone: true);
+      await pumpGate(tester);
 
-      // Finished, solid, and in place from the first frame.
-      final place = Rect.fromCenter(
-        center: const Offset(180, 390),
-        width: AppSplashSize.lockup.width,
-        height: AppSplashSize.lockup.height,
+      // The first frame: the pig is still behind the word, which is hidden.
+      expect(
+        _logo(tester)['peek']!.top,
+        greaterThanOrEqualTo(
+          _place.top + _place.height * AppSplashSize.peekClip,
+        ),
       );
-      final first = lockup(tester);
-      expect(first.values, everyElement(place));
-      expect(splashOpacity(tester), 1);
-      expectNoStandingPig();
-
-      // Nothing moves until 0.6 s.
-      for (var ms = 0; ms < 590; ms += 59) {
-        await tester.pump(const Duration(milliseconds: 59));
-        expect(lockup(tester), first);
-        expect(splashOpacity(tester), 1);
-        expectNoStandingPig();
+      for (var i = 0; i < 6; i++) {
+        expect(_letterOpacity(tester, i), 0);
       }
+
+      // One frame later both already move.
+      final start = _logo(tester);
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(_logo(tester)['peek']!.top, lessThan(start['peek']!.top));
+      expect(_letterOpacity(tester, 0), greaterThan(0));
+      expect(_letterOpacity(tester, 5), 0);
+
+      // 0.36 s: the pig is in place, and the last letter is still coming.
+      await tester.pump(const Duration(milliseconds: 344));
+      expect(
+        _logo(tester)['peek'],
+        rectMoreOrLessEquals(_place, epsilon: 0.01),
+      );
+      expect(_letterOpacity(tester, 5), lessThan(1));
+
+      // 0.61 s: finished. It holds, solid and still, until 0.8 s.
+      await tester.pump(const Duration(milliseconds: 250));
+      expectFinished(tester);
+      await tester.pump(const Duration(milliseconds: 180));
+      expectFinished(tester);
+      expect(splashOpacity(tester), 1);
 
       // Then the 0.2 s fade.
       await pumpPast(tester, const Duration(milliseconds: 10));
       await tester.pump(const Duration(milliseconds: 100));
       expect(splashOpacity(tester), moreOrLessEquals(0.5, epsilon: 0.05));
-      expect(lockup(tester), first);
+      expectFinished(tester);
       await pumpPast(tester, const Duration(milliseconds: 100));
       expect(_splash, findsNothing);
+      expect(find.text('Under the splash'), findsOneWidget);
     });
 
-    testWidgets('after onboarding: a tap skips the logo', (tester) async {
-      final taps = await pumpGate(tester, onboardingDone: true);
-      await tester.pump(const Duration(milliseconds: 200));
-      await tester.tapAt(const Offset(180, 390));
-      await tester.pump();
-      await pumpPast(tester, AppSplashMotion.fadeOut);
-      expect(_splash, findsNothing);
-      expect(taps(), 0);
-    });
-
-    for (final done in [true, false]) {
-      testWidgets('waits for a late setting (onboarding done: $done)', (
+    // The settings hold the theme, so an early frame could be in the wrong
+    // one.
+    for (final reduced in [false, true]) {
+      testWidgets('waits for late settings (reduce motion: $reduced)', (
         tester,
       ) async {
-        final setting = ValueNotifier<bool?>(null);
-        await pumpGate(tester, settings: setting);
+        if (reduced) reduceMotion(tester);
+        final ready = ValueNotifier(false);
+        await pumpGate(tester, settingsReady: ready);
         await loadPictures(tester);
         expect(tester.binding.sendFramesToEngine, isFalse);
 
-        setting.value = done;
+        ready.value = true;
         await tester.pump();
         expect(tester.binding.sendFramesToEngine, isTrue);
         await tester.pump();
-        await tester.pump(const Duration(milliseconds: 400));
-        expect(_picture('peek'), done ? findsOneWidget : findsNothing);
-        expect(_picture('pig_open'), done ? findsNothing : findsOneWidget);
+        expect(_letterOpacity(tester, 5), reduced ? 1 : 0);
         await tester.pumpAndSettle();
         expect(_splash, findsNothing);
       });
     }
 
-    // The settings hold the theme too, so an early frame could be in the
-    // wrong one.
-    testWidgets('reduce motion waits for a late setting too', (tester) async {
-      reduceMotion(tester);
-      final setting = ValueNotifier<bool?>(null);
-      await pumpGate(tester, settings: setting);
-      await loadPictures(tester);
-      expect(tester.binding.sendFramesToEngine, isFalse);
-
-      setting.value = true;
-      await tester.pump();
-      expect(tester.binding.sendFramesToEngine, isTrue);
-      await tester.pump();
-      expect(_picture('peek'), findsOneWidget);
-      await pumpPast(tester, AppSplashMotion.logoHold);
-      expect(_splash, findsNothing);
-    });
-
-    testWidgets('settings that never load end in the short logo', (
-      tester,
-    ) async {
-      await pumpGate(tester, settings: ValueNotifier<bool?>(null));
+    testWidgets('plays even when the settings never load', (tester) async {
+      await pumpGate(tester, settingsReady: ValueNotifier(false));
       await loadPictures(tester);
       expect(tester.binding.sendFramesToEngine, isFalse);
 
       await pumpPast(tester, AppSplashMotion.maxSettingsWait);
       expect(tester.binding.sendFramesToEngine, isTrue);
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(_picture('peek'), findsOneWidget);
+      expect(_letterOpacity(tester, 5), 0);
+      await tester.pump(const Duration(milliseconds: 610));
+      expectFinished(tester);
       await tester.pumpAndSettle();
       expect(_splash, findsNothing);
     });
 
-    testWidgets('a setting that changes later never replays it', (
-      tester,
-    ) async {
-      final setting = ValueNotifier<bool?>(false);
-      await pumpGate(tester, settings: setting);
-      await tester.pump(const Duration(milliseconds: 1000));
+    testWidgets('settings that change later never replay it', (tester) async {
+      final ready = ValueNotifier(true);
+      await pumpGate(tester, settingsReady: ready);
+      await tester.pump(const Duration(milliseconds: 610));
 
-      // Mid-animation: it keeps playing.
-      setting.value = true;
+      // While it plays: it keeps its place.
+      ready.value = false;
       await tester.pump();
-      expect(_picture('pig_happy'), findsOneWidget);
+      expectFinished(tester);
 
       await tester.pumpAndSettle();
       expect(_splash, findsNothing);
-      setting.value = false;
+      ready.value = true;
       await tester.pump();
       expect(_splash, findsNothing);
     });
 
-    testWidgets('first launch: starts blank, plays, then disappears', (
+    testWidgets('returning from the background never replays it', (
       tester,
     ) async {
       await pumpGate(tester);
+      await tester.pumpAndSettle();
+      expect(_splash, findsNothing);
 
-      // Blank, like the native splash: the pig is still below the screen.
-      const center = Offset(180, 390);
-      for (final name in ['pig_open', 'pig_arms']) {
-        expect(tester.getSize(_picture(name)), const Size.square(288));
-        expect(
-          tester.getRect(_picture(name)).top,
-          greaterThanOrEqualTo(_screen.height),
-        );
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+        await tester.pump();
+        expect(_splash, findsNothing);
       }
-      expect(_picture('coin'), findsNothing);
-      expect(_picture('pig_happy'), findsNothing);
-      expect(_picture('peek'), findsNothing);
-
-      // 0.1 s: on its way up, without the coin.
       await tester.pump(const Duration(milliseconds: 100));
-      final rising = tester.getCenter(_picture('pig_open')).dy;
-      expect(rising, lessThan(_screen.height));
-      expect(rising, greaterThan(center.dy));
-      expect(_picture('coin'), findsNothing);
-
-      // 0.36 s: in place.
-      await tester.pump(const Duration(milliseconds: 260));
-      for (final name in ['pig_open', 'pig_arms']) {
-        expect(tester.getCenter(_picture(name)), center);
-      }
-      expect(_picture('coin'), findsNothing);
-
-      // 0.51 s: the coin starts from above the screen.
-      await tester.pump(const Duration(milliseconds: 150));
-      expect(tester.getRect(_picture('coin')).bottom, lessThan(10));
-
-      // 1.0 s: the coin has landed and the pig is happy.
-      await tester.pump(const Duration(milliseconds: 490));
-      expect(tester.getCenter(_picture('coin')), center);
-      expect(_picture('pig_happy'), findsOneWidget);
-      expect(_picture('pig_open'), findsNothing);
-
-      // 1.225 s: the top of the hop.
-      await tester.pump(const Duration(milliseconds: 225));
-      expect(
-        tester.getCenter(_picture('pig_happy')).dy,
-        moreOrLessEquals(center.dy - AppSplashSize.hop, epsilon: 0.1),
-      );
-
-      // 2.26 s: the finished lockup.
-      await tester.pump(const Duration(milliseconds: 1035));
-      expectNoStandingPig();
-      final finished = lockup(tester);
-      for (final rect in finished.values) {
-        expect(rect.size, AppSplashSize.lockup);
-        expect(rect.center.dy, moreOrLessEquals(center.dy));
-      }
-
-      // It holds, solid and still, until 3.25 s.
-      await tester.pump(const Duration(milliseconds: 980));
-      expect(lockup(tester), finished);
-      expect(splashOpacity(tester), 1);
-
-      // Then the 0.2 s fade.
-      await pumpPast(tester, const Duration(milliseconds: 10));
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(_splash, findsOneWidget);
-      await pumpPast(tester, const Duration(milliseconds: 100));
       expect(_splash, findsNothing);
       expect(find.text('Under the splash'), findsOneWidget);
     });
@@ -359,24 +325,22 @@ void main() {
       expect(taps(), 1);
     });
 
-    for (final done in [true, false]) {
-      testWidgets('reduce motion shows the still lockup for 0.6 s '
-          '(onboarding done: $done)', (tester) async {
-        reduceMotion(tester);
-        await pumpGate(tester, onboardingDone: done);
+    testWidgets('reduce motion shows the finished logo, still, for 0.6 s', (
+      tester,
+    ) async {
+      reduceMotion(tester);
+      await pumpGate(tester);
 
-        final start = lockup(tester);
-        expectNoStandingPig();
+      expectFinished(tester);
+      await tester.pump(const Duration(milliseconds: 300));
+      expectFinished(tester);
+      await tester.pump(const Duration(milliseconds: 290));
+      expectFinished(tester);
+      expect(splashOpacity(tester), 1);
 
-        await tester.pump(const Duration(milliseconds: 300));
-        expect(lockup(tester), start);
-        await tester.pump(const Duration(milliseconds: 290));
-        expect(lockup(tester), start);
-
-        await pumpPast(tester, const Duration(milliseconds: 10));
-        expect(_splash, findsNothing);
-      });
-    }
+      await pumpPast(tester, const Duration(milliseconds: 10));
+      expect(_splash, findsNothing);
+    });
 
     testWidgets('screen readers get one "Trakki" and nothing underneath', (
       tester,
@@ -480,6 +444,39 @@ void main() {
       expect(find.byType(SplashGate), findsNothing);
     });
 
+    for (final done in [false, true]) {
+      testWidgets('plays the same animation (onboarding done: $done)', (
+        tester,
+      ) async {
+        if (done) {
+          await tester.runAsync(
+            () => LocalSettingsRepository(
+              db,
+              uuid: const Uuid(),
+              clock: _clock,
+            ).update(onboardingDone: true),
+          );
+        }
+        await launch(tester, showSplash: true);
+        await waitForFirstFrame(tester);
+
+        // The start, the middle, and the finished logo.
+        expect(_letterOpacity(tester, 0), 0);
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(_letterOpacity(tester, 0), 1);
+        expect(_letterOpacity(tester, 5), 0);
+        await tester.pump(const Duration(milliseconds: 410));
+        expect(_letterOpacity(tester, 5), 1);
+        for (final rect in _logo(tester).values) {
+          expect(rect, rectMoreOrLessEquals(_place, epsilon: 0.01));
+        }
+        await pumpPast(tester, const Duration(milliseconds: 190));
+        expect(_splash, findsOneWidget);
+        await pumpPast(tester, AppSplashMotion.fadeOut);
+        expect(_splash, findsNothing);
+      });
+    }
+
     testWidgets('does not replay when navigating', (tester) async {
       await tester.runAsync(
         () => LocalSettingsRepository(
@@ -491,11 +488,7 @@ void main() {
       await launch(tester, showSplash: true);
       await waitForFirstFrame(tester);
       expect(_splash, findsOneWidget);
-
-      // Onboarding is saved as done, so the still logo shows at once.
-      expect(_picture('peek'), findsOneWidget);
-      expect(_picture('pig_open'), findsNothing);
-      await pumpPast(tester, AppSplashMotion.logoHold);
+      await pumpPast(tester, AppSplashMotion.total);
       await pumpPast(tester, AppSplashMotion.fadeOut);
       expect(_splash, findsNothing);
       await settleDatabase(tester);
@@ -528,12 +521,9 @@ void main() {
       // The app has loaded underneath, but page 1 has not started playing.
       for (var i = 0; i < 24; i++) {
         await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-        await tester.pump(const Duration(milliseconds: 50));
+        await tester.pump(const Duration(milliseconds: 25));
       }
-      // Onboarding is not done, so this is the full animation: at 1.2 s the
-      // short logo would be gone.
       expect(_splash, findsOneWidget);
-      expect(_picture('pig_happy'), findsOneWidget);
       expect(elapsed(), Duration.zero);
 
       await tester.tapAt(const Offset(180, 390));

@@ -52,12 +52,12 @@ class TrakkiApp extends ConsumerWidget {
         value: AppSystemBars.styleFor(context.colors.brightness),
         child: showSplash
             ? Consumer(
-                // The same stream the router already loads, so choosing the
-                // splash costs no extra read.
+                // The same stream the router already loads, so waiting for
+                // the saved theme costs no extra read.
                 builder: (context, ref, child) => SplashGate(
-                  onboardingDone: ref.watch(
+                  settingsReady: ref.watch(
                     settingsStreamProvider.select(
-                      (settings) => settings.value?.onboardingDone,
+                      (settings) => settings.hasValue,
                     ),
                   ),
                   child: child!,

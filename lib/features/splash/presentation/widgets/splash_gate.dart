@@ -9,38 +9,23 @@ import 'splash_scene.dart';
 
 enum _Phase { loading, playing, fading, done }
 
-/// Which splash plays, chosen once per app start.
-enum _Style {
-  /// First launch: the whole animation.
-  full,
-
-  /// Every later start: the still logo, then the fade out.
-  logo,
-
-  /// Reduce motion: the still logo, with no fade.
-  still;
-
-  Duration get duration => switch (this) {
-    full => AppSplashMotion.total,
-    logo || still => AppSplashMotion.logoHold,
-  };
-}
-
 /// Plays the splash once over [child], the whole app (DESIGN.md section 10).
+/// It is the same on every app start. With reduce motion it is the still
+/// logo, with no fade.
 ///
 /// It sits above the router, so its state lasts for the whole app start and
 /// navigation never replays it. The app builds and loads its data underneath
 /// from the first moment.
 class SplashGate extends StatefulWidget {
   const SplashGate({
-    required this.onboardingDone,
+    required this.settingsReady,
     required this.child,
     super.key,
   });
 
-  /// False plays the full animation, true the short logo. Null while the
-  /// settings are loading. Changes after the splash has started do nothing.
-  final bool? onboardingDone;
+  /// False while the saved settings, which hold the theme, are loading.
+  /// Changes after the splash has started do nothing.
+  final bool settingsReady;
 
   final Widget child;
 
@@ -67,7 +52,6 @@ class _SplashGateState extends State<SplashGate> with TickerProviderStateMixin {
   bool _reduceMotion = false;
   bool _imagesReady = false;
   bool _firstFrameHeld = true;
-  _Style? _style;
   Timer? _settingsTimeout;
 
   @override
@@ -75,7 +59,7 @@ class _SplashGateState extends State<SplashGate> with TickerProviderStateMixin {
     super.initState();
     // Android keeps its own splash up until Flutter's first frame, so holding
     // that frame until the images and the settings are ready means nothing
-    // pops in, and neither the wrong splash nor the wrong theme ever shows.
+    // pops in, and the wrong theme never shows.
     WidgetsBinding.instance.deferFirstFrame();
   }
 
@@ -102,30 +86,20 @@ class _SplashGateState extends State<SplashGate> with TickerProviderStateMixin {
 
   void _startWhenReady() {
     if (!mounted || !_imagesReady || _phase != _Phase.loading) return;
-    // Reduce motion waits for the settings too: they also hold the theme.
-    switch (widget.onboardingDone) {
-      case null:
-        // Slow or failing settings must not keep the app from opening.
-        _settingsTimeout ??= Timer(
-          AppSplashMotion.maxSettingsWait,
-          () => _start(_reduceMotion ? _Style.still : _Style.logo),
-        );
-      case _ when _reduceMotion:
-        _start(_Style.still);
-      case true:
-        _start(_Style.logo);
-      case false:
-        _start(_Style.full);
+    if (widget.settingsReady) {
+      _start();
+    } else {
+      // Slow or failing settings must not keep the app from opening.
+      _settingsTimeout ??= Timer(AppSplashMotion.maxSettingsWait, _start);
     }
   }
 
-  void _start(_Style style) {
+  void _start() {
     _settingsTimeout?.cancel();
-    _timeline.duration = style.duration;
-    setState(() {
-      _style = style;
-      _phase = _Phase.playing;
-    });
+    _timeline.duration = _reduceMotion
+        ? AppSplashMotion.stillHold
+        : AppSplashMotion.total;
+    setState(() => _phase = _Phase.playing);
     _releaseFirstFrame();
     // Counts from the first visible frame, not from the end of loading.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -208,22 +182,16 @@ class _SplashGateState extends State<SplashGate> with TickerProviderStateMixin {
             color: context.colors.surface0,
             child: AnimatedBuilder(
               animation: _timeline,
-              builder: (context, _) => _scene(images),
+              builder: (context, _) => SplashScene(
+                images: images,
+                elapsed: _reduceMotion
+                    ? AppSplashMotion.total
+                    : AppSplashMotion.total * _timeline.value,
+              ),
             ),
           ),
         ),
       ),
     ),
   );
-
-  Widget _scene(SplashImages images) => switch (_style) {
-    // Not on screen yet: Android's splash is still up.
-    null => SplashScene(images: images, elapsed: Duration.zero),
-    _Style.full => SplashScene(
-      images: images,
-      elapsed: AppSplashMotion.total * _timeline.value,
-    ),
-    _Style.logo ||
-    _Style.still => SplashScene(images: images, elapsed: AppSplashMotion.total),
-  };
 }
