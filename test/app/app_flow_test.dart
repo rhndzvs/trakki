@@ -166,7 +166,7 @@ void main() {
     usePhoneScreen(tester);
     await _launch(tester, db);
     await _tap(tester, 'Skip');
-    expect(find.text('Your name (optional)'), findsOneWidget);
+    expect(find.text('Your name'), findsOneWidget);
 
     // Too long: an error, and Continue does nothing.
     await tester.enterText(find.byType(TextField), 'x' * 16);

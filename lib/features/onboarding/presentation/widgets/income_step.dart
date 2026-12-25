@@ -26,7 +26,7 @@ class IncomeStep extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const StepHeading(title: 'Add your income (optional)'),
+        const StepHeading(title: 'Add your income'),
         AppTextField(
           label: 'Name',
           hintText: 'Salary',

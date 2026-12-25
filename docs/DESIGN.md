@@ -360,11 +360,11 @@ Bottom navigation with four tabs, plus one add button.
 - The main button is pinned at the bottom and stays above the keyboard: "Continue", or "Start tracking" on the last step. The optional steps (1 and 5) have the text button "Skip" pinned under it, which drops what was typed on that step.
 - Back (button or gesture) goes to the previous step and keeps every answer; from step 1 it returns to the tour. Nothing is saved until step 5 is finished.
 
-1. "What should we call you?": a `ProfileNameField` "Your name (optional)". A name that is too long turns "Continue" off, but not "Skip".
+1. "What should we call you?": a `ProfileNameField` "Your name". A name that is too long turns "Continue" off, but not "Skip".
 2. "Which currency do you use?": the currencies as `ChoiceTile`s (PHP selected).
 3. "When does your budget month start?": "Pick the day each budget month begins, like your payday.", then a −/+ stepper (1 to 28).
 4. "Pick a starting plan": Blank, 50/30/20, and Intern starter as `ChoiceTile`s with a one-line description each.
-5. "Add your income (optional)": name, pay model (Fixed or Per day, Per day pre-selected when Intern starter is picked), and an `AmountField` labelled "Amount each month" or "Daily rate". "Start tracking" has a loading state. If saving fails, a `WarningBanner` at the end of the content scrolls into view and says nothing was saved.
+5. "Add your income": name, pay model (Fixed or Per day, Per day pre-selected when Intern starter is picked), and an `AmountField` labelled "Amount each month" or "Daily rate". "Start tracking" has a loading state. If saving fails, a `WarningBanner` at the end of the content scrolls into view and says nothing was saved.
 
 **Home** (`OverviewScreen` in the code). The profile circle and a greeting in place of a title. Then the getting-started card, until its steps are done. Then the Balance card, with the only big number on the screen. Then the date range selector, total income on its own row (not with This period), the other KPI cards in a two-column grid, then the four chart cards stacked vertically.
 

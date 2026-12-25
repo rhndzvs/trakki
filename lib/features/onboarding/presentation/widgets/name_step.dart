@@ -19,7 +19,7 @@ class NameStep extends ConsumerWidget {
       children: [
         const StepHeading(title: 'What should we call you?'),
         ProfileNameField(
-          label: 'Your name (optional)',
+          label: 'Your name',
           value: name,
           onChanged: controller.setProfileName,
         ),

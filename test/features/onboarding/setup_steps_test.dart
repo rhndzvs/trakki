@@ -31,7 +31,7 @@ const List<String> _headings = [
   'Which currency do you use?',
   'When does your budget month start?',
   'Pick a starting plan',
-  'Add your income (optional)',
+  'Add your income',
 ];
 
 const String _saveFailed =
