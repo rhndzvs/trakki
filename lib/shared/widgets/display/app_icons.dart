@@ -249,6 +249,12 @@ abstract final class AppIcons {
     fontPackage: _package,
     matchTextDirection: true,
   );
+  static const IconData trendUp = IconData(
+    0xe4ae,
+    fontFamily: _regular,
+    fontPackage: _package,
+    matchTextDirection: true,
+  );
 
   // Category registry (CategoryIconKeys). Also used elsewhere in the UI.
   static const IconData piggyBank = IconData(

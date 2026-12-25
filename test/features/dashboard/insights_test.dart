@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trakki/domain/templates/starter_templates.dart';
 import 'package:trakki/features/dashboard/presentation/screens/insights_screen.dart';
+import 'package:trakki/features/dashboard/presentation/widgets/balance_card.dart';
 import 'package:trakki/features/dashboard/presentation/widgets/custom_range_sheet.dart';
 import 'package:trakki/features/dashboard/presentation/widgets/insights_charts.dart';
 import 'package:trakki/features/dashboard/presentation/widgets/range_chips.dart';
@@ -289,7 +290,13 @@ void main() {
     // Dec 3 begins the next period: Home and Budget follow too.
     await comeBackAt(DateTime.utc(2026, 12, 3, 12));
     await h.goTo(tester, 'Home');
-    expect(find.text('Dec 3 - Jan 2, 2027'), findsOneWidget);
+    expect(find.text('Thursday, December 3'), findsOneWidget);
+    // No workdays yet, so nothing to compare.
+    expect(DashboardHarness.balance(tester), (
+      income: '₱0.00',
+      expenses: '₱0.00',
+    ));
+    expect(find.byType(BalancePill), findsNothing);
     await h.goTo(tester, 'Budget');
     expect(find.text('Dec 3 - Jan 2, 2027'), findsOneWidget);
   });

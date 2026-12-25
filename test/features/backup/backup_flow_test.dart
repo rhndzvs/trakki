@@ -271,7 +271,7 @@ void main() {
     await tapButton(tester, 'Go to Home');
 
     expect(find.byType(AppShell), findsOneWidget);
-    expect(find.text('Ben'), findsOneWidget);
+    expect(find.textContaining(', Ben!'), findsOneWidget);
     await goTo(tester, 'Budget');
     expect(find.text('Oct 25 - Nov 24, 2026'), findsOneWidget);
     expect(find.text('Needs'), findsOneWidget);
@@ -299,8 +299,8 @@ void main() {
     expect(find.text('Lunch'), findsOneWidget);
 
     await goTo(tester, 'Home');
-    expect(find.text('Ana'), findsOneWidget);
-    expect(find.text('Ben'), findsNothing);
+    expect(find.textContaining(', Ana!'), findsOneWidget);
+    expect(find.textContaining('Ben'), findsNothing);
     expect(find.text('₱15,000.00'), findsWidgets);
     expect(find.textContaining(r'$'), findsNothing);
 

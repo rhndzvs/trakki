@@ -180,7 +180,8 @@ void main() {
   testWidgets('add, change, then remove the name', (tester) async {
     usePhone(tester);
     await launch(tester);
-    expect(find.text('Good morning'), findsOneWidget);
+    expect(find.text('Friday, November 20'), findsOneWidget);
+    expect(find.text('Good morning!'), findsOneWidget);
     expect(inAvatar(find.byIcon(AppIcons.user)), findsOneWidget);
 
     await openProfile(tester);
@@ -192,8 +193,7 @@ void main() {
     expect(find.text('Name saved'), findsOneWidget);
     await back(tester);
     expectHome();
-    expect(find.text('Good morning'), findsOneWidget);
-    expect(find.text('ana'), findsOneWidget);
+    expect(find.text('Good morning, ana!'), findsOneWidget);
     expect(inAvatar(find.text('A')), findsOneWidget);
 
     await openProfile(tester);
@@ -208,7 +208,7 @@ void main() {
     await tapButton(tester, 'Save');
     expectSettings('Bea');
     await back(tester);
-    expect(find.text('Bea'), findsOneWidget);
+    expect(find.text('Good morning, Bea!'), findsOneWidget);
 
     await openProfile(tester);
     await tapButton(tester, 'Remove name');
@@ -216,8 +216,7 @@ void main() {
     expect(find.text('Name removed'), findsOneWidget);
     await back(tester);
     expectHome();
-    expect(find.text('Good morning'), findsOneWidget);
-    expect(find.text('Bea'), findsNothing);
+    expect(find.text('Good morning!'), findsOneWidget);
     expect(inAvatar(find.byIcon(AppIcons.user)), findsOneWidget);
   });
 
@@ -230,7 +229,7 @@ void main() {
     expectSettings(SettingsScreen.noNameLabel);
     await back(tester);
     expectHome();
-    expect(find.text('Ana'), findsNothing);
+    expect(find.text('Good morning!'), findsOneWidget);
   });
 
   testWidgets('a failed save says so and keeps what was typed', (tester) async {
@@ -269,7 +268,7 @@ void main() {
     expect(add, findsNothing);
     await back(tester);
     expectHome();
-    expect(find.text('Ana'), findsOneWidget);
+    expect(find.text('Good morning, Ana!'), findsOneWidget);
     expect(add, findsOneWidget);
 
     // The phone's own Back, and a tap on the Home tab.
@@ -294,9 +293,10 @@ void main() {
     usePhone(tester);
     await launch(tester, name: old);
     expect(tester.takeException(), isNull);
-    final name = paragraph(tester, old);
-    expect(name.didExceedMaxLines, isTrue); // one line with an ellipsis
-    expect(name.size.height, 28);
+    // Wrapped, never cut off.
+    final greeting = paragraph(tester, 'Good morning, $old!');
+    expect(greeting.didExceedMaxLines, isFalse);
+    expect(greeting.size.height, greaterThan(28));
 
     await openProfile(tester);
     expect(find.text(old), findsOneWidget);
@@ -312,15 +312,16 @@ void main() {
     expectSettings('W' * 15);
     await back(tester);
     expectHome();
-    expect(find.text('W' * 15), findsOneWidget);
+    expect(find.text('Good morning, ${'W' * 15}!'), findsOneWidget);
   });
 
-  testWidgets('the greeting is right after coming back to the app', (
+  testWidgets('the date and greeting are right after coming back to the app', (
     tester,
   ) async {
     usePhone(tester);
     await launch(tester, name: 'Ana');
-    expect(find.text('Good morning'), findsOneWidget);
+    expect(find.text('Friday, November 20'), findsOneWidget);
+    expect(find.text('Good morning, Ana!'), findsOneWidget);
 
     // The states a phone goes through, in order.
     void go(List<AppLifecycleState> states) =>
@@ -330,7 +331,7 @@ void main() {
       AppLifecycleState.hidden,
       AppLifecycleState.paused,
     ]);
-    now = DateTime(2026, 11, 20, 19);
+    now = DateTime(2026, 11, 21, 19);
     go([
       AppLifecycleState.hidden,
       AppLifecycleState.inactive,
@@ -338,31 +339,32 @@ void main() {
     ]);
     await h.settle(tester);
 
-    expect(find.text('Good evening'), findsOneWidget);
+    expect(find.text('Saturday, November 21'), findsOneWidget);
+    expect(find.text('Good evening, Ana!'), findsOneWidget);
   });
 
-  testWidgets('the greeting over the name, then the circle and the bell', (
+  testWidgets('the date over the greeting, then the circle and the bell', (
     tester,
   ) async {
-    usePhone(tester);
-    now = DateTime(2026, 11, 20, 13); // the longest greeting
+    usePhone(tester, width: 412);
     // No income, so the getting-started card shows under the header.
     await h.onboard(tester, income: null);
-    await launch(tester, name: 'Ana');
+    await launch(tester, name: 'Rhundei');
 
     final avatar = tester.getRect(find.byType(ProfileAvatar));
-    final greeting = tester.getRect(find.text('Good afternoon'));
-    final name = tester.getRect(find.text('Ana'));
-    expect(greeting.left, 16);
-    expect(greeting.height, 18); // one line
-    expect(name.left, greeting.left);
-    expect(name.top, greeting.bottom);
-    expect(paragraph(tester, 'Good afternoon').text.style, isSmallAndGrey);
-    expect(paragraph(tester, 'Ana').text.style, isLarge);
+    final date = tester.getRect(find.text('Friday, November 20'));
+    final greeting = tester.getRect(find.text('Good morning, Rhundei!'));
+    expect(date.left, 16);
+    expect(date.height, 18); // one line
+    expect(greeting.left, date.left);
+    expect(greeting.top, date.bottom);
+    expect(greeting.height, 28); // one line
+    expect(paragraph(tester, 'Friday, November 20').text.style, isSmallAndGrey);
+    expect(paragraph(tester, 'Good morning, Rhundei!').text.style, isLarge);
 
     final bell = tester.getRect(bellButton);
     expect(bell.size, const Size(48, 48));
-    expect(bell.right, 360 - 16);
+    expect(bell.right, 412 - 16);
     expect(avatar.size, const Size(48, 48));
     expect(avatar.right, bell.left);
     expect(bell.center.dy, avatar.center.dy);
@@ -372,11 +374,44 @@ void main() {
     expect(card.top - avatar.bottom, 24);
   });
 
-  testWidgets('without a name, the greeting is large', (tester) async {
-    usePhone(tester);
-    await launch(tester);
-    expect(paragraph(tester, 'Good morning').text.style, isLarge);
-  });
+  // The size is before the phone's text size setting, which always applies.
+  for (final (width, scale, name, check) in [
+    (412.0, 1.0, 'Rhundei', 'full size'),
+    (360.0, 1.0, 'Rhundei', 'smaller'),
+    (412.0, 1.15, 'Rhundei', 'smaller'),
+    (360.0, 1.0, 'Maximiliana', 'wraps'),
+    (360.0, 1.3, 'Rhundei', 'wraps'),
+  ]) {
+    testWidgets('$width dp at ${scale}x, name $name: the greeting $check', (
+      tester,
+    ) async {
+      usePhone(tester, width: width, textScale: scale);
+      now = DateTime(2026, 11, 20, 19);
+      await launch(tester, name: name);
+      final line = 'Good evening, $name!';
+      final greeting = paragraph(tester, line);
+      final size = greeting.text.style!.fontSize!;
+      final rows = greeting.size.height / (size * 1.4 * scale);
+
+      switch (check) {
+        case 'full size':
+          expect(size, 20);
+          expect(rows, closeTo(1, 0.05));
+        case 'smaller':
+          expect(size, inExclusiveRange(17, 20));
+          expect(rows, closeTo(1, 0.05));
+        case _:
+          expect(size, 17);
+          expect(rows, closeTo(2, 0.05));
+      }
+      expect(greeting.textScaler.scale(size), closeTo(size * scale, 0.01));
+      expectWholeWords(tester, line);
+      expect(
+        tester.getRect(find.text(line)).right,
+        lessThanOrEqualTo(tester.getRect(find.byType(ProfileAvatar)).left - 12),
+      );
+    });
+  }
 
   // Below the buttons only when a word would not fit beside them.
   for (final (scale, name, below) in [
@@ -384,7 +419,7 @@ void main() {
     (1.0, 'Ana', false),
     (1.0, 'W' * 15, true),
     (2.0, null, true),
-    (2.0, 'Ana', false),
+    (2.0, 'Ana', true), // "afternoon," at 2x
     (2.0, 'Maximiliana', true),
     (2.0, 'W' * 15, true),
   ]) {
@@ -396,27 +431,31 @@ void main() {
       expect(tester.takeException(), isNull);
 
       final avatar = tester.getRect(find.byType(ProfileAvatar));
-      final greeting = tester.getRect(find.text('Good afternoon'));
+      const dateText = 'Friday, November 20';
+      final line = name == null ? 'Good afternoon!' : 'Good afternoon, $name!';
+      final date = tester.getRect(find.text(dateText));
+      final greeting = tester.getRect(find.text(line));
+      expect(date.left, 16);
       expect(greeting.left, 16);
+      expect(greeting.top, date.bottom);
+      expect(greeting.right, lessThanOrEqualTo(320 - 16));
+      expect(paragraph(tester, line).didExceedMaxLines, isFalse);
       expect(avatar.size, const Size(48, 48));
-      expectWholeWords(tester, 'Good afternoon');
+      expectWholeWords(tester, dateText);
+      // Fifteen Ws are wider than the whole screen, so they break.
+      if (name != 'W' * 15) {
+        expectWholeWords(tester, line);
+      }
       final bell = tester.getRect(bellButton);
       expect(bell.size, const Size(48, 48));
       expect(bell.right, 320 - 16);
       expect(avatar.right, bell.left);
       expect(bell.center.dy, avatar.center.dy);
       if (below) {
-        expect(greeting.top, greaterThanOrEqualTo(avatar.bottom));
+        expect(date.top, greaterThanOrEqualTo(avatar.bottom));
       } else {
+        expect(date.right, lessThanOrEqualTo(avatar.left - 12));
         expect(greeting.right, lessThanOrEqualTo(avatar.left - 12));
-      }
-      if (name != null) {
-        final row = tester.getRect(find.text(name));
-        expect(row.overlaps(avatar), isFalse);
-        expect(row.overlaps(bell), isFalse);
-        expect(row.top, greeting.bottom);
-        expect(row.height, 28 * scale); // one line
-        expect(row.right, lessThanOrEqualTo(320 - 16));
       }
 
       await openProfile(tester);

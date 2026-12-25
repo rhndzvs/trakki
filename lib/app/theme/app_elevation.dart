@@ -15,4 +15,7 @@ enum AppSurfaceLevel {
 abstract final class AppElevation {
   /// The strength of the pressed overlays in `AppPalette`.
   static const double pressedOverlayOpacity = 0.08;
+
+  /// The strength of `AppPalette.dividerOnPrimary`.
+  static const double dividerOnPrimaryOpacity = 0.3;
 }

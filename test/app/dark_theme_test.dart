@@ -12,6 +12,7 @@ import 'package:trakki/domain/models/app_theme_mode.dart';
 import 'package:trakki/domain/models/transaction.dart';
 import 'package:trakki/domain/usecases/transaction_actions.dart';
 import 'package:trakki/features/dashboard/presentation/screens/profile_screen.dart';
+import 'package:trakki/features/dashboard/presentation/widgets/balance_card.dart';
 import 'package:trakki/features/dashboard/presentation/widgets/week_card.dart';
 import 'package:trakki/features/onboarding/presentation/widgets/tour/tour_guide_images.dart';
 import 'package:trakki/shared/widgets/charts/app_bar_chart.dart';
@@ -58,7 +59,19 @@ List<String> _lightLeftovers(WidgetTester tester) {
     if (_lightFills.contains(color)) found.add('$widget is filled with $color');
   }
 
+  // White with pink text in both themes, like the card it is on. Home stays
+  // loaded, offstage, behind a screen opened from it.
+  final pill = tester
+      .widgetList(
+        find.descendant(
+          of: find.byType(BalancePill, skipOffstage: false),
+          matching: find.byWidgetPredicate((_) => true, skipOffstage: false),
+          skipOffstage: false,
+        ),
+      )
+      .toSet();
   for (final widget in tester.allWidgets) {
+    if (pill.contains(widget)) continue;
     switch (widget) {
       case Material(:final color, :final shape):
         fill(widget, color);

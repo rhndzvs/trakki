@@ -18,4 +18,9 @@ void main() {
       expect(Greeting.forHour(hour), greeting);
     });
   }
+
+  test('the whole line, with and without a name', () {
+    expect(Greeting.line(19, 'Ana'), 'Good evening, Ana!');
+    expect(Greeting.line(19, null), 'Good evening!');
+  });
 }

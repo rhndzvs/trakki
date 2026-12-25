@@ -13,4 +13,9 @@ abstract final class Greeting {
     }
     return hour < _afternoonStart ? 'Good morning' : 'Good afternoon';
   }
+
+  /// Home's whole greeting: `Good evening, Ana!`, or `Good evening!`
+  /// without a [name].
+  static String line(int hour, String? name) =>
+      name == null ? '${forHour(hour)}!' : '${forHour(hour)}, $name!';
 }

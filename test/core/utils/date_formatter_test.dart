@@ -48,6 +48,12 @@ void main() {
     );
   });
 
+  test('today and a month are written in full', () {
+    final date = DateTime.utc(2026, 12, 26);
+    expect(DateFormatter.today(date), 'Saturday, December 26');
+    expect(DateFormatter.monthName(date), 'December');
+  });
+
   test('ordinal for every day a budget month can start on', () {
     expect(
       [for (var day = 1; day <= 28; day++) DateFormatter.ordinal(day)],

@@ -9,11 +9,12 @@ import '../providers/dashboard_providers.dart';
 import '../widgets/balance_card.dart';
 import '../widgets/getting_started_card.dart';
 import '../widgets/home_header.dart';
+import '../widgets/recent_card.dart';
 import '../widgets/where_it_went_card.dart';
 
 /// The Home tab: a greeting (PRD 6.13), first steps until they are done
-/// (PRD 6.11), this period's balance (PRD 6.12), and where its money went
-/// (PRD 6.8).
+/// (PRD 6.11), this period's balance (PRD 6.12), where its money went, and
+/// its latest transactions (PRD 6.8).
 class OverviewScreen extends ConsumerWidget {
   const OverviewScreen({super.key});
 
@@ -96,7 +97,7 @@ class _OverviewList extends StatelessWidget {
             const SizedBox(height: AppSpacing.sectionGap),
           BalanceCard(
             balance: view.balance,
-            period: view.currentPeriod,
+            change: view.balanceChange,
             formatter: view.formatter,
           ),
           if (view.currentTotals.isNotEmpty) ...[
@@ -105,6 +106,10 @@ class _OverviewList extends StatelessWidget {
               totals: view.currentTotals,
               formatter: view.formatter,
             ),
+          ],
+          if (view.recent.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.sectionGap),
+            RecentCard(recent: view.recent, formatter: view.formatter),
           ],
         ],
       ],

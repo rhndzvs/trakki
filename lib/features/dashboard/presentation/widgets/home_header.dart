@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../app/theme/app_text_styles.dart';
+import '../../../../core/utils/date_formatter.dart';
 import '../../../../data/providers.dart';
 import '../../../../domain/calculators/greeting.dart';
 import '../../../../shared/widgets/buttons/app_icon_button.dart';
@@ -15,8 +17,8 @@ import '../../../settings/presentation/screens/settings_screen.dart';
 import '../providers/dashboard_providers.dart';
 import '../screens/notifications_screen.dart';
 
-/// Home's title: a greeting for the phone's local time over the name, then
-/// the profile circle, which opens Settings (PRD 6.13), and the notification
+/// Home's title: today's date over a greeting for the phone's local time,
+/// then the profile circle, which opens Settings (PRD 6.13), and the notification
 /// bell (PRD 6.14).
 ///
 /// Not an app bar: that is one line of fixed height, and large text needs
@@ -68,7 +70,8 @@ class _HomeHeaderState extends ConsumerState<HomeHeader> {
       settingsStreamProvider.select((s) => s.value?.profileName),
     );
     final now = ref.watch(clockProvider)().toLocal();
-    final greeting = Greeting.forHour(now.hour);
+    final date = DateFormatter.today(now);
+    final greeting = Greeting.line(now.hour, name);
     // None while Home loads or fails: the bell never claims what it does
     // not know.
     final alertCount = ref.watch(
@@ -89,7 +92,6 @@ class _HomeHeaderState extends ConsumerState<HomeHeader> {
       mainAxisSize: MainAxisSize.min,
       children: [avatar, bell],
     );
-    final text = _GreetingText(greeting: greeting, name: name);
     return Padding(
       padding: const EdgeInsets.only(
         top: AppSpacing.xs,
@@ -98,20 +100,36 @@ class _HomeHeaderState extends ConsumerState<HomeHeader> {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final besideWidth = constraints.maxWidth - _buttonsWidth;
+          final headline = context.textStyles.headline;
+          TextStyle sized(double size) => headline.copyWith(fontSize: size);
+
+          // The largest size that keeps the greeting on one row of [width],
+          // or the smallest one, which then wraps.
+          Widget textFor(double width) {
+            var size = headline.fontSize!;
+            while (size > AppTextStyles.greetingMinSize &&
+                _measure(context, greeting, sized(size)).row > width) {
+              size -= AppTextStyles.greetingStep;
+            }
+            return _GreetingText(
+              date: date,
+              greeting: greeting,
+              greetingStyle: sized(size),
+            );
+          }
+
           final longestWord = math.max(
-            _longestWord(
+            _measure(context, date, context.textStyles.bodySmall).word,
+            _measure(
               context,
               greeting,
-              _GreetingText.greetingStyle(context, name),
-            ),
-            name == null
-                ? 0.0
-                : _longestWord(context, name, context.textStyles.headline),
+              sized(AppTextStyles.greetingMinSize),
+            ).word,
           );
           if (longestWord <= besideWidth) {
             return Row(
               children: [
-                Expanded(child: text),
+                Expanded(child: textFor(besideWidth)),
                 const SizedBox(width: AppSpacing.md),
                 buttons,
               ],
@@ -124,7 +142,7 @@ class _HomeHeaderState extends ConsumerState<HomeHeader> {
             children: [
               Align(alignment: AlignmentDirectional.centerEnd, child: buttons),
               const SizedBox(height: AppSpacing.sm),
-              text,
+              textFor(constraints.maxWidth),
             ],
           );
         },
@@ -132,8 +150,9 @@ class _HomeHeaderState extends ConsumerState<HomeHeader> {
     );
   }
 
-  /// Width of the widest word of [text] at the user's text size.
-  static double _longestWord(
+  /// How wide [text] is on one row, and its widest word, both at the user's
+  /// text size.
+  static ({double row, double word}) _measure(
     BuildContext context,
     String text,
     TextStyle style,
@@ -146,41 +165,33 @@ class _HomeHeaderState extends ConsumerState<HomeHeader> {
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context),
     )..layout();
-    final width = painter.minIntrinsicWidth;
+    final widths = (row: painter.width, word: painter.minIntrinsicWidth);
     painter.dispose();
-    return width;
+    return widths;
   }
 }
 
 class _GreetingText extends StatelessWidget {
-  const _GreetingText({required this.greeting, required this.name});
+  const _GreetingText({
+    required this.date,
+    required this.greeting,
+    required this.greetingStyle,
+  });
 
+  final String date;
   final String greeting;
-  final String? name;
-
-  /// Small and grey over a name, large without one.
-  static TextStyle greetingStyle(BuildContext context, String? name) =>
-      name == null ? context.textStyles.headline : context.textStyles.bodySmall;
+  final TextStyle greetingStyle;
 
   @override
-  Widget build(BuildContext context) {
-    final name = this.name;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Semantics(
-          header: true,
-          child: Text(greeting, style: greetingStyle(context, name)),
-        ),
-        if (name != null)
-          Text(
-            name,
-            style: context.textStyles.headline,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(date, style: context.textStyles.bodySmall),
+      Semantics(
+        header: true,
+        child: Text(greeting, style: greetingStyle),
+      ),
+    ],
+  );
 }

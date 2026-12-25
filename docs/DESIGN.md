@@ -25,8 +25,8 @@ The app is neutral: white cards on a light grey screen, or charcoal cards on a n
 
 | Token | Hex | Use |
 |---|---|---|
-| `primary` | `#C93B73` | Fills with white on them: buttons, selected chips, the Add button, the selected calendar day, a switch that is on, the middle of the Balance card's gradient. The same in dark |
-| `onPrimary` | `#FFFFFF` | Text and icons on `primary` |
+| `primary` | `#C93B73` | Fills with white on them: buttons, selected chips, the Add button, the selected calendar day, a switch that is on, the lighter end of the Balance card's gradient. Also the text in that card's white pill, in both themes. The same in dark |
+| `onPrimary` | `#FFFFFF` | Text and icons on `primary`, and the fill of the Balance card's pill. At 30% (`dividerOnPrimary`), the line between Income and Expenses on that card |
 | `accent` | `#C93B73` | Pink directly on a surface: links, text buttons, the active tab, focus, check marks, progress bars, chart bars and lines, the active page dot. The same as `primary` in light, lighter in dark |
 | `primarySoft` | `#F8B4CB` | The "piggy pink". Illustrations, chart fills, highlights |
 | `primaryContainer` | `#FCE4EC` | Selected cards, segments, and icons, tonal buttons, soft backgrounds |
@@ -144,7 +144,7 @@ Defined in `lib/app/theme/app_text_styles.dart`.
 
 Rules:
 
-- Use only these seven styles.
+- Use only these seven styles. Home's greeting is a `headline` that may shrink to 17 sp to stay on one row (section 10).
 - Amounts use `bodyStrong` or larger. Turn on tabular figures for money text if the font supports it, so digits line up in lists.
 - Sentence case everywhere. No ALL CAPS.
 - Do not go below 12 sp.
@@ -216,10 +216,10 @@ Rules:
 Buttons never get borders.
 
 **The one gradient: Home's Balance card.** It is still, and nothing else in the app has a gradient (a test checks that).
-- The whole card goes from `balanceDeep` at the bottom left to `primary` at 0.55 and beyond. White on it is 4.8:1 or more.
-- `balanceLight` and a soft diagonal streak of white (22% at its middle, nothing at its sides) show only in the top right corner, beside the title and dates.
-- White text on that light area fails 4.5:1, so it stays empty: the title and dates never enter the card's right third, and the light fades to nothing at its left edge and before the balance starts. At large text the dates wrap and the corner grows with them.
-- All text and icons on the card are full-strength `onPrimary`; status colors and faded text are too hard to read there. A test draws the card and checks every pixel behind them.
+- The whole card goes from `balanceDeep` (up to 0.25) at the bottom left to `primary` at the top right. White on it is 4.8:1 or more.
+- The shine starts in the top right corner: `balanceLight`, with a soft diagonal streak of white (22% at its middle, nothing at its sides), goes to `primary` in a circle, then fades out. With everyday amounts it covers about half the card.
+- White text on anything lighter than `primary` fails 4.5:1, so the light circle always ends before the nearest text or icon (`BalanceShinePainter`). It reaches at most half the card's width, and less when long amounts or large text come closer. Only the fade, which is never lighter than `primary`, goes behind text.
+- Text and icons right on the card are full-strength `onPrimary`; status colors and faded text are too hard to read there. A test draws the card and checks every pixel behind them. The one exception is the pill: `primary` text on an `onPrimary` fill (4.8:1), in both themes.
 
 The ground under the intro tour's mascot is part of her pictures, not a shadow drawn by the app.
 
@@ -327,7 +327,7 @@ Bottom navigation with four tabs, plus one add button.
 
 | Tab | Icon | Content |
 |---|---|---|
-| Home | `house` | Getting-started steps, Balance, and "Where it went", for the current period |
+| Home | `house` | Getting-started steps, Balance, "Where it went", and "Recent", for the current period |
 | Budget | `wallet` | Income, allocations, and category tracking for the selected period |
 | Activity | `receipt` | Transaction list |
 | Insights | `chartBar` | This week's spending by day, then figures and charts for a range of periods |
@@ -419,16 +419,18 @@ Settings is not a tab. The profile circle on Home opens it, and Back returns to 
 - In the background everything pauses, and it continues on return. Reduce motion: she stands still, with no confetti. Screen readers get only the headline and the button.
 - The layout ignores the keyboard, which may still be closing from step 5, so nothing moves.
 
-**Home** (`OverviewScreen` in the code). A greeting, the profile circle, and the bell in place of a title. Then the getting-started card, until its steps are done. Then the Balance card, with the only big number on the screen, then "Where it went". Everything is for the current period.
+**Home** (`OverviewScreen` in the code). A greeting, the profile circle, and the bell in place of a title. Then the getting-started card, until its steps are done. Then the Balance card, with the only big number on the screen, then "Where it went", then "Recent". Everything is for the current period.
 
 What is built:
-- Header (`HomeHeader`, rules in PRD 6.13): on the left the greeting in `bodySmall`, `textSecondary`, announced as a heading, over the name in `headline` (one line, then ellipsis). Without a name there is no second row, and the greeting takes `headline`. `sectionGap` below it. On the right, after an `md` gap, a `ProfileAvatar` and then the notification bell (PRD 6.14): a `circled` `AppIconButton` with `bell`, a dot while there are notifications, announced as "Notifications, 2 warnings" ("Notifications" with none). It is not an app bar, which has one line of fixed height: the greeting may wrap between words, and the header scrolls with the page. When the longest word of the greeting or the name does not fit beside the buttons (large text, a very long name), both rows move below the buttons at full width, so no word of the greeting breaks and nothing shrinks. It also shows above the loading and error states.
+- Header (`HomeHeader`, rules in PRD 6.13): on the left today's date in `bodySmall`, `textSecondary` ("Saturday, December 26"), over the greeting with the name in `headline` ("Good evening, Ana!"), announced as a heading. When the greeting does not fit on one row at 20 sp, it takes the largest size that does, down to 17 sp (`AppTextStyles.greetingMinSize`); if 17 is still too wide, it wraps at 17. The phone's text size setting applies on top. `sectionGap` below it. On the right, after an `md` gap, a `ProfileAvatar` and then the notification bell (PRD 6.14): a `circled` `AppIconButton` with `bell`, a dot while there are notifications, announced as "Notifications, 2 warnings" ("Notifications" with none). It is not an app bar, which has one line of fixed height: the greeting may wrap between words, and the header scrolls with the page. When the longest word of the date, or of the greeting at 17 sp, does not fit beside the buttons (large text, a very long name), both move below the buttons at full width, so nothing is cut off. Only a name wider than the whole screen breaks inside a word. It also shows above the loading and error states.
 - Getting-started card (`GettingStartedCard`, an `AppCard`, rules in PRD 6.11): the heading "Getting started", "1 of 3 done" under it, then three `AppListTile`s: "Add your income", "Plan your budget", "Log your first expense". A done step has `checkCircle` in `success` and "Done", and cannot be tapped. A step left has `circle` in `textSecondary`, "To do", and `caretRight`, and the whole row opens it. Each row is one announcement ("Add your income, To do"). Titles wrap at large text. It loads with the rest of the screen, so it never flashes.
-- Balance card (`BalanceCard`, a `prominent` `AppCard`, rules in PRD 6.12), `sectionGap` above and below. Everything on it is `onPrimary`, and it is not tappable:
-  - The heading "Balance" (`title`), then the current period's dates, "Nov 3 - Dec 2, 2026" (`bodySmall`), then the balance in `display`. Below zero it reads "-₱320.00" after a `warningOctagon` icon, announced as "Below zero".
-  - Under it, side by side: "Income" with `coins` and "Expenses" with `receipt` (`inline` icon, `bodySmall` label), each over its amount (`title`). When either does not fit in half the card (large text), they stack. Each is one announcement ("Expenses, ₱1,760.00").
+- Balance card (`BalanceCard`, a `prominent` `AppCard`, rules in PRD 6.12), `sectionGap` above and below. Everything on it but the pill is `onPrimary`, and it is not tappable:
+  - The heading "Balance" (`title`), then the balance in `display`. Below zero it reads "-₱320.00" after a `warningOctagon` icon, announced as "Below zero".
+  - `BalancePill`: a white (`onPrimary`), `radiusFull` pill, at least 24 dp tall, with `label` text in `primary`: "▲ ₱1,200.00 vs November", "▼ ₱1,200.00 vs last period", or "Over by ₱320.00" below zero. The change is left out when the periods cannot be compared (PRD 6.12) or nothing changed; "Over by" always shows below zero. The triangles are announced as "Up" and "Down". It shrinks to fit.
+  - Under it, side by side: "Income" with `trendUp` and "Expenses" with `trendDown` (`inline` icon, `bodySmall` label), each over its amount (`title`), with a 1 dp `dividerOnPrimary` line between them. When either does not fit in half the card (large text), they stack, without the line. Each is one announcement ("Expenses, ₱1,760.00").
   - Amounts shrink to fit the card instead of being cut off. No explanatory text: with no income it shows ₱0.00.
 - "Where it went" (`WhereItWentCard`, a `ChartCard`): one row per category in `sortOrder`, archived ones last. Each has its `CategoryIcon`, the name (`bodyStrong`, two lines, then ellipsis), and the amount on the right (never more than half the row), over an `AppProgressBar` in the category color. An archived one has the neutral "Archived" `StatusChip` under its name. The bar is the category's share of all the category totals, savings included (`CategoryTotal.shareBasisPoints`). Each row is one announcement: name, amount, and percent. With no categories, the card is left out.
+- "Recent" (`RecentCard`, an `AppCard`, rules in PRD 6.8): a `SectionHeader` with the action "See all", then up to 3 `TransactionTile`s, as on Activity. A row opens the edit sheet. "See all" opens Activity on the current period, on top of Home, so Back returns. With no transactions in the period, the card is left out.
 - No period with data at all: only the greeting and the getting-started card, which is this screen's empty state. Loading and error states ("We couldn't load this screen. Your data is still on this phone." with "Try again").
 - The list ends with the Add button clearance; the Add button opens the transaction sheet.
 
@@ -479,7 +481,7 @@ What is built so far:
 - Plan copy: opening a period with no plan copies the nearest period's plan, then a snackbar says "Plan copied from Nov 3 - Dec 2, 2026. Edit anything you like." It shows once, on whichever tab (Budget or Activity) opened the period first.
 - Status wording: savings still in progress that has reached its target says "Target reached" (neutral style), never a negative "to go".
 - Archived categories: a period still shows an archived category that has an allocation or transactions in it, with its numbers and an "Archived" label, so the lines always add up to the totals. Tapping it still opens its allocation. Archived categories with neither are not shown.
-- Empty states are compact `EmptyState`s under their section headers, so both fit above the Add button on a normal phone. The buttons open their screen on top of Budget: Back returns to Budget on the same period, and the tab bar highlights Settings meanwhile.
+- Empty states are compact `EmptyState`s under their section headers, so both fit above the Add button on a normal phone. The buttons open their screen on top of Budget: Back returns to Budget on the same period, and the tab bar highlights Home meanwhile (section 9).
   - No source entry and no one-off income, current period: "No income for this period yet" / "Add an income source to start planning.", with "Add income" (opens Income sources).
   - The same in a past period: "No income in this period" / "Tap + and add income dated in this period.", with no button (PRD 6.2).
   - One-off income only: just its `CalculatedField`, no empty state.

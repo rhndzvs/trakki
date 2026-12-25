@@ -1,19 +1,20 @@
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
-import 'package:flutter/rendering.dart'
-    show RenderParagraph, RenderRepaintBoundary;
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart' show FontLoader, rootBundle;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trakki/app/theme/app_colors.dart';
+import 'package:trakki/app/theme/app_gradients.dart';
 import 'package:trakki/app/theme/app_spacing.dart';
 import 'package:trakki/app/theme/app_text_styles.dart';
 import 'package:trakki/core/money/money.dart';
 import 'package:trakki/core/money/money_formatter.dart';
 import 'package:trakki/domain/calculators/balance.dart';
+import 'package:trakki/domain/calculators/balance_change.dart';
 import 'package:trakki/domain/models/budget_period.dart';
 import 'package:trakki/features/dashboard/presentation/widgets/balance_card.dart';
-import 'package:trakki/shared/widgets/cards/app_card.dart';
 
 import '../../shared/widgets/widget_harness.dart';
 import '../../support/contrast.dart';
@@ -32,53 +33,67 @@ void main() {
     await loader.load();
   });
 
-  const ordinary = Balance(income: Money(1400000), expenses: Money(176000));
-  const long = Balance(income: Money(98765432), expenses: Money(188888887));
-  const boundary = Key('boundary');
+  final change = BalanceChange(
+    amount: const Money(120000),
+    previous: BudgetPeriod.fromKey('2026-11', 1),
+  );
+  final cases = [
+    (
+      'ordinary',
+      const Balance(income: Money(1400000), expenses: Money(176000)),
+      change,
+    ),
+    (
+      'no pill',
+      const Balance(income: Money(1400000), expenses: Money(176000)),
+      null,
+    ),
+    (
+      'long',
+      const Balance(income: Money(98765432), expenses: Money(12345678)),
+      change,
+    ),
+    (
+      'long, below zero',
+      const Balance(income: Money(98765432), expenses: Money(188888887)),
+      null,
+    ),
+    (
+      'very long',
+      const Balance(income: Money(98765432100), expenses: Money(5)),
+      change,
+    ),
+  ];
 
-  // The longest date range: it names both years.
-  final period = BudgetPeriod.fromKey('2026-12', 16);
-
-  /// The card's background with nothing on it: the same layout, with empty
-  /// boxes in place of the header and the body.
-  Future<(ByteData, Size)> drawBackground(
+  /// The card's background with nothing on it, from the painter of the card
+  /// on screen, so the shine is where the real content puts it.
+  Future<ByteData> drawBackground(
     WidgetTester tester,
-    double width,
-    Size header,
-    Size body,
+    BalanceShinePainter shine,
+    Size size,
   ) async {
-    await pumpInApp(
-      tester,
-      RepaintBoundary(
-        key: boundary,
-        child: SizedBox(
-          width: width,
-          child: AppCard(
-            prominent: true,
-            padding: EdgeInsets.zero,
-            child: BalanceCardLayout(
-              header: SizedBox(height: header.height),
-              body: SizedBox(height: body.height),
-            ),
-          ),
-        ),
-      ),
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    final card = Offset.zero & size;
+    canvas.drawRect(
+      card,
+      Paint()..shader = AppGradients.base.createShader(card),
     );
-    final render = tester.renderObject<RenderRepaintBoundary>(
-      find.byKey(boundary),
-    );
+    shine.paint(canvas, size);
+    final picture = recorder.endRecording();
     final pixels = await tester.runAsync(() async {
-      final image = await render.toImage();
+      final image = await picture.toImage(size.width.ceil(), size.height.ceil());
       final data = await image.toByteData();
       image.dispose();
       return data!;
     });
-    return (pixels!, render.size);
+    picture.dispose();
+    return pixels!;
   }
 
-  for (final phone in [320.0, 360.0]) {
+  for (final phone in [320.0, 360.0, 412.0]) {
     for (final scale in [1.0, 2.0]) {
-      for (final (name, balance) in [('ordinary', ordinary), ('long', long)]) {
+      for (final (name, balance, change) in cases) {
         testWidgets('$name amounts at ${scale}x text on a $phone dp phone', (
           tester,
         ) async {
@@ -88,14 +103,13 @@ void main() {
           addTearDown(tester.view.reset);
           addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
-          final width = phone - AppSpacing.screenPadding * 2;
           await pumpInApp(
             tester,
             SizedBox(
-              width: width,
+              width: phone - AppSpacing.screenPadding * 2,
               child: BalanceCard(
                 balance: balance,
-                period: period,
+                change: change,
                 formatter: const MoneyFormatter(),
               ),
             ),
@@ -103,14 +117,27 @@ void main() {
           expect(tester.takeException(), isNull);
 
           final card = tester.getRect(find.byType(BalanceCard));
-          final layout = tester.widget<BalanceCardLayout>(
-            find.byType(BalanceCardLayout),
-          );
-          final header = tester.getSize(find.byWidget(layout.header));
-          final body = tester.getSize(find.byWidget(layout.body));
+          final shine = tester
+              .widgetList<CustomPaint>(
+                find.descendant(
+                  of: find.byType(BalanceCard),
+                  matching: find.byType(CustomPaint),
+                ),
+              )
+              .map((p) => p.painter)
+              .whereType<BalanceShinePainter>()
+              .single;
 
           // Icons are drawn as text, so this covers them too. The corners
-          // are taken after any shrinking to fit.
+          // are taken after any shrinking to fit. The pill has its own
+          // background.
+          final inPill = find
+              .descendant(
+                of: find.byType(BalancePill),
+                matching: find.byType(RichText),
+              )
+              .evaluate()
+              .toSet();
           final content = <String, Rect>{};
           final paragraphs = find.descendant(
             of: find.byType(BalanceCard),
@@ -118,6 +145,10 @@ void main() {
           );
           for (final element in paragraphs.evaluate()) {
             final text = element.renderObject! as RenderParagraph;
+            if (inPill.contains(element)) {
+              expect(text.text.style!.color, AppColors.primary);
+              continue;
+            }
             expect(text.text.style!.color, AppColors.onPrimary);
             content['${content.length} ${text.text.toPlainText()}'] =
                 Rect.fromPoints(
@@ -125,17 +156,15 @@ void main() {
                   text.localToGlobal(text.size.bottomRight(Offset.zero)),
                 ).shift(-card.topLeft);
           }
-          // 7 texts, 2 icons, and the warning icon when below zero.
-          expect(content, hasLength(balance.isBelowZero ? 10 : 9));
-
-          final (pixels, size) = await drawBackground(
-            tester,
-            width,
-            header,
-            body,
+          // 6 texts, 2 icons, and the warning icon when below zero.
+          expect(content, hasLength(balance.isBelowZero ? 9 : 8));
+          expect(
+            inPill,
+            hasLength(balance.isBelowZero || change != null ? 1 : 0),
           );
-          expect(size, card.size, reason: 'the same card, without content');
 
+          final size = card.size;
+          final pixels = await drawBackground(tester, shine, size);
           Color at(int x, int y) {
             final offset = (y * size.width.ceil() + x) * 4;
             return Color.fromARGB(
@@ -158,13 +187,28 @@ void main() {
           }
 
           // The shine is really there, and really too light for text.
-          final corner = at(size.width.ceil() - 20, 6);
           expect(
-            contrast(AppColors.onPrimary, corner),
+            contrast(AppColors.onPrimary, at(size.width.ceil() - 12, 6)),
             lessThan(minTextContrast - 1),
           );
+          // With everyday amounts, its light part and fade together cover
+          // about half the card.
+          if (name == 'ordinary' && scale == 1) {
+            final whole = AppGradients.glowSquare(
+              Offset.zero,
+              shine.reach(size),
+            );
+            expect(whole.width / 2, greaterThan(size.width / 2));
+          }
         });
       }
     }
   }
+
+  test('the pill is readable', () {
+    expect(
+      contrast(AppColors.primary, AppColors.onPrimary),
+      greaterThanOrEqualTo(minTextContrast),
+    );
+  });
 }

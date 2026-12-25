@@ -69,7 +69,8 @@ void main() {
     void expectNovember() {
       expect(went(tester, 'Wants'), '₱500.00');
       expect(balance(tester), (income: '₱14,000.00', expenses: '₱2,260.00'));
-      expect(find.text('Nov 3 - Dec 2, 2026'), findsOneWidget);
+      expect(find.text('Wants · Nov 10, 2026'), findsOneWidget);
+      expect(find.text('Wants · Oct 10, 2026'), findsNothing);
     }
 
     expectNovember();

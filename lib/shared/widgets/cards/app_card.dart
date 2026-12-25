@@ -28,7 +28,7 @@ class AppCard extends StatelessWidget {
   final Widget child;
 
   /// Fills the card with [AppGradients.base]. For Home's Balance card only
-  /// (DESIGN.md section 5). Everything on it must be `onPrimary`.
+  /// (DESIGN.md section 5). Text and icons right on it must be `onPrimary`.
   final bool prominent;
 
   /// Fills the card with `primaryContainer`, the selected-state color

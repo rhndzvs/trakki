@@ -115,7 +115,7 @@ void main() {
     expect(nav.selectedIndex, 0);
     // The tab label only: the screen's title is a greeting.
     expect(find.text('Home'), findsOneWidget);
-    expect(find.textContaining(RegExp(r'^Good \w+$')), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^Good \w+!$')), findsOneWidget);
     expect(find.text('Overview'), findsNothing);
     await closeApp(tester);
   });
@@ -191,7 +191,7 @@ void main() {
     await _tap(tester, 'Go to Home');
 
     expect(find.byType(AppShell), findsOneWidget);
-    expect(find.text('Ana'), findsOneWidget);
+    expect(find.textContaining(', Ana!'), findsOneWidget);
     await closeApp(tester);
   });
 

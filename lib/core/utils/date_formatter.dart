@@ -26,6 +26,15 @@ abstract final class DateFormatter {
   /// A short chart label: `Sun`.
   static String weekday(DateTime date) => _weekday.format(date);
 
+  static final DateFormat _today = DateFormat('EEEE, MMMM d', 'en_US');
+  static final DateFormat _monthName = DateFormat('MMMM', 'en_US');
+
+  /// `Saturday, December 26`. No year: only for today, above Home's greeting.
+  static String today(DateTime date) => _today.format(date);
+
+  /// `November`. Only for the month Home's Balance compares with.
+  static String monthName(DateTime date) => _monthName.format(date);
+
   static final DateFormat _month = DateFormat('MMM', 'en_US');
   static final DateFormat _monthShortYear = DateFormat('MMM yy', 'en_US');
 

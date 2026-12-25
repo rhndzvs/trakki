@@ -65,6 +65,11 @@ abstract final class AppTextStyles {
     color: AppColors.textSecondary,
   );
 
+  /// Home's greeting is a [headline] that may get this small to stay on one
+  /// row, in steps of [greetingStep]. Before the user's text size setting.
+  static const double greetingMinSize = 17;
+  static const double greetingStep = 0.25;
+
   /// How a one-line label inside a button or pill places its text, so the
   /// letters look centered in the box.
   ///

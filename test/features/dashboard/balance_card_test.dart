@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trakki/app/app.dart';
 import 'package:trakki/app/theme/app_colors.dart';
+import 'package:trakki/app/theme/app_palette.dart';
 import 'package:trakki/app/theme/app_text_styles.dart';
 import 'package:trakki/core/money/money.dart';
 import 'package:trakki/data/providers.dart';
@@ -117,12 +118,14 @@ void main() {
     await launch(tester);
 
     expect(inCard(find.text('Balance')), findsOneWidget);
-    expect(inCard(find.text('Nov 3 - Dec 2, 2026')), findsOneWidget);
+    expect(inCard(find.text('Nov 3 - Dec 2, 2026')), findsNothing);
     expect(inCard(find.text('Income')), findsOneWidget);
-    expect(inCard(find.byIcon(AppIcons.coins)), findsOneWidget);
+    expect(inCard(find.byIcon(AppIcons.trendUp)), findsOneWidget);
     expect(inCard(find.text('Expenses')), findsOneWidget);
-    expect(inCard(find.byIcon(AppIcons.receipt)), findsOneWidget);
+    expect(inCard(find.byIcon(AppIcons.trendDown)), findsOneWidget);
     expect(inCard(find.byIcon(AppIcons.warningOctagon)), findsNothing);
+    // October has no data.
+    expect(find.byType(BalancePill), findsNothing);
     // PRD 6.5, commute included.
     expectAmounts(tester, ['₱12,240.00', '₱14,000.00', '₱1,760.00']);
 
@@ -159,6 +162,7 @@ void main() {
 
     expectAmounts(tester, ['-₱320.00', '₱14,000.00', '₱14,320.00']);
     expect(inCard(find.byIcon(AppIcons.warningOctagon)), findsOneWidget);
+    expect(inCard(find.text('Over by ₱320.00')), findsOneWidget);
     expect(
       tester.getSemantics(inCard(find.text('-₱320.00'))),
       isSemantics(label: '${BalanceCard.belowZeroLabel}\n-₱320.00'),
@@ -168,6 +172,80 @@ void main() {
       isSemantics(label: 'Expenses\n₱14,320.00'),
     );
     semantics.dispose();
+  });
+
+  testWidgets('the pill compares with the same day of the period before', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    h.useTallPhone(tester);
+    await h.onboard(tester, income: null);
+    await h.addIncome(tester, startsInPeriod: '2026-10', income: _salary);
+    // Today is day 18, and so was Oct 20. Oct 21 is too late to count.
+    await spend(tester, 'Wants', 120000, on: DateTime.utc(2026, 10, 20));
+    await spend(tester, 'Wants', 500000, on: DateTime.utc(2026, 10, 21));
+    await launch(tester);
+    expect(inCard(find.text('▲ ₱1,200.00 vs last period')), findsOneWidget);
+    expect(
+      tester.getSemantics(find.byType(BalancePill)),
+      isSemantics(label: 'Up ₱1,200.00 vs last period'),
+    );
+
+    await spend(tester, 'Wants', 200000);
+    expect(inCard(find.text('▼ ₱800.00 vs last period')), findsOneWidget);
+    expect(
+      tester.getSemantics(find.byType(BalancePill)),
+      isSemantics(label: 'Down ₱800.00 vs last period'),
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('no change in the pill while workdays are missing, but "Over '
+      'by" still shows', (tester) async {
+    h.useTallPhone(tester);
+    await h.onboard(tester, income: null);
+    // Paid per day since October.
+    await h.addIncome(tester, startsInPeriod: '2026-10');
+    final source = await h.run(
+      tester,
+      () async => (await h.db.select(h.db.incomeSourcesTable).get()).single,
+    );
+    Future<void> setWorkdays(String periodKey, int days) async {
+      await h.run(
+        tester,
+        () => h.data
+            .read(periodIncomeRepositoryProvider)
+            .setUnits(periodKey, source.id, days),
+      );
+      await h.settle(tester);
+    }
+
+    await setWorkdays('2026-10', 20);
+    await launch(tester);
+    expectAmounts(tester, ['₱0.00', '₱0.00', '₱0.00']);
+    expect(find.byType(BalancePill), findsNothing);
+
+    await spend(tester, 'Wants', 32000);
+    expect(inCard(find.text('Over by ₱320.00')), findsOneWidget);
+
+    await setWorkdays('2026-11', 18);
+    // 18 × ₱700 less ₱320, against 20 × ₱700.
+    expect(inCard(find.text('▼ ₱1,720.00 vs last period')), findsOneWidget);
+  });
+
+  testWidgets('the pill names the month when periods start on day 1', (
+    tester,
+  ) async {
+    h.useTallPhone(tester);
+    await h.onboard(tester, income: null);
+    await h.addIncome(tester, startsInPeriod: '2026-10', income: _salary);
+    await h.run(
+      tester,
+      () => h.data.read(settingsRepositoryProvider).update(periodStartDay: 1),
+    );
+    await spend(tester, 'Wants', 120000, on: DateTime.utc(2026, 10, 20));
+    await launch(tester);
+    expect(inCard(find.text('▲ ₱1,200.00 vs October')), findsOneWidget);
   });
 
   group('no income', () {
@@ -199,7 +277,8 @@ void main() {
   });
 
   // What is behind them is checked in balance_card_contrast_test.dart.
-  testWidgets('all text and icons are full-strength white', (tester) async {
+  testWidgets('all text and icons are full-strength white, except in the '
+      'pill', (tester) async {
     h.useTallPhone(tester);
     await h.onboard(tester, income: _salary);
     await spend(tester, 'Wants', 1432000);
@@ -209,10 +288,11 @@ void main() {
     final texts = tester.widgetList<RichText>(inCard(find.byType(RichText)));
     expect(texts.length, 10); // 7 texts, 3 icons
     for (final text in texts) {
+      final label = text.text.toPlainText();
       expect(
         text.text.style!.color,
-        AppColors.onPrimary,
-        reason: text.text.toPlainText(),
+        label.startsWith('Over by') ? AppColors.primary : AppColors.onPrimary,
+        reason: label,
       );
     }
   });
@@ -229,6 +309,17 @@ void main() {
     final expenses = tester.getTopLeft(inCard(find.text('Expenses')));
     expect(income.dy, expenses.dy);
     expect(income.dx, lessThan(expenses.dx));
+
+    final divider = tester.getRect(
+      inCard(
+        find.byWidgetPredicate(
+          (w) => w is ColoredBox && w.color == AppPalette.light.dividerOnPrimary,
+        ),
+      ),
+    );
+    expect(divider.width, 1);
+    expect(divider.height, greaterThan(40));
+    expect(divider.center.dx, closeTo(180, 1));
   });
 
   for (final width in [320.0, 360.0]) {

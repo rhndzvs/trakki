@@ -4,6 +4,7 @@ import '../../../../core/money/currencies.dart';
 import '../../../../core/money/money_formatter.dart';
 import '../../../../data/providers.dart';
 import '../../../../domain/calculators/balance.dart';
+import '../../../../domain/calculators/balance_change.dart';
 import '../../../../domain/calculators/budget_alerts.dart';
 import '../../../../domain/calculators/dashboard_aggregator.dart';
 import '../../../../domain/calculators/dashboard_range.dart';
@@ -61,6 +62,13 @@ class DashboardRangeNotifier extends Notifier<DashboardRange> {
   }
 }
 
+/// A transaction and its category, archived ones included. The category is
+/// null for income.
+typedef RecentTransaction = ({Transaction transaction, Category? category});
+
+/// How many transactions Home's "Recent" shows.
+const int _recentCount = 3;
+
 /// Everything Home and Insights show. Only [summary] follows [range].
 class DashboardView {
   const DashboardView({
@@ -68,6 +76,8 @@ class DashboardView {
     required this.currentTotals,
     required this.week,
     required this.balance,
+    required this.balanceChange,
+    required this.recent,
     required this.alerts,
     required this.gettingStarted,
     required this.formatter,
@@ -85,6 +95,13 @@ class DashboardView {
 
   /// For [currentPeriod] only, whatever [range] is.
   final Balance balance;
+
+  /// [balance] against the period before, after as many days. Null when
+  /// there is nothing to compare with, or no change.
+  final BalanceChange? balanceChange;
+
+  /// Home's "Recent": the latest of [currentPeriod], newest first.
+  final List<RecentTransaction> recent;
 
   /// The Notifications list. For [currentPeriod] only, like [balance].
   final BudgetAlerts alerts;
@@ -277,6 +294,31 @@ final dashboardSummaryProvider =
           ),
           // The window ends at today's period, so the last result is its.
           balance: Balance.from(results.last),
+          // The window starts at the earliest data, so when it leaves out
+          // the period before, that period has none.
+          balanceChange: BalanceChange.from(
+            current: results.last,
+            today: today,
+            categories: categories.requireValue,
+            sources: sources.requireValue,
+            allocations: allocations.requireValue,
+            periodIncomes: periodIncome.requireValue,
+            periodBudgets: periodBudgets.requireValue,
+            transactions: transactions.requireValue,
+          ),
+          // The repository gives newest first, the order Activity shows.
+          recent: [
+            for (final t
+                in transactions.requireValue
+                    .where((t) => periods.last.contains(t.occurredOn))
+                    .take(_recentCount))
+              (
+                transaction: t,
+                category: categories.requireValue.firstWhereOrNull(
+                  (c) => c.id == t.categoryId,
+                ),
+              ),
+          ],
           alerts: BudgetAlerts.from(results.last.summary),
           // The window starts at the earliest transaction and none can be
           // later than today, so these are all of them.

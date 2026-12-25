@@ -151,6 +151,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
   Color get pressedOverlayOnPrimary =>
       onPrimary.withValues(alpha: AppElevation.pressedOverlayOpacity);
 
+  /// The faint line between two figures on a [primary] fill. Decoration.
+  Color get dividerOnPrimary =>
+      onPrimary.withValues(alpha: AppElevation.dividerOnPrimaryOpacity);
+
   /// The type scale in this theme's text colors.
   AppTextStyleSet get textStyles => switch (brightness) {
     Brightness.light => AppTextStyleSet.light,

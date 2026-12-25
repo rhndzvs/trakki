@@ -6,33 +6,40 @@ import 'app_colors.dart';
 /// test keeps gradients out of every other file.
 ///
 /// White text needs 4.5:1, which fails on the light pink and under the
-/// streak. So [base], safe everywhere, fills the card, and [light] and
-/// [streak] show only in a corner with no content, faded out by [fadeLeft]
-/// and [fadeDown] before they reach any.
+/// streak. So [base], safe everywhere, fills the card, and the shine over it
+/// is lighter than `primary` only inside a circle around the top right
+/// corner that ends before the nearest text ([glowSquare], [streakSquare]).
+/// Past that circle it fades from `primary` to nothing, which only ever
+/// shows a color between the two safe ones.
 abstract final class AppGradients {
-  /// Where the gradient reaches `primary`.
-  static const double _primaryStop = 0.55;
+  /// Deep under most of the text, so the shine stands out against it.
+  static const double _deepUntil = 0.25;
+
+  /// The light circle's share of the whole shine; the rest is the fade.
+  static const double _lightShare = 0.6;
 
   /// The streak's strength at its middle.
   static const double _streakOpacity = 0.22;
-
-  /// The light corner is one part wide; the text beside it gets the rest.
-  static const int cornerFlex = 1;
-  static const int textFlex = 2;
 
   static const LinearGradient base = LinearGradient(
     begin: Alignment.bottomLeft,
     end: Alignment.topRight,
     colors: [AppColors.balanceDeep, AppColors.primary],
-    stops: [0, _primaryStop],
+    stops: [_deepUntil, 1],
   );
 
-  static const LinearGradient light = LinearGradient(
-    begin: Alignment.bottomLeft,
-    end: Alignment.topRight,
-    colors: [AppColors.primary, AppColors.balanceLight],
+  /// Drawn in [glowSquare].
+  static final RadialGradient glow = RadialGradient(
+    colors: [
+      AppColors.balanceLight,
+      Color.lerp(AppColors.balanceLight, AppColors.primary, 0.45)!,
+      AppColors.primary,
+      AppColors.primary.withValues(alpha: 0),
+    ],
+    stops: const [0, _lightShare / 2, _lightShare, 1],
   );
 
+  /// Drawn in [streakSquare], then cut to a soft circle by [streakMask].
   static final LinearGradient streak = LinearGradient(
     begin: Alignment.bottomLeft,
     end: Alignment.topRight,
@@ -41,19 +48,24 @@ abstract final class AppGradients {
       AppColors.onPrimary.withValues(alpha: _streakOpacity),
       AppColors.onPrimary.withValues(alpha: 0),
     ],
-    stops: const [0.5, 0.72, 0.94],
+    stops: const [0.55, 0.7, 0.85],
   );
 
-  // Masks: only their opacity is used. They ease in and out, because a
-  // straight fade leaves a visible edge.
-  static final List<Color> _ease = [
-    for (final opacity in const [0.0, 0.1, 0.35, 0.65, 0.9, 1.0])
-      Colors.black.withValues(alpha: opacity),
-  ];
-  static final LinearGradient fadeLeft = LinearGradient(colors: _ease);
-  static final LinearGradient fadeDown = LinearGradient(
-    begin: Alignment.bottomCenter,
-    end: Alignment.topCenter,
-    colors: _ease,
+  // Only its opacity is used. It eases out, because a straight fade leaves
+  // a visible edge.
+  static final RadialGradient streakMask = RadialGradient(
+    colors: [
+      for (final opacity in const [1.0, 0.9, 0.65, 0.35, 0.1, 0.0])
+        Colors.black.withValues(alpha: opacity),
+    ],
   );
+
+  /// Where [glow] goes: around [corner], lighter than `primary` only
+  /// within [reach] of it.
+  static Rect glowSquare(Offset corner, double reach) =>
+      Rect.fromCircle(center: corner, radius: reach / _lightShare);
+
+  /// Where the streak goes: all of it is within [reach] of [corner].
+  static Rect streakSquare(Offset corner, double reach) =>
+      Rect.fromCircle(center: corner, radius: reach);
 }

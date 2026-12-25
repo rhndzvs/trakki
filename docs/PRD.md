@@ -188,7 +188,7 @@ Warnings always use an icon and text, not only color.
 
 The four tabs are Home, Budget, Activity, and Insights. **Home** shows how the current period is going. **Insights** shows spending over time.
 
-**Home** is always about the current period. From top to bottom: the greeting instead of a title (6.13), getting started (6.11), Balance (6.12), and "Where it went": one card with a row per category (for the With family template this gives Needs, Family Support, Wants, Savings), each with its icon, name, total, and a bar in its color.
+**Home** is always about the current period. From top to bottom: the greeting instead of a title (6.13), getting started (6.11), Balance (6.12), "Where it went": one card with a row per category (for the With family template this gives Needs, Family Support, Wants, Savings), each with its icon, name, total, and a bar in its color, and "Recent": the 3 latest transactions.
 
 **Insights** starts with this week's spending (6.15). Below it, totals and charts work for any date range. Presets: This period, Last 3 periods, Last 6 periods, All time, Custom.
 
@@ -213,6 +213,7 @@ Rules:
 - With the This period preset, Income is not shown, because the Balance card on Home already has it. Every other preset shows it, even when its range covers only the current period.
 - Spent counts Spending and Rate × quantity categories only. Saved counts Savings categories. Savings is never counted as spending, in the figures or in the spending chart.
 - A bar in "Where it went" is the category's share of all the category totals in the current period, savings included. With nothing spent or saved, every bar is empty. With no categories, the card is not shown.
+- "Recent" lists the 3 latest transactions dated in the current period, in Activity's order: newest day first, then the last one added. Each shows its category icon, its note (or the category name), category, date, and signed amount. Tapping one opens it for editing (6.6). "See all" opens Activity on the current period, and Back returns to Home. With no transactions in the period, the card is not shown.
 - **Active periods.** A period counts only if it has income above zero or at least one transaction. Empty months (for example ones created just by browsing to them) never count toward totals, and their plan is not counted as budget.
 - **Range limits.** A range never ends after today's period and never starts before the first active period, so "Last 6 periods" with data in only two periods shows two periods. Inactive periods inside a range stay on the charts as zeros, so time is not skipped. A custom range picks a From and a To month, from 24 periods back up to today's period, with From not after To.
 - An archived category appears only if it has an allocation or transactions in the current period (Home) or in a period of the range (Insights), after the active categories. Home marks it "Archived".
@@ -269,18 +270,24 @@ Home shows a card with three first steps until all three are done. Each step say
 
 Home shows a card with the current period's balance, income, and expenses. It sits below the getting-started card, when that shows, and above "Where it went".
 
-- It is always about the current period, and says so with the period's dates. The range on Insights never changes it.
+- It is always about the current period. The range on Insights never changes it.
 - **Balance** = Income minus Expenses. The three always add up.
 - **Income** is the period's total income (6.2).
 - **Expenses** means the same as Spent (6.8): Spending and Rate × quantity categories, so commute counts. Savings deposits are not expenses, so money saved stays in the balance.
 - A negative balance has a minus sign and a warning icon ("⚠ -₱320.00"), never color alone. A balance of zero has no warning.
-- It has no explanatory text. With no income it shows the real numbers:
+- **The change** is in a small pill under the amount: "▲ ₱1,200.00 vs November" when the balance is higher than it was after the same number of days of the previous period, "▼ ₱1,200.00 vs November" when it is lower.
+  - It names the previous period's month when periods start on day 1. Otherwise it says "vs last period".
+  - When the previous period is too short to have that day, its last day is used (March 30 is compared with February 28).
+  - Transactions count up to that day. **Amounts with no date count in full in both periods, from the first day:** pay from income sources, and rate × quantity costs such as commute. The balance itself counts them the same way.
+  - It is hidden when nothing changed, when the previous period had no income and no transactions by that day, and when a per-day source has no workdays entered in the current or the previous period, because its pay is not known yet. Entering 0 workdays counts as entered.
+  - With a negative balance the pill says "Over by ₱320.00" instead, whatever the previous period was.
+- It has no other explanatory text. With no income it shows the real numbers:
 
 | Situation | Shows |
 |---|---|
 | No period has any data | No card, only getting started (6.11) |
-| No income and no transactions in the current period | ₱0.00 for all three, no warning |
-| Expenses but no income | Income ₱0.00, and a negative balance with the warning icon |
+| No income and no transactions in the current period | ₱0.00 for all three, no warning. The change still shows when the two periods can be compared |
+| Expenses but no income | Income ₱0.00, and a negative balance with the warning icon and "Over by" |
 
 - The active-period rule (6.8) applies: onsite days entered before the period has any income or transaction do not count yet, as in the rest of Home and on Insights. Budget already shows their cost.
 
@@ -294,9 +301,9 @@ Home greets the user in place of a screen title. The tab is still called Home.
 | 12:00 to 17:59 | Good afternoon |
 | 18:00 to 4:59 | Good evening |
 
-- Two rows: the greeting ("Good morning"), small and grey, then the name ("Ana") large and bold below it, on one line that ends with "…" when it does not fit. No comma or exclamation mark. Without a name, only the greeting, in the large style. Never a stand-in such as "User".
-- The greeting is right again when the app comes back from the background.
-- A profile circle to the right of the two rows shows the first letter of the name, or a person icon without one. The notification bell (6.14) is beside it, at the far right.
+- Today's date ("Saturday, December 26"), small and grey, then the greeting with the name ("Good evening, Ana!") large and bold below it. When the greeting does not fit on one row it gets a little smaller, and only then wraps; it is never cut off. The phone's text size setting always applies. Without a name it is "Good evening!". Never a stand-in such as "User".
+- The date and the greeting are right again when the app comes back from the background. They do not change while the app stays open on the screen.
+- A profile circle to the right of them shows the first letter of the name, or a person icon without one. The notification bell (6.14) is beside it, at the far right.
 - Tapping the circle opens Settings (6.9). Its first row opens the Profile screen, where the name can be added, changed, or removed. Saving, removing, and Back all return to Settings, and Back saves nothing. The Home tab stays highlighted on Settings and every screen opened from it, and none of them has an Add button.
 - The name is optional, trimmed, and at most 15 characters when typed. Onboarding asks for it too (6.1). An older name of up to 30 characters keeps working until the user changes it.
 - It is only a name on this phone: no photo and no account.
@@ -334,7 +341,7 @@ The first card on Insights: what was spent on each day of the calendar week arou
 - All money is shown with the currency symbol and two decimals, for example `₱1,760.00`. Thousands separators on. A symbol that ends in a letter is followed by a space: `AED 1,760.00`, `RM 1,760.00`. An amount that does not fit gets smaller; it is never cut off.
 - The currencies, in this order: PHP ₱, USD $, EUR €, GBP £, SGD S$, AUD A$, CAD C$, HKD HK$, NZD NZ$, AED, SAR, QAR, CHF (the code is the symbol for these four), MYR RM, CNY ¥. All use two decimals. No two share a symbol.
 - Percentages are shown as whole or one-decimal numbers, for example `30%`.
-- Dates use one consistent format across the app, for example `Nov 3, 2026`. Shorter forms are only for a period (`Nov 3 - Dec 2, 2026`), chart months (`Nov`), and this week (`Dec 20 - 26`, `Sun`).
+- Dates use one consistent format across the app, for example `Nov 3, 2026`. Shorter forms are only for a period (`Nov 3 - Dec 2, 2026`), chart months (`Nov`), and this week (`Dec 20 - 26`, `Sun`). Full names are only for today's date on Home (`Saturday, December 26`) and the month the balance is compared with (`November`).
 - Editable fields and calculated fields must look different (see DESIGN.md).
 
 ## 8. Non-functional requirements
