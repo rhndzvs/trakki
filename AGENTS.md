@@ -121,6 +121,7 @@ I want to understand what you did, not just see the code.
 - Say **what** changed, **why**, and **what it means for the app**. Two to five sentences or a short list is enough.
 - Mention the files you touched, briefly.
 - If I need to do something (run a command, add a font file, change a setting), say so clearly at the end.
+- **Never tell me to use `flutter run` on my phone.** Phone checklists must use `flutter build apk --release`, then `adb install -r build/app/outputs/flutter-apk/app-release.apk`, so my data is kept.
 - If something is uncertain or you made an assumption, say so. Do not hide it.
 - Do not pad answers with praise or long summaries.
 
