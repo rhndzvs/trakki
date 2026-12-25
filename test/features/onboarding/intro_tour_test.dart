@@ -78,7 +78,6 @@ void main() {
       await launch(tester);
 
       expect(find.text(_page1), findsOneWidget);
-      expect(find.text('I already have a backup'), findsOneWidget);
       expect(find.text('Skip'), findsOneWidget);
       expect(find.text('Next'), findsOneWidget);
       expect(find.text('Get started'), findsNothing);
@@ -90,7 +89,6 @@ void main() {
 
       await tap(tester, 'Next');
       expect(find.text(_page2), findsOneWidget);
-      expect(find.text('I already have a backup'), findsNothing);
 
       await tap(tester, 'Next');
       expect(find.text(_page3), findsOneWidget);
@@ -109,7 +107,6 @@ void main() {
 
       await tap(tester, 'Skip');
       expect(find.text(_nameStep), findsOneWidget);
-      expect(find.text('I already have a backup'), findsOneWidget);
     });
 
     testWidgets('swiping moves between pages', (tester) async {

@@ -338,7 +338,7 @@ Bottom navigation with four tabs, plus one add button.
 *Intro tour* (`features/onboarding/presentation/widgets/tour/`). A `PageView`: swipe, tap Next, or tap Skip. Nothing about it is saved; closing the app mid-onboarding starts again on page 1.
 - Each page: an illustration in the middle (between the status bar and the title), a heading (`headline`, announced as a heading) and a description (`body`), both centered. The illustration area keeps its shape and shrinks first on small screens and large text; if the page still does not fit, it scrolls. The controls below never scroll away.
 - Copy:
-  1. "Welcome to Trakki" / "A simple way to plan your money, track what you spend, and watch your savings grow." Under it, the text button "I already have a backup".
+  1. "Welcome to Trakki" / "A simple way to plan your money, track what you spend, and watch your savings grow."
   2. "Plan every peso" / "Split your income into categories like savings, wants and family support, each with its own budget."
   3. "Track as you go" / "Log an expense in a few taps and see right away how each category is doing."
 - `AppPageIndicator` centered above the bottom row on every page ("Page 1 of 3").
@@ -350,7 +350,6 @@ Bottom navigation with four tabs, plus one add button.
   1. The mascot (280 dp tall, open eyes) says hello, in a 5 s loop. She bobs up 6 dp at 0.5, 1.5, and 2.5 s over a shadow that stays still. Her arm turns to -20° at 0.5 s and +10° at 1 s, and so on until 3 s, then rests by 3.5 s. Her mouth swaps between open and smile every 0.3 s from 0.3 to 3 s, then smiles. A `SpeechBubble` "Hi!" (`surface1`, 1 dp `outline`, `headline` in `primary`) at her top right pops in at the start of the loop and out at its end. Reduce motion: arm at rest, smile, bubble showing.
   2. The mascot (`guide_peek`, 110 dp wide) rises once from behind the right side of the "Total income" card, rests her paws 5 dp over its top edge, and bobs 3 dp every 2 s. The card (₱14,000.00) is there from the start, then Commute, Savings, Wants, and Family Support (Intern starter icons and colors) appear one by one, each counting up to its amount (₱1,760.00, ₱4,200.00, ₱2,800.00, ₱4,200.00) while its bar fills to its share. Then "Unallocated" ₱1,040.00 fades in.
   3. Wants ("On track" the whole time) and Savings, with an empty "Today" list. The "+" pulses, "Lunch" (−₱350.00, Wants) slides in, the Wants bar grows and Left counts down to ₱2,450.00. Then a ₱500.00 savings deposit slides in on top and Savings moves forward. No warning look anywhere. The mascot (110 dp tall) stands to the right of the two rows and waves gently; when the deposit lands she gets happy eyes, which stay, and hops twice (8 dp). The rows are narrower to make room and slide in beside her, never across her. The full date does not fit there, so they say "Wants · Today" and "Savings · Today". Reduce motion: happy eyes, arm at rest.
-- "I already have a backup" (loading while the file is read) opens the file picker and then the restore sheet, without "Back up current data first" (there is nothing to keep yet). After a restore the app opens on Home. A file that cannot be restored shows a danger `WarningBanner` above the button and stays where it is; cancelling the picker does nothing. The label wraps at large text.
 
 *Setup steps.* One question per screen.
 - On top: a back button, then `SetupProgress`: "Step 1 of 5" (`label`, centered) over an `AppProgressBar` in `primary` that is full on step 5. Announced only as "Step 1 of 5".
@@ -358,7 +357,7 @@ Bottom navigation with four tabs, plus one add button.
 - The main button is pinned at the bottom and stays above the keyboard: "Continue", or "Start tracking" on the last step. The optional steps (1 and 5) have the text button "Skip" pinned under it, which drops what was typed on that step.
 - Back (button or gesture) goes to the previous step and keeps every answer; from step 1 it returns to the tour. Nothing is saved until step 5 is finished.
 
-1. "What should we call you?": a `ProfileNameField` "Your name (optional)". A name that is too long turns "Continue" off, but not "Skip". Below the field, scrolling with it, the text button "I already have a backup" (the same flow as on tour page 1, because Skip jumps past that page). It is not pinned, so the field keeps its room above the keyboard at large text.
+1. "What should we call you?": a `ProfileNameField` "Your name (optional)". A name that is too long turns "Continue" off, but not "Skip".
 2. "Which currency do you use?": the currencies as `ChoiceTile`s (PHP selected).
 3. "When does your budget month start?": "Pick the day each budget month begins, like your payday.", then a −/+ stepper (1 to 28).
 4. "Pick a starting plan": Blank, 50/30/20, and Intern starter as `ChoiceTile`s with a one-line description each.
@@ -445,10 +444,10 @@ What is built so far:
   - Failures: "We couldn't make the backup file. Please try again." and "We couldn't make the transactions file. Please try again." in the same banner.
 - Loading and error states.
 
-**Restore sheet** (`features/backup/presentation/widgets/restore_preview_sheet.dart`, `AppSheetBody`, buttons pinned in the footer). Used by Settings and onboarding (tour page 1 and the name step).
+**Restore sheet** (`features/backup/presentation/widgets/restore_preview_sheet.dart`, `AppSheetBody`, buttons pinned in the footer). Opened from Settings only.
 - Title "Restore backup", then "Made on Nov 20, 2026" (`DateFormatter.day`, local day), then `CalculatedField.text`s "Transactions", "Categories", and "Income sources" with the counts in the file.
 - A danger `WarningBanner`: "Restoring replaces everything on this phone. This cannot be undone. Back up first if you want to keep what is here."
-- From Settings only: the "not encrypted" line, and a tonal "Back up current data first" button above the primary "Replace all data". Backing up first keeps the sheet open and confirms inside it with a `checkCircle` (`success`) and "Backup file ready", not a snackbar, which would be hidden behind the sheet. Opening the sheet hides any snackbar for the same reason.
+- The "not encrypted" line, and a tonal "Back up current data first" button above the primary "Replace all data". Backing up first keeps the sheet open and confirms inside it with a `checkCircle` (`success`) and "Backup file ready", not a snackbar, which would be hidden behind the sheet. Opening the sheet hides any snackbar for the same reason.
 - "Replace all data" shows its loading state, and both buttons are disabled while anything is working. On success the sheet closes, the snackbar says "Backup restored", and Budget, Activity, and Home go back to today's period. On failure a danger banner in the sheet says "We couldn't restore that backup, so nothing was changed. Please try again."
 
 **Income sources** (`/settings/income`, inside the tab shell so the tab bar stays; back button in the app bar, no Add button).

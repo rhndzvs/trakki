@@ -63,7 +63,7 @@ Primary persona: an intern who gets paid per day worked, supports family, commut
   5. One income source (optional): name, pay model, and amount or daily rate. Choosing the Intern starter pre-selects the Per day pay model.
 - The two optional steps have a Skip action. Skipping drops anything typed on that step.
 - Back goes to the previous step and keeps every answer. From step 1 it returns to the tour.
-- The tour's first page, and the name step, also offer "I already have a backup". Restoring a backup file there skips the other steps and opens the app with the restored data (see 6.10). A file that cannot be restored shows why and keeps the user where they are.
+- There is no restore during onboarding. A user with a backup finishes setup first, then restores it in Settings (see 6.10).
 - Nothing is saved before the last step. Finishing is all or nothing: if saving fails, nothing is saved and the user can try again.
 - Templates in v1:
   - **Blank:** no categories.
@@ -219,6 +219,7 @@ Rules:
 - The file is **not encrypted**. The app says so next to the backup and restore buttons: "This file is not encrypted. Keep it somewhere private, like your own cloud storage."
 - **Restore from backup** lets the user pick a backup file. Before anything changes, a preview shows when the backup was made and how many transactions, categories, and income sources it has, with the warning "Restoring replaces everything on this phone. This cannot be undone. Back up first if you want to keep what is here." The user can back up the current data first from the same sheet, then choose "Replace all data".
 - A restore **replaces all data**; it never merges. It is all or nothing: if anything fails, the phone keeps exactly what it had. Deleted transactions are not in a backup, so they do not come back.
+- Restoring is only in Settings. On a new phone, the user finishes setup first (6.1), then restores. The backup replaces everything entered in setup: name, currency, start day, categories, and income.
 - The profile name (6.13) is part of the backup. A backup made before the app had names restores in full and leaves no name. A name of up to 30 characters, from before the 15-character limit, still restores.
 - A file that is not a Trakki backup, is damaged, is over 20 MB, or comes from a newer app version is refused with a plain message, and nothing changes.
 - After a restore, every tab shows the restored data, and Budget, Activity, and Home go back to today's period.

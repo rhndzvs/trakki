@@ -150,10 +150,6 @@ void main() {
         find.text('Skip'),
         step == 1 || step == 5 ? findsOneWidget : findsNothing,
       );
-      expect(
-        find.text('I already have a backup'),
-        step == 1 ? findsOneWidget : findsNothing,
-      );
       if (step < 5) {
         await tap(tester, 'Continue');
       }

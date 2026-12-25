@@ -72,11 +72,7 @@ class DataSection extends ConsumerWidget {
                 title: 'Restore from backup',
                 trailing: trailing(BackupTask.restore),
                 onTap: whenIdle(
-                  () => RestorePreviewSheet.pickAndOpen(
-                    context,
-                    ref,
-                    offerBackupFirst: true,
-                  ),
+                  () => RestorePreviewSheet.pickAndOpen(context, ref),
                 ),
               ),
               AppListTile(

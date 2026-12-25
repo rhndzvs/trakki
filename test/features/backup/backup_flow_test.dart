@@ -248,65 +248,79 @@ void main() {
     });
   });
 
-  group('Intro tour and the name step', () {
-    /// Where "I already have a backup" is tapped from, and the text that
-    /// proves the user is still there.
-    final places = {
-      'tour page 1': (
-        open: (WidgetTester tester) async {},
-        marker: 'Welcome to Trakki',
-      ),
-      'the name step': (
-        open: (WidgetTester tester) => tapButton(tester, 'Skip'),
-        marker: 'What should we call you?',
-      ),
-    };
-
-    for (final MapEntry(key: place, value: (:open, :marker))
-        in places.entries) {
-      testWidgets('"I already have a backup" on $place restores and opens '
-          'the app', (tester) async {
-        await launch(tester);
-        await open(tester);
-        expect(find.text(marker), findsOneWidget);
-
-        files.nextPick = _otherPhoneBackup();
-        await tapButton(tester, 'I already have a backup');
-        expect(find.text('Restore backup'), findsOneWidget);
-        expect(find.text('Back up current data first'), findsNothing);
-        expect(find.text(BackupMessages.replaceWarning), findsOneWidget);
-
-        await tapButton(tester, 'Replace all data');
-        expect(find.byType(AppShell), findsOneWidget);
-        expect(find.text(marker), findsNothing);
-        expect(find.text('₱15,000.00'), findsWidgets);
-
-        await goTo(tester, 'Activity');
-        expect(find.text('Lunch'), findsOneWidget);
-      });
-
-      testWidgets('a bad file on $place stays there with the reason', (
-        tester,
-      ) async {
-        await launch(tester);
-        await open(tester);
-        files.nextPick = '{"format": "someone-else"}';
-
-        await tapButton(tester, 'I already have a backup');
-        expect(find.text(marker), findsOneWidget);
-        expect(
-          find.text("This isn't a Trakki backup file. Nothing was changed."),
-          findsOneWidget,
-        );
-        expect(find.byType(AppShell), findsNothing);
-
-        // Cancelling the picker next time is not an error, and clears
-        // nothing it should not.
-        files.nextPick = null;
-        await tapButton(tester, 'I already have a backup');
-        expect(find.text(marker), findsOneWidget);
-        expect(find.byType(AppShell), findsNothing);
-      });
+  testWidgets('right after setup, a restore from Settings replaces '
+      'everything setup saved', (tester) async {
+    // Setup differs from the backup in every answer. With start day 25,
+    // today is still in the October period, so today's period changes too.
+    await launch(tester);
+    await tapButton(tester, 'Skip');
+    await tester.enterText(find.byType(TextField), 'Ben');
+    await tapButton(tester, 'Continue');
+    await h.tapText(tester, r'$  US dollar');
+    await tapButton(tester, 'Continue');
+    for (var day = 1; day < 25; day++) {
+      await tester.tap(find.byTooltip('Later day'));
+      await tester.pump();
     }
+    await tapButton(tester, 'Continue');
+    await h.tapText(tester, '50/30/20');
+    await tapButton(tester, 'Continue');
+    await tester.enterText(find.byType(TextField).at(0), 'Allowance');
+    await tester.enterText(find.byType(TextField).at(1), '5000');
+    await tapButton(tester, 'Start tracking');
+
+    expect(find.byType(AppShell), findsOneWidget);
+    expect(find.text('Ben'), findsOneWidget);
+    await goTo(tester, 'Budget');
+    expect(find.text('Oct 25 - Nov 24, 2026'), findsOneWidget);
+    expect(find.text('Needs'), findsOneWidget);
+    await goTo(tester, 'Settings');
+    expect(find.text(r'USD · $'), findsOneWidget);
+    expect(find.text('Day 25'), findsOneWidget);
+
+    files.nextPick = _otherPhoneBackup();
+    await h.tapText(tester, 'Restore from backup');
+    await tapButton(tester, 'Replace all data');
+    expect(find.text(BackupMessages.restored), findsOneWidget);
+    expect(find.text('PHP · ₱'), findsOneWidget);
+    expect(find.text('Day 3'), findsOneWidget);
+
+    await goTo(tester, 'Budget');
+    expect(find.text('Nov 3 - Dec 2, 2026'), findsOneWidget);
+    expect(find.text('Groceries'), findsOneWidget);
+    expect(find.text('Internship'), findsOneWidget);
+    for (final old in ['Needs', 'Wants', 'Savings', 'Allowance']) {
+      expect(find.text(old), findsNothing, reason: old);
+    }
+    expect(find.textContaining(r'$'), findsNothing);
+
+    await goTo(tester, 'Activity');
+    expect(find.text('Lunch'), findsOneWidget);
+
+    await goTo(tester, 'Home');
+    expect(find.text('Ana'), findsOneWidget);
+    expect(find.text('Ben'), findsNothing);
+    expect(find.text('₱15,000.00'), findsWidgets);
+    expect(find.textContaining(r'$'), findsNothing);
+
+    // Every row in the database is the backup's own: nothing from setup is
+    // left, not even soft-deleted, and nothing was added.
+    final ids = await h.run(tester, () async {
+      return {
+        for (final table in BackupTables.all)
+          table: [
+            for (final row
+                in await h.db
+                    .customSelect('SELECT id FROM $table ORDER BY id')
+                    .get())
+              row.data['id'],
+          ],
+      };
+    });
+    final file = fullFile();
+    expect(ids, {
+      for (final table in BackupTables.all)
+        table: [for (final row in rowsIn(file, table)) row['id']],
+    });
   });
 }

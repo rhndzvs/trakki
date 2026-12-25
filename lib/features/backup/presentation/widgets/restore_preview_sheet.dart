@@ -21,48 +21,29 @@ import '../providers/backup_flow_provider.dart';
 /// What a picked backup holds, and the button that replaces everything with
 /// it (DESIGN.md section 10). Nothing changes until "Replace all data".
 class RestorePreviewSheet extends ConsumerStatefulWidget {
-  const RestorePreviewSheet({
-    required this.picked,
-    required this.offerBackupFirst,
-    super.key,
-  });
+  const RestorePreviewSheet({required this.picked, super.key});
 
   final RestorePicked picked;
 
-  /// Shows "Back up current data first". Off in onboarding, where
-  /// there is nothing to keep yet.
-  final bool offerBackupFirst;
-
-  /// The restore flow for Settings and onboarding: the file picker,
-  /// the check, then this sheet for a good file. A cancelled picker does
-  /// nothing; a bad file leaves its reason in `backupFlowProvider`.
-  static Future<void> pickAndOpen(
-    BuildContext context,
-    WidgetRef ref, {
-    required bool offerBackupFirst,
-  }) async {
+  /// The restore flow in Settings: the file picker, the check, then this
+  /// sheet for a good file. A cancelled picker does nothing; a bad file
+  /// leaves its reason in `backupFlowProvider`.
+  static Future<void> pickAndOpen(BuildContext context, WidgetRef ref) async {
     final picked = await ref.read(backupFlowProvider.notifier).pickBackup();
     if (picked == null || !context.mounted) {
       return;
     }
-    await open(context, picked, offerBackupFirst: offerBackupFirst);
+    await open(context, picked);
   }
 
   /// Returns true when the backup was restored.
-  static Future<bool?> open(
-    BuildContext context,
-    RestorePicked picked, {
-    required bool offerBackupFirst,
-  }) {
+  static Future<bool?> open(BuildContext context, RestorePicked picked) {
     // An earlier message (such as "Plan copied") would sit half hidden
     // behind the sheet, and still be there when it closes.
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     return AppBottomSheet.showBody<bool>(
       context: context,
-      builder: (_) => RestorePreviewSheet(
-        picked: picked,
-        offerBackupFirst: offerBackupFirst,
-      ),
+      builder: (_) => RestorePreviewSheet(picked: picked),
     );
   }
 
@@ -86,8 +67,8 @@ class _RestorePreviewSheetState extends ConsumerState<RestorePreviewSheet> {
   }
 
   Future<void> _restore() async {
-    // Looked up before the await: after a restore from Welcome the router
-    // replaces the screen under this sheet.
+    // Looked up before the await: the sheet can be closed while the restore
+    // runs.
     final restore = ref.read(restoreBackupProvider);
     final epoch = ref.read(dataEpochProvider.notifier);
     final messenger = ScaffoldMessenger.of(context);
@@ -126,16 +107,14 @@ class _RestorePreviewSheetState extends ConsumerState<RestorePreviewSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (widget.offerBackupFirst) ...[
-            AppButton(
-              label: 'Back up current data first',
-              variant: AppButtonVariant.tonal,
-              isLoading: flow.busy == BackupTask.backup,
-              onPressed: busy ? null : _backUpFirst,
-              expand: true,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-          ],
+          AppButton(
+            label: 'Back up current data first',
+            variant: AppButtonVariant.tonal,
+            isLoading: flow.busy == BackupTask.backup,
+            onPressed: busy ? null : _backUpFirst,
+            expand: true,
+          ),
+          const SizedBox(height: AppSpacing.sm),
           AppButton(
             label: 'Replace all data',
             isLoading: _restoring,
@@ -166,15 +145,13 @@ class _RestorePreviewSheetState extends ConsumerState<RestorePreviewSheet> {
           ),
           const SizedBox(height: AppSpacing.lg),
           const WarningBanner(message: BackupMessages.replaceWarning),
-          if (widget.offerBackupFirst) ...[
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              BackupMessages.unencrypted,
-              style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textSecondary,
-              ),
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            BackupMessages.unencrypted,
+            style: AppTextStyles.bodySmall.copyWith(
+              color: AppColors.textSecondary,
             ),
-          ],
+          ),
           if (_backedUp) ...[
             const SizedBox(height: AppSpacing.md),
             const Row(

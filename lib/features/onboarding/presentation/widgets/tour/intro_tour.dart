@@ -8,7 +8,6 @@ import '../../../../../data/providers.dart';
 import '../../../../../shared/widgets/navigation/app_page_indicator.dart';
 import '../../providers/onboarding_controller.dart';
 import '../../providers/onboarding_state.dart';
-import '../restore_backup_button.dart';
 import 'plan_demo.dart';
 import 'tour_controls.dart';
 import 'tour_demo_frame.dart';
@@ -93,7 +92,6 @@ class _IntroTourState extends ConsumerState<IntroTour> {
         description:
             'A simple way to plan your money, track what you spend, and '
             'watch your savings grow.',
-        extra: const RestoreBackupButton(),
       ),
       1 => TourPage(
         demo: demo,

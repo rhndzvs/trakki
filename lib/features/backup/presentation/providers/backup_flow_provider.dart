@@ -18,22 +18,16 @@ class BackupFlowState {
   final String? error;
 }
 
-/// Back up, export, and pick a backup to restore, for Settings and
-/// onboarding (ARCHITECTURE.md, Backup and restore). Goes only through
-/// the use cases, never the file packages. Auto-disposed: the screen that
-/// shows it keeps it alive.
+/// Back up, export, and pick a backup to restore, for Settings
+/// (ARCHITECTURE.md, Backup and restore). Goes only through the use cases,
+/// never the file packages. Auto-disposed: the screen that shows it keeps
+/// it alive.
 final backupFlowProvider =
     NotifierProvider.autoDispose<BackupFlow, BackupFlowState>(BackupFlow.new);
 
 class BackupFlow extends Notifier<BackupFlowState> {
   @override
   BackupFlowState build() => const BackupFlowState();
-
-  void clearError() {
-    if (state.error != null) {
-      state = BackupFlowState(busy: state.busy);
-    }
-  }
 
   /// Shares a backup file. Returns the snackbar text, or null when there is
   /// nothing to say (the sheet was dismissed, or it failed: see [state]).

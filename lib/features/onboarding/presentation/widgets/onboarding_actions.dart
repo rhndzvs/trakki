@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../domain/validators/profile_validator.dart';
 import '../../../../shared/widgets/buttons/app_button.dart';
-import '../../../backup/presentation/providers/backup_flow_provider.dart';
 import '../providers/onboarding_controller.dart';
 import '../providers/onboarding_state.dart';
 
@@ -20,20 +19,15 @@ class OnboardingActions extends ConsumerWidget {
 
     switch (state.step) {
       case OnboardingStep.profileName:
-        void leave(VoidCallback action) {
-          ref.read(backupFlowProvider.notifier).clearError();
-          action();
-        }
-
         return _MainAndSkip(
           main: AppButton(
             label: 'Continue',
             onPressed: ProfileValidator.isTooLong(state.profileName)
                 ? null
-                : () => leave(controller.next),
+                : controller.next,
             expand: true,
           ),
-          onSkip: () => leave(controller.skipName),
+          onSkip: controller.skipName,
         );
       case OnboardingStep.income:
         return _MainAndSkip(

@@ -3,8 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../../app/theme/app_spacing.dart';
 import '../../../../../app/theme/app_text_styles.dart';
 
-/// One intro tour page: the illustration, then a heading and description,
-/// then an optional extra (the backup button on page 1).
+/// One intro tour page: the illustration, then a heading and description.
 ///
 /// The illustration gets what is left after room for the text, scaled by
 /// the text size, so it shrinks first on small screens and with large
@@ -15,23 +14,22 @@ class TourPage extends StatelessWidget {
     required this.title,
     required this.description,
     super.key,
-    this.extra,
   });
 
   final Widget demo;
   final String title;
   final String description;
-  final Widget? extra;
 
   @override
   Widget build(BuildContext context) {
     final textScale = MediaQuery.textScalerOf(context).scale(1);
-    final more = extra;
     return LayoutBuilder(
       builder: (context, constraints) {
         final demoHeight =
-            (constraints.maxHeight - AppTourSize.textReserve * textScale)
-                .clamp(AppTourSize.demoMinHeight, AppTourSize.demoMaxHeight);
+            (constraints.maxHeight - AppTourSize.textReserve * textScale).clamp(
+              AppTourSize.demoMinHeight,
+              AppTourSize.demoMaxHeight,
+            );
         return SingleChildScrollView(
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: constraints.maxHeight),
@@ -58,10 +56,6 @@ class TourPage extends StatelessWidget {
                   style: AppTextStyles.body,
                   textAlign: TextAlign.center,
                 ),
-                if (more != null) ...[
-                  const SizedBox(height: AppSpacing.lg),
-                  more,
-                ],
               ],
             ),
           ),

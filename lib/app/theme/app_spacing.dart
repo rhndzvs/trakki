@@ -54,8 +54,8 @@ abstract final class AppTourSize {
   static const double demoMaxHeight = 300;
   static const double demoMinHeight = 120;
 
-  /// Height kept for the heading, description, and backup button at text
-  /// scale 1. Multiplied by the text scale, so large text shrinks the demo.
+  /// Height kept for the heading and description at text scale 1, with room
+  /// to spare. Multiplied by the text scale, so large text shrinks the demo.
   static const double textReserve = 220;
 
   /// Width over height of the standing mascot's pictures.
