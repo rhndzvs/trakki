@@ -202,6 +202,28 @@ void main() {
     expect((await settings.get()).onboardingDone, isTrue);
   });
 
+  test('without income: everything else is saved', () async {
+    final saved = await build().call(
+      const OnboardingChoices(
+        profileName: 'Ana',
+        currencyCode: 'USD',
+        periodStartDay: 3,
+        template: StarterTemplates.fiftyThirtyTwenty,
+      ),
+    );
+
+    expect(saved, isTrue);
+    expect(await db.select(db.incomeSourcesTable).get(), isEmpty);
+    expect(await db.select(db.periodIncomeTable).get(), isEmpty);
+    expect(await categories.watchActive().first, hasLength(3));
+    expect(await allocations.watchForPeriod('2026-11').first, hasLength(3));
+    final after = await settings.get();
+    expect(after.profileName, 'Ana');
+    expect(after.currencyCode, 'USD');
+    expect(after.periodStartDay, 3);
+    expect(after.onboardingDone, isTrue);
+  });
+
   test('runs once: a second call does nothing', () async {
     final finish = build();
     await finish.call(internWithJob);

@@ -461,7 +461,7 @@ void main() {
     // A minus sign can't be typed into a money field, so a negative
     // default never reaches the form (the rule is unit tested).
     await h.type(tester, 'Default cost per unit', '-5');
-    expect(BudgetHarness.fieldText(tester, 'Default cost per unit'), '50');
+    expect(BudgetHarness.fieldText(tester, 'Default cost per unit'), '50.00');
 
     final rows = await h.run(
       tester,

@@ -36,7 +36,7 @@ void main() {
 
     await h.tapText(tester, 'Commute');
     // Saved as fixed, so the sheet opens on Fixed amount with ₱1,760.00.
-    expect(BudgetHarness.fieldText(tester, 'Amount'), '1760.00');
+    expect(BudgetHarness.fieldText(tester, 'Amount'), '1,760.00');
     await h.type(tester, 'Onsite days', '8');
     expect(find.text('Actual cost'), findsOneWidget);
     expect(find.text('₱1,760.00'), findsWidgets);

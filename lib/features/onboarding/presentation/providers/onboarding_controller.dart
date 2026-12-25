@@ -10,7 +10,7 @@ import '../../../../domain/usecases/finish_onboarding.dart';
 import 'onboarding_state.dart';
 import 'setup_celebration_provider.dart';
 
-/// Holds the onboarding answers until the user taps "Start tracking".
+/// Holds the onboarding answers until the user finishes the last step.
 /// Auto-disposed, so the answers are dropped once the flow closes.
 final onboardingControllerProvider =
     NotifierProvider.autoDispose<OnboardingController, OnboardingState>(
@@ -28,13 +28,6 @@ class OnboardingController extends Notifier<OnboardingState> {
     if (state.step.index < steps.length - 1) {
       state = state.copyWith(step: steps[state.step.index + 1]);
     }
-  }
-
-  /// Moves on without a name. Anything typed is dropped: a name that is too
-  /// long would make the final save fail.
-  void skipName() {
-    state = state.copyWith(profileName: '');
-    next();
   }
 
   /// The tour's Next button.
@@ -89,9 +82,7 @@ class OnboardingController extends Notifier<OnboardingState> {
       state = state.copyWith(incomeAmount: amount);
 
   /// Saves everything, or shows what to fix when the income name is too long
-  /// or there is no amount above zero. On failure nothing is saved and the
-  /// screen shows an error; on success the router opens the "You're all
-  /// set!" screen by itself.
+  /// or there is no amount above zero.
   Future<void> finish() async {
     if (state.isSubmitting) {
       return;
@@ -105,19 +96,35 @@ class OnboardingController extends Notifier<OnboardingState> {
       return;
     }
     final incomeName = state.incomeName.trim();
-    state = state.copyWith(isSubmitting: true, submitFailed: false);
-    final choices = OnboardingChoices(
-      profileName: state.profileName,
-      currencyCode: state.currencyCode,
-      periodStartDay: state.periodStartDay,
-      template: state.template,
-      income: IncomeDraft(
+    await _save(
+      IncomeDraft(
         name: incomeName.isEmpty
             ? OnboardingState.defaultIncomeName
             : incomeName,
         payModel: state.payModel,
         amount: amount,
       ),
+    );
+  }
+
+  /// Saves everything but the income. Whatever is typed in the income fields
+  /// is ignored, so an error there never blocks it.
+  Future<void> finishWithoutIncome() async {
+    if (!state.isSubmitting) {
+      await _save(null);
+    }
+  }
+
+  /// On failure nothing is saved and the screen shows an error; on success
+  /// the router opens the "You're all set!" screen by itself.
+  Future<void> _save(IncomeDraft? income) async {
+    state = state.copyWith(isSubmitting: true, submitFailed: false);
+    final choices = OnboardingChoices(
+      profileName: state.profileName,
+      currencyCode: state.currencyCode,
+      periodStartDay: state.periodStartDay,
+      template: state.template,
+      income: income,
     );
     // Read before the save: this controller can be gone when it returns.
     final celebration = ref.read(setupCelebrationProvider.notifier)..start();

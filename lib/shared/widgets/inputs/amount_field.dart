@@ -1,13 +1,17 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/money/money.dart';
 import '../../../core/money/money_formatter.dart';
 import '../../../core/money/money_parser.dart';
+import 'amount_input_formatter.dart';
 import 'app_text_field.dart';
 
-/// An editable money input. Shows the currency symbol in front and reports
-/// the typed amount as [Money], or null while the text is empty or invalid.
+/// An editable money input. Always shows the currency symbol in front and
+/// reports the typed amount as [Money], or null while the text is empty or
+/// invalid.
+///
+/// Commas come while typing, and two decimals when the field loses focus:
+/// `12345` becomes `12,345.00`.
 class AmountField extends StatelessWidget {
   const AmountField({
     required this.label,
@@ -29,8 +33,7 @@ class AmountField extends StatelessWidget {
   final String currencySymbol;
   final ValueChanged<Money?> onChanged;
 
-  /// The saved amount, shown as plain digits such as `700.00` (no
-  /// separators, so it is easy to edit). Like [AppTextField.value], it
+  /// The saved amount, shown as `1,760.00`. Like [AppTextField.value], it
   /// replaces the text only while the field does not have focus.
   final Money? value;
 
@@ -41,14 +44,10 @@ class AmountField extends StatelessWidget {
   final String? helperText;
   final TextInputAction? textInputAction;
 
-  /// Digits and commas, then at most one dot and two decimals. Anything
-  /// else is refused as it is typed.
-  static final RegExp _allowed = RegExp(r'^[\d,]*(\.\d{0,2})?$');
-
-  static String _editableText(Money money) {
-    final whole = money.minor ~/ 100;
-    final cents = (money.minor % 100).toString().padLeft(2, '0');
-    return '$whole.$cents';
+  /// Text that is not an amount stays as typed, next to its error.
+  static String _finish(String text) {
+    final amount = MoneyParser.tryParse(text);
+    return amount == null ? text : MoneyFormatter.grouped(amount);
   }
 
   @override
@@ -57,7 +56,7 @@ class AmountField extends StatelessWidget {
     final check = validator;
     return AppTextField(
       label: label,
-      value: saved == null ? '' : _editableText(saved),
+      value: saved == null ? '' : MoneyFormatter.grouped(saved),
       prefixText: MoneyFormatter.prefixFor(currencySymbol),
       hintText: '0.00',
       validator: check == null
@@ -69,12 +68,8 @@ class AmountField extends StatelessWidget {
       large: large,
       shrinkToFit: true,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      inputFormatters: [
-        TextInputFormatter.withFunction(
-          (oldValue, newValue) =>
-              _allowed.hasMatch(newValue.text) ? newValue : oldValue,
-        ),
-      ],
+      inputFormatters: const [AmountInputFormatter()],
+      formatOnBlur: _finish,
       onChanged: (text) => onChanged(MoneyParser.tryParse(text)),
     );
   }

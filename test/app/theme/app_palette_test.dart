@@ -96,9 +96,29 @@ void main() {
       ('danger icon', dark.danger, dark.dangerContainer),
       ('snackbar', dark.surface0, dark.textPrimary),
       ('input', dark.textPrimary, dark.surfaceInput),
-      ('hint', dark.textSecondary, dark.surfaceInput),
+      ('hint', dark.textHint, dark.surfaceInput),
     ]) {
       expectContrast(name, front, back, minTextContrast);
+    }
+  });
+
+  test('a placeholder is readable and clearly not typed text', () {
+    for (final (name, colors) in [
+      ('light', AppPalette.light),
+      ('dark', AppPalette.dark),
+    ]) {
+      expectContrast(
+        '$name, on the field',
+        colors.textHint,
+        colors.surfaceInput,
+        minTextContrast,
+      );
+      expectContrast(
+        '$name, beside typed text',
+        colors.textHint,
+        colors.textPrimary,
+        _minShapeContrast,
+      );
     }
   });
 

@@ -7,8 +7,8 @@ import '../../../../shared/widgets/buttons/app_button.dart';
 import '../providers/onboarding_controller.dart';
 import '../providers/onboarding_state.dart';
 
-/// The buttons pinned under each setup step: the main one, and Skip under it
-/// on the name step, the only optional one.
+/// The buttons pinned under each setup step: the main one, and "I'll add
+/// it later" under it on the income step.
 class OnboardingActions extends ConsumerWidget {
   const OnboardingActions({super.key});
 
@@ -19,32 +19,34 @@ class OnboardingActions extends ConsumerWidget {
 
     switch (state.step) {
       case OnboardingStep.profileName:
+        return AppButton(
+          label: 'Continue',
+          onPressed: ProfileValidator.isTooLong(state.profileName)
+              ? null
+              : controller.next,
+          expand: true,
+        );
+      case OnboardingStep.income:
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             AppButton(
-              label: 'Continue',
-              onPressed: ProfileValidator.isTooLong(state.profileName)
-                  ? null
-                  : controller.next,
+              label: 'Start tracking',
+              onPressed: controller.finish,
+              isLoading: state.isSubmitting,
               expand: true,
             ),
             const SizedBox(height: AppSpacing.xs),
             AppButton(
-              label: 'Skip',
+              label: "I'll add it later",
               variant: AppButtonVariant.text,
-              onPressed: controller.skipName,
+              onPressed: state.isSubmitting
+                  ? null
+                  : controller.finishWithoutIncome,
               expand: true,
             ),
           ],
-        );
-      case OnboardingStep.income:
-        return AppButton(
-          label: 'Start tracking',
-          onPressed: controller.finish,
-          isLoading: state.isSubmitting,
-          expand: true,
         );
       case OnboardingStep.tour:
       case OnboardingStep.currency:

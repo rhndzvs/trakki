@@ -79,7 +79,7 @@ class _IncomeStepState extends ConsumerState<IncomeStep> {
         AppTextField(
           key: _nameKey,
           label: 'Name',
-          hintText: OnboardingState.defaultIncomeName,
+          hintText: OnboardingState.incomeNameHint,
           value: state.incomeName,
           onChanged: controller.setIncomeName,
           textCapitalization: TextCapitalization.sentences,

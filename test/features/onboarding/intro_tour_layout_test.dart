@@ -171,21 +171,12 @@ void main() {
         expect(getStarted.right, size.width - AppSpacing.screenPadding);
         expect(size.height - getStarted.bottom, AppSpacing.lg);
 
-        // The first setup step: same size and sides. It sits higher there,
-        // because Skip is under it.
+        // The first setup step: exactly the same place.
         await tester.tap(button('Get started'));
         await settleDatabase(tester);
-        final first = tester.getRect(button('Continue'));
-        expect(getStarted.size, first.size);
-        expect(getStarted.left, first.left);
+        expect(tester.getRect(button('Continue')), getStarted);
         expect(getStartedPadding, isNotNull);
         expect(getStartedPadding, padding('Continue'));
-
-        // The second one has no Skip: exactly the same place.
-        await tester.tap(button('Continue'));
-        await settleDatabase(tester);
-        expect(find.text('Skip'), findsNothing);
-        expect(tester.getRect(button('Continue')), getStarted);
         expect(tester.takeException(), isNull);
       });
     }

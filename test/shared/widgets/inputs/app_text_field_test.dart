@@ -142,6 +142,72 @@ void main() {
     });
   });
 
+  group('losing focus', () {
+    bool focused(WidgetTester tester, [int index = 0]) => tester
+        .widget<TextField>(find.byType(TextField).at(index))
+        .focusNode!
+        .hasFocus;
+
+    Future<void> open(WidgetTester tester) async {
+      addTearDown(tester.view.reset);
+      await pumpInApp(
+        tester,
+        ListView(
+          children: const [
+            AppTextField(label: 'First'),
+            AppTextField(label: 'Second'),
+            Text('Outside'),
+            SizedBox(height: 2000),
+          ],
+        ),
+      );
+      await tester.tap(find.byType(TextField).first);
+      await tester.pump();
+      expect(focused(tester), isTrue);
+    }
+
+    void keyboard(WidgetTester tester, double height) =>
+        tester.view.viewInsets = FakeViewPadding(bottom: height);
+
+    testWidgets('when the keyboard has closed, not while it moves', (
+      tester,
+    ) async {
+      await open(tester);
+      for (final height in [100.0, 300.0, 200.0, 1.0]) {
+        keyboard(tester, height);
+        await tester.pump();
+        expect(focused(tester), isTrue, reason: '$height');
+      }
+      keyboard(tester, 0);
+      await tester.pump();
+      expect(focused(tester), isFalse);
+
+      // It can be used again.
+      await tester.tap(find.byType(TextField).first);
+      await tester.pump();
+      expect(focused(tester), isTrue);
+    });
+
+    testWidgets('a tap outside, but not a drag', (tester) async {
+      await open(tester);
+      await tester.drag(find.text('Outside'), const Offset(0, -40));
+      await tester.pump();
+      expect(focused(tester), isTrue);
+
+      await tester.tap(find.text('Outside'));
+      await tester.pump();
+      expect(focused(tester), isFalse);
+    });
+
+    testWidgets('a tap on another field moves the focus there', (tester) async {
+      await open(tester);
+      await tester.tap(find.byType(TextField).at(1));
+      await tester.pump();
+      expect(focused(tester), isFalse);
+      expect(focused(tester, 1), isTrue);
+    });
+  });
+
   testWidgets('validator errors show only after an edit and follow the text', (
     tester,
   ) async {

@@ -321,7 +321,7 @@ void main() {
       expect(setup, inExclusiveRange(0, 1));
       expect(tour + setup, moreOrLessEquals(1));
 
-      // Skip is where the button was, but not yet for taps.
+      // Continue is where the button was, but not yet for taps.
       await tester.tapAt(button);
       await tester.pump(const Duration(milliseconds: 160));
       await tester.pump();
@@ -331,7 +331,7 @@ void main() {
       expectNothingRuns(tester, 'after the fade');
 
       // Now it can be used. The next step comes at once.
-      await tester.tap(find.text('Skip'));
+      await tester.tap(find.text('Continue'));
       await tester.pump();
       expect(find.text(_nameStep), findsNothing);
       expect(find.text('Which currency do you use?'), findsOneWidget);

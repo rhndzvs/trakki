@@ -454,13 +454,13 @@ void main() {
     }
 
     for (final scale in [1.0, 2.0]) {
-      testWidgets('at ${scale}x text, Go to Home is exactly where Start '
-          'tracking was', (tester) async {
+      testWidgets('at ${scale}x text, Go to Home is exactly where the last '
+          "step's bottom button was", (tester) async {
         useScreen(tester, scale: scale);
         await launch(tester);
         await toLastStep(tester);
         final place = tester.getRect(
-          find.widgetWithText(AppButton, 'Start tracking'),
+          find.widgetWithText(AppButton, "I'll add it later"),
         );
         await tap(tester, 'Start tracking');
         expect(

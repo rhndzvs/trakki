@@ -20,7 +20,7 @@ mixin _$OnboardingState {
 /// Never saved: a new app start begins on page 1 again.
  int get tourPage;/// As typed. Optional: blank means no name.
  String get profileName; String get currencyCode; int get periodStartDay; StarterTemplate get template;/// As typed. Blank is saved as [defaultIncomeName].
- String get incomeName; PayModel get payModel;/// The amount each month, or the daily rate. Required to finish.
+ String get incomeName; PayModel get payModel;/// The amount each month, or the daily rate. "Start tracking" needs it.
  Money? get incomeAmount;/// How many times the user tried to finish with a field that is not
 /// valid. A missing amount shows no error until the first one, and each
 /// one scrolls to the first error.
@@ -248,7 +248,7 @@ class _OnboardingState extends OnboardingState {
 /// As typed. Blank is saved as [defaultIncomeName].
 @override@JsonKey() final  String incomeName;
 @override@JsonKey() final  PayModel payModel;
-/// The amount each month, or the daily rate. Required to finish.
+/// The amount each month, or the daily rate. "Start tracking" needs it.
 @override final  Money? incomeAmount;
 /// How many times the user tried to finish with a field that is not
 /// valid. A missing amount shows no error until the first one, and each

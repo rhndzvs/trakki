@@ -9,8 +9,8 @@ import '../../../../../app/theme/app_motion.dart';
 ///
 /// Only that change fades. Every other one is instant: Skip, going back to
 /// the tour, and with reduce motion on. While it fades nothing can be tapped,
-/// because Skip on the first step sits where "Get started" was, and a double
-/// tap would drop the step.
+/// because Continue on the first step sits where "Get started" was, and a
+/// double tap would skip the step.
 class TourSetupFade extends StatefulWidget {
   const TourSetupFade({
     required this.showTour,

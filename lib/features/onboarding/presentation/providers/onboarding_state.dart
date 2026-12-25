@@ -50,7 +50,7 @@ abstract class OnboardingState with _$OnboardingState {
     @Default('') String incomeName,
     @Default(PayModel.fixed) PayModel payModel,
 
-    /// The amount each month, or the daily rate. Required to finish.
+    /// The amount each month, or the daily rate. "Start tracking" needs it.
     Money? incomeAmount,
 
     /// How many times the user tried to finish with a field that is not
@@ -61,8 +61,9 @@ abstract class OnboardingState with _$OnboardingState {
     @Default(false) bool submitFailed,
   }) = _OnboardingState;
 
-  /// The name field's hint, and the name saved when it is left blank.
+  /// The name saved when it is left blank.
   static const String defaultIncomeName = 'Salary';
+  static const String incomeNameHint = 'e.g. $defaultIncomeName';
 
   /// The same limit as in Settings. Blank is fine here.
   bool get incomeNameTooLong =>

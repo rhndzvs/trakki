@@ -75,6 +75,16 @@ void main() {
       expect(c(-1500000), '-₱15k');
     });
 
+    test('grouped gives the text of an amount field: commas, no symbol', () {
+      String g(int minor) => MoneyFormatter.grouped(Money(minor));
+      expect(g(0), '0.00');
+      expect(g(5), '0.05');
+      expect(g(70000), '700.00');
+      expect(g(176000), '1,760.00');
+      expect(g(123456789), '1,234,567.89');
+      expect(g(-176050), '-1,760.50');
+    });
+
     test('plain gives a spreadsheet number: dot, no symbol, no separator', () {
       String p(int minor) => MoneyFormatter.plain(Money(minor));
       expect(p(0), '0.00');

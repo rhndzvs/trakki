@@ -276,7 +276,8 @@ void main() {
     );
     await h.settle(tester);
     expect(chip('Wants'), findsNothing);
-    expect(BudgetHarness.fieldText(tester, 'Amount'), '12');
+    // Two decimals, because the focus moved on to the note.
+    expect(BudgetHarness.fieldText(tester, 'Amount'), '12.00');
     expect(BudgetHarness.fieldText(tester, 'Note (optional)'), 'Lun');
   });
 }

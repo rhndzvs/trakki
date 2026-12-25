@@ -32,7 +32,7 @@ class OnboardingChoices {
     required this.currencyCode,
     required this.periodStartDay,
     required this.template,
-    required this.income,
+    this.income,
     this.profileName,
   });
 
@@ -41,7 +41,9 @@ class OnboardingChoices {
   final String currencyCode;
   final int periodStartDay;
   final StarterTemplate template;
-  final IncomeDraft income;
+
+  /// Null when the user adds it later.
+  final IncomeDraft? income;
 }
 
 /// Saves the onboarding choices and marks onboarding done.
@@ -83,17 +85,19 @@ class FinishOnboarding {
     ).key;
     await _templates.apply(choices.template, periodKey);
     final income = choices.income;
-    final nameError = IncomeValidator.name(income.name);
-    if (nameError != null) {
-      throw IncomeValidationException(nameError);
+    if (income != null) {
+      final nameError = IncomeValidator.name(income.name);
+      if (nameError != null) {
+        throw IncomeValidationException(nameError);
+      }
+      await _incomeSources.add(
+        name: income.name,
+        payModel: income.payModel,
+        amount: income.amount,
+        startsInPeriod: periodKey,
+      );
+      await _periodIncome.ensurePeriod(periodKey);
     }
-    await _incomeSources.add(
-      name: income.name,
-      payModel: income.payModel,
-      amount: income.amount,
-      startsInPeriod: periodKey,
-    );
-    await _periodIncome.ensurePeriod(periodKey);
     await _settings.update(onboardingDone: true);
     return true;
   });

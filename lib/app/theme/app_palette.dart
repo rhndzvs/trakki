@@ -30,6 +30,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.textPrimary,
     required this.textSecondary,
     required this.textDisabled,
+    required this.textHint,
     required this.success,
     required this.warning,
     required this.danger,
@@ -57,6 +58,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     textPrimary: AppColors.textPrimary,
     textSecondary: AppColors.textSecondary,
     textDisabled: AppColors.textDisabled,
+    textHint: AppColors.textHint,
     success: AppColors.success,
     warning: AppColors.warning,
     danger: AppColors.danger,
@@ -83,6 +85,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     textPrimary: AppDarkColors.textPrimary,
     textSecondary: AppDarkColors.textSecondary,
     textDisabled: AppDarkColors.textDisabled,
+    textHint: AppDarkColors.textHint,
     success: AppDarkColors.success,
     warning: AppDarkColors.warning,
     danger: AppDarkColors.danger,
@@ -118,6 +121,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color textPrimary;
   final Color textSecondary;
   final Color textDisabled;
+
+  /// Placeholders in empty fields, only on [surfaceInput].
+  final Color textHint;
 
   final Color success;
   final Color warning;

@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -14,6 +15,9 @@ import '../display/app_icons.dart';
 /// have focus. While the user is typing, their text and cursor are never
 /// touched, even if saved data streams back in. A [readOnly] field has no
 /// typing to protect, so it always shows the new text.
+///
+/// The field gives up focus when the keyboard closes or the user taps outside
+/// it, so no cursor or pink line stays behind.
 class AppTextField extends StatefulWidget {
   const AppTextField({
     required this.label,
@@ -38,7 +42,12 @@ class AppTextField extends StatefulWidget {
     this.onTap,
     this.maxLines = 1,
     this.shrinkToFit = false,
+    this.formatOnBlur,
   });
+
+  /// Tidies the text when the field loses focus, such as `700` to `700.00`.
+  /// It must mean the same, because [onChanged] is not called for it.
+  final String Function(String text)? formatOnBlur;
 
   /// Makes the text and prefix smaller, never larger, while they would not
   /// fit on the line, so an amount can always be read whole. The field's
@@ -94,7 +103,8 @@ class AppTextField extends StatefulWidget {
   State<AppTextField> createState() => _AppTextFieldState();
 }
 
-class _AppTextFieldState extends State<AppTextField> {
+class _AppTextFieldState extends State<AppTextField>
+    with WidgetsBindingObserver {
   late final TextEditingController _controller = TextEditingController(
     text: widget.value,
   );
@@ -104,6 +114,61 @@ class _AppTextFieldState extends State<AppTextField> {
 
   /// True once the user has typed. Reset when the text is synced from data.
   bool _edited = false;
+
+  /// The keyboard's height, to notice when it closes.
+  double _keyboard = 0;
+
+  /// The touch that started outside the field, until it ends.
+  PointerDownEvent? _outsideTouch;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _focusNode.addListener(_handleFocusChange);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _keyboard = View.of(context).viewInsets.bottom;
+  }
+
+  /// Android's back button closes the keyboard but leaves the focus. With a
+  /// hardware keyboard the height is always 0, so nothing happens then.
+  @override
+  void didChangeMetrics() {
+    final keyboard = View.of(context).viewInsets.bottom;
+    if (_keyboard > 0 && keyboard == 0) {
+      _focusNode.unfocus();
+    }
+    _keyboard = keyboard;
+  }
+
+  void _handleFocusChange() {
+    final format = widget.formatOnBlur;
+    if (format == null || _focusNode.hasFocus) {
+      return;
+    }
+    final text = format(_controller.text);
+    if (text != _controller.text) {
+      _controller.value = TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      );
+    }
+  }
+
+  /// Only a tap counts, not a drag, so the user can scroll while typing.
+  void _handleOutsideTouchEnd(PointerUpEvent up) {
+    final down = _outsideTouch;
+    _outsideTouch = null;
+    if (down != null &&
+        down.pointer == up.pointer &&
+        (up.position - down.position).distance <= kTouchSlop) {
+      _focusNode.unfocus();
+    }
+  }
 
   @override
   void didUpdateWidget(AppTextField oldWidget) {
@@ -122,6 +187,7 @@ class _AppTextFieldState extends State<AppTextField> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _controller.dispose();
     _focusNode.dispose();
     super.dispose();
@@ -228,17 +294,26 @@ class _AppTextFieldState extends State<AppTextField> {
       textCapitalization: widget.textCapitalization,
       readOnly: widget.readOnly,
       onTap: widget.onTap,
+      onTapOutside: (down) => _outsideTouch = down,
+      onTapUpOutside: _handleOutsideTouchEnd,
       maxLines: widget.maxLines,
       minLines: 1,
       style: style,
       decoration: InputDecoration(
         hintText: widget.hintText,
+        // As large as the typed text, so it lines up with the prefix.
+        hintStyle: style.copyWith(color: context.colors.textHint),
         errorText: error,
         errorMaxLines: 3,
         helperText: widget.helperText,
         helperMaxLines: 3,
         prefixText: widget.prefixText,
         prefixStyle: style,
+        // Material hides the prefix of an empty field without focus. There is
+        // no floating label here, so this only keeps the prefix showing.
+        floatingLabelBehavior: widget.prefixText == null
+            ? null
+            : FloatingLabelBehavior.always,
         suffixText: widget.suffixText,
         suffixStyle: context.textStyles.body,
         // Part of the "this is editable" signal, so screen readers can

@@ -163,8 +163,7 @@ test/
                               # app_fonts.dart: loads the real app font, for tests that check what fits;
                               # fake_backup_file_service.dart: records shares, returns a chosen file text;
                               # intern_template.dart: the PRD 6.5 reference plan, which the app does not offer;
-                              # screen_numbers.dart: every Budget and Home number as text;
-                              # setup_without_income.dart: a finished setup with no income, as older phones can have
+                              # screen_numbers.dart: every Budget and Home number as text
 drift_schemas/                # one saved schema dump per shipped schema version
 assets/
   brand/                      # logo pictures for the splash (DESIGN.md section 7)
@@ -185,6 +184,7 @@ shared/widgets/
   charts/        chart_series.dart, chart_style.dart (ChartStyle, ChartScale),
                  app_bar_chart.dart, app_line_chart.dart, chart_legend.dart
   inputs/        app_text_field.dart, profile_name_field.dart, amount_field.dart, percent_field.dart,
+                 amount_input_formatter.dart (commas while typing, on the text only),
                  calculated_field.dart, count_field.dart, date_field.dart,
                  app_segmented_control.dart, app_switch_tile.dart
   display/       app_icon.dart, app_icons.dart, money_text.dart,
@@ -227,7 +227,7 @@ class Money {
 - Percentages are stored as **basis points** (integers). 30% is `3000`.
 - Rounding: round half up to the nearest centavo, once per allocation. Negative amounts round half away from zero. The rounding uses integer math only, never `double`.
 - Because each allocation is rounded on its own, the sum of allocations can differ from a total by a centavo. The Unallocated line absorbs the difference.
-- Formatting happens only in `MoneyFormatter` and `MoneyText`. `MoneyFormatter.compact` gives short chart-axis text ("₱15k") with integer math. `MoneyFormatter.prefixFor` is the one place that decides what goes before the digits: the symbol, plus a non-breaking space when it ends in a letter ("AED 1,760.00").
+- Formatting happens only in `MoneyFormatter` and `MoneyText`. `MoneyFormatter.compact` gives short chart-axis text ("₱15k") with integer math. `MoneyFormatter.grouped` gives the text inside an amount field ("1,760.00", no symbol). `MoneyFormatter.prefixFor` is the one place that decides what goes before the digits: the symbol, plus a non-breaking space when it ends in a letter ("AED 1,760.00").
 - **One narrow exception to "no double":** fl_chart positions bars and points with `double`, so `ChartScale` in `lib/shared/widgets/charts/chart_style.dart` turns centavos into `double` (`plotY`, `maxY`, `interval`) for plot positions and axis scaling only. No displayed amount ever comes from that double: axis labels are formatted from a `Money` tick (`tickAt`) and tooltips from the original `Money`. Nowhere else may money become a `double`.
 - v1 assumes currencies with two decimal places. The list is `Currencies.all`. Only the code is stored, so adding a currency needs no schema or backup format change. Never remove one or change its code: saved settings and backups use it. An older app refuses a backup whose currency it does not know, so update the app before restoring.
 
@@ -616,7 +616,7 @@ The wording is shared with Budget: `CategoryTile.statusLabel` and `SummaryCard.o
   5. the trimmed note is at most 200 characters (`maxNoteLength`).
   
   `TransactionActions.check` runs the same check in the sheet, so Save is enabled exactly when the write would succeed. The repository keeps its own basic checks (amount, and category against type) as a backstop.
-- Income sources are checked by `IncomeValidator` (`domain/validators/income_validator.dart`): the trimmed name is not empty and at most 30 characters; on create the amount is more than zero and the first period is not after today's period and not more than 24 periods before it. `IncomeActions.check` runs the same check in the sheet. Setup step 5 shows the same name limit, and `FinishOnboarding` checks the name again before it adds the source. The repository keeps its own basic checks (name not empty, amount not negative, a `YYYY-MM` key) as a backstop.
+- Income sources are checked by `IncomeValidator` (`domain/validators/income_validator.dart`): the trimmed name is not empty and at most 30 characters; on create the amount is more than zero and the first period is not after today's period and not more than 24 periods before it. `IncomeActions.check` runs the same check in the sheet. Setup step 5 shows the same name limit, and `FinishOnboarding` checks the name again before it adds the source. Its income is null after "I'll add it later": then no source is added and nothing about income is checked. The repository keeps its own basic checks (name not empty, amount not negative, a `YYYY-MM` key) as a backstop.
 - Categories are checked by `CategoryValidator.check` (`domain/validators/category_validator.dart`): the trimmed name is not empty and at most 30 characters; the icon and color keys are in their registries; a `rate_quantity` category has a default rate of 0 or more and a unit label that is not empty and at most 20 characters. `CategoryActions` also refuses a changed kind (`kindChanged`) and a reorder list that is not exactly the active ids (`orderMismatch`). `CategoryActions.check` runs the same check in the sheet, so Save is enabled exactly when the write would succeed.
 - The profile name is checked by `ProfileValidator` (`domain/validators/profile_validator.dart`): trimmed, and blank means no name. A typed name has at most 15 characters (`maxNameLength`, for the Profile screen, onboarding, and `setProfileName`). The backup parser allows 30 (`maxStoredNameLength`), the limit before, so older names still restore. On the Profile screen a longer saved name counts as valid until it is changed.
 - Over-allocation is checked before saving by `PlanChecker` (`domain/calculators/plan_check.dart`), a pure function built on `BudgetCalculator`. It returns a `PlanCheck` with the new totals, `overAllocatedBy`, and `allowed`. A change is allowed when its value is valid and the plan is not over afterwards. On a plan that is already over, a change that lowers `overAllocatedBy` is also allowed. A change that leaves mode and value as they are is always allowed, so saving only a quantity is never blocked. The allocation sheet disables Save when `allowed` is false.

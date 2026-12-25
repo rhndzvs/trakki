@@ -37,6 +37,9 @@ abstract final class AppColors {
   static const Color textSecondary = Color(0xFF66666E);
   static const Color textDisabled = Color(0xFF9A9AA2);
 
+  /// Placeholders: readable, but clearly not typed text.
+  static const Color textHint = Color(0xFF73737B);
+
   // Status
   static const Color success = Color(0xFF24744F);
   static const Color warning = Color(0xFFB7791F);
@@ -69,6 +72,7 @@ abstract final class AppDarkColors {
   static const Color textPrimary = Color(0xFFF2F2F4);
   static const Color textSecondary = Color(0xFFA6A6AE);
   static const Color textDisabled = Color(0xFF6A6A72);
+  static const Color textHint = Color(0xFF888890);
 
   // Status
   static const Color success = Color(0xFF5CC493);

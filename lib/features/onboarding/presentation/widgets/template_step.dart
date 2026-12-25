@@ -35,7 +35,10 @@ class TemplateStep extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const StepHeading(title: 'Pick a starting plan'),
+        const StepHeading(
+          title: 'Pick a starting plan',
+          hint: 'How your money gets split. You can change it later.',
+        ),
         for (final template in StarterTemplates.all) ...[
           ChoiceTile(
             title: template.name,

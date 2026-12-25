@@ -246,8 +246,7 @@ abstract final class AppTheme {
       ),
       labelStyle: text.label,
       floatingLabelBehavior: FloatingLabelBehavior.never,
-      // Hints must be read, so not `textDisabled`.
-      hintStyle: text.body.copyWith(color: colors.textSecondary),
+      hintStyle: text.body.copyWith(color: colors.textHint),
       helperStyle: text.bodySmall,
       errorStyle: text.bodySmall,
       border: resting,

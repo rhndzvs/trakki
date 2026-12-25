@@ -14,7 +14,6 @@ import 'package:trakki/domain/usecases/finish_onboarding.dart';
 import 'package:trakki/domain/usecases/income_actions.dart';
 
 import '../../support/intern_template.dart';
-import '../../support/setup_without_income.dart';
 import '../test_harness.dart';
 
 /// Real repository whose last step fails after doing its work.
@@ -87,16 +86,15 @@ void main() {
     await db.close();
   });
 
-  Future<void> onboard({int day = 3, IncomeDraft? income}) => income == null
-      ? setUpWithoutIncome(c, template: internTemplate, startDay: day)
-      : c.read(finishOnboardingProvider)(
-          OnboardingChoices(
-            currencyCode: 'PHP',
-            periodStartDay: day,
-            template: internTemplate,
-            income: income,
-          ),
-        );
+  Future<void> onboard({int day = 3, IncomeDraft? income}) =>
+      c.read(finishOnboardingProvider)(
+        OnboardingChoices(
+          currencyCode: 'PHP',
+          periodStartDay: day,
+          template: internTemplate,
+          income: income,
+        ),
+      );
 
   Future<IncomeSource> onlySource() async =>
       (await c.read(incomeSourceRepositoryProvider).watchAll().first).single;

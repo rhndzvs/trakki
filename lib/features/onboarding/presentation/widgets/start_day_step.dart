@@ -26,7 +26,7 @@ class StartDayStep extends ConsumerWidget {
       children: [
         const StepHeading(
           title: 'When does your budget month start?',
-          hint: 'Tap the day you usually get paid.',
+          hint: 'Your budget resets on this day, like payday.',
         ),
         StartDayGrid(selected: day, onChanged: controller.setStartDay),
         const SizedBox(height: AppSpacing.sectionGap),

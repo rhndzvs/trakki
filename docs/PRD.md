@@ -58,10 +58,10 @@ Primary persona: an intern who gets paid per day worked, supports family, commut
 - Then setup has five steps, one question per screen, each showing "Step 1 of 5" and so on:
   1. Name (optional, see 6.13).
   2. Currency (default PHP; the list is in section 7).
-  3. Budget period start day (default 1): the user taps a day from 1 to 28 on a calendar grid, with the hint "Tap the day you usually get paid." Below it, "Your budget month" shows the first and last day of the current period for that day, and "Starts again every 15th".
-  4. Starter template. 50/30/20 is pre-selected. Each one says its percentages in words and shows them as a small bar in the category colors (Blank has no bar).
-  5. One income source: name, pay model, and amount or daily rate. The pay model starts on Fixed; the template never changes it. The amount or daily rate is required and must be more than zero: finishing without one shows an error and saves nothing. The name is at most 30 characters, as in Settings (6.2), and a longer one saves nothing either. A name left blank is saved as "Salary".
-- Only the name step can be skipped. Skipping drops anything typed on it.
+  3. Budget period start day (default 1): the user taps a day from 1 to 28 on a calendar grid, with the hint "Your budget resets on this day, like payday." Below it, "Your budget month" shows the first and last day of the current period for that day, and "Starts again every 15th".
+  4. Starter template, with the hint "How your money gets split. You can change it later." 50/30/20 is pre-selected. Each one says its percentages in words and shows them as a small bar in the category colors (Blank has no bar).
+  5. One income source: name, pay model, and amount or daily rate. The pay model starts on Fixed; the template never changes it. "Start tracking" needs an amount or daily rate of more than zero: without one it shows an error and saves nothing. The name is at most 30 characters, as in Settings (6.2), and a longer one saves nothing either. A name left blank is saved as "Salary". "I'll add it later" finishes setup without an income source and ignores anything typed on this step.
+- There is no Skip button in setup. The name can be left blank, and the income can be added later.
 - Back goes to the previous step and keeps every answer. From step 1 it returns to the tour.
 - There is no restore during onboarding. A user with a backup finishes setup first, then restores it in Settings (see 6.10).
 - Nothing is saved before the last step. Finishing is all or nothing: if saving fails, nothing is saved and the user can try again.
@@ -265,7 +265,7 @@ Home shows a card with three first steps until all three are done. Each step say
 - A percent counts even while there is no income yet.
 - With no data at all, the card is all Home shows under the greeting. With some data, it sits above Balance. With all three done, it is gone.
 - Going back from a screen a step opened returns to Home.
-- Already done after onboarding: "Add your income" always, and "Plan your budget" with 50/30/20 and With family. "Add your income" can still be to do on a phone set up before income was required, or after restoring a backup without any.
+- Already done after onboarding: "Add your income" unless the user chose "I'll add it later", and "Plan your budget" with 50/30/20 and With family.
 
 ### 6.12 Balance
 
@@ -341,6 +341,7 @@ The first card on Insights: what was spent on each day of the calendar week arou
 
 - All money is shown with the currency symbol and two decimals, for example `₱1,760.00`. Thousands separators on. A symbol that ends in a letter is followed by a space: `AED 1,760.00`, `RM 1,760.00`. An amount that does not fit gets smaller; it is never cut off.
 - The currencies, in this order: PHP ₱, USD $, EUR €, GBP £, SGD S$, AUD A$, CAD C$, HKD HK$, NZD NZ$, AED, SAR, QAR, CHF (the code is the symbol for these four), MYR RM, CNY ¥. All use two decimals. No two share a symbol.
+- An amount field always shows the currency symbol, also while empty. Thousands commas appear while typing, and two decimals when the user leaves the field: `12345` becomes `12,345.00`.
 - Percentages are shown as whole or one-decimal numbers, for example `30%`.
 - Dates use one consistent format across the app, for example `Nov 3, 2026`. Shorter forms are only for a period (`Nov 3 - Dec 2, 2026`), chart months (`Nov`), and this week (`Dec 20 - 26`, `Sun`). Full names are only for today's date on Home (`Saturday, December 26`) and the month the balance is compared with (`November`).
 - Editable fields and calculated fields must look different (see DESIGN.md).

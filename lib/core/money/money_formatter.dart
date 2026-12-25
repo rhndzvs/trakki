@@ -26,15 +26,18 @@ class MoneyFormatter {
   /// Formats with a currency symbol, thousands separators, and two decimals.
   /// Negative amounts get a leading minus: `-₱320.00`.
   String format(Money money) {
+    final sign = money.isNegative ? '-' : '';
+    return '$sign${prefixFor(symbol)}${grouped(Money(money.minor.abs()))}';
+  }
+
+  /// Thousands separators and two decimals without the symbol: `1,760.00`.
+  /// For amount inputs, which show the symbol beside the text.
+  static String grouped(Money money) {
     final absMinor = money.minor.abs();
     final whole = absMinor ~/ _minorPerMajor;
-    final cents = absMinor % _minorPerMajor;
-
     final wholeText = NumberFormat('#,##0', 'en_US').format(whole);
-    final centsText = cents.toString().padLeft(2, '0');
-    final sign = money.isNegative ? '-' : '';
-
-    return '$sign${prefixFor(symbol)}$wholeText.$centsText';
+    final cents = (absMinor % _minorPerMajor).toString().padLeft(2, '0');
+    return '${money.isNegative ? '-' : ''}$wholeText.$cents';
   }
 
   /// Like [format], with the direction in the text itself: `+₱1,000.00`
