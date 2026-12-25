@@ -227,7 +227,8 @@ void main() {
       expect(find.text('₱500.00'), findsOneWidget, reason: 'Savings saved');
       expect(find.text('Lunch'), findsOneWidget);
       expect(find.text('-₱350.00'), findsOneWidget);
-      expect(find.text('-₱500.00'), findsOneWidget);
+      expect(find.text('+₱500.00'), findsOneWidget);
+      expect(find.text('-₱500.00'), findsNothing);
       expect(find.text('Wants · Today'), findsOneWidget);
       expect(find.text('Savings · Today'), findsOneWidget);
     });

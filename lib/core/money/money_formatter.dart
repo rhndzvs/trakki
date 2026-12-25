@@ -38,7 +38,7 @@ class MoneyFormatter {
   }
 
   /// Like [format], with the direction in the text itself: `+₱1,000.00`
-  /// coming in, `-₱250.00` going out. Zero has no sign.
+  /// coming in or saved, `-₱250.00` spent. Zero has no sign.
   String formatSigned(Money money) =>
       money.isPositive ? '+${format(money)}' : format(money);
 

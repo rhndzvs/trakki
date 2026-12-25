@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:trakki/app/theme/app_palette.dart';
 import 'package:trakki/core/money/money.dart';
 import 'package:trakki/domain/models/category.dart';
 import 'package:trakki/domain/models/transaction.dart';
@@ -80,6 +81,68 @@ void main() {
     expect(find.byIcon(AppIcons.coins), findsOneWidget);
     expect(find.text('Income'), findsOneWidget);
     expect(find.text('+₱1,000.00'), findsOneWidget);
+  });
+
+  group('the sign and color of the amount', () {
+    Category savings({required bool archived}) => Category(
+      id: 'savings',
+      name: 'Savings',
+      kind: CategoryKind.savings,
+      iconKey: 'piggyBank',
+      colorKey: 'pink',
+      sortOrder: 1,
+      archived: archived,
+    );
+
+    /// The color of [amount], compared with the row's own colors.
+    void expectColor(
+      WidgetTester tester,
+      String amount,
+      Color Function(AppPalette colors) color,
+    ) {
+      final colors = tester.element(find.byType(TransactionTile)).colors;
+      expect(
+        tester.widget<Text>(find.text(amount)).style?.color,
+        color(colors),
+      );
+    }
+
+    for (final archived in [false, true]) {
+      testWidgets('a savings deposit is a plus in the normal color'
+          '${archived ? ', also when archived' : ''}', (tester) async {
+        final handle = tester.ensureSemantics();
+        await pumpTile(
+          tester,
+          tx(minor: 50000),
+          category: savings(archived: archived),
+        );
+        expect(find.text('-₱500.00'), findsNothing);
+        expectColor(tester, '+₱500.00', (c) => c.textPrimary);
+        // Screen readers hear the same amount.
+        expect(find.bySemanticsLabel(RegExp(r'\+₱500\.00')), findsOneWidget);
+        expect(find.bySemanticsLabel(RegExp('-₱')), findsNothing);
+        handle.dispose();
+      });
+    }
+
+    testWidgets('income is a plus in the success color', (tester) async {
+      await pumpTile(tester, tx(type: TransactionType.income));
+      expectColor(tester, '+₱250.00', (c) => c.success);
+    });
+
+    testWidgets('other expenses are a minus in the normal color', (
+      tester,
+    ) async {
+      await pumpTile(tester, tx(), category: wants);
+      expectColor(tester, '-₱250.00', (c) => c.textPrimary);
+    });
+
+    testWidgets('an expense without a known category is a minus', (
+      tester,
+    ) async {
+      await pumpTile(tester, tx());
+      expectColor(tester, '-₱250.00', (c) => c.textPrimary);
+    });
   });
 
   testWidgets('long notes and huge amounts do not break the row', (

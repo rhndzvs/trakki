@@ -172,6 +172,45 @@ void main() {
     await h.close(tester);
   });
 
+  testWidgets('a savings deposit reads as a plus on Activity, also when '
+      'archived, and is stored as before', (tester) async {
+    h.useTallPhone(tester);
+    await h.onboard(tester);
+    final on = DateTime.utc(2026, 11, 10);
+    await seed(tester, minor: 50000, on: on, category: 'Savings');
+    await seed(tester, minor: 25000, on: on, category: 'Wants');
+    await launch(tester, workdays: false);
+    await goTo(tester, 'Activity');
+
+    void expectAmounts() {
+      expect(find.text('+₱500.00'), findsOneWidget);
+      expect(find.text('-₱500.00'), findsNothing);
+      expect(find.text('-₱250.00'), findsOneWidget);
+      // The totals have no sign, and saving is still not spending.
+      expect(find.text('Saved'), findsOneWidget);
+      expect(find.text('₱500.00'), findsOneWidget);
+      expect(find.text('₱250.00'), findsOneWidget);
+    }
+
+    expectAmounts();
+    final savings = await h.categoryId(tester, 'Savings');
+    await h.run(
+      tester,
+      () => h.data.read(categoryRepositoryProvider).archive(savings),
+    );
+    await h.settle(tester);
+    expectAmounts();
+
+    final rows = await h.run(
+      tester,
+      () => h.db.select(h.db.transactionsTable).get(),
+    );
+    final deposit = rows.singleWhere((r) => r.categoryId == savings);
+    expect(deposit.type, 'expense');
+    expect(deposit.amountMinor, 50000);
+    await h.close(tester);
+  });
+
   testWidgets('the sheet says "Add to savings" for a savings category', (
     tester,
   ) async {

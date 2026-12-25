@@ -28,7 +28,8 @@ void main() {
       () {
         Finder inTile(Finder f) =>
             find.descendant(of: find.byWidget(tile.widget), matching: f);
-        final second = tester.widgetList<Text>(inTile(find.byType(Text)))
+        final second = tester
+            .widgetList<Text>(inTile(find.byType(Text)))
             .firstWhere((t) => t.data!.contains(' · '));
         final money = tester.widget<MoneyText>(inTile(find.byType(MoneyText)));
         return '${second.data} ${money.formatter.formatSigned(money.money)}';
@@ -43,7 +44,7 @@ void main() {
     await h.launch(tester);
     expect(rows(tester), [
       'Wants · Nov 12, 2026 -₱200.00',
-      'Savings · Nov 8, 2026 -₱300.00',
+      'Savings · Nov 8, 2026 +₱300.00',
       'Wants · Nov 5, 2026 -₱100.00',
     ]);
     expect(
@@ -67,8 +68,22 @@ void main() {
     expect(rows(tester), [
       'Income · Nov 15, 2026 +₱1,000.00',
       'Wants · Nov 12, 2026 -₱200.00',
-      'Savings · Nov 8, 2026 -₱300.00',
+      'Savings · Nov 8, 2026 +₱300.00',
     ]);
+  });
+
+  testWidgets('a deposit in an archived savings category is still a plus', (
+    tester,
+  ) async {
+    await h.internReference(tester);
+    await h.addExpense(tester, 'Savings', 30000, DateTime.utc(2026, 11, 8));
+    final savings = await h.categoryId(tester, 'Savings');
+    await h.run(
+      tester,
+      () => h.data.read(categoryRepositoryProvider).archive(savings),
+    );
+    await h.launch(tester);
+    expect(rows(tester), ['Savings · Nov 8, 2026 +₱300.00']);
   });
 
   testWidgets('no card without transactions in this period', (tester) async {

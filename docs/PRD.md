@@ -171,6 +171,7 @@ With a daily rate of ₱700, 20 workdays, and 8 onsite days:
 - Edit and delete. Editing can change any field, including type. Deleting asks for confirmation first, and is a soft delete (see ARCHITECTURE.md).
 - Category totals are always calculated from transactions. Users never type a category total directly.
 - A deposit into savings is logged as an expense-type transaction in the Savings category.
+- A row shows its amount with a sign: income "+₱1,000.00" in the success color, a savings deposit "+₱500.00" in the normal text color, and every other expense "-₱250.00". A deposit is a plus because saving does not lower the balance (6.12). Archived savings categories count too. This is only how the row looks: the deposit is still an expense-type transaction everywhere else, the CSV included.
 
 ### 6.7 Category tracking
 
@@ -213,7 +214,7 @@ Rules:
 - With the This period preset, Income is not shown, because the Balance card on Home already has it. Every other preset shows it, even when its range covers only the current period.
 - Spent counts Spending and Rate × quantity categories only. Saved counts Savings categories. Savings is never counted as spending, in the figures or in the spending chart.
 - A bar in "Where it went" is the category's share of all the category totals in the current period, savings included. With nothing spent or saved, every bar is empty. With no categories, the card is not shown.
-- "Recent" lists the 3 latest transactions dated in the current period, in Activity's order: newest day first, then the last one added. Each shows its category icon, its note (or the category name), category, date, and signed amount. Tapping one opens it for editing (6.6). "See all" opens Activity on the current period, and Back returns to Home. With no transactions in the period, the card is not shown.
+- "Recent" lists the 3 latest transactions dated in the current period, in Activity's order: newest day first, then the last one added. Each shows its category icon, its note (or the category name), category, date, and signed amount (6.6). Tapping one opens it for editing (6.6). "See all" opens Activity on the current period, and Back returns to Home. With no transactions in the period, the card is not shown.
 - **Active periods.** A period counts only if it has income above zero or at least one transaction. Empty months (for example ones created just by browsing to them) never count toward totals, and their plan is not counted as budget.
 - **Range limits.** A range never ends after today's period and never starts before the first active period, so "Last 6 periods" with data in only two periods shows two periods. Inactive periods inside a range stay on the charts as zeros, so time is not skipped. A custom range picks a From and a To month, from 24 periods back up to today's period, with From not after To.
 - An archived category appears only if it has an allocation or transactions in the current period (Home) or in a period of the range (Insights), after the active categories. Home marks it "Archived".

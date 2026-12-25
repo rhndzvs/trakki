@@ -13,7 +13,8 @@ import 'money_text.dart';
 /// One transaction in a list: its category icon (or the income icon), the
 /// note (or the category name), the category and date, and the signed
 /// amount. Expenses read `-₱250.00` and income `+₱1,000.00`, so the
-/// direction is in the text, not only the color.
+/// direction is in the text, not only the color. A savings deposit is stored
+/// as an expense but reads `+₱500.00`: saving does not lower the balance.
 class TransactionTile extends StatelessWidget {
   const TransactionTile({
     required this.transaction,
@@ -38,6 +39,8 @@ class TransactionTile extends StatelessWidget {
   static const String incomeLabel = 'Income';
 
   bool get _isIncome => transaction.type == TransactionType.income;
+
+  bool get _isSavings => category?.kind == CategoryKind.savings;
 
   String get _kindName => _isIncome ? incomeLabel : category?.name ?? 'Expense';
 
@@ -111,7 +114,7 @@ class TransactionTile extends StatelessWidget {
         ConstrainedBox(
           constraints: BoxConstraints(maxWidth: constraints.maxWidth / 2),
           child: MoneyText(
-            _isIncome ? transaction.amount : -transaction.amount,
+            _isIncome || _isSavings ? transaction.amount : -transaction.amount,
             formatter: formatter,
             signed: true,
             textAlign: TextAlign.end,
