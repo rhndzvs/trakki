@@ -1,17 +1,23 @@
-import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/rendering.dart'
+    show RenderParagraph, RenderRepaintBoundary;
 import 'package:flutter/services.dart' show FontLoader, rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trakki/app/app.dart';
+import 'package:trakki/app/theme/app_spacing.dart';
 import 'package:trakki/app/theme/app_text_styles.dart';
 import 'package:trakki/data/database/app_database.dart';
 import 'package:trakki/data/providers.dart';
 import 'package:trakki/domain/usecases/finish_onboarding.dart';
 import 'package:trakki/features/onboarding/presentation/screens/onboarding_screen.dart';
+import 'package:trakki/features/onboarding/presentation/widgets/setup_progress.dart';
 import 'package:trakki/features/shell/presentation/app_shell.dart';
 import 'package:trakki/shared/widgets/buttons/app_button.dart';
+import 'package:trakki/shared/widgets/buttons/app_icon_button.dart';
 import 'package:trakki/shared/widgets/cards/choice_tile.dart';
+import 'package:trakki/shared/widgets/display/app_icons.dart';
+import 'package:trakki/shared/widgets/display/app_progress_bar.dart';
 
 import '../../data/test_harness.dart';
 import '../../support/app_test_cleanup.dart';
@@ -57,6 +63,11 @@ void main() {
       );
     }
     await loader.load();
+    // The back arrow's real shape, for the check on its drawn edge.
+    await (FontLoader('packages/phosphor_flutter/PhosphorRegular')..addFont(
+          rootBundle.load('packages/phosphor_flutter/lib/fonts/Phosphor.ttf'),
+        ))
+        .load();
   });
 
   setUp(() {
@@ -271,6 +282,119 @@ void main() {
     final scroll = tester.state<ScrollableState>(find.byType(Scrollable).first);
     expect(scroll.position.pixels, 0);
   });
+
+  /// The x of the back arrow's leftmost drawn pixel, on the screen.
+  Future<double> arrowLeft(WidgetTester tester) async {
+    const ratio = 4.0;
+    final icon = find.byIcon(AppIcons.caretLeft);
+    final boundary = tester.renderObject<RenderRepaintBoundary>(
+      find.ancestor(of: icon, matching: find.byType(RepaintBoundary)).first,
+    );
+    final box = tester
+        .getRect(icon)
+        .shift(-boundary.localToGlobal(Offset.zero));
+    final found = await tester.runAsync(() async {
+      final image = await boundary.toImage(pixelRatio: ratio);
+      final data = (await image.toByteData())!;
+      final width = image.width;
+      image.dispose();
+      for (var x = (box.left * ratio).floor(); x < box.right * ratio; x++) {
+        for (var y = (box.top * ratio).floor(); y < box.bottom * ratio; y++) {
+          final pixel = (y * width + x) * 4;
+          // Dark and solid: the arrow, not the light screen behind it.
+          if (data.getUint8(pixel) < 128 && data.getUint8(pixel + 3) > 128) {
+            return x / ratio;
+          }
+        }
+      }
+      return null;
+    });
+    expect(found, isNotNull, reason: 'no arrow drawn');
+    return found! + boundary.localToGlobal(Offset.zero).dx;
+  }
+
+  for (final (size, scale) in [
+    (const Size(360, 780), 1.0),
+    (const Size(320, 568), 2.0),
+  ]) {
+    testWidgets('${size.width.toInt()} x ${size.height.toInt()} at ${scale}x '
+        'text: back, step, bar, and question in order on one left edge, and '
+        'the top stays put', (tester) async {
+      useScreen(tester, size: size);
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await openSetup(tester);
+
+      const edge = AppSpacing.screenPadding;
+      final back = find.widgetWithIcon(AppIconButton, AppIcons.caretLeft);
+      final bar = find.descendant(
+        of: find.byType(SetupProgress),
+        matching: find.byType(AppProgressBar),
+      );
+      final firstInputs = [
+        find.byType(TextField),
+        find.byType(ChoiceTile),
+        find.widgetWithIcon(AppIconButton, AppIcons.minus),
+        find.byType(ChoiceTile),
+        find.byType(TextField),
+      ];
+      (Rect, Rect, Rect) top(int step) => (
+        tester.getRect(back),
+        tester.getRect(find.text('Step $step of 5')),
+        tester.getRect(bar),
+      );
+
+      final first = top(1);
+      for (var step = 1; step <= 5; step++) {
+        final (backRect, stepRect, barRect) = top(step);
+        final question = tester.getRect(find.text(_headings[step - 1]));
+
+        expect(stepRect.top, greaterThanOrEqualTo(backRect.bottom));
+        expect(barRect.top, greaterThan(stepRect.bottom));
+        expect(question.top, moreOrLessEquals(barRect.bottom + AppSpacing.xl));
+
+        expect(stepRect.left, edge);
+        expect(
+          tester.widget<Text>(find.text('Step $step of 5')).textAlign,
+          isNull,
+          reason: 'left-aligned by default',
+        );
+        expect(barRect.left, edge);
+        expect(barRect.right, size.width - edge);
+        expect(question.left, edge);
+        expect(tester.getRect(firstInputs[step - 1].first).left, edge);
+
+        expect(await arrowLeft(tester), moreOrLessEquals(edge, epsilon: 0.5));
+        expect(backRect.left, greaterThanOrEqualTo(0));
+        expect(backRect.width, greaterThanOrEqualTo(AppSpacing.minTouchTarget));
+        expect(
+          backRect.height,
+          greaterThanOrEqualTo(AppSpacing.minTouchTarget),
+        );
+
+        expect(top(step), first, reason: 'step $step moved the top');
+        await tester.drag(
+          find.byType(SingleChildScrollView),
+          const Offset(0, -120),
+        );
+        await tester.pump();
+        expect(top(step), first, reason: 'scrolling step $step moved the top');
+        // Some steps are short enough not to scroll. On the small screen the
+        // currencies always do, which shows the drag works.
+        if (step == 2 && scale == 2) {
+          expect(
+            tester.getRect(find.text(_headings[1])).top,
+            lessThan(question.top),
+          );
+        }
+
+        if (step < 5) {
+          await tap(tester, 'Continue');
+        }
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   group('320 x 568 at 2x text', () {
     const screen = Rect.fromLTWH(0, 0, 320, 568);

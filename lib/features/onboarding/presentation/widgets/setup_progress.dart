@@ -26,7 +26,7 @@ class SetupProgress extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(text, style: AppTextStyles.label, textAlign: TextAlign.center),
+            Text(text, style: AppTextStyles.label),
             const SizedBox(height: AppSpacing.xs),
             AppProgressBar(
               basisPoints: (current + 1) * _fullBar ~/ count,

@@ -122,6 +122,10 @@ abstract final class AppIconSize {
 
   /// Feature tiles and empty states.
   static const double large = 32;
+
+  /// Empty space between the left side of `AppIcons.caretLeft`'s [standard]
+  /// box and its drawn line: 288 of the font's 1024 units.
+  static const double caretInset = standard * 288 / 1024;
 }
 
 /// Line widths.

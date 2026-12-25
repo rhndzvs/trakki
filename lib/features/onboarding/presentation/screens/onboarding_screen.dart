@@ -49,21 +49,25 @@ class OnboardingScreen extends ConsumerWidget {
         }
       },
       child: AppScaffold(
-        // The tour pads each page itself, so swipes run edge to edge.
-        padding: isTour
-            ? EdgeInsets.zero
-            : const EdgeInsets.symmetric(horizontal: AppSpacing.screenPadding),
+        // The tour pads each page itself, so swipes run edge to edge. A setup
+        // step pads its parts, so the back button can reach the screen edge.
+        padding: EdgeInsets.zero,
         body: isTour ? const IntroTour() : _SetupStep(step: step),
       ),
     );
   }
 }
 
-/// One setup step, under the back button and the step progress.
+/// One setup step, under the back button and the step progress. Only the
+/// step scrolls; what is above and below it stays in place.
 class _SetupStep extends ConsumerWidget {
   const _SetupStep({required this.step});
 
   final OnboardingStep step;
+
+  static const EdgeInsets _sides = EdgeInsets.symmetric(
+    horizontal: AppSpacing.screenPadding,
+  );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -71,36 +75,42 @@ class _SetupStep extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            SizedBox.square(
-              dimension: AppSpacing.minTouchTarget,
-              child: AppIconButton(
-                icon: AppIcons.caretLeft,
-                semanticLabel: 'Back',
-                onPressed: controller.back,
-              ),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: SizedBox.square(
+            dimension: AppSpacing.minTouchTarget,
+            child: AppIconButton(
+              icon: AppIcons.caretLeft,
+              semanticLabel: 'Back',
+              // The button starts at the screen edge, so all of it can be
+              // tapped, and the arrow's line starts where the text does.
+              iconStart: AppSpacing.screenPadding - AppIconSize.caretInset,
+              onPressed: controller.back,
             ),
-            Expanded(
-              child: SetupProgress(
-                current: OnboardingStep.setupSteps.indexOf(step),
-                count: OnboardingStep.setupSteps.length,
-              ),
-            ),
-            const SizedBox.square(dimension: AppSpacing.minTouchTarget),
-          ],
+          ),
         ),
+        const SizedBox(height: AppSpacing.xs),
+        Padding(
+          padding: _sides,
+          child: SetupProgress(
+            current: OnboardingStep.setupSteps.indexOf(step),
+            count: OnboardingStep.setupSteps.length,
+          ),
+        ),
+        // Fixed, so scrolled content never touches the bar. With the scroll
+        // view's top padding, the question starts xl below the bar.
+        const SizedBox(height: AppSpacing.sm),
         Expanded(
           child: SingleChildScrollView(
             // A new scroll view per step, so each one starts at the top.
             key: ValueKey(step),
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
+            padding: _sides.copyWith(top: AppSpacing.lg, bottom: AppSpacing.xl),
             child: OnboardingScreen._stepBody(step),
           ),
         ),
-        const Padding(
-          padding: EdgeInsets.only(bottom: AppSpacing.lg),
-          child: OnboardingActions(),
+        Padding(
+          padding: _sides.copyWith(bottom: AppSpacing.lg),
+          child: const OnboardingActions(),
         ),
       ],
     );

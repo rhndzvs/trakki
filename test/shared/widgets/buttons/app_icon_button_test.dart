@@ -61,4 +61,39 @@ void main() {
     expect(tester.getSize(dot), const Size.square(AppSpacing.badgeDot));
     expect(tester.getRect(dot).topRight, plain.topRight);
   });
+
+  testWidgets('iconStart moves only the icon, and the target stays 48 dp', (
+    tester,
+  ) async {
+    var taps = 0;
+    Future<(Rect, Rect)> rectsWith(double? iconStart) async {
+      await pumpInApp(
+        tester,
+        AppIconButton(
+          icon: AppIcons.caretLeft,
+          semanticLabel: 'Back',
+          iconStart: iconStart,
+          onPressed: () => taps++,
+        ),
+      );
+      await tester.pumpAndSettle();
+      return (
+        tester.getRect(find.byType(AppIconButton)),
+        tester.getRect(find.byIcon(AppIcons.caretLeft)),
+      );
+    }
+
+    final (plainButton, plainIcon) = await rectsWith(null);
+    expect(plainIcon.center, plainButton.center);
+
+    final (button, icon) = await rectsWith(AppSpacing.sm);
+    expect(button, plainButton);
+    expect(button.size, const Size.square(AppSpacing.minTouchTarget));
+    expect(icon.left - button.left, AppSpacing.sm);
+    expect(icon.center.dy, button.center.dy);
+    expect(icon.size, plainIcon.size);
+
+    await tester.tapAt(button.centerRight - const Offset(2, 0));
+    expect(taps, 1);
+  });
 }

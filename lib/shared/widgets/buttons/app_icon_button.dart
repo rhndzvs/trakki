@@ -15,6 +15,7 @@ class AppIconButton extends StatelessWidget {
     super.key,
     this.tonal = false,
     this.showDot = false,
+    this.iconStart,
   });
 
   final IconData icon;
@@ -31,6 +32,11 @@ class AppIconButton extends StatelessWidget {
   /// silent, so [semanticLabel] has to say it too.
   final bool showDot;
 
+  /// Distance from the button's start edge to the icon's box, to line the
+  /// icon up with text near it. The touch target stays the same. Null centers
+  /// the icon.
+  final double? iconStart;
+
   @override
   Widget build(BuildContext context) {
     final style = IconButton.styleFrom(
@@ -42,6 +48,11 @@ class AppIconButton extends StatelessWidget {
       disabledBackgroundColor: tonal ? AppColors.surface2 : Colors.transparent,
       disabledForegroundColor: AppColors.textDisabled,
       highlightColor: AppElevation.pressedOverlay,
+      padding: switch (iconStart) {
+        final start? => EdgeInsetsDirectional.only(start: start),
+        null => null,
+      },
+      alignment: iconStart == null ? null : AlignmentDirectional.centerStart,
     );
     return IconButton(
       onPressed: onPressed,
