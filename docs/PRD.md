@@ -52,7 +52,7 @@ Primary persona: an intern who gets paid per day worked, supports family, commut
 
 ### 6.1 Onboarding and guest mode
 
-- Every cold start (the app was fully closed) shows a splash while the app loads underneath. Until onboarding is finished it is an animation of about 3.5 seconds. After that it is only the finished logo, still, for under a second. Before either one, while the app starts, the screen is plain light grey. A tap skips either one. With reduce motion it is always a still logo for 0.6 seconds. It looks the same in the phone's dark mode, because the app is light only. Details are in DESIGN.md section 10.
+- Every cold start (the app was fully closed) shows a splash while the app loads underneath. Until onboarding is finished it is an animation of about 3.5 seconds. After that it is only the finished logo, still, for under a second. Before either one, while the app starts, the screen is plain light grey, or near-black in dark mode. A tap skips either one. With reduce motion it is always a still logo for 0.6 seconds. Details are in DESIGN.md section 10.
 - No sign-in at launch. The user goes straight into the app.
 - First run opens with a short intro tour of three pages: Welcome, "Plan every peso", and "Track as you go", each with a small animated illustration. The mascot greets the user on the first page. On the other two, sample cards play once and hold while the mascot keeps moving; they replay when the user comes back to the page. The user can swipe, tap Next, or Skip to setup. The tour is not saved: closing the app before setup is finished starts it again from page 1.
 - Then setup has five steps, one question per screen, each showing "Step 1 of 5" and so on:
@@ -321,6 +321,7 @@ A bell at the top right of Home opens the Notifications screen: what needs atten
 ## 8. Non-functional requirements
 
 - Works fully offline.
+- Light and dark themes. The app follows the phone's setting, and changes at once when it does.
 - Cold start under 2 seconds on a mid-range Android phone. This is loading time: the splash (6.1) plays over it and can be skipped with a tap.
 - No crash on empty states: every screen needs a designed empty state.
 - Money math is exact (integer centavos, see ARCHITECTURE.md).
@@ -331,8 +332,8 @@ A bell at the top right of Home opens the Notifications screen: what needs atten
 
 | Milestone | Contents |
 |---|---|
-| **MVP (v1.0)** | Guest mode, onboarding with templates, income sources (fixed and per day), categories with three kinds, monthly allocation with validation, transactions, category tracking with warnings, dashboard with 4 charts and date range, settings, backup and restore with a file, CSV export of transactions |
-| **v1.1** | Dark mode, recurring transactions, per-period notes |
+| **MVP (v1.0)** | Guest mode, onboarding with templates, income sources (fixed and per day), categories with three kinds, monthly allocation with validation, transactions, category tracking with warnings, dashboard with 4 charts and date range, settings, backup and restore with a file, CSV export of transactions, a dark theme that follows the phone's setting |
+| **v1.1** | A Light, Dark, or System choice in Settings, recurring transactions, per-period notes |
 | **v1.2** | Optional sign-in, cloud backup and sync, guest-to-account migration |
 | **v2** | iOS, hourly and tiered pay, daily work log with per-day rate override, reminders, spending insights |
 

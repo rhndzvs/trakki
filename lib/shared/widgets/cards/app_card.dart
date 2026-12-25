@@ -1,12 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_elevation.dart';
 import '../../../app/theme/app_gradients.dart';
+import '../../../app/theme/app_palette.dart';
 import '../../../app/theme/app_spacing.dart';
 
-/// The standard container (DESIGN.md section 5): a white card with a thin
-/// outline, because white on the light grey screen is faint. No shadow.
+/// The standard container (DESIGN.md section 5): a card with a thin outline,
+/// because `surface1` on the screen background is faint. No shadow.
 ///
 /// Use [AppSurfaceLevel.one] for top-level cards and [AppSurfaceLevel.two]
 /// for anything nested inside one. Never nest level one in level one.
@@ -47,6 +47,7 @@ class AppCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final padded = Padding(padding: padding, child: child);
     final content = prominent
         ? DecoratedBox(
@@ -59,20 +60,17 @@ class AppCard extends StatelessWidget {
 
     return Material(
       color: prominent
-          ? AppColors.primary
+          ? colors.primary
           : selected
-          ? AppColors.primaryContainer
-          : level.color,
+          ? colors.primaryContainer
+          : colors.surfaceOf(level),
       elevation: 0,
       shadowColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: AppRadius.mdAll,
         side: outlined
-            ? const BorderSide(
-                color: AppColors.outline,
-                width: AppStroke.hairline,
-              )
+            ? BorderSide(color: colors.outline, width: AppStroke.hairline)
             : BorderSide.none,
       ),
       clipBehavior: Clip.antiAlias,
@@ -83,8 +81,8 @@ class AppCard extends StatelessWidget {
               label: semanticLabel,
               child: InkWell(
                 onTap: onTap,
-                splashColor: AppElevation.pressedOverlay,
-                highlightColor: AppElevation.pressedOverlay,
+                splashColor: colors.pressedOverlay,
+                highlightColor: colors.pressedOverlay,
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(
                     minHeight: AppSpacing.minTouchTarget,

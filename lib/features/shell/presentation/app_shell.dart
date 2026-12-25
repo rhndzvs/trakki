@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_palette.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../data/providers.dart';
 import '../../../shared/widgets/display/app_icon.dart';
@@ -50,14 +50,14 @@ class AppShell extends ConsumerWidget {
             )
           : null,
       // The line is painted over the bar's top edge, so the bar's height does
-      // not change. Without it, white cards blend into the bar as they scroll
+      // not change. Without it, cards blend into the bar as they scroll
       // behind it.
       bottomNavigationBar: DecoratedBox(
         position: DecorationPosition.foreground,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           border: Border(
             top: BorderSide(
-              color: AppColors.outline,
+              color: context.colors.outline,
               width: AppStroke.hairline,
             ),
           ),

@@ -2,7 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_colors.dart';
 
-/// The seven text styles from DESIGN.md section 3. Use only these.
+/// The seven text styles from DESIGN.md section 3, in the light theme's
+/// colors. Widgets use `context.textStyles`, which has the same styles in the
+/// current theme's colors, and only the helpers below from here.
 abstract final class AppTextStyles {
   static const String fontFamily = 'PlusJakartaSans';
 
@@ -81,4 +83,51 @@ abstract final class AppTextStyles {
   /// Adds tabular figures so digits line up in lists of amounts.
   static TextStyle money(TextStyle base) =>
       base.copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+}
+
+/// The seven styles in one theme's colors. Only the colors differ.
+@immutable
+class AppTextStyleSet {
+  const AppTextStyleSet._({
+    required this.display,
+    required this.headline,
+    required this.title,
+    required this.body,
+    required this.bodyStrong,
+    required this.bodySmall,
+    required this.label,
+  });
+
+  static const AppTextStyleSet light = AppTextStyleSet._(
+    display: AppTextStyles.display,
+    headline: AppTextStyles.headline,
+    title: AppTextStyles.title,
+    body: AppTextStyles.body,
+    bodyStrong: AppTextStyles.bodyStrong,
+    bodySmall: AppTextStyles.bodySmall,
+    label: AppTextStyles.label,
+  );
+
+  static final AppTextStyleSet dark = AppTextStyleSet._(
+    display: _primary(AppTextStyles.display),
+    headline: _primary(AppTextStyles.headline),
+    title: _primary(AppTextStyles.title),
+    body: _primary(AppTextStyles.body),
+    bodyStrong: _primary(AppTextStyles.bodyStrong),
+    bodySmall: _secondary(AppTextStyles.bodySmall),
+    label: _secondary(AppTextStyles.label),
+  );
+
+  static TextStyle _primary(TextStyle style) =>
+      style.copyWith(color: AppDarkColors.textPrimary);
+  static TextStyle _secondary(TextStyle style) =>
+      style.copyWith(color: AppDarkColors.textSecondary);
+
+  final TextStyle display;
+  final TextStyle headline;
+  final TextStyle title;
+  final TextStyle body;
+  final TextStyle bodyStrong;
+  final TextStyle bodySmall;
+  final TextStyle label;
 }

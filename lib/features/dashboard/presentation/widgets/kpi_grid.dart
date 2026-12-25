@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/money/money_formatter.dart';
 import '../../../../domain/calculators/dashboard_aggregator.dart';
@@ -56,7 +56,7 @@ class KpiGrid extends StatelessWidget {
                 label: savedLabel,
                 value: summary.totalSaved,
                 formatter: formatter,
-                valueColor: AppColors.success,
+                valueColor: context.colors.success,
               ),
             ),
           ],

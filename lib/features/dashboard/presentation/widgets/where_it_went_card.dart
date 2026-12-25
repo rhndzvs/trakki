@@ -1,8 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_spacing.dart';
-import '../../../../app/theme/app_text_styles.dart';
 import '../../../../core/money/money_formatter.dart';
 import '../../../../domain/calculators/dashboard_aggregator.dart';
 import '../../../../shared/widgets/cards/chart_card.dart';
@@ -72,7 +71,7 @@ class WhereItWentRow extends StatelessWidget {
                       Expanded(
                         child: Text(
                           category.name,
-                          style: AppTextStyles.bodyStrong,
+                          style: context.textStyles.bodyStrong,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -104,7 +103,7 @@ class WhereItWentRow extends StatelessWidget {
                 const SizedBox(height: AppSpacing.sm),
                 AppProgressBar(
                   basisPoints: total.shareBasisPoints,
-                  color: CategoryColors.fromKey(category.colorKey),
+                  color: context.colors.category(category.colorKey),
                 ),
               ],
             ),

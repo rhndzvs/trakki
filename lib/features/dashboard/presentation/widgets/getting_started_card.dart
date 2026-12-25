@@ -2,9 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_spacing.dart';
-import '../../../../app/theme/app_text_styles.dart';
 import '../../../../domain/calculators/getting_started.dart';
 import '../../../../shared/widgets/cards/app_card.dart';
 import '../../../../shared/widgets/display/app_icon.dart';
@@ -62,9 +61,7 @@ class GettingStartedCard extends ConsumerWidget {
           const SectionHeader(title: title),
           Text(
             '${steps.done.length} of ${GettingStartedStep.values.length} done',
-            style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondary,
-            ),
+            style: context.textStyles.bodySmall,
           ),
           const SizedBox(height: AppSpacing.sm),
           for (final step in GettingStartedStep.values)
@@ -92,14 +89,15 @@ class _StepRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     // One announcement per step: "Add your income, Done".
     return MergeSemantics(
       child: Semantics(
         button: !done,
         child: AppListTile(
           leading: done
-              ? const AppIcon(AppIcons.checkCircle, color: AppColors.success)
-              : const AppIcon(AppIcons.circle, color: AppColors.textSecondary),
+              ? AppIcon(AppIcons.checkCircle, color: colors.success)
+              : AppIcon(AppIcons.circle, color: colors.textSecondary),
           title: title,
           // Room for the whole title at 2x text on a small phone.
           titleMaxLines: 3,
@@ -108,10 +106,10 @@ class _StepRow extends StatelessWidget {
               : GettingStartedCard.toDoLabel,
           trailing: done
               ? null
-              : const AppIcon(
+              : AppIcon(
                   AppIcons.caretRight,
                   size: AppIconSize.inline,
-                  color: AppColors.textSecondary,
+                  color: colors.textSecondary,
                 ),
           onTap: done ? null : onTap,
         ),

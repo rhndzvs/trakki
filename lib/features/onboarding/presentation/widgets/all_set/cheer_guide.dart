@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../../app/theme/app_palette.dart';
 import '../../../../../app/theme/app_spacing.dart';
 import '../tour/tour_guide_images.dart';
 import 'cheer_pose.dart';
@@ -52,7 +53,13 @@ class CheerGuide extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final [shadow, base, eyes, mouth, left, right] = [
-      for (final image in images(context)) TourGuidePicture(image),
+      for (final (i, image) in images(context).indexed)
+        TourGuidePicture(
+          image,
+          color: _layers[i] == TourGuideImages.shadow
+              ? context.colors.mascotShadow
+              : null,
+        ),
     ];
     final arm = pose.armDegrees * math.pi / 180;
 

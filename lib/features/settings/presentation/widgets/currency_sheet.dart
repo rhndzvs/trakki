@@ -1,9 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_spacing.dart';
-import '../../../../app/theme/app_text_styles.dart';
 import '../../../../core/money/currencies.dart';
 import '../../../../data/providers.dart';
 import '../../../../shared/widgets/cards/currency_tile.dart';
@@ -67,12 +66,7 @@ class _CurrencySheetState extends ConsumerState<CurrencySheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            CurrencySheet.note,
-            style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondary,
-            ),
-          ),
+          Text(CurrencySheet.note, style: context.textStyles.bodySmall),
           const SizedBox(height: AppSpacing.md),
           for (final currency in Currencies.all) ...[
             CurrencyTile(

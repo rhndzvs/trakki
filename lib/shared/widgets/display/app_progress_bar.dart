@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/theme/app_elevation.dart';
 import '../../../app/theme/app_motion.dart';
+import '../../../app/theme/app_palette.dart';
 import '../../../app/theme/app_spacing.dart';
 
 /// Progress toward an allocation or target. Level 2 track, [color] fill,
@@ -42,7 +42,7 @@ class AppProgressBar extends StatelessWidget {
           child: SizedBox(
             height: AppSpacing.sm,
             child: ColoredBox(
-              color: AppElevation.level2,
+              color: context.colors.surface2,
               child: TweenAnimationBuilder<double>(
                 tween: Tween(end: clamped / _full),
                 duration: AppMotion.durationFor(context),

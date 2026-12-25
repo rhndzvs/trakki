@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The app is light only, so there is no values-night folder: night mode uses
-     these same styles. Do not add one. Android prefers a night folder over a
-     version folder, so it would also hide values-v31. -->
+<!-- Dark mode uses these same styles: values-night only changes the color and
+     the bool they point at. Never put a style in values-night. Android prefers
+     a night folder over a version folder, so it would hide values-v31. -->
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- System bars in the splash color with dark icons, so no black bar shows
-         before Flutter takes over (AppSystemBars). -->
+    <!-- System bars in the splash color with icons that stand out on it, so no
+         odd bar shows before Flutter takes over (AppSystemBars). -->
     <style name="TrakkiBase" parent="@android:style/Theme.Light.NoTitleBar">
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
         <item name="android:statusBarColor">@color/splash_background</item>
         <item name="android:navigationBarColor">@color/splash_background</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowLightNavigationBar" tools:targetApi="27">true</item>
-        <!-- Light only: Android must not darken the splash by itself in dark
-             mode. The launch and normal themes all inherit this. -->
+        <item name="android:windowLightStatusBar">@bool/light_system_bars</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">@bool/light_system_bars</item>
+        <!-- The app has its own dark colors, so Android must not darken
+             anything by itself. The launch and normal themes inherit this. -->
         <item name="android:forceDarkAllowed" tools:targetApi="29">false</item>
     </style>
     <!-- While the process is starting. Android 12 and later: values-v31. -->

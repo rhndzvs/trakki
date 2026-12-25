@@ -1,9 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_spacing.dart';
-import '../../../../app/theme/app_text_styles.dart';
 import '../../../../core/utils/date_formatter.dart';
 import '../../../../domain/calculators/dashboard_aggregator.dart';
 import '../../../../domain/calculators/dashboard_range.dart';
@@ -112,20 +111,17 @@ class _OverviewList extends StatelessWidget {
             formatter: view.formatter,
           ),
           const SizedBox(height: AppSpacing.sectionGap),
-          ..._figures(summary),
+          ..._figures(context, summary),
         ],
       ],
     );
   }
 
-  List<Widget> _figures(DashboardSummary summary) => [
+  List<Widget> _figures(BuildContext context, DashboardSummary summary) => [
     RangeChips(currentPeriod: view.currentPeriod),
     const SizedBox(height: AppSpacing.sm),
     if (summary.periods.isNotEmpty)
-      Text(
-        rangeCaption(view),
-        style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
-      ),
+      Text(rangeCaption(view), style: context.textStyles.bodySmall),
     const SizedBox(height: AppSpacing.lg),
     if (summary.periods.isEmpty)
       const EmptyState(

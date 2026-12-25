@@ -1,6 +1,7 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/theme/app_palette.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../core/money/money.dart';
 import '../../../core/money/money_formatter.dart';
@@ -33,6 +34,7 @@ class AppLineChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final points = xLabels.length;
     final scale = ChartScale.forValues([
       for (final s in series)
@@ -54,8 +56,9 @@ class AppLineChart extends StatelessWidget {
         minY: 0,
         maxY: scale.maxY,
         borderData: ChartStyle.border,
-        gridData: ChartStyle.grid(scale),
+        gridData: ChartStyle.grid(colors, scale),
         titlesData: ChartStyle.titles(
+          colors,
           axisWidth: axisWidth,
           scale: scale,
           formatter: formatter,
@@ -63,14 +66,14 @@ class AppLineChart extends StatelessWidget {
         ),
         lineTouchData: LineTouchData(
           touchTooltipData: LineTouchTooltipData(
-            getTooltipColor: (_) => ChartStyle.tooltipColor,
+            getTooltipColor: (_) => ChartStyle.tooltipColor(colors),
             fitInsideHorizontally: true,
             fitInsideVertically: true,
             getTooltipItems: (spots) => [
               for (final spot in spots)
                 LineTooltipItem(
                   _tooltip(spot.barIndex, spot.x.round()),
-                  ChartStyle.tooltipText,
+                  ChartStyle.tooltipText(colors),
                 ),
             ],
           ),

@@ -284,7 +284,7 @@ void main() {
       );
       expect(
         tester.widgetList<ColoredBox>(segments).map((s) => s.color),
-        categories.map((c) => CategoryColors.fromKey(c.colorKey)),
+        categories.map((c) => CategoryColors.byKey[c.colorKey]),
       );
       final gaps = AppStroke.thin * (categories.length - 1);
       final width = tester.getSize(bar).width - gaps;

@@ -316,7 +316,7 @@ void main() {
         .toList();
 
     test('transparent bars, dark icons, no system scrim', () {
-      const style = AppSystemBars.style;
+      final style = AppSystemBars.styleFor(Brightness.light);
       expect(style.statusBarColor, Colors.transparent);
       expect(style.statusBarIconBrightness, Brightness.dark);
       expect(style.systemNavigationBarColor, Colors.transparent);
@@ -326,12 +326,26 @@ void main() {
       expect(AppTheme.light.appBarTheme.systemOverlayStyle, style);
     });
 
+    test('dark theme: the same, with light icons', () {
+      final style = AppSystemBars.styleFor(Brightness.dark);
+      expect(style.statusBarColor, Colors.transparent);
+      expect(style.statusBarIconBrightness, Brightness.light);
+      expect(style.systemNavigationBarColor, Colors.transparent);
+      expect(style.systemNavigationBarIconBrightness, Brightness.light);
+      expect(style.systemNavigationBarContrastEnforced, isFalse);
+      expect(style.systemStatusBarContrastEnforced, isFalse);
+      expect(AppTheme.dark.appBarTheme.systemOverlayStyle, style);
+    });
+
     testWidgets('onboarding uses the app style', (tester) async {
       usePhoneScreen(tester);
       await _launch(tester, db);
 
       expect(barStyles(tester), isNotEmpty);
-      expect(barStyles(tester), everyElement(AppSystemBars.style));
+      expect(
+        barStyles(tester),
+        everyElement(AppSystemBars.styleFor(Brightness.light)),
+      );
       await closeApp(tester);
     });
 
@@ -343,10 +357,16 @@ void main() {
       await _launch(tester, db);
 
       // Home has no app bar, so check it first, then a tab that has one.
-      expect(barStyles(tester), everyElement(AppSystemBars.style));
+      expect(
+        barStyles(tester),
+        everyElement(AppSystemBars.styleFor(Brightness.light)),
+      );
       await _tap(tester, 'Budget');
       expect(find.byType(AppBar), findsWidgets);
-      expect(barStyles(tester), everyElement(AppSystemBars.style));
+      expect(
+        barStyles(tester),
+        everyElement(AppSystemBars.styleFor(Brightness.light)),
+      );
       await closeApp(tester);
     });
   });

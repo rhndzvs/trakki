@@ -1,8 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_palette.dart';
 import '../../../app/theme/app_spacing.dart';
-import '../../../app/theme/app_text_styles.dart';
 import '../buttons/app_button.dart';
 import '../cards/app_card.dart';
 import '../display/app_icon.dart';
@@ -36,18 +35,22 @@ class EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      compact ? _buildCompact() : _buildFull(context);
+      compact ? _buildCompact(context) : _buildFull(context);
 
-  Widget _icon({required double size, required double padding}) => Container(
+  Widget _icon(
+    AppPalette colors, {
+    required double size,
+    required double padding,
+  }) => Container(
     padding: EdgeInsets.all(padding),
-    decoration: const BoxDecoration(
-      color: AppColors.primaryContainer,
+    decoration: BoxDecoration(
+      color: colors.primaryContainer,
       shape: BoxShape.circle,
     ),
-    child: AppIcon(icon, size: size, color: AppColors.primary),
+    child: AppIcon(icon, size: size, color: colors.accent),
   );
 
-  Widget _buildCompact() {
+  Widget _buildCompact(BuildContext context) {
     final heading = title;
     final label = actionLabel;
     return AppCard(
@@ -58,17 +61,21 @@ class EmptyState extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _icon(size: AppIconSize.standard, padding: AppSpacing.sm),
+              _icon(
+                context.colors,
+                size: AppIconSize.standard,
+                padding: AppSpacing.sm,
+              ),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (heading != null) ...[
-                      Text(heading, style: AppTextStyles.bodyStrong),
+                      Text(heading, style: context.textStyles.bodyStrong),
                       const SizedBox(height: AppSpacing.xs),
                     ],
-                    Text(message, style: AppTextStyles.bodySmall),
+                    Text(message, style: context.textStyles.bodySmall),
                   ],
                 ),
               ),
@@ -104,19 +111,23 @@ class EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _icon(size: AppIconSize.large, padding: AppSpacing.lg),
+            _icon(
+              context.colors,
+              size: AppIconSize.large,
+              padding: AppSpacing.lg,
+            ),
             const SizedBox(height: AppSpacing.lg),
             if (heading != null) ...[
               Text(
                 heading,
-                style: AppTextStyles.title,
+                style: context.textStyles.title,
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: AppSpacing.sm),
             ],
             Text(
               message,
-              style: AppTextStyles.bodySmall,
+              style: context.textStyles.bodySmall,
               textAlign: TextAlign.center,
             ),
             if (label != null && onAction != null) ...[

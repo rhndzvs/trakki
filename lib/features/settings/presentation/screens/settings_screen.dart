@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/money/currencies.dart';
 import '../../../../data/providers.dart';
@@ -57,10 +57,10 @@ class _SettingsList extends ConsumerWidget {
     final categories = ref.watch(activeCategoryCountProvider).value;
     final sources = ref.watch(activeIncomeSourceCountProvider).value;
     final currency = Currencies.byCode(settings.currencyCode);
-    const chevron = AppIcon(
+    final chevron = AppIcon(
       AppIcons.caretRight,
       size: AppIconSize.inline,
-      color: AppColors.textSecondary,
+      color: context.colors.textSecondary,
     );
     return ListView(
       padding: const EdgeInsets.only(bottom: AppSpacing.xl),

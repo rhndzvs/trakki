@@ -1,9 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_spacing.dart';
-import '../../../../app/theme/app_text_styles.dart';
 import '../../../../core/utils/date_formatter.dart';
 import '../../../../core/utils/date_only.dart';
 import '../../../../data/providers.dart';
@@ -127,7 +126,7 @@ class _RestorePreviewSheetState extends ConsumerState<RestorePreviewSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('Made on $madeOn', style: AppTextStyles.bodyStrong),
+          Text('Made on $madeOn', style: context.textStyles.bodyStrong),
           const SizedBox(height: AppSpacing.md),
           CalculatedField.text(
             label: 'Transactions',
@@ -146,26 +145,21 @@ class _RestorePreviewSheetState extends ConsumerState<RestorePreviewSheet> {
           const SizedBox(height: AppSpacing.lg),
           const WarningBanner(message: BackupMessages.replaceWarning),
           const SizedBox(height: AppSpacing.md),
-          Text(
-            BackupMessages.unencrypted,
-            style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondary,
-            ),
-          ),
+          Text(BackupMessages.unencrypted, style: context.textStyles.bodySmall),
           if (_backedUp) ...[
             const SizedBox(height: AppSpacing.md),
-            const Row(
+            Row(
               children: [
                 AppIcon(
                   AppIcons.checkCircle,
                   size: AppIconSize.inline,
-                  color: AppColors.success,
+                  color: context.colors.success,
                 ),
-                SizedBox(width: AppSpacing.sm),
+                const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: Text(
                     BackupMessages.backupReady,
-                    style: AppTextStyles.bodySmall,
+                    style: context.textStyles.bodySmall,
                   ),
                 ),
               ],

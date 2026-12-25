@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_spacing.dart';
-import '../../../../app/theme/app_text_styles.dart';
 
 /// The question at the top of each setup step, with an optional one-line
 /// hint.
@@ -18,11 +18,11 @@ class StepHeading extends StatelessWidget {
       children: [
         Semantics(
           header: true,
-          child: Text(title, style: AppTextStyles.headline),
+          child: Text(title, style: context.textStyles.headline),
         ),
         if (hint case final hint?) ...[
           const SizedBox(height: AppSpacing.sm),
-          Text(hint, style: AppTextStyles.bodySmall),
+          Text(hint, style: context.textStyles.bodySmall),
         ],
         const SizedBox(height: AppSpacing.sectionGap),
       ],

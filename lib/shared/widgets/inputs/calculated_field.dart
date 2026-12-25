@@ -1,9 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/theme/app_colors.dart';
-import '../../../app/theme/app_elevation.dart';
+import '../../../app/theme/app_palette.dart';
 import '../../../app/theme/app_spacing.dart';
-import '../../../app/theme/app_text_styles.dart';
 import '../../../core/money/money.dart';
 import '../../../core/money/money_formatter.dart';
 import '../display/app_icon.dart';
@@ -46,6 +44,7 @@ class CalculatedField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final helper = helperText;
     final amount = value;
     return Semantics(
@@ -60,7 +59,7 @@ class CalculatedField extends StatelessWidget {
         children: [
           Text(
             label,
-            style: AppTextStyles.label,
+            style: context.textStyles.label,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
@@ -73,8 +72,8 @@ class CalculatedField extends StatelessWidget {
               horizontal: AppSpacing.lg,
               vertical: AppSpacing.md,
             ),
-            decoration: const BoxDecoration(
-              color: AppElevation.level2,
+            decoration: BoxDecoration(
+              color: colors.surface2,
               borderRadius: AppRadius.smAll,
             ),
             child: Row(
@@ -83,31 +82,31 @@ class CalculatedField extends StatelessWidget {
                   child: amount == null
                       ? Text(
                           _shown,
-                          style: AppTextStyles.bodyStrong.copyWith(
-                            color: AppColors.textSecondary,
+                          style: context.textStyles.bodyStrong.copyWith(
+                            color: colors.textSecondary,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         )
                       : MoneyText(
                           amount,
-                          style: AppTextStyles.bodyStrong,
-                          color: AppColors.textSecondary,
+                          style: context.textStyles.bodyStrong,
+                          color: colors.textSecondary,
                           formatter: formatter,
                         ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
-                const AppIcon(
+                AppIcon(
                   AppIcons.calculator,
                   size: AppIconSize.inline,
-                  color: AppColors.textSecondary,
+                  color: colors.textSecondary,
                 ),
               ],
             ),
           ),
           if (helper != null) ...[
             const SizedBox(height: AppSpacing.xs),
-            Text(helper, style: AppTextStyles.bodySmall),
+            Text(helper, style: context.textStyles.bodySmall),
           ],
         ],
       ),

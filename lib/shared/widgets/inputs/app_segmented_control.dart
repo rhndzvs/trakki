@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/theme/app_colors.dart';
-import '../../../app/theme/app_elevation.dart';
+import '../../../app/theme/app_palette.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_text_styles.dart';
 import '../display/app_icon.dart';
@@ -40,8 +39,8 @@ class AppSegmentedControl<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.xs),
-      decoration: const BoxDecoration(
-        color: AppElevation.level2,
+      decoration: BoxDecoration(
+        color: context.colors.surface2,
         borderRadius: AppRadius.fullAll,
       ),
       child: Row(
@@ -75,11 +74,12 @@ class _Segment extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final color = onTap == null
-        ? AppColors.textDisabled
+        ? colors.textDisabled
         : selected
-        ? AppColors.onPrimaryContainer
-        : AppColors.textPrimary;
+        ? colors.onPrimaryContainer
+        : colors.textPrimary;
     return Semantics(
       button: true,
       selected: selected,
@@ -88,13 +88,13 @@ class _Segment extends StatelessWidget {
       label: label,
       excludeSemantics: true,
       child: Material(
-        color: selected ? AppColors.primaryContainer : Colors.transparent,
+        color: selected ? colors.primaryContainer : Colors.transparent,
         borderRadius: AppRadius.fullAll,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          splashColor: AppElevation.pressedOverlay,
-          highlightColor: AppElevation.pressedOverlay,
+          splashColor: colors.pressedOverlay,
+          highlightColor: colors.pressedOverlay,
           child: ConstrainedBox(
             // The outer padding brings the whole control to 48 dp.
             constraints: const BoxConstraints(
@@ -116,7 +116,9 @@ class _Segment extends StatelessWidget {
                   Flexible(
                     child: Text(
                       label,
-                      style: AppTextStyles.bodyStrong.copyWith(color: color),
+                      style: colors.textStyles.bodyStrong.copyWith(
+                        color: color,
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       textHeightBehavior: AppTextStyles.labelHeightBehavior,

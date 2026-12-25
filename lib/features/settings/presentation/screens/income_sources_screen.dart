@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/money/money_formatter.dart';
 import '../../../../core/utils/date_formatter.dart';
@@ -137,14 +137,14 @@ class _IncomeSourcesBodyState extends ConsumerState<_IncomeSourcesBody> {
               trailing: AppIcon(
                 _showArchived ? AppIcons.caretUp : AppIcons.caretDown,
                 size: AppIconSize.inline,
-                color: AppColors.textSecondary,
+                color: context.colors.textSecondary,
               ),
               onTap: () => setState(() => _showArchived = !_showArchived),
             ),
             if (_showArchived)
               for (final item in archived)
                 AppListTile(
-                  leading: _incomeIcon,
+                  leading: _incomeIcon(context),
                   title: item.source.name,
                   subtitle: payModelLabel(item.source.payModel),
                   trailing: AppButton(
@@ -161,10 +161,8 @@ class _IncomeSourcesBodyState extends ConsumerState<_IncomeSourcesBody> {
   }
 }
 
-const Widget _incomeIcon = CategoryIcon.custom(
-  icon: AppIcons.coins,
-  color: AppColors.primary,
-);
+Widget _incomeIcon(BuildContext context) =>
+    CategoryIcon.custom(icon: AppIcons.coins, color: context.colors.accent);
 
 class _SourceTile extends StatelessWidget {
   const _SourceTile({required this.item, required this.formatter});
@@ -177,7 +175,7 @@ class _SourceTile extends StatelessWidget {
     final income = item.incomeThisPeriod;
     return LayoutBuilder(
       builder: (context, constraints) => AppListTile(
-        leading: _incomeIcon,
+        leading: _incomeIcon(context),
         title: item.source.name,
         subtitle:
             '${payModelLabel(item.source.payModel)} · Since '

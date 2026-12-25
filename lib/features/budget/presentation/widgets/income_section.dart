@@ -2,9 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_spacing.dart';
-import '../../../../app/theme/app_text_styles.dart';
 import '../../../../core/money/money.dart';
 import '../../../../data/providers.dart';
 import '../../../../domain/calculators/period_summary.dart';
@@ -138,7 +137,7 @@ class _IncomeBlock extends ConsumerWidget {
       children: [
         Text(
           source.name,
-          style: AppTextStyles.title,
+          style: context.textStyles.title,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
         ),
@@ -150,9 +149,7 @@ class _IncomeBlock extends ConsumerWidget {
             if (source.archived && _perDay) _workdaysText(entry?.units),
             if (source.archived) 'Archived',
           ].join(' · '),
-          style: AppTextStyles.bodySmall.copyWith(
-            color: AppColors.textSecondary,
-          ),
+          style: context.textStyles.bodySmall,
         ),
         const SizedBox(height: AppSpacing.md),
         if (source.archived) ...[

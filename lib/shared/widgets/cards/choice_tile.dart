@@ -1,8 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_palette.dart';
 import '../../../app/theme/app_spacing.dart';
-import '../../../app/theme/app_text_styles.dart';
 import '../display/app_icon.dart';
 import '../display/app_icons.dart';
 import 'app_card.dart';
@@ -41,10 +40,11 @@ class ChoiceTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final glyph = icon;
     final start = glyph == null
         ? leading
-        : AppIcon(glyph, color: AppColors.primary);
+        : AppIcon(glyph, color: colors.accent);
     final subtitle = description;
     final below = footer;
     return MergeSemantics(
@@ -66,11 +66,11 @@ class ChoiceTile extends StatelessWidget {
                   children: [
                     // No line limit: the user needs the whole text to
                     // choose, also at large text on a small phone.
-                    Text(title, style: AppTextStyles.bodyStrong),
+                    Text(title, style: context.textStyles.bodyStrong),
                     if (subtitle != null)
                       Text(
                         subtitle,
-                        style: AppTextStyles.bodySmall,
+                        style: context.textStyles.bodySmall,
                         semanticsLabel: descriptionSemanticsLabel,
                       ),
                     if (below != null) ...[
@@ -83,7 +83,7 @@ class ChoiceTile extends StatelessWidget {
               const SizedBox(width: AppSpacing.md),
               AppIcon(
                 selected ? AppIcons.checkCircleFill : AppIcons.circle,
-                color: selected ? AppColors.primary : AppColors.textSecondary,
+                color: selected ? colors.accent : colors.textSecondary,
               ),
             ],
           ),

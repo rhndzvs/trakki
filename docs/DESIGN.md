@@ -15,16 +15,19 @@ Related docs: PRD.md, ARCHITECTURE.md, AGENTS.md
 
 ## 2. Color
 
-All colors are tokens in `lib/app/theme/app_colors.dart`. Never write a hex value in a widget.
+All colors are tokens in `lib/app/theme/app_colors.dart`: `AppColors` for light and `AppDarkColors` for dark. Never write a hex value in a widget.
 
-The app is neutral: white cards on a light grey screen. Pink is only the accent, on buttons, the Add button, progress bars, selected states, and the active tab.
+**Widgets read colors from the theme:** `context.colors.surface1`, `context.colors.category(key)`, and `context.textStyles.body` (`AppPalette` in `app_palette.dart`). Never use `AppColors`, `AppDarkColors`, or the styles in `AppTextStyles` in a widget: they never change with the theme. A test checks it. The tables below give the light hexes; section 2.6 has the dark ones.
+
+The app is neutral: white cards on a light grey screen, or charcoal cards on a near-black one. Pink is only the accent, on buttons, the Add button, progress bars, selected states, and the active tab.
 
 ### 2.1 Brand
 
 | Token | Hex | Use |
 |---|---|---|
-| `primary` | `#C93B73` | Buttons, selected chips, active nav item, links, focus, key figures, the middle of the Balance card's gradient |
+| `primary` | `#C93B73` | Fills with white on them: buttons, selected chips, the Add button, the selected calendar day, a switch that is on, the middle of the Balance card's gradient. The same in dark |
 | `onPrimary` | `#FFFFFF` | Text and icons on `primary` |
+| `accent` | `#C93B73` | Pink directly on a surface: links, text buttons, the active tab, focus, check marks, progress bars, chart bars and lines, the active page dot. The same as `primary` in light, lighter in dark |
 | `primarySoft` | `#F8B4CB` | The "piggy pink". Illustrations, chart fills, highlights |
 | `primaryContainer` | `#FCE4EC` | Selected cards, segments, and icons, tonal buttons, soft backgrounds |
 | `onPrimaryContainer` | `#7A1F45` | Text on `primaryContainer` |
@@ -90,13 +93,36 @@ Template defaults (icon key / color key):
 | With family | Wants | `shoppingBag` | `lilac` |
 | With family | Savings | `piggyBank` | `pink` |
 
-Color keys live in `lib/domain/models/category_style_keys.dart` (`CategoryColorKeys`). `CategoryColors` in `app_colors.dart` maps each key to its hex.
+Color keys live in `lib/domain/models/category_style_keys.dart` (`CategoryColorKeys`). `CategoryColors` in `app_colors.dart` maps each key to its hex, and widgets read it with `context.colors.category(key)`.
 
 **Confetti** (`ConfettiColors`, only on "You're all set!"): `primary`, `primarySoft`, and the category colors `pink`, `gold`, `sage`, and `sky`. Decoration only.
 
 ### 2.6 Dark mode
 
-Not in v1.0. Keep all colors behind tokens so a dark set can be added in v1.1 without touching widgets.
+The app follows the phone's light or dark setting, and changes at once when it does. There is no setting for it in the app yet. `ThemeMode` is chosen in one place, `TrakkiApp`.
+
+| Token | Dark hex |
+|---|---|
+| `surface0` / `surface1` / `surface2` | `#111113` / `#1B1B1E` / `#2A2A2F` |
+| `surfaceInput` | `#1B1B1E` |
+| `outline` | `#2C2C31` |
+| `scrim` | `#000000` at 60% |
+| `textPrimary` / `textSecondary` / `textDisabled` | `#F2F2F4` / `#A6A6AE` / `#6A6A72` |
+| `accent` | `#F07FA8` |
+| `primarySoft` | `#8A4A63` |
+| `primaryContainer` / `onPrimaryContainer` | `#3D1B2A` / `#F8B4CB` |
+| `success` / `warning` / `danger` | `#5CC493` / `#E5A84B` / `#F2705C` |
+| `successContainer` / `warningContainer` / `dangerContainer` | `#15321F` / `#35280F` / `#3A1C18` |
+| Category `plum` | `#A8609A` (the light one is 2.3:1 on a dark card) |
+
+The same in both: `primary`, `onPrimary`, the Balance card's gradient, the other seven category colors, and the confetti.
+
+- `primary` is only 3.6:1 on a dark card, too low for text. Pink text and icons on a surface are always `accent`; white on `primary` is 4.8:1.
+- Tests check every dark pair: text at least 4.5:1 on all three surfaces and on its container, category colors and the line around inputs at least 3:1. Disabled text is not held to this.
+- `primarySoft` is quiet on purpose (2.7:1 on a card). It never carries meaning alone: budget bars and the target line have a legend and stand beside `accent`.
+- The pictures are never edited. Only the mascot's ground shadow is drawn in `surface2` (`mascotShadow`), because its light grey would glow.
+- Known limits of the pictures: the pig's plum outline and curly tail nearly disappear on a dark screen, and the splash word "Trakki" is 3.9:1, enough for large text only.
+- To add a color, give it a light and a dark value in `AppPalette`, and add it to `test/app/theme/app_palette_test.dart`.
 
 ## 3. Typography
 
@@ -160,9 +186,9 @@ Layout rules:
 
 ## 5. Elevation
 
-Trakki uses **flat, neutral surfaces**: white cards on a light grey screen, and a slightly darker grey for anything inside a card. White on light grey is faint, so cards have a thin outline. There are no drop shadows.
+Trakki uses **flat, neutral surfaces**: white cards on a light grey screen, and a slightly darker grey for anything inside a card. In dark, each level is a little lighter than the one below. The steps are faint in both, so cards have a thin outline. There are no drop shadows.
 
-Tokens live in `app_elevation.dart`, and the one gradient in `app_gradients.dart`.
+The levels are `AppSurfaceLevel` in `app_elevation.dart`, and the one gradient in `app_gradients.dart`.
 
 | Level | Color | What sits here |
 |---|---|---|
@@ -176,12 +202,12 @@ Rules:
 - No `BoxShadow` anywhere (a test checks it). Set `elevation: 0` and `surfaceTintColor: transparent` in the theme.
 - Never put a Level 1 card inside another Level 1 card. Go to Level 2 instead.
 - Nothing deeper than Level 2, with one exception: Home's Balance card (`AppCard`'s `prominent`), because it holds the screen's main figure.
-- Pressed state: overlay `primary` at 8% on top of the current surface. A selected chip, which is `primary` itself, uses `onPrimary` at 8% (`pressedOverlayOnPrimary`).
+- Pressed state: overlay `accent` at 8% on top of the current surface. A selected chip, which is `primary` itself, uses `onPrimary` at 8% (`pressedOverlayOnPrimary`).
 
 **Borders.** Only these five, all drawn without changing any size:
 - Level 1 cards: 1 dp `outline`. `AppCard` adds it. Selected cards (pink fill), Level 2 cards, and the Balance card have none.
 - Unselected `AppChoiceChip`s: 1 dp `outline`, like cards.
-- Text inputs: 1 dp `textDisabled` at rest, because a white field on a white card would be invisible, and 2 dp `primary` while focused (`danger` with an error).
+- Text inputs: 1 dp `textDisabled` at rest, because a field has the same color as the card it is on, and 2 dp `accent` while focused (`danger` with an error).
 - The intro tour's speech bubble: 1 dp `outline`, like cards.
 - The bottom tab bar: 1 dp `outline` on its top edge only. The bar and the cards are both `surface1`, so without it a card scrolling behind the bar blends into it.
 
@@ -201,8 +227,8 @@ This is a core requirement. The two types must never look alike.
 
 | | Editable field | Calculated field |
 |---|---|---|
-| Fill | `surfaceInput` (white) | `surface2` |
-| Line around it | 1 dp `textDisabled` (2 dp `primary` while focused) | None |
+| Fill | `surfaceInput` (white, or the card color in dark) | `surface2` |
+| Line around it | 1 dp `textDisabled` (2 dp `accent` while focused) | None |
 | Text color | `textPrimary` | `textSecondary` |
 | Trailing icon | Pencil | Calculator |
 | Behavior | Tap to type | Not focusable |
@@ -235,7 +261,7 @@ Starter registry (add more as needed): `wallet`, `piggyBank`, `bus`, `car`, `for
 
 **The logo** is a soft pink pig with a dark plum outline, peeking over the word "Trakki" in `primary`. The pictures are finished files: do not redraw, recolor, or edit them.
 - `assets/brand/`: `pig_open`, `pig_happy`, `pig_arms`, and `coin` share one 1152 × 1152 canvas; `peek` and `letter_0` to `letter_5` share one 1200 × 960 canvas. Stack them at the same size and they line up. Only the splash uses them (section 10).
-- The mascot, only in the intro tour and on "You're all set!" (section 10): `guide_shadow`, `guide_base`, `guide_eyes_open`, `guide_eyes_happy`, `guide_mouth_smile`, `guide_mouth_open`, and `guide_arm` share one 1200 × 1360 canvas, stacked in that order. The arm turns around the point 66.7% across and 71.8% down. `guide_peek` is a separate 1200 × 960 picture. `guide_cheer_base`, `guide_cheer_arm_left`, and `guide_cheer_arm_right` are the celebrating mascot, on the same canvas as the standing one.
+- The mascot, only in the intro tour and on "You're all set!" (section 10): `guide_shadow`, `guide_base`, `guide_eyes_open`, `guide_eyes_happy`, `guide_mouth_smile`, `guide_mouth_open`, and `guide_arm` share one 1200 × 1360 canvas, stacked in that order. In dark, only `guide_shadow` is tinted as it is drawn (section 2.6). The arm turns around the point 66.7% across and 71.8% down. `guide_peek` is a separate 1200 × 960 picture. `guide_cheer_base`, `guide_cheer_arm_left`, and `guide_cheer_arm_right` are the celebrating mascot, on the same canvas as the standing one.
 - App icon (Android): the pig peeking over a `primary` band, on `primaryContainer`. Android 8 and later use the adaptive icon (`ic_launcher_foreground` over `ic_launcher_background`, cut to the phone's own shape); older versions use `ic_launcher.png`.
 - The `piggyBank` icon is still the one for savings and empty states.
 
@@ -256,7 +282,7 @@ Every reusable component lives in `lib/shared/widgets/`. This is the full list. 
 | `AppLineChart` | Line chart of Money values (built) | One or two `ChartSeries`; a `dashed` series is drawn dashed. Same rules as `AppBarChart` |
 | `ChartStyle` / `ChartScale` | Shared chart look (built, `charts/chart_style.dart`) | See section 12. The only file where money becomes a `double`, for plot positions only |
 | `AppButton` | Primary, secondary (tonal), and text variants (built) | 48 dp height, `radiusFull`, optional leading icon, loading state (spinner, taps blocked). `expand: true` fills the width. `labelMaxLines` (default 1) lets a label wrap, and the button grow, where it must stay whole at large text. The label is centered by `AppTextStyles.labelHeightBehavior` (section 3), not by padding: vertical padding stays 0 and the 48 dp minimum height centers the line. Never nudge a label's padding or position on a single screen |
-| `AppIconButton` | Icon-only button (built) | 48 dp target, required `semanticLabel` (also the tooltip). `tonal: true` for steppers. `circled: true` puts the icon on a neutral 40 dp (`circleButton`) `surface2` circle, still with a 48 dp target (Home's bell). `showDot: true` puts an 8 dp (`badgeDot`) `primary` dot on the icon's top corner: there is something to see. The dot is silent, so the label must say it too. `iconStart` moves the icon off center, to line it up with text near it; the 48 dp target stays the same. Used by the back button on the setup steps |
+| `AppIconButton` | Icon-only button (built) | 48 dp target, required `semanticLabel` (also the tooltip). `tonal: true` for steppers. `circled: true` puts the icon on a neutral 40 dp (`circleButton`) `surface2` circle, still with a 48 dp target (Home's bell). `showDot: true` puts an 8 dp (`badgeDot`) `accent` dot on the icon's top corner: there is something to see. The dot is silent, so the label must say it too. `iconStart` moves the icon off center, to line it up with text near it; the 48 dp target stays the same. Used by the back button on the setup steps |
 | `AppTextField` | Editable text input (built) | See section 6. Label always visible above the field. Syncs from `value` only while unfocused. Errors are passed in, or come from an optional `validator` once the user has edited. Optional `leading` and `trailing` widgets beside the input. `large: true` uses `headline` for the main amount of a form. `maxLines` for notes. `readOnly` with `onTap` makes a field that cannot be typed in and opens no keyboard (used by `DateField`). A tap can still give it focus, but it always shows `value` |
 | `ProfileNameField` | The optional profile name (built) | An `AppTextField` that shows "Keep the name to 15 characters or fewer." while the name is too long. Empty is fine. An older, longer name passed as `savedName` shows no error until it is changed. Used by onboarding's name step and the Profile screen |
 | `AmountField` | Editable money input with currency prefix (built) | Returns `Money` (null while empty or invalid), parsed with integer math by `MoneyParser`. Refuses letters and a third decimal as they are typed. Optional `validator` on the parsed amount. `large: true` for the main amount. The prefix and digits get smaller while they would not fit on the line (`AppTextField.shrinkToFit`); the field's height stays within 2 dp |
@@ -265,7 +291,7 @@ Every reusable component lives in `lib/shared/widgets/`. This is the full list. 
 | `PercentField` | Editable percent input (built) | Returns basis points (`30.25` → 3025), up to two decimals, 0 to 100, parsed with integer math by `PercentParser`. `%` suffix. Refuses letters and a third decimal as they are typed. Error: "Enter a percent from 0 to 100.". Syncs from `value` only while unfocused |
 | `AppSegmentedControl` | Pick one of 2 or 3 options (built) | 48 dp, `surface2` track, selected option in `primaryContainer` with a filled check icon (never color alone), announced as selected in a group. Labels centered with `labelHeightBehavior` (section 3) |
 | `AppSwitchTile` | On/off setting with a label (built) | Label, optional helper text, Material 3 `Switch` (colors from the theme). The whole row toggles it, 48 dp minimum. Null `onChanged` disables it |
-| `DateField` | Date picker field (built) | Looks like an editable field (white, pencil icon) and shows the date as `DateFormatter.day` ("Nov 3, 2026"). Tapping opens the platform date picker (`surface1`, like other dialogs), limited by optional `firstDate` and `lastDate`. Reports a calendar day (`DateOnly`). Cannot be typed in, so it always shows `value`, even when a tap gives it focus |
+| `DateField` | Date picker field (built) | Looks like an editable field (same fill, pencil icon) and shows the date as `DateFormatter.day` ("Nov 3, 2026"). Tapping opens the platform date picker (`surface1`, like other dialogs), limited by optional `firstDate` and `lastDate`. Reports a calendar day (`DateOnly`). Cannot be typed in, so it always shows `value`, even when a tap gives it focus |
 | `CalculatedField` | Read-only calculated value (built) | See section 6. Shows `Money` through `MoneyText`, `surface2` box, calculator icon, read-only semantics, optional helper text. `CalculatedField.text` shows a read-only value that is not money (such as a category's kind) in the same style |
 | `IconPicker` | Pick a category icon (built) | Grid of the 16 registry icons (section 7), each a 48 dp square. Selected: `primaryContainer` fill plus a filled check (never color alone). Each is announced by name ("Game controller") and selected state |
 | `ColorPicker` | Pick a category color (built) | The 8 category colors (section 2.5) as 48 dp circles. Selected: a `textPrimary` check on a `surface0` disc, readable on every swatch. Each is announced by name and selected state |
@@ -275,15 +301,15 @@ Every reusable component lives in `lib/shared/widgets/`. This is the full list. 
 | `SectionHeader` | Section title with optional action (built) | `title` style, marked as a heading for screen readers. The action is a text `AppButton` |
 | `CategoryTile` | Icon, name, allocated, actual, progress (built) | Used on budget screen and dashboard. Takes a `CategoryLine` and a formatter, does no math. Category icon in its category color on a `surface2` circle, name (2 lines), `StatusChip` with the section 11 text, `AppProgressBar`, then Allocated (Target for savings), Spent / Saved / Actual, and Left (To go for savings, never below zero). No allocation and nothing spent shows "Not set". An archived category also shows a neutral "Archived" `StatusChip` (no icon, no status color). Optional `onTap` |
 | `AppListTile` | One row in a settings list (built) | Optional leading widget, title, optional subtitle (`textSecondary`), optional trailing widget. 56 dp minimum (`listTileMinHeight`), one line each with ellipsis; `titleMaxLines` (default 1) lets a title wrap where it must stay whole at large text. When the subtitle loads later than the row, `reserveSubtitle: true` keeps an empty subtitle line until it arrives, so the row never changes height. With `onTap`, the whole row is pressable with the pressed overlay. Sits inside an `AppCard`, no border |
-| `TransactionTile` | One transaction row (built) | `CategoryIcon` (income: `coins` in `primary`), the note or else the category name ("Income" for income), then "Category · Nov 3, 2026", and the signed amount through `MoneyText` ("-₱250.00", income "+₱1,000.00" in `success`). Text ends with ellipsis; the amount never takes more than half the row. Optional `dateLabel` replaces the full date where it cannot fit (only the intro tour, "Today"). Optional `onTap`, 48 dp minimum |
-| `AppProgressBar` | Progress toward an allocation (built) | Track `surface2`, fill uses status color, `radiusFull`, 8 dp tall. Fill clamped to 0–100%; animates with `AppMotion`. Also shows onboarding's setup progress, filled with `primary`, and each category's share in Home's "Where it went", filled with its category color. Give it the full width: in a loose space its track shrinks to the fill |
+| `TransactionTile` | One transaction row (built) | `CategoryIcon` (income: `coins` in `accent`), the note or else the category name ("Income" for income), then "Category · Nov 3, 2026", and the signed amount through `MoneyText` ("-₱250.00", income "+₱1,000.00" in `success`). Text ends with ellipsis; the amount never takes more than half the row. Optional `dateLabel` replaces the full date where it cannot fit (only the intro tour, "Today"). Optional `onTap`, 48 dp minimum |
+| `AppProgressBar` | Progress toward an allocation (built) | Track `surface2`, fill uses status color, `radiusFull`, 8 dp tall. Fill clamped to 0–100%; animates with `AppMotion`. Also shows onboarding's setup progress, filled with `accent`, and each category's share in Home's "Where it went", filled with its category color. Give it the full width: in a loose space its track shrinks to the fill |
 | `StatusChip` | Small label such as Over budget or On track (built) | Icon plus text. Background is the status container (`surface2` for neutral states), text `textPrimary`, icon in the status color. Colors and icons come from `StatusStyle` (section 11). No status: neutral label without an icon. Label centered with `labelHeightBehavior` (section 3) |
 | `WarningBanner` | Inline warning or error message (built) | Uses status containers. Tones `warning` and `danger`, each with its own icon. Announced when it appears |
 | `EmptyState` | Illustration, message, and one action (built) | Piggy theme: icon (default `piggyBank`) on a `primaryContainer` circle, optional title, message, optional tonal action. As a screen's whole content it leaves room for the Add button at the bottom; inside a list it does not, because the list already does. `compact: true` is for one empty section of a screen: an `AppCard` with a smaller icon beside the title (`bodyStrong`) and message, and the button below. Used on Budget |
-| `AppPageIndicator` | Dots for swipeable pages (built) | 8 dp (`pageDot`) dots in `primarySoft`; the current page is a 24 dp (`pageDotActive`) pill in `primary`, so it differs by shape as well as color. The width animates with `AppMotion` (none with reduce motion). Announced as "Page 2 of 3". Not interactive. Used by the onboarding intro tour |
+| `AppPageIndicator` | Dots for swipeable pages (built) | 8 dp (`pageDot`) dots in `primarySoft`; the current page is a 24 dp (`pageDotActive`) pill in `accent`, so it differs by shape as well as color. The width animates with `AppMotion` (none with reduce motion). Announced as "Page 2 of 3". Not interactive. Used by the onboarding intro tour |
 | `MonthSwitcher` | Previous, current, next period selector (built) | Takes the period's first and last day and two callbacks; a null callback disables that arrow. Label like "Nov 3 - Dec 2, 2026" from `DateFormatter.range`. Arrows are 48 dp `AppIconButton`s labelled "Previous period" and "Next period" |
 | `AppBottomSheet` | Modal sheet (built) | `AppBottomSheet.show(context, title, child)`. `radiusLg`, `surface1` over the scrim, no shadow, drag handle. Opens above the whole app, tab shell included. Its content stays clear of the status bar and the system navigation area, scrolls, and moves above the keyboard. Close it with `AppBottomSheet.close(context, result)`, never `Navigator.pop`: it does nothing when the sheet is already closing, so a save that finishes late never closes the screen behind it. For a title or buttons that change with the form, `AppBottomSheet.showBody(context, builder)` with an `AppSheetBody(title, child, footer)`: the optional `footer` stays pinned below the scrolling content. Returns the value the sheet is closed with |
-| `AppSnackbar` | Brief confirmations (built) | `AppSnackbar.show(context, message)`, or `AppSnackbar.showOn(messenger, message)` with a `ScaffoldMessenger` looked up before an `await` (for example when the sheet that started it has closed). A new message replaces the one showing. Look comes from the theme: `textPrimary` background, `surface0` text, floating, no shadow |
+| `AppSnackbar` | Brief confirmations (built) | `AppSnackbar.show(context, message)`, or `AppSnackbar.showOn(messenger, message)` with a `ScaffoldMessenger` looked up before an `await` (for example when the sheet that started it has closed). A new message replaces the one showing. Look comes from the theme: `textPrimary` background, `surface0` text (dark on light, and light on dark), floating, no shadow |
 | `AppIcon` | Phosphor icon wrapper (built) | Takes an `AppIcons` icon and an `AppIconSize` token. Color comes from the theme unless given |
 
 Component rules:
@@ -306,14 +332,14 @@ Bottom navigation with four tabs, plus one add button.
 
 - A floating **Add** button, a 56 dp (`addButtonSize`) `primary` circle with an `onPrimary` `plus`, opens the add-transaction bottom sheet. It shows on Home, Budget, and Activity themselves, not on a screen opened from them (Profile, Notifications).
 - While any sheet is open, its scrim covers the Add button and the tab bar, so neither can be tapped. Back, a tap on the scrim, or a swipe down closes only the sheet.
-- Use Material 3 `NavigationBar`, themed with `surface1`. There is no pill behind the active tab (the indicator is transparent): its icon is filled, and its icon and label are `primary`. The others are `textSecondary`. Its Material elevation stays 0, and a 1 dp `outline` line is painted over its top edge, so its height does not change (section 5).
+- Use Material 3 `NavigationBar`, themed with `surface1`. There is no pill behind the active tab (the indicator is transparent): its icon is filled, and its icon and label are `accent`. The others are `textSecondary`. Its Material elevation stays 0, and a 1 dp `outline` line is painted over its top edge, so its height does not change (section 5).
 - The bar is `tabBarHeight` (64) tall instead of Material's default 80, set once in the theme. Labels always show. Flutter stops growing tab labels at 1.3x text size, so the tallest content is about 57 dp (32 for the transparent indicator around the icon, 4 gap, 21 label) and fits at every text size. If labels should ever grow past 1.3x, the bar must grow too: a 2x label needs at least 68 dp.
-- System bars: the app draws edge to edge, with a transparent status bar and navigation bar, dark icons, and no system contrast scrim (`AppSystemBars`, applied once in `app.dart` and the app bar theme). The screen background (`surface0`) shows behind the status bar. The tab bar (`surface1`) fills the gesture area on the shell; on other screens the screen background does. `AppScaffold` keeps content clear of both bars.
+- System bars: the app draws edge to edge, with a transparent status bar and navigation bar, dark icons in light and light icons in dark, and no system contrast scrim (`AppSystemBars.styleFor`, applied once in `app.dart` and the app bar theme). The screen background (`surface0`) shows behind the status bar. The tab bar (`surface1`) fills the gesture area on the shell; on other screens the screen background does. `AppScaffold` keeps content clear of both bars.
 
 ## 10. Screen notes
 
 **Splash** (`features/splash/`). Plays once per cold start over the whole app, which loads underneath. Background `surface0`. Times are in `AppSplashMotion`, sizes in `AppSplashSize`.
-- Android's own splash comes first: plain `#F7F7F8` (`surface0`) with no picture and no launcher icon, the same in dark mode. It stays until all pictures and the saved onboarding setting are ready.
+- Android's own splash comes first: plain `surface0` (`#F7F7F8`, or `#111113` in dark mode) with no picture and no launcher icon. It stays until all pictures and the saved onboarding setting are ready.
 - Which splash plays is chosen once per app start: the full animation while onboarding is not done, the short logo after that. If the setting is not ready 1 s after the pictures, the short logo plays.
 - Full animation (3.45 s). The first frame is blank, like Android's splash:
 
@@ -352,12 +378,12 @@ Bottom navigation with four tabs, plus one add button.
 - Illustrations (decorative: no taps, skipped by screen readers, text scale held at 1.0 inside, drawn on a fixed `AppTourSize.canvas` and scaled to fit). Amounts are fixed demo values, the With family template (PRD 6.5) on ₱14,000.00, shown through `MoneyText`:
   - The mascot is the `guide_*` pictures (section 7), moved by `TourGuidePose` and `TourPeekPose`. Times are in `AppTourMotion`, sizes in `AppTourSize`. Everything stays inside the canvas, at every moment (a test checks the pixels).
   - On pages 2 and 3 the cards play once (3.5 s) and hold; only she keeps moving. They replay when the page comes back.
-  1. The mascot (280 dp tall, open eyes) says hello, in a 5 s loop. She bobs up 6 dp at 0.5, 1.5, and 2.5 s over a shadow that stays still. Her arm turns to -20° at 0.5 s and +10° at 1 s, and so on until 3 s, then rests by 3.5 s. Her mouth swaps between open and smile every 0.3 s from 0.3 to 3 s, then smiles. A `SpeechBubble` "Hi!" (`surface1`, 1 dp `outline`, `headline` in `primary`) at her top right pops in at the start of the loop and out at its end. Reduce motion: arm at rest, smile, bubble showing.
+  1. The mascot (280 dp tall, open eyes) says hello, in a 5 s loop. She bobs up 6 dp at 0.5, 1.5, and 2.5 s over a shadow that stays still. Her arm turns to -20° at 0.5 s and +10° at 1 s, and so on until 3 s, then rests by 3.5 s. Her mouth swaps between open and smile every 0.3 s from 0.3 to 3 s, then smiles. A `SpeechBubble` "Hi!" (`surface1`, 1 dp `outline`, `headline` in `accent`) at her top right pops in at the start of the loop and out at its end. Reduce motion: arm at rest, smile, bubble showing.
   2. The mascot (`guide_peek`, 110 dp wide) rises once from behind the right side of the "Total income" card, rests her paws 5 dp over its top edge, and bobs 3 dp every 2 s. The card (₱14,000.00) is there from the start, then Needs, Family Support, Wants, and Savings (the template's icons and colors) appear one by one, each counting up to its amount (₱7,000.00, ₱2,800.00, ₱2,100.00, ₱2,100.00) while its bar fills to its share. Nothing is left over, so there is no "Unallocated" line. The group sits in the middle of the canvas: the space above her and below the cards differs by at most `sm` (a test checks it).
   3. Wants ("On track" the whole time) and Savings, with an empty "Today" list. The "+" pulses, "Lunch" (−₱350.00, Wants) slides in, the Wants bar grows and Left counts down to ₱1,750.00. Then a ₱500.00 savings deposit slides in on top and Savings moves forward. No warning look anywhere. The mascot (110 dp tall) stands to the right of the two rows and waves gently; when the deposit lands she gets happy eyes, which stay, and hops twice (8 dp). The rows are narrower to make room and slide in beside her, never across her. The full date does not fit there, so they say "Wants · Today" and "Savings · Today". Reduce motion: happy eyes, arm at rest.
 
 *Setup steps.* One question per screen.
-- On top, one under the other: the back button alone on its row, then `xs` below it `SetupProgress`: "Step 1 of 5" (`label`, left-aligned) over an `AppProgressBar` in `primary`, the full content width, that is full on step 5. Announced only as "Step 1 of 5". The question starts `xl` below the bar.
+- On top, one under the other: the back button alone on its row, then `xs` below it `SetupProgress`: "Step 1 of 5" (`label`, left-aligned) over an `AppProgressBar` in `accent`, the full content width, that is full on step 5. Announced only as "Step 1 of 5". The question starts `xl` below the bar.
 - These three stay in the same place on every step and while the content scrolls under them, at every text size. Scrolled content stops `sm` below the bar.
 - The step text, the bar, the question, and the fields share one left edge, the screen padding. The back arrow's drawn line starts there too. Its glyph has empty space on its left (`AppIconSize.caretInset`), so the 48 dp button starts at the screen edge and `iconStart` places the arrow inside it (a test checks the pixels).
 - Each step is a heading (`headline`) and its input, starts scrolled to the top, and has no explanatory text except the start day's hint and preview and the choices' own descriptions.
@@ -404,10 +430,10 @@ What is built:
 - `KpiCard`s (`KpiGrid`): "Income" at full width, then "Spent" and "Saved" side by side at equal heights, Saved in `success`. With This period selected, "Income" is left out, because the Balance card shows it.
 - "Where it went" (`WhereItWentCard`, a `ChartCard`): one row per category in `sortOrder`, archived ones last. Each has its `CategoryIcon`, the name (`bodyStrong`, two lines, then ellipsis), and the amount on the right (never more than half the row), over an `AppProgressBar` in the category color. An archived one has the neutral "Archived" `StatusChip` under its name. The bar is the category's share of all the category totals, savings included (`CategoryTotal.shareBasisPoints`). Each row is one announcement: name, amount, and percent. With no categories, the card is left out.
 - Four `ChartCard`s, or three when the range has one period:
-  1. "Income per period": bars in `primary`. Empty: "No income in this range."
+  1. "Income per period": bars in `accent`. Empty: "No income in this range."
   2. "Spending by category" (savings is left out), only for a range of more than one period, because "Where it went" already shows a single one: stacked bars in category colors, with a legend; categories with nothing spent in the range are left out. Empty: "No spending logged in this range."
-  3. "Savings progress" ("Running total since the start of the range."): cumulative saved in `primary`, cumulative target dashed in `primarySoft`, with a legend. Empty: "No savings category yet. Add one in Settings."
-  4. "Budget versus actual" (for savings, the budget is the target): grouped bars per category, Budget in `primarySoft` and Actual in `primary`, with a legend. Empty: "No categories yet. Add some in Settings."
+  3. "Savings progress" ("Running total since the start of the range."): cumulative saved in `accent`, cumulative target dashed in `primarySoft`, with a legend. Empty: "No savings category yet. Add one in Settings."
+  4. "Budget versus actual" (for savings, the budget is the target): grouped bars per category, Budget in `primarySoft` and Actual in `accent`, with a legend. Empty: "No categories yet. Add some in Settings."
 - No danger color in any chart; savings never looks like a warning.
 - No period with data at all: only the greeting and the getting-started card, which is this screen's empty state. A range that ends before the first period with data: "Nothing in this range." Loading and error states ("We couldn't load this screen. Your data is still on this phone." with "Try again").
 - The list ends with the Add button clearance; the Add button opens the transaction sheet.
@@ -478,7 +504,7 @@ What is built so far:
 - "Replace all data" shows its loading state, and both buttons are disabled while anything is working. On success the sheet closes, the snackbar says "Backup restored", and Budget, Activity, and Home go back to today's period. On failure a danger banner in the sheet says "We couldn't restore that backup, so nothing was changed. Please try again."
 
 **Income sources** (`/settings/income`, inside the tab shell so the tab bar stays; back button in the app bar, no Add button).
-- A tonal "Add income source" button on top, then the active sources, oldest first. Each is an `AppCard` with an `AppListTile`: the income icon (`coins` in `primary`, as on income transactions), the name, "Per day · Since Nov 3, 2026" (pay model and the first day of the period it started in), and on the right its income this period through `MoneyText` (only when it has an entry this period; never more than half the row). Tapping one opens the edit sheet.
+- A tonal "Add income source" button on top, then the active sources, oldest first. Each is an `AppCard` with an `AppListTile`: the income icon (`coins` in `accent`, as on income transactions), the name, "Per day · Since Nov 3, 2026" (pay model and the first day of the period it started in), and on the right its income this period through `MoneyText` (only when it has an entry this period; never more than half the row). Tapping one opens the edit sheet.
 - Archived sources sit in a collapsed "Archived" section ("2 archived"), shown only when there are any, each with a "Restore" text button ("<name> restored").
 - Empty state: "No income sources yet. Add one to start budgeting." Loading and error states. The list ends with `sectionGap` plus `AppScaffold.contentBottomPadding` (0 here).
 
@@ -527,7 +553,7 @@ What is built so far:
 ## 12. Charts
 
 - Library: `fl_chart`. Style charts only through a shared theme helper, so all four charts match.
-- Use category colors from section 2.5. Use `primary` for single-series charts.
+- Use category colors from section 2.5. Use `accent` for single-series charts.
 - No chart borders, no heavy grid lines. Light horizontal guides only, in `surface2`.
 - Axis labels use `label`. Large amounts are abbreviated on axes (for example `₱15k`), and exact values show in tooltips.
 - Every chart needs a legend (if more than one series) and an empty state.
@@ -545,6 +571,7 @@ As built (`lib/shared/widgets/charts/`):
 
 - Duration 200 ms, `Curves.easeOutCubic`. Tokens: `AppMotion` in `app_motion.dart`.
 - Animate progress bars, number changes, and sheet transitions. Nothing else, with four exceptions: the start day on setup step 3 (the selected circle and the two calendar pages fade to the new day, with the same duration and curve), and the splash, the intro tour, and "You're all set!", all below.
+- Switching between light and dark is not animated: the whole app changes at once. Only the icons inside Flutter's own buttons take 200 ms to change color.
 - Respect the system "reduce motion" setting: `AppMotion.durationFor(context)` gives zero when it is on.
 - **The splash plays once per cold start** (section 10): the full animation, about 3.5 s with its fade, until onboarding is done, then a short still logo of 0.8 s. It never loops or replays, and a tap skips it. All its times and curves are in `AppSplashMotion` (`app_motion.dart`). With reduce motion it is a still picture for 0.6 s.
 - **"You're all set!" loops the mascot's jump and plays confetti once** (section 10), built in Flutter code. One clock runs both, only in the foreground; coming back continues it. With reduce motion nothing runs.
@@ -559,7 +586,7 @@ As built (`lib/shared/widgets/charts/`):
 
 ## 15. Accessibility checklist
 
-- Text contrast is at least 4.5:1 and large text at least 3:1.
+- Text contrast is at least 4.5:1 and large text at least 3:1, in light and in dark.
 - Touch targets are at least 48 × 48 dp. The one exception is the width of a day on setup step 3 on screens narrower than 376 dp (section 10).
 - Status uses icon plus text, not color alone.
 - Every icon-only button has a semantic label.

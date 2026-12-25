@@ -9,10 +9,15 @@ import 'package:material_ui/material_ui.dart';
 /// bar, and the tab bar (`surface1`) or the screen background behind the
 /// gesture area. `AppScaffold`'s safe area keeps content clear of both.
 abstract final class AppSystemBars {
-  static const SystemUiOverlayStyle style = SystemUiOverlayStyle(
+  /// The bars over a [theme] screen: dark icons on light, light on dark.
+  static SystemUiOverlayStyle styleFor(Brightness theme) => switch (theme) {
+    Brightness.light => _onLight,
+    Brightness.dark => _onDark,
+  };
+
+  // Android reads the icon brightness, iOS reads the bar brightness.
+  static const SystemUiOverlayStyle _onLight = SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
-    // Dark icons on the light grey background. Android reads the icon
-    // brightness, iOS reads the bar brightness.
     statusBarIconBrightness: Brightness.dark,
     statusBarBrightness: Brightness.light,
     systemStatusBarContrastEnforced: false,
@@ -21,6 +26,12 @@ abstract final class AppSystemBars {
     systemNavigationBarIconBrightness: Brightness.dark,
     // Otherwise Android lays a grey scrim over the button navigation bar.
     systemNavigationBarContrastEnforced: false,
+  );
+
+  static final SystemUiOverlayStyle _onDark = _onLight.copyWith(
+    statusBarIconBrightness: Brightness.light,
+    statusBarBrightness: Brightness.dark,
+    systemNavigationBarIconBrightness: Brightness.light,
   );
 
   /// Called once at startup. Older Android versions only draw behind the

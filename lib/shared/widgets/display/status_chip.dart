@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_palette.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_text_styles.dart';
 import '../../../domain/calculators/category_status_calculator.dart';
@@ -21,6 +21,7 @@ class StatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final current = status;
     return Container(
       constraints: const BoxConstraints(minHeight: AppSpacing.xl),
@@ -30,8 +31,8 @@ class StatusChip extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: current == null
-            ? AppColors.surface2
-            : StatusStyle.containerOf(current),
+            ? colors.surface2
+            : StatusStyle.containerOf(current, colors),
         borderRadius: AppRadius.fullAll,
       ),
       child: Row(
@@ -42,7 +43,7 @@ class StatusChip extends StatelessWidget {
               child: AppIcon(
                 StatusStyle.iconOf(current),
                 size: AppIconSize.inline,
-                color: StatusStyle.colorOf(current),
+                color: StatusStyle.colorOf(current, colors),
               ),
             ),
             const SizedBox(width: AppSpacing.xs),
@@ -50,7 +51,9 @@ class StatusChip extends StatelessWidget {
           Flexible(
             child: Text(
               label,
-              style: AppTextStyles.label.copyWith(color: AppColors.textPrimary),
+              style: context.textStyles.label.copyWith(
+                color: colors.textPrimary,
+              ),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               textHeightBehavior: AppTextStyles.labelHeightBehavior,

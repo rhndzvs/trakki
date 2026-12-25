@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trakki/app/theme/app_colors.dart';
+import 'package:trakki/app/theme/app_palette.dart';
 import 'package:trakki/domain/calculators/category_status_calculator.dart';
 import 'package:trakki/shared/widgets/display/app_icons.dart';
 import 'package:trakki/shared/widgets/display/status_chip.dart';
@@ -23,7 +24,11 @@ void main() {
   test('every status maps to the DESIGN color and icon', () {
     for (final MapEntry(key: status, value: (color, icon))
         in expected.entries) {
-      expect(StatusStyle.colorOf(status), color, reason: status.name);
+      expect(
+        StatusStyle.colorOf(status, AppPalette.light),
+        color,
+        reason: status.name,
+      );
       expect(StatusStyle.iconOf(status), icon, reason: status.name);
     }
   });

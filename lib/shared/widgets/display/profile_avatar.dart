@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/theme/app_colors.dart';
-import '../../../app/theme/app_elevation.dart';
+import '../../../app/theme/app_palette.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_text_styles.dart';
 import 'app_icon.dart';
@@ -20,6 +19,7 @@ class ProfileAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final trimmed = name?.trim() ?? '';
     return Semantics(
       button: true,
@@ -36,20 +36,17 @@ class ProfileAvatar extends StatelessWidget {
             child: SizedBox.square(
               dimension: AppSpacing.circleButton,
               child: Material(
-                color: AppElevation.level2,
+                color: colors.surface2,
                 shape: const CircleBorder(),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
                   onTap: onTap,
-                  highlightColor: AppElevation.pressedOverlay,
+                  highlightColor: colors.pressedOverlay,
                   child: Padding(
                     padding: const EdgeInsets.all(AppSpacing.sm),
                     child: Center(
                       child: trimmed.isEmpty
-                          ? const AppIcon(
-                              AppIcons.user,
-                              color: AppColors.textPrimary,
-                            )
+                          ? AppIcon(AppIcons.user, color: colors.textPrimary)
                           : _Initial(name: trimmed),
                     ),
                   ),
@@ -74,7 +71,7 @@ class _Initial extends StatelessWidget {
     child: Text(
       // A whole character, so an accent or an emoji is never split in half.
       name.characters.first.toUpperCase(),
-      style: AppTextStyles.title,
+      style: context.textStyles.title,
       textHeightBehavior: AppTextStyles.labelHeightBehavior,
     ),
   );

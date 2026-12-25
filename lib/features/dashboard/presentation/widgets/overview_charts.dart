@@ -1,8 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_spacing.dart';
-import '../../../../app/theme/app_text_styles.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/money/money_formatter.dart';
 import '../../../../core/utils/date_formatter.dart';
@@ -51,25 +50,26 @@ class OverviewCharts extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final labels = _periodLabels;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _income(labels),
+        _income(colors, labels),
         const SizedBox(height: AppSpacing.cardGap),
         // For one period, "Where it went" above shows the same amounts.
         if (summary.periods.length > 1) ...[
-          _spending(labels),
+          _spending(colors, labels),
           const SizedBox(height: AppSpacing.cardGap),
         ],
-        _savings(labels),
+        _savings(colors, labels),
         const SizedBox(height: AppSpacing.cardGap),
-        _budgetVersusActual(),
+        _budgetVersusActual(colors),
       ],
     );
   }
 
-  Widget _income(List<String> labels) {
+  Widget _income(AppPalette colors, List<String> labels) {
     const title = 'Income per period';
     final values = summary.incomeSeries;
     return ChartCard(
@@ -80,20 +80,20 @@ class OverviewCharts extends StatelessWidget {
         formatter: formatter,
         semanticLabel: '$title: ${_pairs(labels, values)}',
         series: [
-          ChartSeries(name: 'Income', color: AppColors.primary, values: values),
+          ChartSeries(name: 'Income', color: colors.accent, values: values),
         ],
       ),
     );
   }
 
-  Widget _spending(List<String> labels) {
+  Widget _spending(AppPalette colors, List<String> labels) {
     const title = 'Spending by category';
     final series = [
       for (final s in summary.spendingSeries)
         if (s.values.any((v) => !v.isZero))
           ChartSeries(
             name: s.category.name,
-            color: CategoryColors.fromKey(s.category.colorKey),
+            color: colors.category(s.category.colorKey),
             values: s.values,
           ),
     ];
@@ -116,15 +116,15 @@ class OverviewCharts extends StatelessWidget {
     );
   }
 
-  Widget _savings(List<String> labels) {
+  Widget _savings(AppPalette colors, List<String> labels) {
     const title = 'Savings progress';
     final saved = summary.savedCumulative;
     final target = summary.targetCumulative;
     final series = [
-      ChartSeries(name: 'Saved', color: AppColors.primary, values: saved),
+      ChartSeries(name: 'Saved', color: colors.accent, values: saved),
       ChartSeries(
         name: 'Target',
-        color: AppColors.primarySoft,
+        color: colors.primarySoft,
         values: target,
         dashed: true,
       ),
@@ -148,18 +148,18 @@ class OverviewCharts extends StatelessWidget {
     );
   }
 
-  Widget _budgetVersusActual() {
+  Widget _budgetVersusActual(AppPalette colors) {
     const title = 'Budget versus actual';
     final totals = summary.categoryTotals;
     final series = [
       ChartSeries(
         name: 'Budget',
-        color: AppColors.primarySoft,
+        color: colors.primarySoft,
         values: [for (final t in totals) t.budget],
       ),
       ChartSeries(
         name: 'Actual',
-        color: AppColors.primary,
+        color: colors.accent,
         values: [for (final t in totals) t.actual],
       ),
     ];
@@ -194,7 +194,7 @@ class _ChartEmpty extends StatelessWidget {
       child: Text(
         message,
         textAlign: TextAlign.center,
-        style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+        style: context.textStyles.bodySmall,
       ),
     );
   }

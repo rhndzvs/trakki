@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/theme/app_text_styles.dart';
+import '../../../app/theme/app_palette.dart';
 import '../../../core/money/currencies.dart';
 import 'choice_tile.dart';
 
@@ -23,7 +23,7 @@ class CurrencyTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ChoiceTile(
     leading: ExcludeSemantics(
-      child: Text(currency.flag, style: AppTextStyles.headline),
+      child: Text(currency.flag, style: context.textStyles.headline),
     ),
     title: currency.name,
     description: currency.codeAndSymbol,

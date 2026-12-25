@@ -3,9 +3,8 @@ import 'dart:math' as math;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_palette.dart';
 import '../../../app/theme/app_spacing.dart';
-import '../../../app/theme/app_text_styles.dart';
 import '../../../core/money/money.dart';
 import '../../../core/money/money_formatter.dart';
 
@@ -75,24 +74,19 @@ class ChartScale {
 abstract final class ChartStyle {
   static final FlBorderData border = FlBorderData(show: false);
 
-  static FlGridData grid(ChartScale scale) => FlGridData(
+  static FlGridData grid(AppPalette colors, ChartScale scale) => FlGridData(
     drawVerticalLine: false,
     horizontalInterval: scale.interval,
-    getDrawingHorizontalLine: (_) => const FlLine(
-      color: AppColors.surface2,
-      strokeWidth: AppStroke.chartGuide,
-    ),
+    getDrawingHorizontalLine: (_) =>
+        FlLine(color: colors.surface2, strokeWidth: AppStroke.chartGuide),
   );
 
-  static final TextStyle axisText = AppTextStyles.label.copyWith(
-    color: AppColors.textSecondary,
-  );
+  static TextStyle axisText(AppPalette colors) => colors.textStyles.label;
 
-  static final TextStyle tooltipText = AppTextStyles.label.copyWith(
-    color: AppColors.textPrimary,
-  );
+  static TextStyle tooltipText(AppPalette colors) =>
+      colors.textStyles.label.copyWith(color: colors.textPrimary);
 
-  static const Color tooltipColor = AppColors.surface2;
+  static Color tooltipColor(AppPalette colors) => colors.surface2;
 
   /// Room for the widest left axis label at the user's text size, so
   /// `AED 2.5k` is never cut off.
@@ -101,12 +95,14 @@ abstract final class ChartStyle {
     required ChartScale scale,
     required MoneyFormatter formatter,
   }) {
+    final style = DefaultTextStyle.of(context).style
+        .merge(axisText(context.colors));
     var widest = 0.0;
     for (var line = 0; line <= AppChartSize.guideLines; line++) {
       final painter = TextPainter(
         text: TextSpan(
           text: formatter.compact(Money(scale.stepMinor * line)),
-          style: DefaultTextStyle.of(context).style.merge(axisText),
+          style: style,
         ),
         textDirection: Directionality.of(context),
         textScaler: MediaQuery.textScalerOf(context),
@@ -123,7 +119,8 @@ abstract final class ChartStyle {
 
   /// Left axis with short amounts (`₱15k`) and bottom axis with [xLabels].
   /// [axisWidth] is the room for the left labels.
-  static FlTitlesData titles({
+  static FlTitlesData titles(
+    AppPalette colors, {
     required double axisWidth,
     required ChartScale scale,
     required MoneyFormatter formatter,
@@ -141,7 +138,7 @@ abstract final class ChartStyle {
           space: AppChartSize.axisGap,
           child: Text(
             formatter.compact(scale.tickAt(value)),
-            style: axisText,
+            style: axisText(colors),
             maxLines: 1,
           ),
         ),
@@ -163,7 +160,7 @@ abstract final class ChartStyle {
               width: AppChartSize.minGroupWidth,
               child: Text(
                 xLabels[index],
-                style: axisText,
+                style: axisText(colors),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,

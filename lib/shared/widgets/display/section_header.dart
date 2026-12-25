@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/theme/app_palette.dart';
 import '../../../app/theme/app_spacing.dart';
-import '../../../app/theme/app_text_styles.dart';
 import '../buttons/app_button.dart';
 
 /// A section title with an optional text action on the right.
@@ -29,7 +29,7 @@ class SectionHeader extends StatelessWidget {
             header: true,
             child: Text(
               title,
-              style: AppTextStyles.title,
+              style: context.textStyles.title,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),

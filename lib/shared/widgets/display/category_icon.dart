@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/theme/app_colors.dart';
-import '../../../app/theme/app_elevation.dart';
+import '../../../app/theme/app_palette.dart';
 import '../../../app/theme/app_spacing.dart';
 import 'app_icon.dart';
 import 'app_icons.dart';
@@ -29,19 +28,20 @@ class CategoryIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return ExcludeSemantics(
       child: Container(
         width: AppSpacing.xxl,
         height: AppSpacing.xxl,
         alignment: Alignment.center,
-        decoration: const BoxDecoration(
-          color: AppElevation.level2,
+        decoration: BoxDecoration(
+          color: colors.surface2,
           shape: BoxShape.circle,
         ),
         child: AppIcon(
           _icon ?? AppIcons.forCategoryKey(iconKey),
           size: AppIconSize.inline,
-          color: _color ?? CategoryColors.fromKey(colorKey),
+          color: _color ?? colors.category(colorKey),
         ),
       ),
     );

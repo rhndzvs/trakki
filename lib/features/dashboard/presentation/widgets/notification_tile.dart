@@ -1,8 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_spacing.dart';
-import '../../../../app/theme/app_text_styles.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/money/money_formatter.dart';
 import '../../../../domain/calculators/period_summary.dart';
@@ -29,14 +28,20 @@ class NotificationTile extends StatelessWidget {
     required MoneyFormatter formatter,
     required VoidCallback onTap,
   }) => NotificationTile._(
-    leading: const AppIcon(
-      AppIcons.warningOctagon,
-      size: AppIconSize.large,
-      color: AppColors.danger,
+    leading: Builder(
+      builder: (context) => AppIcon(
+        AppIcons.warningOctagon,
+        size: AppIconSize.large,
+        color: context.colors.danger,
+      ),
     ),
-    content: Text(
-      SummaryCard.overIncomeMessage(overBy, formatter),
-      style: AppTextStyles.bodySmall.copyWith(color: AppColors.textPrimary),
+    content: Builder(
+      builder: (context) => Text(
+        SummaryCard.overIncomeMessage(overBy, formatter),
+        style: context.textStyles.bodySmall.copyWith(
+          color: context.colors.textPrimary,
+        ),
+      ),
     ),
     onTap: onTap,
   );
@@ -55,11 +60,13 @@ class NotificationTile extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          line.category.name,
-          style: AppTextStyles.bodyStrong,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
+        Builder(
+          builder: (context) => Text(
+            line.category.name,
+            style: context.textStyles.bodyStrong,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
         ),
         const SizedBox(height: AppSpacing.xs),
         Wrap(

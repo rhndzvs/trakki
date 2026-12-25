@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../../app/theme/app_colors.dart';
+import '../../../../../app/theme/app_palette.dart';
 import '../../../../../app/theme/app_spacing.dart';
 import '../../../../../app/theme/app_text_styles.dart';
 
-/// A small white speech bubble with a tail at its bottom left. [scale] pops
-/// it in and out from the tail.
+/// A small speech bubble, like a card, with a tail at its bottom left.
+/// [scale] pops it in and out from the tail.
 class SpeechBubble extends StatelessWidget {
   const SpeechBubble({required this.text, super.key, this.scale = 1});
 
@@ -17,7 +17,10 @@ class SpeechBubble extends StatelessWidget {
     scale: scale,
     alignment: Alignment.bottomLeft,
     child: CustomPaint(
-      painter: const _BubblePainter(),
+      painter: _BubblePainter(
+        fill: context.colors.surface1,
+        outline: context.colors.outline,
+      ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.lg,
@@ -27,7 +30,9 @@ class SpeechBubble extends StatelessWidget {
         ),
         child: Text(
           text,
-          style: AppTextStyles.headline.copyWith(color: AppColors.primary),
+          style: context.textStyles.headline.copyWith(
+            color: context.colors.accent,
+          ),
           textHeightBehavior: AppTextStyles.labelHeightBehavior,
         ),
       ),
@@ -36,7 +41,10 @@ class SpeechBubble extends StatelessWidget {
 }
 
 class _BubblePainter extends CustomPainter {
-  const _BubblePainter();
+  const _BubblePainter({required this.fill, required this.outline});
+
+  final Color fill;
+  final Color outline;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -54,16 +62,17 @@ class _BubblePainter extends CustomPainter {
       ..close();
     final shape = Path.combine(PathOperation.union, body, pointer);
     canvas
-      ..drawPath(shape, Paint()..color = AppColors.surface1)
+      ..drawPath(shape, Paint()..color = fill)
       ..drawPath(
         shape,
         Paint()
-          ..color = AppColors.outline
+          ..color = outline
           ..style = PaintingStyle.stroke
           ..strokeWidth = AppStroke.hairline,
       );
   }
 
   @override
-  bool shouldRepaint(_BubblePainter oldDelegate) => false;
+  bool shouldRepaint(_BubblePainter oldDelegate) =>
+      oldDelegate.fill != fill || oldDelegate.outline != outline;
 }

@@ -1,8 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_palette.dart';
 import '../../../app/theme/app_spacing.dart';
-import '../../../app/theme/app_text_styles.dart';
 import 'chart_series.dart';
 
 /// A color swatch and a name for each series, wrapping onto more lines as
@@ -28,9 +27,7 @@ class ChartLegend extends StatelessWidget {
               Flexible(
                 child: Text(
                   s.name,
-                  style: AppTextStyles.label.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
+                  style: context.textStyles.label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),

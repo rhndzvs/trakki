@@ -1,9 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_spacing.dart';
-import '../../../../app/theme/app_text_styles.dart';
 import '../../../../core/money/money.dart';
 import '../../../../data/providers.dart';
 import '../../../../domain/models/budget_period.dart';
@@ -187,7 +186,7 @@ class _IncomeSourceSheetState extends ConsumerState<IncomeSourceSheet> {
               onChanged: (amount) => setState(() => _amount = amount),
             ),
             const SizedBox(height: AppSpacing.lg),
-            const Text('Started in', style: AppTextStyles.label),
+            Text('Started in', style: context.textStyles.label),
             const SizedBox(height: AppSpacing.xs),
             MonthSwitcher(
               start: start.start,
@@ -201,9 +200,7 @@ class _IncomeSourceSheetState extends ConsumerState<IncomeSourceSheet> {
             ),
             Text(
               IncomeSourceSheet.startHelper,
-              style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textSecondary,
-              ),
+              style: context.textStyles.bodySmall,
             ),
           ],
         ],

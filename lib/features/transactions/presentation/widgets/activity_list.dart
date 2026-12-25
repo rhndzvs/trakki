@@ -1,8 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_spacing.dart';
-import '../../../../app/theme/app_text_styles.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/utils/date_formatter.dart';
 import '../../../../shared/widgets/display/money_text.dart';
@@ -35,9 +34,7 @@ class ActivityList extends StatelessWidget {
             header: true,
             child: Text(
               DateFormatter.day(day.date),
-              style: AppTextStyles.label.copyWith(
-                color: AppColors.textSecondary,
-              ),
+              style: context.textStyles.label,
             ),
           ),
           for (final t in day.transactions)
@@ -91,12 +88,7 @@ class _Total extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.baseline,
         textBaseline: TextBaseline.alphabetic,
         children: [
-          Text(
-            label,
-            style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondary,
-            ),
-          ),
+          Text(label, style: context.textStyles.bodySmall),
           const SizedBox(width: AppSpacing.xs),
           Flexible(child: MoneyText(amount, formatter: view.formatter)),
         ],

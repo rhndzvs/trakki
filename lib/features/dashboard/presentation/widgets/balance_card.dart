@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_gradients.dart';
+import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_text_styles.dart';
 import '../../../../core/money/money.dart';
@@ -55,12 +55,16 @@ class BalanceCard extends StatelessWidget {
             header: true,
             child: Text(
               title,
-              style: AppTextStyles.title.copyWith(color: AppColors.onPrimary),
+              style: context.textStyles.title.copyWith(
+                color: context.colors.onPrimary,
+              ),
             ),
           ),
           Text(
             DateFormatter.range(period.start, period.end),
-            style: AppTextStyles.bodySmall.copyWith(color: AppColors.onPrimary),
+            style: context.textStyles.bodySmall.copyWith(
+              color: context.colors.onPrimary,
+            ),
           ),
         ],
       ),
@@ -187,10 +191,10 @@ class _Headline extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (balance.isBelowZero) ...[
-            const AppIcon(
+            AppIcon(
               AppIcons.warningOctagon,
               size: AppIconSize.large,
-              color: AppColors.onPrimary,
+              color: context.colors.onPrimary,
               semanticLabel: BalanceCard.belowZeroLabel,
             ),
             const SizedBox(width: AppSpacing.sm),
@@ -198,8 +202,8 @@ class _Headline extends StatelessWidget {
           MoneyText(
             balance.amount,
             formatter: formatter,
-            style: AppTextStyles.display,
-            color: AppColors.onPrimary,
+            style: context.textStyles.display,
+            color: context.colors.onPrimary,
           ),
         ],
       ),
@@ -261,18 +265,20 @@ class _Figure extends StatelessWidget {
   final Money money;
   final MoneyFormatter formatter;
 
-  static const TextStyle _labelStyle = AppTextStyles.bodySmall;
-  static const TextStyle _amountStyle = AppTextStyles.title;
+  static TextStyle _labelStyle(BuildContext context) =>
+      context.textStyles.bodySmall;
+  static TextStyle _amountStyle(BuildContext context) =>
+      context.textStyles.title;
 
   /// The room it needs at the user's text size to show everything unshrunk.
   double width(BuildContext context) => math.max(
     AppIconSize.inline +
         AppSpacing.sm +
-        _textWidth(context, label, _labelStyle),
+        _textWidth(context, label, _labelStyle(context)),
     _textWidth(
       context,
       formatter.format(money),
-      AppTextStyles.money(_amountStyle),
+      AppTextStyles.money(_amountStyle(context)),
     ),
   );
 
@@ -304,12 +310,13 @@ class _Figure extends StatelessWidget {
               AppIcon(
                 icon,
                 size: AppIconSize.inline,
-                color: AppColors.onPrimary,
+                color: context.colors.onPrimary,
               ),
               const SizedBox(width: AppSpacing.sm),
               Text(
                 label,
-                style: _labelStyle.copyWith(color: AppColors.onPrimary),
+                style: _labelStyle(context)
+                    .copyWith(color: context.colors.onPrimary),
                 maxLines: 1,
               ),
             ],
@@ -320,8 +327,8 @@ class _Figure extends StatelessWidget {
           child: MoneyText(
             money,
             formatter: formatter,
-            style: _amountStyle,
-            color: AppColors.onPrimary,
+            style: _amountStyle(context),
+            color: context.colors.onPrimary,
           ),
         ),
       ],

@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../domain/models/allocation.dart';
 import '../../../../domain/templates/starter_template.dart';
@@ -33,7 +33,7 @@ class TemplateSplitBar extends StatelessWidget {
                 Expanded(
                   flex: category.allocationValue,
                   child: ColoredBox(
-                    color: CategoryColors.fromKey(category.colorKey),
+                    color: context.colors.category(category.colorKey),
                   ),
                 ),
             ],

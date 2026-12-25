@@ -1,8 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_palette.dart';
 import '../../../app/theme/app_spacing.dart';
-import '../../../app/theme/app_text_styles.dart';
 import 'app_card.dart';
 
 /// A titled card that holds a chart (DESIGN.md section 8). Built on
@@ -35,16 +34,11 @@ class ChartCard extends StatelessWidget {
         children: [
           Semantics(
             header: true,
-            child: Text(title, style: AppTextStyles.title),
+            child: Text(title, style: context.textStyles.title),
           ),
           if (subtitle != null) ...[
             const SizedBox(height: AppSpacing.xs),
-            Text(
-              subtitle!,
-              style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textSecondary,
-              ),
-            ),
+            Text(subtitle!, style: context.textStyles.bodySmall),
           ],
           const SizedBox(height: AppSpacing.lg),
           if (empty != null)

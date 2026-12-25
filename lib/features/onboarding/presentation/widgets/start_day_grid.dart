@@ -1,8 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../app/theme/app_colors.dart';
-import '../../../../app/theme/app_elevation.dart';
 import '../../../../app/theme/app_motion.dart';
+import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_text_styles.dart';
 import '../../../../domain/models/app_settings.dart';
@@ -67,6 +66,7 @@ class _DayButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final duration = AppMotion.durationFor(context);
     return Semantics(
       button: true,
@@ -77,8 +77,8 @@ class _DayButton extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         customBorder: const CircleBorder(),
-        splashColor: AppElevation.pressedOverlay,
-        highlightColor: AppElevation.pressedOverlay,
+        splashColor: colors.pressedOverlay,
+        highlightColor: colors.pressedOverlay,
         child: SizedBox(
           height: AppSpacing.minTouchTarget,
           child: Center(
@@ -90,7 +90,7 @@ class _DayButton extends StatelessWidget {
               padding: const EdgeInsets.all(AppSpacing.xs),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: selected ? AppColors.primary : null,
+                color: selected ? colors.primary : null,
               ),
               // Shrinks a number only when large text would not fit.
               child: FittedBox(
@@ -99,10 +99,10 @@ class _DayButton extends StatelessWidget {
                   duration: duration,
                   curve: AppMotion.curve,
                   style: selected
-                      ? AppTextStyles.bodyStrong.copyWith(
-                          color: AppColors.onPrimary,
+                      ? context.textStyles.bodyStrong.copyWith(
+                          color: colors.onPrimary,
                         )
-                      : AppTextStyles.body,
+                      : context.textStyles.body,
                   child: Text(
                     '$day',
                     textHeightBehavior: AppTextStyles.labelHeightBehavior,

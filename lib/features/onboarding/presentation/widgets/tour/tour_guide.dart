@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../../app/theme/app_palette.dart';
 import '../../../../../app/theme/app_spacing.dart';
 import 'tour_guide_images.dart';
 import 'tour_guide_pose.dart';
@@ -19,8 +20,8 @@ class TourGuide extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final images = TourGuideImages.of(context);
-    Widget layer(String name) =>
-        TourGuidePicture(images.standing(name, height));
+    Widget layer(String name, {Color? color}) =>
+        TourGuidePicture(images.standing(name, height), color: color);
 
     return SizedBox(
       width: height * AppTourSize.guideAspect,
@@ -29,7 +30,7 @@ class TourGuide extends StatelessWidget {
         fit: StackFit.expand,
         clipBehavior: Clip.none,
         children: [
-          layer(TourGuideImages.shadow),
+          layer(TourGuideImages.shadow, color: context.colors.mascotShadow),
           Transform.translate(
             offset: Offset(0, -pose.lift),
             child: Stack(

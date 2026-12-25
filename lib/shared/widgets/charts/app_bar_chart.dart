@@ -1,6 +1,7 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/theme/app_palette.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../core/money/money.dart';
 import '../../../core/money/money_formatter.dart';
@@ -42,6 +43,7 @@ class AppBarChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final groups = xLabels.length;
     final scale = ChartScale.forValues([
       for (var i = 0; i < groups; i++)
@@ -64,8 +66,9 @@ class AppBarChart extends StatelessWidget {
         alignment: BarChartAlignment.spaceAround,
         groupsSpace: AppChartSize.barGap,
         borderData: ChartStyle.border,
-        gridData: ChartStyle.grid(scale),
+        gridData: ChartStyle.grid(colors, scale),
         titlesData: ChartStyle.titles(
+          colors,
           axisWidth: axisWidth,
           scale: scale,
           formatter: formatter,
@@ -73,13 +76,13 @@ class AppBarChart extends StatelessWidget {
         ),
         barTouchData: BarTouchData(
           touchTooltipData: BarTouchTooltipData(
-            getTooltipColor: (_) => ChartStyle.tooltipColor,
+            getTooltipColor: (_) => ChartStyle.tooltipColor(colors),
             fitInsideHorizontally: true,
             fitInsideVertically: true,
             getTooltipItem: (group, groupIndex, rod, rodIndex) =>
                 BarTooltipItem(
                   _tooltip(group.x, rodIndex),
-                  ChartStyle.tooltipText,
+                  ChartStyle.tooltipText(colors),
                 ),
           ),
         ),

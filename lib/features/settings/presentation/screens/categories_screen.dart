@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../data/providers.dart';
 import '../../../../domain/models/category.dart';
@@ -166,7 +166,7 @@ class _CategoriesBodyState extends ConsumerState<_CategoriesBody> {
               trailing: AppIcon(
                 _showArchived ? AppIcons.caretUp : AppIcons.caretDown,
                 size: AppIconSize.inline,
-                color: AppColors.textSecondary,
+                color: context.colors.textSecondary,
               ),
               onTap: () => setState(() => _showArchived = !_showArchived),
             ),
@@ -216,12 +216,12 @@ class _ActiveRow extends StatelessWidget {
           index: index,
           child: Semantics(
             label: 'Reorder ${category.name}',
-            child: const SizedBox.square(
+            child: SizedBox.square(
               dimension: AppSpacing.minTouchTarget,
               child: Center(
                 child: AppIcon(
                   AppIcons.dotsSixVertical,
-                  color: AppColors.textSecondary,
+                  color: context.colors.textSecondary,
                 ),
               ),
             ),

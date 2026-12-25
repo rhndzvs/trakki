@@ -29,7 +29,7 @@ void main() {
 
     expect(find.text('Hello'), findsOneWidget);
     final material = _cardMaterial(tester);
-    expect(material.color, AppElevation.level1);
+    expect(material.color, AppColors.surface1);
     expect(material.elevation, 0);
     expect(material.shadowColor, Colors.transparent);
     expect(find.byType(InkWell), findsNothing);
@@ -73,7 +73,7 @@ void main() {
       _wrap(const AppCard(level: AppSurfaceLevel.two, child: Text('Inner'))),
     );
 
-    expect(_cardMaterial(tester).color, AppElevation.level2);
+    expect(_cardMaterial(tester).color, AppColors.surface2);
     expect(_outline(tester), BorderSide.none);
   });
 

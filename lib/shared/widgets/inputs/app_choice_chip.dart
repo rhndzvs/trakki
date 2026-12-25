@@ -1,14 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/theme/app_colors.dart';
-import '../../../app/theme/app_elevation.dart';
+import '../../../app/theme/app_palette.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_text_styles.dart';
 import '../display/app_icon.dart';
 import '../display/app_icons.dart';
 
 /// One choice in a row of pill chips, such as a filter or a category to
-/// pick. Unselected chips are white with a thin outline, like cards; the
+/// pick. Unselected chips are `surface1` with a thin outline, like cards; the
 /// selected one fills with `primary`, with white text and a check, so the
 /// choice never depends on color alone. At least 48 dp tall.
 ///
@@ -32,20 +31,21 @@ class AppChoiceChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final enabled = onSelected != null;
     final color = !enabled
-        ? AppColors.textDisabled
+        ? colors.textDisabled
         : selected
-        ? AppColors.onPrimary
-        : AppColors.textPrimary;
+        ? colors.onPrimary
+        : colors.textPrimary;
     final fill = !selected
-        ? AppElevation.level1
+        ? colors.surface1
         : enabled
-        ? AppColors.primary
-        : AppElevation.level2;
+        ? colors.primary
+        : colors.surface2;
     final overlay = selected
-        ? AppElevation.pressedOverlayOnPrimary
-        : AppElevation.pressedOverlay;
+        ? colors.pressedOverlayOnPrimary
+        : colors.pressedOverlay;
     final icon = leading;
     return Semantics(
       button: true,
@@ -61,10 +61,7 @@ class AppChoiceChip extends StatelessWidget {
             borderRadius: AppRadius.fullAll,
             side: selected
                 ? BorderSide.none
-                : const BorderSide(
-                    color: AppColors.outline,
-                    width: AppStroke.hairline,
-                  ),
+                : BorderSide(color: colors.outline, width: AppStroke.hairline),
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -92,7 +89,9 @@ class AppChoiceChip extends StatelessWidget {
                   Flexible(
                     child: Text(
                       label,
-                      style: AppTextStyles.bodyStrong.copyWith(color: color),
+                      style: colors.textStyles.bodyStrong.copyWith(
+                        color: color,
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       textHeightBehavior: AppTextStyles.labelHeightBehavior,

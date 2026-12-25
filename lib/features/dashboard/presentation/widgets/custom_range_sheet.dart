@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_spacing.dart';
-import '../../../../app/theme/app_text_styles.dart';
 import '../../../../domain/calculators/dashboard_range.dart';
 import '../../../../domain/models/budget_period.dart';
 import '../../../../shared/widgets/buttons/app_button.dart';
@@ -68,7 +68,7 @@ class _CustomRangeSheetState extends State<CustomRangeSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(label, style: AppTextStyles.label),
+        Text(label, style: context.textStyles.label),
         const SizedBox(height: AppSpacing.xs),
         MonthSwitcher(
           start: period.start,

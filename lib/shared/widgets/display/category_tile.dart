@@ -1,8 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_palette.dart';
 import '../../../app/theme/app_spacing.dart';
-import '../../../app/theme/app_text_styles.dart';
 import '../../../core/money/money.dart';
 import '../../../core/money/money_formatter.dart';
 import '../../../domain/calculators/category_status_calculator.dart';
@@ -82,7 +81,7 @@ class CategoryTile extends StatelessWidget {
                   children: [
                     Text(
                       category.name,
-                      style: AppTextStyles.bodyStrong,
+                      style: context.textStyles.bodyStrong,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -110,7 +109,7 @@ class CategoryTile extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
           AppProgressBar(
             basisPoints: line.progressBasisPoints,
-            color: StatusStyle.colorOf(line.status),
+            color: StatusStyle.colorOf(line.status, context.colors),
             semanticLabel: category.name,
           ),
           const SizedBox(height: AppSpacing.md),
@@ -163,9 +162,7 @@ class _AmountRow extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textSecondary,
-              ),
+              style: context.textStyles.bodySmall,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),

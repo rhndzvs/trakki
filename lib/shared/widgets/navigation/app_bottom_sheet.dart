@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/theme/app_palette.dart';
 import '../../../app/theme/app_spacing.dart';
-import '../../../app/theme/app_text_styles.dart';
 
 /// A modal sheet (DESIGN.md section 5, overlay level): `surface1` over the
 /// scrim, `radiusLg` top corners, and a drag handle, all from the theme.
@@ -94,7 +94,7 @@ class AppSheetBody extends StatelessWidget {
                     header: true,
                     child: Text(
                       title,
-                      style: AppTextStyles.title,
+                      style: context.textStyles.title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),

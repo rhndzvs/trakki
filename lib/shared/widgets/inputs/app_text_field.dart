@@ -1,14 +1,13 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_palette.dart';
 import '../../../app/theme/app_spacing.dart';
-import '../../../app/theme/app_text_styles.dart';
 import '../display/app_icon.dart';
 import '../display/app_icons.dart';
 
-/// An editable text input (DESIGN.md section 6): white fill, a pencil icon,
-/// and a label that is always visible above the field.
+/// An editable text input (DESIGN.md section 6): `surfaceInput` fill, a
+/// pencil icon, and a label that is always visible above the field.
 ///
 /// [value] is the text from the data. The field starts with it, and when it
 /// changes the field shows the new text, but only while the field does not
@@ -144,7 +143,8 @@ class _AppTextFieldState extends State<AppTextField> {
         (_edited && validator != null ? validator(_controller.text) : null);
     final leading = widget.leading;
     final trailing = widget.trailing;
-    final style = widget.large ? AppTextStyles.headline : AppTextStyles.body;
+    final text = context.textStyles;
+    final style = widget.large ? text.headline : text.body;
     final field = widget.shrinkToFit
         ? LayoutBuilder(
             builder: (context, constraints) => ListenableBuilder(
@@ -162,7 +162,7 @@ class _AppTextFieldState extends State<AppTextField> {
       children: [
         Text(
           widget.label,
-          style: AppTextStyles.label,
+          style: text.label,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
         ),
@@ -240,14 +240,14 @@ class _AppTextFieldState extends State<AppTextField> {
         prefixText: widget.prefixText,
         prefixStyle: style,
         suffixText: widget.suffixText,
-        suffixStyle: AppTextStyles.body,
+        suffixStyle: context.textStyles.body,
         // Part of the "this is editable" signal, so screen readers can
         // skip it.
-        suffixIcon: const ExcludeSemantics(
+        suffixIcon: ExcludeSemantics(
           child: AppIcon(
             AppIcons.pencilSimple,
             size: AppIconSize.inline,
-            color: AppColors.textSecondary,
+            color: context.colors.textSecondary,
           ),
         ),
       ),

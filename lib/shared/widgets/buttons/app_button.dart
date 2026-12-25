@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/theme/app_colors.dart';
-import '../../../app/theme/app_elevation.dart';
+import '../../../app/theme/app_palette.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_text_styles.dart';
 import '../display/app_icon.dart';
@@ -56,14 +55,14 @@ class AppButton extends StatelessWidget {
     AppSpacing.minTouchTarget,
   );
 
-  ButtonStyle get _style {
+  ButtonStyle _style(AppPalette colors) {
     final (background, foreground) = switch (variant) {
-      AppButtonVariant.primary => (AppColors.primary, AppColors.onPrimary),
+      AppButtonVariant.primary => (colors.primary, colors.onPrimary),
       AppButtonVariant.tonal => (
-        AppColors.primaryContainer,
-        AppColors.onPrimaryContainer,
+        colors.primaryContainer,
+        colors.onPrimaryContainer,
       ),
-      AppButtonVariant.text => (Colors.transparent, AppColors.primary),
+      AppButtonVariant.text => (Colors.transparent, colors.accent),
     };
     final isText = variant == AppButtonVariant.text;
     return ButtonStyle(
@@ -76,16 +75,16 @@ class AppButton extends StatelessWidget {
       ),
       elevation: const WidgetStatePropertyAll(0),
       shadowColor: const WidgetStatePropertyAll(Colors.transparent),
-      textStyle: const WidgetStatePropertyAll(AppTextStyles.bodyStrong),
-      overlayColor: WidgetStatePropertyAll(AppElevation.pressedOverlay),
+      textStyle: WidgetStatePropertyAll(colors.textStyles.bodyStrong),
+      overlayColor: WidgetStatePropertyAll(colors.pressedOverlay),
       backgroundColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.disabled) && !isText
-            ? AppColors.surface2
+            ? colors.surface2
             : background,
       ),
       foregroundColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.disabled)
-            ? AppColors.textDisabled
+            ? colors.textDisabled
             : foreground,
       ),
     );
@@ -104,7 +103,7 @@ class AppButton extends StatelessWidget {
 
     final button = TextButton(
       onPressed: isLoading ? null : onPressed,
-      style: _style,
+      style: _style(context.colors),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [

@@ -14,7 +14,7 @@ void main() {
     );
     final icon = tester.widget<AppIcon>(find.byType(AppIcon));
     expect(icon.icon, AppIcons.bus);
-    expect(icon.color, CategoryColors.fromKey('sky'));
+    expect(icon.color, CategoryColors.sky);
   });
 
   testWidgets('unknown keys fall back instead of crashing', (tester) async {

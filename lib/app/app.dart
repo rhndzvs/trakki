@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/providers.dart';
 import '../features/splash/presentation/widgets/splash_gate.dart';
 import 'router.dart';
+import 'theme/app_palette.dart';
 import 'theme/app_system_bars.dart';
 import 'theme/app_theme.dart';
 
@@ -25,10 +26,15 @@ class TrakkiApp extends ConsumerWidget {
       title: 'Trakki',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      // The one place that chooses the theme. For now, the phone does.
+      themeMode: ThemeMode.system,
+      // The new colors show at once (DESIGN.md section 13).
+      themeAnimationStyle: AnimationStyle.noAnimation,
       routerConfig: ref.watch(routerProvider),
       // One place for the system bar style, so every screen matches.
       builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
-        value: AppSystemBars.style,
+        value: AppSystemBars.styleFor(context.colors.brightness),
         child: showSplash
             ? Consumer(
                 // The same stream the router already loads, so choosing the

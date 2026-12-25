@@ -1,9 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/theme/app_colors.dart';
-import '../../../app/theme/app_elevation.dart';
+import '../../../app/theme/app_palette.dart';
 import '../../../app/theme/app_spacing.dart';
-import '../../../app/theme/app_text_styles.dart';
 
 /// One row in a grouped list, such as a Settings entry: an optional
 /// [leading] widget, a title, an optional subtitle, and an optional
@@ -61,7 +59,7 @@ class AppListTile extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: AppTextStyles.bodyStrong,
+                    style: context.textStyles.bodyStrong,
                     maxLines: titleMaxLines,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -70,9 +68,7 @@ class AppListTile extends StatelessWidget {
                       sub,
                       // Screen readers skip the reserved line.
                       semanticsLabel: subtitle == null ? '' : null,
-                      style: AppTextStyles.bodySmall.copyWith(
-                        color: AppColors.textSecondary,
-                      ),
+                      style: context.textStyles.bodySmall,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -92,8 +88,8 @@ class AppListTile extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: AppRadius.smAll,
-        splashColor: AppElevation.pressedOverlay,
-        highlightColor: AppElevation.pressedOverlay,
+        splashColor: context.colors.pressedOverlay,
+        highlightColor: context.colors.pressedOverlay,
         child: row,
       ),
     );

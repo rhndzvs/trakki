@@ -1,9 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/theme/app_colors.dart';
-import '../../../app/theme/app_elevation.dart';
+import '../../../app/theme/app_palette.dart';
 import '../../../app/theme/app_spacing.dart';
-import '../../../app/theme/app_text_styles.dart';
 
 /// A setting that is on or off: label, optional helper text, and a
 /// Material 3 switch. The whole row is tappable, at least 48 dp tall, and
@@ -26,14 +24,15 @@ class AppSwitchTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final enabled = onChanged != null;
     final helper = helperText;
     return MergeSemantics(
       child: InkWell(
         onTap: enabled ? () => onChanged!(!value) : null,
         borderRadius: AppRadius.smAll,
-        splashColor: AppElevation.pressedOverlay,
-        highlightColor: AppElevation.pressedOverlay,
+        splashColor: colors.pressedOverlay,
+        highlightColor: colors.pressedOverlay,
         child: ConstrainedBox(
           constraints: const BoxConstraints(
             minHeight: AppSpacing.minTouchTarget,
@@ -47,19 +46,14 @@ class AppSwitchTile extends StatelessWidget {
                   children: [
                     Text(
                       label,
-                      style: AppTextStyles.bodyStrong.copyWith(
+                      style: context.textStyles.bodyStrong.copyWith(
                         color: enabled
-                            ? AppColors.textPrimary
-                            : AppColors.textDisabled,
+                            ? colors.textPrimary
+                            : colors.textDisabled,
                       ),
                     ),
                     if (helper != null)
-                      Text(
-                        helper,
-                        style: AppTextStyles.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
+                      Text(helper, style: context.textStyles.bodySmall),
                   ],
                 ),
               ),

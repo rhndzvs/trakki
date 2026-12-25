@@ -1,9 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_spacing.dart';
-import '../../../../app/theme/app_text_styles.dart';
 import '../../../../core/money/money.dart';
 import '../../../../data/providers.dart';
 import '../../../../domain/calculators/budget_calculator.dart';
@@ -185,9 +184,7 @@ class _AllocationSheetState extends ConsumerState<AllocationSheet> {
           Text(
             'Any leftover money is added on top of this when '
             '"Add leftover to savings" is on.',
-            style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondary,
-            ),
+            style: context.textStyles.bodySmall,
           ),
         ],
         if (_saveFailed) ...[

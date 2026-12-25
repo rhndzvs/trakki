@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/theme/app_palette.dart';
 import '../../../app/theme/app_spacing.dart';
-import '../../../app/theme/app_text_styles.dart';
 import '../../../core/utils/date_formatter.dart';
 import '../buttons/app_icon_button.dart';
 import '../display/app_icons.dart';
@@ -45,7 +45,7 @@ class MonthSwitcher extends StatelessWidget {
             excludeSemantics: true,
             child: Text(
               label,
-              style: AppTextStyles.bodyStrong,
+              style: context.textStyles.bodyStrong,
               textAlign: TextAlign.center,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,

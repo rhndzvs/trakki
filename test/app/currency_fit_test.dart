@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trakki/app/app.dart';
 import 'package:trakki/app/theme/app_spacing.dart';
+import 'package:trakki/app/theme/app_text_styles.dart';
 import 'package:trakki/app/theme/app_theme.dart';
 import 'package:trakki/core/money/currencies.dart';
 import 'package:trakki/core/money/money.dart';
@@ -117,13 +118,12 @@ void main() {
         ),
         reason: reason,
       );
+      final fontSize = (money.style ?? AppTextStyles.bodyStrong).fontSize!;
       final scaler = MediaQuery.textScalerOf(tester.element(amount));
       final size =
-          scaler.scale(money.style.fontSize!) *
-          drawn.width /
-          tester.getSize(text).width;
+          scaler.scale(fontSize) * drawn.width / tester.getSize(text).width;
       if (size < smallest.$1) {
-        smallest = (size, '$reason, normally ${money.style.fontSize}');
+        smallest = (size, '$reason, normally $fontSize');
       }
     }
     return smallest;

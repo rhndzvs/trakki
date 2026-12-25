@@ -4,8 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trakki/app/app.dart';
-import 'package:trakki/app/theme/app_colors.dart';
 import 'package:trakki/app/theme/app_motion.dart';
+import 'package:trakki/app/theme/app_palette.dart';
 import 'package:trakki/app/theme/app_spacing.dart';
 import 'package:trakki/data/database/app_database.dart';
 import 'package:trakki/data/providers.dart';
@@ -400,6 +400,22 @@ void main() {
       unmountOnTearDown(tester);
     }
 
+    for (final palette in [AppPalette.light, AppPalette.dark]) {
+      testWidgets('continues on the native splash color: '
+          '${palette.brightness.name}', (tester) async {
+        tester.platformDispatcher.platformBrightnessTestValue =
+            palette.brightness;
+        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+        await launch(tester, showSplash: true);
+        await waitForFirstFrame(tester);
+
+        final background = tester.widget<ColoredBox>(
+          find.ancestor(of: _splash, matching: find.byType(ColoredBox)).first,
+        );
+        expect(background.color, palette.surface0);
+      });
+    }
+
     testWidgets('is off unless it is turned on', (tester) async {
       await launch(tester);
       await settleDatabase(tester);
@@ -485,9 +501,38 @@ void main() {
       expect(themes.map((m) => m.group(1)), everyElement('TrakkiBase'));
     }
 
-    // A night folder would hide values-v31.
-    final folders = Directory(res).listSync().map((entry) => entry.path);
-    expect(folders.where((path) => path.contains('night')), isEmpty);
+    // A style in a night folder would hide values-v31, so there is one night
+    // folder and it only changes values.
+    final night = Directory(res)
+        .listSync(recursive: true)
+        .whereType<File>()
+        .map((file) => file.path.replaceAll(r'\', '/'))
+        .where((path) => path.contains('night'))
+        .toList();
+    expect(
+      night.map((path) => path.split('/res/').last),
+      unorderedEquals(['values-night/colors.xml', 'values-night/bools.xml']),
+    );
+    for (final path in night) {
+      expect(File(path).readAsStringSync(), isNot(contains('<style')));
+    }
+  });
+
+  test('the bar icons stand out before Flutter starts', () {
+    const res = 'android/app/src/main/res';
+    final styles = File('$res/values/styles.xml').readAsStringSync();
+    for (final item in ['windowLightStatusBar', 'windowLightNavigationBar']) {
+      expect(
+        styles,
+        contains(RegExp('android:$item"[^>]*>@bool/light_system_bars<')),
+      );
+    }
+    for (final (folder, value) in [('values', true), ('values-night', false)]) {
+      expect(
+        File('$res/$folder/bools.xml').readAsStringSync(),
+        contains('<bool name="light_system_bars">$value</bool>'),
+      );
+    }
   });
 
   test('the native splash has no picture', () {
@@ -526,12 +571,21 @@ void main() {
     expect(leftovers, isEmpty);
   });
 
-  test('the native splash color is surface0', () {
-    final xml = File('android/app/src/main/res/values/colors.xml')
-        .readAsStringSync();
-    final hex = RegExp('<color name="splash_background">#([0-9A-F]{6})</color>')
-        .firstMatch(xml)!
-        .group(1)!;
-    expect(Color(int.parse('FF$hex', radix: 16)), AppColors.surface0);
+  test('the native splash color is surface0, in light and in dark', () {
+    for (final (folder, palette) in [
+      ('values', AppPalette.light),
+      ('values-night', AppPalette.dark),
+    ]) {
+      final xml = File('android/app/src/main/res/$folder/colors.xml')
+          .readAsStringSync();
+      final hex = RegExp(
+        '<color name="splash_background">#([0-9A-F]{6})</color>',
+      ).firstMatch(xml)!.group(1)!;
+      expect(
+        Color(int.parse('FF$hex', radix: 16)),
+        palette.surface0,
+        reason: folder,
+      );
+    }
   });
 }

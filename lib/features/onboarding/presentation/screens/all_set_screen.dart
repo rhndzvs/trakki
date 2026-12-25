@@ -5,8 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_motion.dart';
+import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_spacing.dart';
-import '../../../../app/theme/app_text_styles.dart';
 import '../../../../shared/widgets/buttons/app_button.dart';
 import '../../../../shared/widgets/navigation/app_scaffold.dart';
 import '../providers/setup_celebration_provider.dart';
@@ -144,9 +144,9 @@ class _AllSetScreenState extends ConsumerState<AllSetScreen>
               const SizedBox(height: AppSpacing.xl),
               Semantics(
                 header: true,
-                child: const Text(
+                child: Text(
                   "You're all set!",
-                  style: AppTextStyles.display,
+                  style: context.textStyles.display,
                   textAlign: TextAlign.center,
                 ),
               ),

@@ -64,13 +64,19 @@ class TourGuideImages {
 
 /// One picture of the mascot, filling the box it gets.
 class TourGuidePicture extends StatelessWidget {
-  const TourGuidePicture(this.image, {super.key});
+  const TourGuidePicture(this.image, {super.key, this.color});
 
   final ImageProvider image;
+
+  /// Fills the picture's shape with one color as it is drawn, for the ground
+  /// shadow on a dark screen. The file itself never changes.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) => Image(
     image: image,
+    color: color,
+    colorBlendMode: BlendMode.srcIn,
     fit: BoxFit.fill,
     gaplessPlayback: true,
     excludeFromSemantics: true,

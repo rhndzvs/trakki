@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:trakki/app/theme/app_elevation.dart';
+import 'package:trakki/app/theme/app_colors.dart';
 import 'package:trakki/app/theme/app_spacing.dart';
 import 'package:trakki/app/theme/app_theme.dart';
 import 'package:trakki/shared/widgets/navigation/app_scaffold.dart';
@@ -45,7 +45,7 @@ void main() {
 
     expect(find.text('Budget'), findsOneWidget);
     final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
-    expect(scaffold.backgroundColor, AppElevation.level0);
+    expect(scaffold.backgroundColor, AppColors.surface0);
   });
 
   testWidgets('pads the body sides by the screen padding', (tester) async {

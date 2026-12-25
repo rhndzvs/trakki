@@ -1,42 +1,18 @@
-import 'package:material_ui/material_ui.dart';
-
-import 'app_colors.dart';
-
-/// Surface levels (DESIGN.md section 5): white cards with a thin outline on
-/// a light grey screen, and a darker grey for anything inside a card. No
-/// shadows anywhere.
+/// Surface levels (DESIGN.md section 5): cards with a thin outline on the
+/// screen background, and another grey for anything inside a card. No shadows
+/// anywhere. `AppPalette.surfaceOf` gives each level its color.
 enum AppSurfaceLevel {
   /// Screen background.
-  zero(AppColors.surface0),
+  zero,
 
   /// Cards and list groups.
-  one(AppColors.surface1),
+  one,
 
   /// Anything inside a card. Nothing goes deeper than this.
-  two(AppColors.surface2);
-
-  const AppSurfaceLevel(this.color);
-
-  final Color color;
+  two,
 }
 
 abstract final class AppElevation {
-  static const Color level0 = AppColors.surface0;
-  static const Color level1 = AppColors.surface1;
-  static const Color level2 = AppColors.surface2;
-
-  /// Bottom sheets and dialogs sit on `surface1` over [overlayScrim].
-  static const Color overlay = AppColors.surface1;
-  static const Color overlayScrim = AppColors.scrim;
-
-  /// Pressed state: `primary` at 8% over the current surface.
+  /// The strength of the pressed overlays in `AppPalette`.
   static const double pressedOverlayOpacity = 0.08;
-  static final Color pressedOverlay = AppColors.primary.withValues(
-    alpha: pressedOverlayOpacity,
-  );
-
-  /// The same on a `primary` fill, where [pressedOverlay] cannot be seen.
-  static final Color pressedOverlayOnPrimary = AppColors.onPrimary.withValues(
-    alpha: pressedOverlayOpacity,
-  );
 }

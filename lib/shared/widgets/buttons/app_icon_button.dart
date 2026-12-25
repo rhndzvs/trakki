@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/theme/app_colors.dart';
-import '../../../app/theme/app_elevation.dart';
+import '../../../app/theme/app_palette.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../display/app_icon.dart';
 
@@ -47,6 +46,7 @@ class AppIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final style = IconButton.styleFrom(
       minimumSize: Size.square(
         circled ? AppSpacing.circleButton : AppSpacing.minTouchTarget,
@@ -54,18 +54,16 @@ class AppIconButton extends StatelessWidget {
       // Keeps 48 dp around the smaller circle.
       tapTargetSize: MaterialTapTargetSize.padded,
       backgroundColor: tonal
-          ? AppColors.primaryContainer
+          ? colors.primaryContainer
           : circled
-          ? AppElevation.level2
+          ? colors.surface2
           : Colors.transparent,
-      foregroundColor: tonal
-          ? AppColors.onPrimaryContainer
-          : AppColors.textPrimary,
+      foregroundColor: tonal ? colors.onPrimaryContainer : colors.textPrimary,
       disabledBackgroundColor: tonal || circled
-          ? AppColors.surface2
+          ? colors.surface2
           : Colors.transparent,
-      disabledForegroundColor: AppColors.textDisabled,
-      highlightColor: AppElevation.pressedOverlay,
+      disabledForegroundColor: colors.textDisabled,
+      highlightColor: colors.pressedOverlay,
       padding: switch (iconStart) {
         final start? => EdgeInsetsDirectional.only(start: start),
         null => circled ? EdgeInsets.zero : null,
@@ -92,11 +90,11 @@ class _Dot extends StatelessWidget {
   const _Dot();
 
   @override
-  Widget build(BuildContext context) => const SizedBox.square(
+  Widget build(BuildContext context) => SizedBox.square(
     dimension: AppSpacing.badgeDot,
     child: DecoratedBox(
       decoration: BoxDecoration(
-        color: AppColors.primary,
+        color: context.colors.accent,
         shape: BoxShape.circle,
       ),
     ),

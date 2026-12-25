@@ -2,7 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/models/category_style_keys.dart';
 
-/// Color tokens from DESIGN.md section 2. Widgets use these, never hex values.
+/// The light theme's hex values (DESIGN.md section 2). Widgets never use this
+/// class: they read `context.colors` (`AppPalette`), which follows the phone.
+///
+/// [primary], [onPrimary], [balanceDeep], and [balanceLight] are the same in
+/// both themes.
 abstract final class AppColors {
   // Brand
   static const Color primary = Color(0xFFC93B73);
@@ -42,8 +46,57 @@ abstract final class AppColors {
   static const Color dangerContainer = Color(0xFFFBE0DB);
 }
 
+/// The dark theme's hex values, "Charcoal" (DESIGN.md section 2.6). Read
+/// through `context.colors`, like [AppColors].
+abstract final class AppDarkColors {
+  // Brand
+  static const Color accent = Color(0xFFF07FA8);
+  static const Color primarySoft = Color(0xFF8A4A63);
+  static const Color primaryContainer = Color(0xFF3D1B2A);
+  static const Color onPrimaryContainer = Color(0xFFF8B4CB);
+
+  // Surfaces
+  static const Color surface0 = Color(0xFF111113);
+  static const Color surface1 = Color(0xFF1B1B1E);
+  static const Color surface2 = Color(0xFF2A2A2F);
+  static const Color surfaceInput = Color(0xFF1B1B1E);
+  static const Color outline = Color(0xFF2C2C31);
+
+  /// Black at 60% opacity (0x99 = 153 / 255).
+  static const Color scrim = Color(0x99000000);
+
+  // Text
+  static const Color textPrimary = Color(0xFFF2F2F4);
+  static const Color textSecondary = Color(0xFFA6A6AE);
+  static const Color textDisabled = Color(0xFF6A6A72);
+
+  // Status
+  static const Color success = Color(0xFF5CC493);
+  static const Color warning = Color(0xFFE5A84B);
+  static const Color danger = Color(0xFFF2705C);
+  static const Color successContainer = Color(0xFF15321F);
+  static const Color warningContainer = Color(0xFF35280F);
+  static const Color dangerContainer = Color(0xFF3A1C18);
+
+  /// The one category color that differs: the light theme's plum is only
+  /// 1.9:1 on a dark icon circle.
+  static const Color plum = Color(0xFFA8609A);
+
+  static const Map<String, Color> categoryByKey = {
+    CategoryColorKeys.pink: CategoryColors.pink,
+    CategoryColorKeys.peach: CategoryColors.peach,
+    CategoryColorKeys.plum: plum,
+    CategoryColorKeys.lilac: CategoryColors.lilac,
+    CategoryColorKeys.teal: CategoryColors.teal,
+    CategoryColorKeys.gold: CategoryColors.gold,
+    CategoryColorKeys.sky: CategoryColors.sky,
+    CategoryColorKeys.sage: CategoryColors.sage,
+  };
+}
+
 /// The fixed category palette (DESIGN.md section 2.5). Categories store the
-/// key, not the color, so the palette can change without a migration.
+/// key, not the color, so the palette can change without a migration. Widgets
+/// use `context.colors.category(key)`.
 abstract final class CategoryColors {
   static const Color pink = Color(0xFFE0558A);
   static const Color peach = Color(0xFFF4A582);
@@ -64,13 +117,11 @@ abstract final class CategoryColors {
     CategoryColorKeys.sky: sky,
     CategoryColorKeys.sage: sage,
   };
-
-  /// Falls back to [pink] so a stale or unknown key never crashes a screen.
-  static Color fromKey(String key) => byKey[key] ?? pink;
 }
 
 /// The confetti on the "You're all set!" screen (DESIGN.md section 2.5):
-/// mostly pinks, with a gold, a green, and a blue. Decoration only.
+/// mostly pinks, with a gold, a green, and a blue. Decoration only, and
+/// equally bright in both themes, so widgets may use it directly.
 abstract final class ConfettiColors {
   static const List<Color> all = [
     AppColors.primary,

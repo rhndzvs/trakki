@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Same as AppColors.surface0, so the native splash and Flutter's first
-         frame match. A test compares the two. -->
+         frame match. A test compares the two. Dark mode: values-night. -->
     <color name="splash_background">#F7F7F8</color>
 </resources>

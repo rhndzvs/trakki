@@ -1,9 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_spacing.dart';
-import '../../../../app/theme/app_text_styles.dart';
 import '../../../../shared/widgets/cards/app_card.dart';
 import '../../../../shared/widgets/display/app_icon.dart';
 import '../../../../shared/widgets/display/app_icons.dart';
@@ -43,10 +42,10 @@ class DataSection extends ConsumerWidget {
               semanticsLabel: 'Working',
             ),
           )
-        : const AppIcon(
+        : AppIcon(
             AppIcons.caretRight,
             size: AppIconSize.inline,
-            color: AppColors.textSecondary,
+            color: context.colors.textSecondary,
           );
     // Taps are ignored while a task runs, so two share sheets never open.
     VoidCallback? whenIdle(VoidCallback action) =>
@@ -85,12 +84,7 @@ class DataSection extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
-        Text(
-          BackupMessages.unencrypted,
-          style: AppTextStyles.bodySmall.copyWith(
-            color: AppColors.textSecondary,
-          ),
-        ),
+        Text(BackupMessages.unencrypted, style: context.textStyles.bodySmall),
         if (flow.error case final error?) ...[
           const SizedBox(height: AppSpacing.md),
           WarningBanner(message: error),

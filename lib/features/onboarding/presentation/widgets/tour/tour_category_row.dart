@@ -1,8 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../../app/theme/app_colors.dart';
+import '../../../../../app/theme/app_palette.dart';
 import '../../../../../app/theme/app_spacing.dart';
-import '../../../../../app/theme/app_text_styles.dart';
 import '../../../../../core/money/money.dart';
 import '../../../../../domain/models/category.dart';
 import '../../../../../shared/widgets/display/app_progress_bar.dart';
@@ -50,18 +49,13 @@ class TourCategoryRow extends StatelessWidget {
                   Expanded(
                     child: Text(
                       category.name,
-                      style: AppTextStyles.bodyStrong,
+                      style: context.textStyles.bodyStrong,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   if (caption != null) ...[
-                    Text(
-                      caption,
-                      style: AppTextStyles.bodySmall.copyWith(
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
+                    Text(caption, style: context.textStyles.bodySmall),
                     const SizedBox(width: AppSpacing.sm),
                   ],
                   MoneyText(amount),
@@ -74,7 +68,7 @@ class TourCategoryRow extends StatelessWidget {
               const SizedBox(height: AppSpacing.xs),
               AppProgressBar(
                 basisPoints: progressBasisPoints,
-                color: CategoryColors.fromKey(category.colorKey),
+                color: context.colors.category(category.colorKey),
               ),
             ],
           ),

@@ -1,8 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../../app/theme/app_colors.dart';
+import '../../../../../app/theme/app_palette.dart';
 import '../../../../../app/theme/app_spacing.dart';
-import '../../../../../app/theme/app_text_styles.dart';
 import '../../../../../core/money/money.dart';
 import '../../../../../domain/calculators/category_status_calculator.dart';
 import '../../../../../domain/models/transaction.dart';
@@ -146,7 +145,7 @@ class _TrackCards extends StatelessWidget {
         const SizedBox(height: AppSpacing.md),
         Row(
           children: [
-            const Expanded(child: Text(_today, style: AppTextStyles.title)),
+            Expanded(child: Text(_today, style: context.textStyles.title)),
             _AddButton(growthPercent: _pulseGrowth * pulse ~/ TourSteps.full),
             // Room to grow without leaving the canvas.
             const SizedBox(width: AppSpacing.sm),
@@ -281,11 +280,11 @@ class _AddButton extends StatelessWidget {
         width: AppTourSize.addButton,
         height: AppTourSize.addButton,
         alignment: Alignment.center,
-        decoration: const BoxDecoration(
-          color: AppColors.primary,
+        decoration: BoxDecoration(
+          color: context.colors.primary,
           shape: BoxShape.circle,
         ),
-        child: const AppIcon(AppIcons.plus, color: AppColors.onPrimary),
+        child: AppIcon(AppIcons.plus, color: context.colors.onPrimary),
       ),
     );
   }

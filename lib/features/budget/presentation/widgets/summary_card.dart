@@ -1,9 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_spacing.dart';
-import '../../../../app/theme/app_text_styles.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/money/money_formatter.dart';
 import '../../../../data/providers.dart';
@@ -48,16 +47,11 @@ class SummaryCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                'Unallocated',
-                style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
-                ),
-              ),
+              Text('Unallocated', style: context.textStyles.bodySmall),
               const SizedBox(height: AppSpacing.xs),
               MoneyText(
                 summary.unallocated,
-                style: AppTextStyles.display,
+                style: context.textStyles.display,
                 formatter: formatter,
               ),
               const SizedBox(height: AppSpacing.md),
@@ -136,7 +130,7 @@ class _Row extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.baseline,
           textBaseline: TextBaseline.alphabetic,
           children: [
-            Expanded(child: Text(label, style: AppTextStyles.body)),
+            Expanded(child: Text(label, style: context.textStyles.body)),
             const SizedBox(width: AppSpacing.sm),
             ConstrainedBox(
               constraints: BoxConstraints(maxWidth: constraints.maxWidth / 2),

@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_palette.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../domain/models/category_style_keys.dart';
 import '../display/app_icon.dart';
@@ -25,6 +25,7 @@ class ColorPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Wrap(
       spacing: AppSpacing.sm,
       runSpacing: AppSpacing.sm,
@@ -38,23 +39,23 @@ class ColorPicker extends StatelessWidget {
             child: SizedBox.square(
               dimension: AppSpacing.minTouchTarget,
               child: Material(
-                color: CategoryColors.fromKey(key),
+                color: colors.category(key),
                 shape: const CircleBorder(),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
                   onTap: () => onChanged(key),
-                  // The check sits on a light disc so it reads on both
-                  // light (gold) and dark (plum) swatches.
+                  // The check sits on a disc in the screen's color, so it
+                  // reads on both light (gold) and dark (plum) swatches.
                   child: key == selected
-                      ? const Center(
+                      ? Center(
                           child: DecoratedBox(
                             decoration: BoxDecoration(
-                              color: AppColors.surface0,
+                              color: colors.surface0,
                               shape: BoxShape.circle,
                             ),
                             child: AppIcon(
                               AppIcons.checkCircleFill,
-                              color: AppColors.textPrimary,
+                              color: colors.textPrimary,
                             ),
                           ),
                         )

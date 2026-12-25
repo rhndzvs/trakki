@@ -64,14 +64,15 @@ lib/
     app.dart                  # MaterialApp.router, theme wiring
     router.dart               # go_router config
     theme/
-      app_colors.dart         # color tokens
+      app_colors.dart         # color tokens, light (AppColors) and dark (AppDarkColors)
+      app_palette.dart        # AppPalette, one theme's colors, and how widgets read them: context.colors, context.textStyles
       app_text_styles.dart    # type scale
       app_spacing.dart        # spacing and radius tokens
-      app_elevation.dart      # surface levels and pressed overlays
+      app_elevation.dart      # surface levels and the pressed overlay's strength
       app_gradients.dart      # the app's only gradient, on Home's Balance card
       app_motion.dart         # animation duration and curve, and the tour, "all set" (AppCheerMotion), and splash (AppSplashMotion) timelines
       app_system_bars.dart    # status and navigation bar style (edge to edge)
-      app_theme.dart          # builds ThemeData from the tokens
+      app_theme.dart          # builds the light and dark ThemeData from the two palettes
   core/
     money/
       money.dart              # Money value type (int centavos)
@@ -534,6 +535,7 @@ The wording is shared with Budget: `CategoryTile.statusLabel` and `SummaryCard.o
 - Screens watch `AsyncNotifier`s that combine repository streams and calculators.
 - Drift exposes `Stream`s, so the UI updates automatically after any write. This is what makes "everything updates immediately" work without manual refresh.
 - Selected period and dashboard range are small `Notifier`s in `features/.../providers/`.
+- **Light and dark.** `AppPalette` is a `ThemeExtension` with every color of one theme. `AppTheme.light` and `AppTheme.dark` each carry one, and a widget that reads `context.colors` or `context.textStyles` is rebuilt when the theme changes. `TrakkiApp` is the only place that picks the theme: `ThemeMode.system`, so the phone decides and nothing is stored. A saved Light, Dark, or System choice would only change that one line. Android's own splash would still follow the phone, because it is drawn before the app can read a saved choice.
 - **The splash sits above the router.** `SplashGate` wraps the router's child in `MaterialApp.router`'s `builder`, so its state lasts the whole app start and navigation never replays it. It reads no provider and stores nothing.
   - **Which splash plays:** `TrakkiApp` passes it `onboardingDone` from `settingsStreamProvider`, the stream the router already loads, so there is no extra read. False plays the full animation, true shows the still logo (the last moment of the same `SplashScene`), and null means still loading. The gate chooses once; later changes, such as finishing onboarding, do nothing.
   - The app builds and loads its data underneath from the first moment. The gate holds Flutter's first frame (`deferFirstFrame`) until the pictures are decoded and `onboardingDone` is known, so Android's splash stays up and nothing pops in. The two load at the same time. A picture that fails to load is skipped, and settings that are not there `AppSplashMotion.maxSettingsWait` (1 s) after the pictures give the short logo, so neither ever blocks the app.
@@ -623,12 +625,12 @@ Plan for later:
 - Release builds are signed with a keystore that is never committed to git.
 - The app asks for no permissions. It is offline, so it does not need `INTERNET` (only the debug and profile manifests have it, for Flutter's tooling). The merged release manifest has one entry, `com.rhundei.trakki.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, which AndroidX adds so only the app itself can reach its own internal receivers. Users never see it; do not remove it.
 - **App icon:** `mipmap-anydpi-v26/ic_launcher.xml` (adaptive, Android 8 and later) and `mipmap-*/ic_launcher.png` (older).
-- **Native splash:** only `@color/splash_background`, with no picture, on every Android version. A test keeps the color equal to `surface0`, and another keeps pictures out.
+- **Native splash:** only `@color/splash_background`, with no picture, on every Android version. It is light in `values/colors.xml` and dark in `values-night/colors.xml`. A test keeps both equal to `surface0` of their theme, and another keeps pictures out.
   - `launch_background.xml` is the window background on every version. On Android 11 and older it is the whole splash.
   - Android 12 and later also draw their own splash over it, from `values-v31/styles.xml`. It has the same color, and `splash_empty.xml` (a transparent drawable) as its icon, because without one Android shows the launcher icon.
   - `MainActivity` uses the full screen from the start and removes the Android 12 splash without its fade, so Flutter's splash continues from it.
-- **No `values-night` folder:** the app is light only, and Android prefers a night folder over `values-v31`, so one would bring back the wrong splash in dark mode.
-- **No forced darkening:** `TrakkiBase` in `values/styles.xml` sets `android:forceDarkAllowed` to false (Android 10 and later; older versions ignore it), so Android does not darken the light splash by itself in dark mode. `LaunchTheme` (both versions) and `NormalTheme` inherit it, and a test checks that. A phone maker's own dark mode may still ignore it.
+- **`values-night` holds only values:** `colors.xml` (the splash color) and `bools.xml` (`light_system_bars`, which gives the system bars light icons in dark mode). Never put a style there: Android prefers a night folder over `values-v31`, so it would bring back the launcher icon on the splash in dark mode. A test checks it.
+- **No forced darkening:** `TrakkiBase` in `values/styles.xml` sets `android:forceDarkAllowed` to false (Android 10 and later; older versions ignore it), so Android never changes the app's own light or dark colors by itself. `LaunchTheme` (both versions) and `NormalTheme` inherit it, and a test checks that. A phone maker's own dark mode may still ignore it.
 - **What the file packages add to the release manifest** (checked on the merged release manifest, Flutter 3.50.2): no permissions at all, so still no `INTERNET` and no storage permission (`READ_/WRITE_EXTERNAL_STORAGE`, `READ_MEDIA_*`, `MANAGE_EXTERNAL_STORAGE`). `file_picker` adds `<queries>` for `GET_CONTENT`, `OPEN_DOCUMENT`, `OPEN_DOCUMENT_TREE`, and `CREATE_DOCUMENT`, which only let the app find the system picker (not permissions). `share_plus` adds a non-exported `FileProvider` (`com.rhundei.trakki.flutter.share_provider`, which hands the file to the chosen app) and a non-exported receiver (`SharePlusPendingIntent`, which reports which app was chosen). `path_provider` adds nothing. None of them needs a lint workaround or Gradle override; do not add one.
 - No R8 keep rules are needed. sqlite3 is a native library (`libsqlite3.so`) loaded through Dart FFI, so R8 does not touch it. `path_provider_android` (used by drift_flutter to find the database folder) calls only Android and Java system classes through `jni`, and the `jni` packages ship their own keep rules.
 - Keep iOS folders in the repo, but do not support them until v2. The iOS, macOS, and Linux folders still use the template ID `com.example.trakki`; change it when those platforms are set up.

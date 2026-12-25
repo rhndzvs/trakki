@@ -1,8 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/theme/app_elevation.dart';
+import '../../../app/theme/app_palette.dart';
 import '../../../app/theme/app_spacing.dart';
-import '../../../app/theme/app_text_styles.dart';
 
 /// The page frame. Screen background color, an optional title bar, and body
 /// padding. The body always stays clear of the status bar, notches, and the
@@ -51,7 +50,7 @@ class AppScaffold extends StatelessWidget {
     final heading = title;
     final content = Padding(padding: padding, child: body);
     return Scaffold(
-      backgroundColor: AppElevation.level0,
+      backgroundColor: context.colors.surface0,
       appBar: heading == null
           ? null
           : AppBar(
@@ -59,7 +58,7 @@ class AppScaffold extends StatelessWidget {
                 header: true,
                 child: Text(
                   heading,
-                  style: AppTextStyles.headline,
+                  style: context.textStyles.headline,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),

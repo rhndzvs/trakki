@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../domain/calculators/activity_calculator.dart';
 import '../../../../domain/models/category.dart';
@@ -34,7 +34,7 @@ class ActivityFilterBar extends StatelessWidget {
           AppIcon(
             AppIcons.forCategoryKey(c.iconKey),
             size: AppIconSize.inline,
-            color: CategoryColors.fromKey(c.colorKey),
+            color: context.colors.category(c.colorKey),
           ),
         ),
     ];

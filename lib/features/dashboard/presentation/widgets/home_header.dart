@@ -4,8 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_spacing.dart';
-import '../../../../app/theme/app_text_styles.dart';
 import '../../../../data/providers.dart';
 import '../../../../domain/calculators/greeting.dart';
 import '../../../../shared/widgets/buttons/app_icon_button.dart';
@@ -98,10 +98,14 @@ class _HomeHeaderState extends ConsumerState<HomeHeader> {
         builder: (context, constraints) {
           final besideWidth = constraints.maxWidth - _buttonsWidth;
           final longestWord = math.max(
-            _longestWord(context, greeting, _GreetingText.greetingStyle(name)),
+            _longestWord(
+              context,
+              greeting,
+              _GreetingText.greetingStyle(context, name),
+            ),
             name == null
                 ? 0.0
-                : _longestWord(context, name, AppTextStyles.headline),
+                : _longestWord(context, name, context.textStyles.headline),
           );
           if (longestWord <= besideWidth) {
             return Row(
@@ -154,8 +158,8 @@ class _GreetingText extends StatelessWidget {
   final String? name;
 
   /// Small and grey over a name, large without one.
-  static TextStyle greetingStyle(String? name) =>
-      name == null ? AppTextStyles.headline : AppTextStyles.bodySmall;
+  static TextStyle greetingStyle(BuildContext context, String? name) =>
+      name == null ? context.textStyles.headline : context.textStyles.bodySmall;
 
   @override
   Widget build(BuildContext context) {
@@ -166,12 +170,12 @@ class _GreetingText extends StatelessWidget {
       children: [
         Semantics(
           header: true,
-          child: Text(greeting, style: greetingStyle(name)),
+          child: Text(greeting, style: greetingStyle(context, name)),
         ),
         if (name != null)
           Text(
             name,
-            style: AppTextStyles.headline,
+            style: context.textStyles.headline,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),

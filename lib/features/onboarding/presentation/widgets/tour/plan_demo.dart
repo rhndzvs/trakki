@@ -1,8 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../../app/theme/app_colors.dart';
+import '../../../../../app/theme/app_palette.dart';
 import '../../../../../app/theme/app_spacing.dart';
-import '../../../../../app/theme/app_text_styles.dart';
 import '../../../../../shared/widgets/cards/app_card.dart';
 import '../../../../../shared/widgets/display/money_text.dart';
 import 'tour_category_row.dart';
@@ -92,12 +91,10 @@ class _PlanCards extends StatelessWidget {
               Expanded(
                 child: Text(
                   'Total income',
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
+                  style: context.textStyles.bodySmall,
                 ),
               ),
-              const MoneyText(TourDemoData.income, style: AppTextStyles.title),
+              MoneyText(TourDemoData.income, style: context.textStyles.title),
             ],
           ),
         ),

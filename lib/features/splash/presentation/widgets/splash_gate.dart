@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_motion.dart';
+import '../../../../app/theme/app_palette.dart';
 import 'splash_images.dart';
 import 'splash_scene.dart';
 
@@ -203,7 +203,7 @@ class _SplashGateState extends State<SplashGate> with TickerProviderStateMixin {
         child: FadeTransition(
           opacity: _opacity,
           child: ColoredBox(
-            color: AppColors.surface0,
+            color: context.colors.surface0,
             child: AnimatedBuilder(
               animation: _timeline,
               builder: (context, _) => _scene(images),

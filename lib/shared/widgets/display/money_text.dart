@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/theme/app_palette.dart';
 import '../../../app/theme/app_text_styles.dart';
 import '../../../core/money/money.dart';
 import '../../../core/money/money_formatter.dart';
@@ -13,7 +14,7 @@ class MoneyText extends StatelessWidget {
   const MoneyText(
     this.money, {
     super.key,
-    this.style = AppTextStyles.bodyStrong,
+    this.style,
     this.color,
     this.formatter = const MoneyFormatter(),
     this.textAlign,
@@ -26,8 +27,9 @@ class MoneyText extends StatelessWidget {
   /// negative ones, so the direction is in the text, not only the color.
   final bool signed;
 
-  /// One of the [AppTextStyles] tokens. Amounts use `bodyStrong` or larger.
-  final TextStyle style;
+  /// One of the `context.textStyles` tokens, `bodyStrong` (the default) or
+  /// larger.
+  final TextStyle? style;
 
   /// Overrides the style's color, for example a status color.
   final Color? color;
@@ -39,7 +41,9 @@ class MoneyText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final resolved = AppTextStyles.money(style);
+    final resolved = AppTextStyles.money(
+      style ?? context.textStyles.bodyStrong,
+    );
     return FittedBox(
       fit: BoxFit.scaleDown,
       alignment: switch (textAlign) {

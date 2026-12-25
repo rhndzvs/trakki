@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../../app/theme/app_palette.dart';
 import '../../../../../app/theme/app_spacing.dart';
-import '../../../../../app/theme/app_text_styles.dart';
 
 /// One intro tour page: the illustration, then a heading and description.
 ///
@@ -71,7 +71,7 @@ class TourPage extends StatelessWidget {
                       header: true,
                       child: Text(
                         title,
-                        style: AppTextStyles.headline,
+                        style: context.textStyles.headline,
                         textAlign: TextAlign.center,
                       ),
                     ),
@@ -80,7 +80,7 @@ class TourPage extends StatelessWidget {
               const SizedBox(height: AppSpacing.md),
               Text(
                 description,
-                style: AppTextStyles.body,
+                style: context.textStyles.body,
                 textAlign: TextAlign.center,
               ),
             ],

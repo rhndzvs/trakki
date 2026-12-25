@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/theme/app_palette.dart';
 import '../../../app/theme/app_spacing.dart';
-import '../../../app/theme/app_text_styles.dart';
 import '../../../core/money/money.dart';
 import '../../../core/money/money_formatter.dart';
 import '../display/money_text.dart';
@@ -37,7 +37,7 @@ class KpiCard extends StatelessWidget {
       children: [
         Text(
           label,
-          style: AppTextStyles.bodySmall,
+          style: context.textStyles.bodySmall,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
         ),
@@ -45,7 +45,7 @@ class KpiCard extends StatelessWidget {
         MoneyText(
           value,
           formatter: formatter,
-          style: AppTextStyles.headline,
+          style: context.textStyles.headline,
           color: valueColor,
         ),
       ],

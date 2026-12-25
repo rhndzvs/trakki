@@ -1,9 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/theme/app_colors.dart';
-import '../../../app/theme/app_elevation.dart';
+import '../../../app/theme/app_palette.dart';
 import '../../../app/theme/app_spacing.dart';
-import '../../../app/theme/app_text_styles.dart';
 import '../../../core/money/money_formatter.dart';
 import '../../../core/utils/date_formatter.dart';
 import '../../../domain/models/category.dart';
@@ -53,8 +51,8 @@ class TransactionTile extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: AppRadius.smAll,
-        splashColor: AppElevation.pressedOverlay,
-        highlightColor: AppElevation.pressedOverlay,
+        splashColor: context.colors.pressedOverlay,
+        highlightColor: context.colors.pressedOverlay,
         child: ConstrainedBox(
           constraints: const BoxConstraints(
             minHeight: AppSpacing.minTouchTarget,
@@ -62,7 +60,8 @@ class TransactionTile extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
             child: LayoutBuilder(
-              builder: (context, constraints) => _row(constraints, title, date),
+              builder: (context, constraints) =>
+                  _row(context.colors, constraints, title, date),
             ),
           ),
         ),
@@ -70,14 +69,19 @@ class TransactionTile extends StatelessWidget {
     );
   }
 
-  Widget _row(BoxConstraints constraints, String title, String date) {
+  Widget _row(
+    AppPalette colors,
+    BoxConstraints constraints,
+    String title,
+    String date,
+  ) {
     final cat = category;
     return Row(
       children: [
         if (_isIncome || cat == null)
           CategoryIcon.custom(
             icon: _isIncome ? AppIcons.coins : AppIcons.dotsThree,
-            color: _isIncome ? AppColors.primary : AppColors.textSecondary,
+            color: _isIncome ? colors.accent : colors.textSecondary,
           )
         else
           CategoryIcon(iconKey: cat.iconKey, colorKey: cat.colorKey),
@@ -88,15 +92,13 @@ class TransactionTile extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: AppTextStyles.bodyStrong,
+                style: colors.textStyles.bodyStrong,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
               Text(
                 '$_kindName · $date',
-                style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
-                ),
+                style: colors.textStyles.bodySmall,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -113,7 +115,7 @@ class TransactionTile extends StatelessWidget {
             formatter: formatter,
             signed: true,
             textAlign: TextAlign.end,
-            color: _isIncome ? AppColors.success : null,
+            color: _isIncome ? colors.success : null,
           ),
         ),
       ],

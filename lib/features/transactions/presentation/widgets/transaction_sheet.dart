@@ -1,9 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_spacing.dart';
-import '../../../../app/theme/app_text_styles.dart';
 import '../../../../core/money/money.dart';
 import '../../../../data/providers.dart';
 import '../../../../domain/models/category.dart';
@@ -345,7 +344,7 @@ class _CategoryPicker extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Text('Category', style: AppTextStyles.label),
+        Text('Category', style: context.textStyles.label),
         const SizedBox(height: AppSpacing.xs),
         Wrap(
           spacing: AppSpacing.sm,
@@ -358,7 +357,7 @@ class _CategoryPicker extends StatelessWidget {
                 leading: AppIcon(
                   AppIcons.forCategoryKey(category.iconKey),
                   size: AppIconSize.inline,
-                  color: CategoryColors.fromKey(category.colorKey),
+                  color: context.colors.category(category.colorKey),
                 ),
                 onSelected: () => onSelected(category.id),
               ),
@@ -370,9 +369,7 @@ class _CategoryPicker extends StatelessWidget {
             TransactionSheet.messageFor(
               TransactionValidationError.expenseNeedsCategory,
             ),
-            style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondary,
-            ),
+            style: context.textStyles.bodySmall,
           ),
         ],
       ],

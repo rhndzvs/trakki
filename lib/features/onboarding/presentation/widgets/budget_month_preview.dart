@@ -1,9 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_motion.dart';
+import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_spacing.dart';
-import '../../../../app/theme/app_text_styles.dart';
 import '../../../../core/utils/date_formatter.dart';
 import '../../../../domain/models/budget_period.dart';
 import '../../../../shared/widgets/cards/app_card.dart';
@@ -41,11 +40,13 @@ class BudgetMonthPreview extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   _CalendarPage(date: period.start),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.md,
+                    ),
                     child: AppIcon(
                       AppIcons.arrowRight,
-                      color: AppColors.textSecondary,
+                      color: context.colors.textSecondary,
                     ),
                   ),
                   _CalendarPage(date: period.end),
@@ -54,7 +55,7 @@ class BudgetMonthPreview extends StatelessWidget {
               const SizedBox(height: AppSpacing.md),
               Text(
                 repeats,
-                style: AppTextStyles.bodySmall,
+                style: context.textStyles.bodySmall,
                 textAlign: TextAlign.center,
               ),
             ],
@@ -80,20 +81,23 @@ class _CalendarPage extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             ColoredBox(
-              color: AppColors.primary,
+              color: context.colors.primary,
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
                 child: _FadingText(
                   DateFormatter.shortMonth(date),
-                  style: AppTextStyles.title.copyWith(
-                    color: AppColors.onPrimary,
+                  style: context.textStyles.title.copyWith(
+                    color: context.colors.onPrimary,
                   ),
                 ),
               ),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-              child: _FadingText('${date.day}', style: AppTextStyles.display),
+              child: _FadingText(
+                '${date.day}',
+                style: context.textStyles.display,
+              ),
             ),
           ],
         ),

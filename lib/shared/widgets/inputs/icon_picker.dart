@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/theme/app_colors.dart';
-import '../../../app/theme/app_elevation.dart';
+import '../../../app/theme/app_palette.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../domain/models/category_style_keys.dart';
 import '../display/app_icon.dart';
@@ -60,6 +59,7 @@ class _IconChoice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Semantics(
       button: true,
       selected: selected,
@@ -68,30 +68,30 @@ class _IconChoice extends StatelessWidget {
       child: SizedBox.square(
         dimension: AppSpacing.minTouchTarget,
         child: Material(
-          color: selected ? AppColors.primaryContainer : AppElevation.level2,
+          color: selected ? colors.primaryContainer : colors.surface2,
           borderRadius: AppRadius.smAll,
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onTap,
-            splashColor: AppElevation.pressedOverlay,
-            highlightColor: AppElevation.pressedOverlay,
+            splashColor: colors.pressedOverlay,
+            highlightColor: colors.pressedOverlay,
             child: Stack(
               alignment: Alignment.center,
               children: [
                 AppIcon(
                   AppIcons.forCategoryKey(iconKey),
                   color: selected
-                      ? AppColors.onPrimaryContainer
-                      : AppColors.textPrimary,
+                      ? colors.onPrimaryContainer
+                      : colors.textPrimary,
                 ),
                 if (selected)
-                  const Positioned(
+                  Positioned(
                     right: 0,
                     top: 0,
                     child: AppIcon(
                       AppIcons.checkCircleFill,
                       size: AppIconSize.inline,
-                      color: AppColors.primary,
+                      color: colors.accent,
                     ),
                   ),
               ],
