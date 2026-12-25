@@ -16,6 +16,10 @@ abstract final class AppSpacing {
   static const double sectionGap = xl;
   static const double minTouchTarget = 48;
 
+  /// The grey circles in Home's header. Their touch target is still
+  /// [minTouchTarget].
+  static const double circleButton = 40;
+
   /// Minimum height of a list row (`AppListTile`).
   static const double listTileMinHeight = 56;
 

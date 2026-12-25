@@ -54,6 +54,20 @@ void main() {
     expect(tester.getSize(find.byType(AppCard)), const Size(100, 60));
   });
 
+  testWidgets('plain and prominent cards both have 20 dp corners', (
+    tester,
+  ) async {
+    for (final prominent in [false, true]) {
+      await tester.pumpWidget(
+        _wrap(AppCard(prominent: prominent, child: const Text('Card'))),
+      );
+      expect(
+        (_cardMaterial(tester).shape! as RoundedRectangleBorder).borderRadius,
+        BorderRadius.circular(20),
+      );
+    }
+  });
+
   testWidgets('level two uses the nested surface color', (tester) async {
     await tester.pumpWidget(
       _wrap(const AppCard(level: AppSurfaceLevel.two, child: Text('Inner'))),

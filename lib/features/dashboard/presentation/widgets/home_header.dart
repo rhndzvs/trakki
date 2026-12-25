@@ -1,8 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_text_styles.dart';
 import '../../../../data/providers.dart';
@@ -14,8 +15,8 @@ import '../providers/dashboard_providers.dart';
 import '../screens/notifications_screen.dart';
 import '../screens/profile_screen.dart';
 
-/// Home's title: the profile circle, a greeting for the phone's local time,
-/// the name under it (PRD 6.13), and the notification bell (PRD 6.14).
+/// Home's title: a greeting for the phone's local time over the name, then
+/// the profile circle (PRD 6.13) and the notification bell (PRD 6.14).
 ///
 /// Not an app bar: that is one line of fixed height, and large text needs
 /// more.
@@ -34,8 +35,9 @@ class HomeHeader extends ConsumerStatefulWidget {
 }
 
 class _HomeHeaderState extends ConsumerState<HomeHeader> {
-  /// The circle and its gap. The bell and its gap are the same size.
-  static const double _sideWidth = AppSpacing.minTouchTarget + AppSpacing.md;
+  /// The profile circle, the bell, and the gap before them.
+  static const double _buttonsWidth =
+      2 * AppSpacing.minTouchTarget + AppSpacing.md;
 
   late final AppLifecycleListener _lifecycle;
 
@@ -78,8 +80,13 @@ class _HomeHeaderState extends ConsumerState<HomeHeader> {
     final bell = AppIconButton(
       icon: AppIcons.bell,
       semanticLabel: HomeHeader.bellLabel(alertCount),
+      circled: true,
       showDot: alertCount > 0,
       onPressed: () => _open(NotificationsScreen.path),
+    );
+    final buttons = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [avatar, bell],
     );
     final text = _GreetingText(greeting: greeting, name: name);
     return Padding(
@@ -89,27 +96,28 @@ class _HomeHeaderState extends ConsumerState<HomeHeader> {
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final besideWidth = constraints.maxWidth - 2 * _sideWidth;
-          if (_longestWord(context, greeting) <= besideWidth) {
+          final besideWidth = constraints.maxWidth - _buttonsWidth;
+          final longestWord = math.max(
+            _longestWord(context, greeting, _GreetingText.greetingStyle(name)),
+            name == null
+                ? 0.0
+                : _longestWord(context, name, AppTextStyles.headline),
+          );
+          if (longestWord <= besideWidth) {
             return Row(
               children: [
-                avatar,
-                const SizedBox(width: AppSpacing.md),
                 Expanded(child: text),
                 const SizedBox(width: AppSpacing.md),
-                bell,
+                buttons,
               ],
             );
           }
-          // Large text on a small phone: a word would break in the middle
-          // between the buttons, so the text gets the full width below them.
+          // Large text on a small phone: a word would be cut beside the
+          // buttons, so the text gets the full width below them.
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [avatar, bell],
-              ),
+              Align(alignment: AlignmentDirectional.centerEnd, child: buttons),
               const SizedBox(height: AppSpacing.sm),
               text,
             ],
@@ -119,12 +127,16 @@ class _HomeHeaderState extends ConsumerState<HomeHeader> {
     );
   }
 
-  /// Width of the widest word of [greeting] at the user's text size.
-  static double _longestWord(BuildContext context, String greeting) {
+  /// Width of the widest word of [text] at the user's text size.
+  static double _longestWord(
+    BuildContext context,
+    String text,
+    TextStyle style,
+  ) {
     final painter = TextPainter(
       text: TextSpan(
-        text: greeting,
-        style: DefaultTextStyle.of(context).style.merge(AppTextStyles.headline),
+        text: text,
+        style: DefaultTextStyle.of(context).style.merge(style),
       ),
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context),
@@ -141,6 +153,10 @@ class _GreetingText extends StatelessWidget {
   final String greeting;
   final String? name;
 
+  /// Small and grey over a name, large without one.
+  static TextStyle greetingStyle(String? name) =>
+      name == null ? AppTextStyles.headline : AppTextStyles.bodySmall;
+
   @override
   Widget build(BuildContext context) {
     final name = this.name;
@@ -150,12 +166,12 @@ class _GreetingText extends StatelessWidget {
       children: [
         Semantics(
           header: true,
-          child: Text(greeting, style: AppTextStyles.headline),
+          child: Text(greeting, style: greetingStyle(name)),
         ),
         if (name != null)
           Text(
             name,
-            style: AppTextStyles.body.copyWith(color: AppColors.textSecondary),
+            style: AppTextStyles.headline,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),

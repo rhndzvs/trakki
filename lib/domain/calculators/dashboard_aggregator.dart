@@ -12,12 +12,18 @@ class CategoryTotal {
     required this.category,
     required this.actual,
     required this.budget,
+    required this.shareBasisPoints,
   });
 
   final Category category;
 
   /// Spent (spending), saved (savings), or rate × units (rate × quantity).
   final Money actual;
+
+  /// [actual] as a share of every category's actual, savings included
+  /// (10000 = 100%). Rounded down, so the shares never add up to more than
+  /// 100%. Zero when nothing was spent or saved.
+  final int shareBasisPoints;
 
   /// Allocated, or the target for savings (leftover included).
   final Money budget;
@@ -109,15 +115,24 @@ abstract final class DashboardAggregator {
 
     bool isSpending(Category c) => c.kind != CategoryKind.savings;
 
+    final actuals = {
+      for (final c in categories)
+        c.id: sum([
+          for (final r in active)
+            for (final l in linesOf(r))
+              if (l.category.id == c.id) l.actual,
+        ]),
+    };
+    final allActuals = sum(actuals.values);
+
     final totals = [
       for (final c in categories)
         CategoryTotal(
           category: c,
-          actual: sum([
-            for (final r in active)
-              for (final l in linesOf(r))
-                if (l.category.id == c.id) l.actual,
-          ]),
+          actual: actuals[c.id]!,
+          shareBasisPoints: allActuals.isZero
+              ? 0
+              : actuals[c.id]!.basisPointsOf(allActuals),
           budget: sum([
             for (final r in active)
               for (final l in linesOf(r))

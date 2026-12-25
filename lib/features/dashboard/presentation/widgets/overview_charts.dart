@@ -13,9 +13,9 @@ import '../../../../shared/widgets/charts/app_line_chart.dart';
 import '../../../../shared/widgets/charts/chart_legend.dart';
 import '../../../../shared/widgets/charts/chart_series.dart';
 
-/// The four Overview charts, stacked. Every value comes from
-/// [DashboardSummary]; nothing is added up here. No danger color anywhere,
-/// and savings never looks like a warning.
+/// The Overview charts, stacked: four, or three for a single period. Every
+/// value comes from [DashboardSummary]; nothing is added up here. No danger
+/// color anywhere, and savings never looks like a warning.
 class OverviewCharts extends StatelessWidget {
   const OverviewCharts({
     required this.summary,
@@ -57,8 +57,11 @@ class OverviewCharts extends StatelessWidget {
       children: [
         _income(labels),
         const SizedBox(height: AppSpacing.cardGap),
-        _spending(labels),
-        const SizedBox(height: AppSpacing.cardGap),
+        // For one period, "Where it went" above shows the same amounts.
+        if (summary.periods.length > 1) ...[
+          _spending(labels),
+          const SizedBox(height: AppSpacing.cardGap),
+        ],
         _savings(labels),
         const SizedBox(height: AppSpacing.cardGap),
         _budgetVersusActual(),

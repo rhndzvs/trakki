@@ -5,7 +5,7 @@ import 'package:flutter/services.dart' show FontLoader, rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:trakki/app/theme/app_elevation.dart';
+import 'package:trakki/app/theme/app_colors.dart';
 import 'package:trakki/app/theme/app_spacing.dart';
 import 'package:trakki/app/theme/app_text_styles.dart';
 import 'package:trakki/app/theme/app_theme.dart';
@@ -134,36 +134,103 @@ void main() {
     }
   }
 
-  testWidgets('a soft shadow sits on the top edge of the bar', (tester) async {
+  testWidgets('a thin line sits on the top edge of the bar', (tester) async {
     await pumpShell(tester);
 
-    final shadowed = find.byWidgetPredicate(
+    final lined = find.byWidgetPredicate(
       (w) =>
           w is DecoratedBox &&
-          w.decoration == BoxDecoration(boxShadow: AppElevation.tabBarShadow),
+          w.position == DecorationPosition.foreground &&
+          w.decoration ==
+              const BoxDecoration(
+                border: Border(
+                  top: BorderSide(
+                    color: AppColors.outline,
+                    width: AppStroke.hairline,
+                  ),
+                ),
+              ),
     );
-    expect(shadowed, findsOneWidget);
-    expect(
-      tester.getRect(shadowed),
-      tester.getRect(find.byType(NavigationBar)),
-    );
-    // Upward, over the content behind the bar.
-    expect(AppElevation.tabBarShadow.single.offset.dy, isNegative);
+    expect(lined, findsOneWidget);
+    expect(tester.getRect(lined), tester.getRect(find.byType(NavigationBar)));
   });
 
-  test('the tab bar shadow is the only shadow in the app', () {
-    final files = Directory('lib')
+  testWidgets('the active tab is primary with no pill, the others grey', (
+    tester,
+  ) async {
+    await pumpShell(tester);
+
+    for (final tab in AppTab.values) {
+      final active = tab == AppTab.overview;
+      final color = active ? AppColors.primary : AppColors.textSecondary;
+      final destination = find.byType(NavigationDestination).at(tab.index);
+      Finder inTab(Finder matching) =>
+          find.descendant(of: destination, matching: matching);
+
+      expect(
+        tester.widget<Text>(inTab(find.text(tab.label))).style!.color,
+        color,
+        reason: tab.label,
+      );
+      final icon = inTab(find.byIcon(active ? tab.activeIcon : tab.icon));
+      expect(
+        tester
+            .widget<RichText>(
+              find.descendant(of: icon, matching: find.byType(RichText)),
+            )
+            .text
+            .style!
+            .color,
+        color,
+        reason: tab.label,
+      );
+      expect(
+        tester
+            .widget<NavigationIndicator>(
+              inTab(find.byType(NavigationIndicator)),
+            )
+            .color,
+        Colors.transparent,
+      );
+    }
+  });
+
+  testWidgets('the Add button is a primary circle with a white plus', (
+    tester,
+  ) async {
+    await pumpShell(tester);
+    final button = find.byType(FloatingActionButton);
+    expect(tester.getSize(button), const Size.square(AppSpacing.addButtonSize));
+    final material = tester.widget<Material>(
+      find.descendant(of: button, matching: find.byType(Material)).first,
+    );
+    expect(material.shape, const CircleBorder());
+    expect(material.color, AppColors.primary);
+    expect(material.elevation, 0);
+    expect(
+      tester
+          .widget<RichText>(
+            find.descendant(of: button, matching: find.byType(RichText)),
+          )
+          .text
+          .style!
+          .color,
+      AppColors.onPrimary,
+    );
+  });
+
+  test('nothing in the app has a shadow', () {
+    final using = Directory('lib')
         .listSync(recursive: true)
         .whereType<File>()
-        .where((f) => f.path.endsWith('.dart'));
-    List<String> using(Pattern pattern) => [
-      for (final file in files)
-        if (file.readAsStringSync().contains(pattern))
-          file.uri.pathSegments.last,
-    ];
-
-    expect(using(RegExp(r'\bBoxShadow\(')), ['app_elevation.dart']);
-    expect(using('boxShadow:'), ['app_shell.dart']);
+        .where((f) => f.path.endsWith('.dart'))
+        .where(
+          (f) => f.readAsStringSync().contains(
+            RegExp(r'\bBoxShadow\(|\bboxShadow:'),
+          ),
+        )
+        .map((f) => f.uri.pathSegments.last);
+    expect(using, isEmpty);
   });
 
   for (final (name, systemBar) in [

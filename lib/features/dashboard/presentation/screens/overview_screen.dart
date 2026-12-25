@@ -17,6 +17,7 @@ import '../widgets/home_header.dart';
 import '../widgets/kpi_grid.dart';
 import '../widgets/overview_charts.dart';
 import '../widgets/range_chips.dart';
+import '../widgets/where_it_went_card.dart';
 
 /// The Home tab: a greeting (PRD 6.13), first steps until they are done
 /// (PRD 6.11), this period's balance (PRD 6.12), then totals and charts for
@@ -135,9 +136,16 @@ class _OverviewList extends StatelessWidget {
       KpiGrid(
         summary: summary,
         formatter: view.formatter,
-        // The Balance card already shows both for this period.
-        showIncomeAndSpent: view.range is! ThisPeriodRange,
+        // The Balance card already shows this period's income.
+        showIncome: view.range is! ThisPeriodRange,
       ),
+      if (summary.categoryTotals.isNotEmpty) ...[
+        const SizedBox(height: AppSpacing.cardGap),
+        WhereItWentCard(
+          totals: summary.categoryTotals,
+          formatter: view.formatter,
+        ),
+      ],
       const SizedBox(height: AppSpacing.sectionGap),
       OverviewCharts(summary: summary, formatter: view.formatter),
     ],

@@ -8,7 +8,8 @@ import 'app_icon.dart';
 import 'app_icons.dart';
 
 /// The profile circle: the first letter of [name], or a person icon without
-/// one. Always 48 dp: large text shrinks to fit, so it is never cut off.
+/// one. Always a 40 dp circle in a 48 dp touch target: large text shrinks to
+/// fit, so it is never cut off.
 class ProfileAvatar extends StatelessWidget {
   const ProfileAvatar({required this.name, required this.onTap, super.key});
 
@@ -27,33 +28,32 @@ class ProfileAvatar extends StatelessWidget {
       excludeSemantics: true,
       child: SizedBox.square(
         dimension: AppSpacing.minTouchTarget,
-        child: Material(
-          color: AppColors.primaryContainer,
-          shape: const CircleBorder(),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            highlightColor: AppElevation.pressedOverlay,
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.sm),
-              child: Center(
-                child: trimmed.isEmpty
-                    ? const AppIcon(
-                        AppIcons.user,
-                        color: AppColors.onPrimaryContainer,
-                      )
-                    : FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          // A whole character, so an accent or an emoji is
-                          // never split in half.
-                          trimmed.characters.first.toUpperCase(),
-                          style: AppTextStyles.title.copyWith(
-                            color: AppColors.onPrimaryContainer,
-                          ),
-                          textHeightBehavior: AppTextStyles.labelHeightBehavior,
-                        ),
-                      ),
+        // Taps just outside the circle count too.
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: Center(
+            child: SizedBox.square(
+              dimension: AppSpacing.circleButton,
+              child: Material(
+                color: AppElevation.level2,
+                shape: const CircleBorder(),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: onTap,
+                  highlightColor: AppElevation.pressedOverlay,
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.sm),
+                    child: Center(
+                      child: trimmed.isEmpty
+                          ? const AppIcon(
+                              AppIcons.user,
+                              color: AppColors.textPrimary,
+                            )
+                          : _Initial(name: trimmed),
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
@@ -61,4 +61,21 @@ class ProfileAvatar extends StatelessWidget {
       ),
     );
   }
+}
+
+class _Initial extends StatelessWidget {
+  const _Initial({required this.name});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    child: Text(
+      // A whole character, so an accent or an emoji is never split in half.
+      name.characters.first.toUpperCase(),
+      style: AppTextStyles.title,
+      textHeightBehavior: AppTextStyles.labelHeightBehavior,
+    ),
+  );
 }

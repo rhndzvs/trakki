@@ -62,6 +62,35 @@ void main() {
     expect(tester.getRect(dot).topRight, plain.topRight);
   });
 
+  testWidgets('circled: a 40 dp grey circle in a 48 dp target', (tester) async {
+    var taps = 0;
+    await pumpInApp(
+      tester,
+      AppIconButton(
+        icon: AppIcons.bell,
+        semanticLabel: 'Notifications',
+        circled: true,
+        showDot: true,
+        onPressed: () => taps++,
+      ),
+    );
+
+    final button = tester.getRect(find.byType(AppIconButton));
+    expect(button.size, const Size.square(AppSpacing.minTouchTarget));
+    final circle = find.descendant(
+      of: find.byType(AppIconButton),
+      matching: find.byType(Material),
+    );
+    expect(tester.getSize(circle), const Size.square(AppSpacing.circleButton));
+    expect(tester.getCenter(circle), button.center);
+    expect(tester.widget<Material>(circle).color, AppColors.surface2);
+    expect(tester.getCenter(find.byIcon(AppIcons.bell)), button.center);
+
+    // Beside the circle, still inside the target.
+    await tester.tapAt(button.centerLeft + const Offset(2, 0));
+    expect(taps, 1);
+  });
+
   testWidgets('iconStart moves only the icon, and the target stays 48 dp', (
     tester,
   ) async {

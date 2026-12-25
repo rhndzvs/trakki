@@ -9,7 +9,7 @@ import '../display/app_icons.dart';
 
 /// One choice in a row of pill chips, such as a filter or a category to
 /// pick. Unselected chips are white with a thin outline, like cards; the
-/// selected one fills with `primaryContainer` and shows a check, so the
+/// selected one fills with `primary`, with white text and a check, so the
 /// choice never depends on color alone. At least 48 dp tall.
 ///
 /// [leading] is an optional icon before the label, such as a category
@@ -36,8 +36,16 @@ class AppChoiceChip extends StatelessWidget {
     final color = !enabled
         ? AppColors.textDisabled
         : selected
-        ? AppColors.onPrimaryContainer
+        ? AppColors.onPrimary
         : AppColors.textPrimary;
+    final fill = !selected
+        ? AppElevation.level1
+        : enabled
+        ? AppColors.primary
+        : AppElevation.level2;
+    final overlay = selected
+        ? AppElevation.pressedOverlayOnPrimary
+        : AppElevation.pressedOverlay;
     final icon = leading;
     return Semantics(
       button: true,
@@ -48,7 +56,7 @@ class AppChoiceChip extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: AppSpacing.minTouchTarget),
         child: Material(
-          color: selected ? AppColors.primaryContainer : AppElevation.level1,
+          color: fill,
           shape: RoundedRectangleBorder(
             borderRadius: AppRadius.fullAll,
             side: selected
@@ -61,8 +69,8 @@ class AppChoiceChip extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onSelected,
-            splashColor: AppElevation.pressedOverlay,
-            highlightColor: AppElevation.pressedOverlay,
+            splashColor: overlay,
+            highlightColor: overlay,
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.md,

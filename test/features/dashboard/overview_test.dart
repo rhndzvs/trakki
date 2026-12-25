@@ -16,6 +16,7 @@ import 'package:trakki/features/dashboard/presentation/widgets/custom_range_shee
 import 'package:trakki/features/dashboard/presentation/widgets/getting_started_card.dart';
 import 'package:trakki/features/dashboard/presentation/widgets/overview_charts.dart';
 import 'package:trakki/features/dashboard/presentation/widgets/range_chips.dart';
+import 'package:trakki/features/dashboard/presentation/widgets/where_it_went_card.dart';
 import 'package:trakki/shared/widgets/buttons/app_button.dart';
 import 'package:trakki/shared/widgets/cards/kpi_card.dart';
 import 'package:trakki/shared/widgets/display/money_text.dart';
@@ -107,8 +108,18 @@ void main() {
     return text.formatter.format(text.money);
   }
 
-  /// The Balance card's income and expenses: This period has no Total
-  /// income or Total spent card.
+  /// The amount on [category]'s row in "Where it went".
+  String went(WidgetTester tester, String category) {
+    final text = tester.widget<MoneyText>(
+      find.descendant(
+        of: find.widgetWithText(WhereItWentRow, category),
+        matching: find.byType(MoneyText),
+      ),
+    );
+    return text.formatter.format(text.money);
+  }
+
+  /// The Balance card's income and expenses.
   ({String income, String expenses}) balance(WidgetTester tester) {
     final card = tester.widget<BalanceCard>(find.byType(BalanceCard));
     return (
@@ -143,16 +154,24 @@ void main() {
     expect(find.byType(OverviewScreen), findsOneWidget);
     expect(caption('Nov 3, 2026 - Dec 2, 2026 · 1 period'), findsOneWidget);
     expect(balance(tester), (income: '₱14,000.00', expenses: '₱1,760.00'));
-    expect(kpi(tester, 'Commute'), '₱1,760.00'); // 8 × ₱220
-    expect(kpi(tester, 'Savings'), '₱0.00');
-    expect(kpi(tester, 'Wants'), '₱0.00');
-    expect(kpi(tester, 'Family Support'), '₱0.00');
-    expect(kpi(tester, 'Total saved'), '₱0.00');
+    expect(went(tester, 'Commute'), '₱1,760.00'); // 8 × ₱220
+    expect(went(tester, 'Savings'), '₱0.00');
+    expect(went(tester, 'Wants'), '₱0.00');
+    expect(went(tester, 'Family Support'), '₱0.00');
+    expect(kpi(tester, 'Spent'), '₱1,760.00');
+    expect(kpi(tester, 'Saved'), '₱0.00');
+
+    // Side by side, the same height.
+    final spent = tester.getRect(find.widgetWithText(KpiCard, 'Spent'));
+    final saved = tester.getRect(find.widgetWithText(KpiCard, 'Saved'));
+    expect(spent.right, lessThan(saved.left));
+    expect(spent.top, saved.top);
+    expect(spent.size, saved.size);
 
     // Another range has its own totals, equal here: one month of data.
     await tapChip(tester, 'All time');
-    expect(kpi(tester, 'Total income'), '₱14,000.00');
-    expect(kpi(tester, 'Total spent'), '₱1,760.00');
+    expect(kpi(tester, 'Income'), '₱14,000.00');
+    expect(kpi(tester, 'Spent'), '₱1,760.00');
 
     // The Budget tab shows the same income and commute cost.
     await goTo(tester, 'Budget');
@@ -165,16 +184,16 @@ void main() {
     await internReference(tester);
     await launch(tester);
     await tapChip(tester, 'All time');
-    expect(kpi(tester, 'Wants'), '₱0.00');
+    expect(went(tester, 'Wants'), '₱0.00');
 
     await addExpense(tester, 'Wants', 50000, DateTime.utc(2026, 11, 10));
-    expect(kpi(tester, 'Wants'), '₱500.00');
-    expect(kpi(tester, 'Total spent'), '₱2,260.00');
+    expect(went(tester, 'Wants'), '₱500.00');
+    expect(kpi(tester, 'Spent'), '₱2,260.00');
 
     // A deposit is saved, never spent.
     await addExpense(tester, 'Savings', 100000, DateTime.utc(2026, 11, 11));
-    expect(kpi(tester, 'Total saved'), '₱1,000.00');
-    expect(kpi(tester, 'Total spent'), '₱2,260.00');
+    expect(kpi(tester, 'Saved'), '₱1,000.00');
+    expect(kpi(tester, 'Spent'), '₱2,260.00');
     await h.close(tester);
   });
 
@@ -189,7 +208,7 @@ void main() {
     expect(caption('Nov 3, 2026 - Dec 2, 2026 · 1 period'), findsOneWidget);
 
     await tapChip(tester, 'Last 6');
-    expect(kpi(tester, 'Total income'), '₱20,000.00');
+    expect(kpi(tester, 'Income'), '₱20,000.00');
     expect(caption('Oct 3, 2026 - Dec 2, 2026 · 2 periods'), findsOneWidget);
 
     await tapChip(tester, 'All time');
@@ -231,7 +250,7 @@ void main() {
 
     // September had no data, so the range starts at October.
     expect(caption('Oct 3, 2026 - Nov 2, 2026 · 1 period'), findsOneWidget);
-    expect(kpi(tester, 'Total income'), '₱10,000.00');
+    expect(kpi(tester, 'Income'), '₱10,000.00');
     await h.close(tester);
   });
 
@@ -264,13 +283,10 @@ void main() {
     );
     await launch(tester);
 
-    expect(kpi(tester, 'Wants'), '₱300.00');
+    expect(went(tester, 'Wants'), '₱300.00');
     expect(
       find.descendant(
-        of: find.ancestor(
-          of: find.text('Wants'),
-          matching: find.byType(KpiCard),
-        ),
+        of: find.widgetWithText(WhereItWentRow, 'Wants'),
         matching: find.text('Archived'),
       ),
       findsOneWidget,
@@ -290,22 +306,23 @@ void main() {
     await h.close(tester);
   });
 
-  testWidgets('no savings category: the savings chart shows its empty state', (
-    tester,
-  ) async {
+  testWidgets('no categories: no "Where it went", and the charts show their '
+      'empty states', (tester) async {
     h.useTallPhone(tester);
     await h.onboard(tester, template: StarterTemplates.blank, income: null);
-    await h.addIncome(tester, startsInPeriod: '2026-11', income: allowance);
+    await h.addIncome(tester, startsInPeriod: '2026-10', income: allowance);
     await launch(tester);
 
     expect(balance(tester).income, '₱10,000.00');
+    expect(find.byType(WhereItWentCard), findsNothing);
     expect(find.text(OverviewCharts.noSavings), findsOneWidget);
-    expect(find.text(OverviewCharts.noSpending), findsOneWidget);
     expect(find.text(OverviewCharts.noCategories), findsOneWidget);
     expect(
       find.bySemanticsLabel('Income per period: Nov ₱10,000.00'),
       findsOneWidget,
     );
+    await tapChip(tester, 'All time'); // two periods
+    expect(find.text(OverviewCharts.noSpending), findsOneWidget);
     await h.close(tester);
   });
 
@@ -316,12 +333,6 @@ void main() {
 
     expect(
       find.bySemanticsLabel('Income per period: Nov ₱14,000.00'),
-      findsOneWidget,
-    );
-    expect(
-      find.bySemanticsLabel(
-        'Spending by category: Nov: Commute ₱1,760.00, Wants ₱500.00',
-      ),
       findsOneWidget,
     );
     expect(
@@ -337,14 +348,38 @@ void main() {
     await h.close(tester);
   });
 
-  testWidgets('KPI cards do not overflow at 2x text', (tester) async {
+  testWidgets('"Spending by category" shows only for more than one period', (
+    tester,
+  ) async {
+    await internReference(tester);
+    await addExpense(tester, 'Wants', 50000, DateTime.utc(2026, 11, 10));
+    await addExpense(tester, 'Wants', 20000, DateTime.utc(2026, 10, 10));
+    await launch(tester);
+
+    // "Where it went" already shows one period's amounts.
+    expect(find.byType(WhereItWentCard), findsOneWidget);
+    expect(find.text('Spending by category'), findsNothing);
+
+    await tapChip(tester, 'All time');
+    expect(went(tester, 'Wants'), '₱700.00');
+    expect(
+      find.bySemanticsLabel(
+        'Spending by category: Oct: Wants ₱200.00; '
+        'Nov: Commute ₱1,760.00, Wants ₱500.00',
+      ),
+      findsOneWidget,
+    );
+    await h.close(tester);
+  });
+
+  testWidgets('figures do not overflow at 2x text', (tester) async {
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await internReference(tester);
     await launch(tester);
     expect(find.byType(KpiCard), findsWidgets);
     expect(tester.takeException(), isNull);
-    await tapChip(tester, 'All time'); // with the two totals
+    await tapChip(tester, 'All time'); // with Income
     expect(tester.takeException(), isNull);
     await h.close(tester);
   });

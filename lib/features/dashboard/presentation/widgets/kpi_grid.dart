@@ -1,85 +1,67 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/money/money_formatter.dart';
 import '../../../../domain/calculators/dashboard_aggregator.dart';
 import '../../../../shared/widgets/cards/kpi_card.dart';
-import '../../../../shared/widgets/display/category_icon.dart';
 
-/// Total income on its own row, then Total spent, Total saved, and one card
-/// per category total, two to a row. An odd last card takes the whole row.
+/// Spent and Saved side by side, under Income on its own row when it shows.
 /// All amounts are the same size: Home's one big number is Balance.
 class KpiGrid extends StatelessWidget {
   const KpiGrid({
     required this.summary,
     required this.formatter,
-    this.showIncomeAndSpent = true,
+    this.showIncome = true,
     super.key,
   });
 
   final DashboardSummary summary;
   final MoneyFormatter formatter;
 
-  /// False when the Balance card above already shows the same two amounts.
-  final bool showIncomeAndSpent;
+  /// False for This period: the Balance card above already shows it.
+  final bool showIncome;
 
-  static const String archivedCaption = 'Archived';
+  static const String incomeLabel = 'Income';
+  static const String spentLabel = 'Spent';
+  static const String savedLabel = 'Saved';
 
   @override
-  Widget build(BuildContext context) {
-    final cards = <Widget>[
-      if (showIncomeAndSpent)
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (showIncome) ...[
         KpiCard(
-          label: 'Total spent',
-          value: summary.totalSpent,
+          label: incomeLabel,
+          value: summary.totalIncome,
           formatter: formatter,
         ),
-      KpiCard(
-        label: 'Total saved',
-        value: summary.totalSaved,
-        formatter: formatter,
-      ),
-      for (final total in summary.categoryTotals)
-        KpiCard(
-          label: total.category.name,
-          value: total.actual,
-          formatter: formatter,
-          leading: CategoryIcon(
-            iconKey: total.category.iconKey,
-            colorKey: total.category.colorKey,
-          ),
-          caption: total.category.archived ? archivedCaption : null,
-        ),
-    ];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (showIncomeAndSpent) ...[
-          KpiCard(
-            label: 'Total income',
-            value: summary.totalIncome,
-            formatter: formatter,
-          ),
-          const SizedBox(height: AppSpacing.cardGap),
-        ],
-        for (var i = 0; i < cards.length; i += 2) ...[
-          if (i > 0) const SizedBox(height: AppSpacing.cardGap),
-          if (i + 1 < cards.length)
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(child: cards[i]),
-                  const SizedBox(width: AppSpacing.cardGap),
-                  Expanded(child: cards[i + 1]),
-                ],
-              ),
-            )
-          else
-            cards[i],
-        ],
+        const SizedBox(height: AppSpacing.cardGap),
       ],
-    );
-  }
+      // Equal heights, also when only one amount shrinks to fit.
+      IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: KpiCard(
+                label: spentLabel,
+                value: summary.totalSpent,
+                formatter: formatter,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.cardGap),
+            Expanded(
+              child: KpiCard(
+                label: savedLabel,
+                value: summary.totalSaved,
+                formatter: formatter,
+                valueColor: AppColors.success,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ],
+  );
 }

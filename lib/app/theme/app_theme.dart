@@ -73,6 +73,7 @@ abstract final class AppTheme {
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: AppColors.primary,
         foregroundColor: AppColors.onPrimary,
+        shape: const CircleBorder(),
         elevation: 0,
         focusElevation: 0,
         hoverElevation: 0,
@@ -149,12 +150,11 @@ abstract final class AppTheme {
         elevation: 0,
         shadowColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
-        indicatorColor: AppColors.primaryContainer,
+        // No pill: the active tab is a filled icon and `primary`.
+        indicatorColor: Colors.transparent,
         labelTextStyle: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
-              ? AppTextStyles.label.copyWith(
-                  color: AppColors.onPrimaryContainer,
-                )
+              ? AppTextStyles.label.copyWith(color: AppColors.primary)
               : AppTextStyles.label,
         ),
         iconTheme: WidgetStateProperty.resolveWith(

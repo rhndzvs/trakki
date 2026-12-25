@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trakki/app/theme/app_colors.dart';
+import 'package:trakki/app/theme/app_spacing.dart';
 import 'package:trakki/shared/widgets/display/app_icon.dart';
 import 'package:trakki/shared/widgets/display/app_icons.dart';
 import 'package:trakki/shared/widgets/inputs/app_choice_chip.dart';
@@ -17,7 +18,7 @@ void main() {
         .first,
   );
 
-  testWidgets('selected: primaryContainer fill and a check, announced', (
+  testWidgets('selected: primary fill, white text and a check, announced', (
     tester,
   ) async {
     await pumpInApp(
@@ -25,7 +26,15 @@ void main() {
       AppChoiceChip(label: 'Wants', selected: true, onSelected: () {}),
     );
 
-    expect(chipMaterial(tester).color, AppColors.primaryContainer);
+    final material = chipMaterial(tester);
+    expect(material.color, AppColors.primary);
+    final shape = material.shape! as RoundedRectangleBorder;
+    expect(shape.side, BorderSide.none);
+    expect(shape.borderRadius, AppRadius.fullAll);
+    expect(
+      tester.widget<Text>(find.text('Wants')).style!.color,
+      AppColors.onPrimary,
+    );
     expect(find.byIcon(AppIcons.checkCircleFill), findsOneWidget);
     expect(
       tester.getSemantics(find.byType(AppChoiceChip)),

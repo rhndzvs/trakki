@@ -132,6 +132,13 @@ void main() {
         find.descendant(of: find.text(text), matching: find.byType(RichText)),
       );
 
+  Matcher hasStyle(TextStyle style) => isA<TextStyle>()
+      .having((s) => s.fontSize, 'size', style.fontSize)
+      .having((s) => s.fontWeight, 'weight', style.fontWeight)
+      .having((s) => s.color, 'color', style.color);
+  final isLarge = hasStyle(AppTextStyles.headline);
+  final isSmallAndGrey = hasStyle(AppTextStyles.bodySmall);
+
   /// No word of [text] is split over two lines or sticks out of its area.
   void expectWholeWords(WidgetTester tester, String text) {
     final p = paragraph(tester, text);
@@ -250,7 +257,7 @@ void main() {
     expect(tester.takeException(), isNull);
     final name = paragraph(tester, old);
     expect(name.didExceedMaxLines, isTrue); // one line with an ellipsis
-    expect(name.size.height, 20);
+    expect(name.size.height, 28);
 
     await openProfile(tester);
     expect(find.text(old), findsOneWidget);
@@ -293,7 +300,9 @@ void main() {
     expect(find.text('Good evening'), findsOneWidget);
   });
 
-  testWidgets('two rows between the circle and the bell', (tester) async {
+  testWidgets('the greeting over the name, then the circle and the bell', (
+    tester,
+  ) async {
     usePhone(tester);
     now = DateTime(2026, 11, 20, 13); // the longest greeting
     // No income, so the getting-started card shows under the header.
@@ -303,61 +312,77 @@ void main() {
     final avatar = tester.getRect(find.byType(ProfileAvatar));
     final greeting = tester.getRect(find.text('Good afternoon'));
     final name = tester.getRect(find.text('Ana'));
-    expect(avatar.left, 16);
-    expect(avatar.size, const Size(48, 48));
-    expect(greeting.left, avatar.right + 12);
-    expect(greeting.height, 28); // one line
+    expect(greeting.left, 16);
+    expect(greeting.height, 18); // one line
+    expect(name.left, greeting.left);
+    expect(name.top, greeting.bottom);
+    expect(paragraph(tester, 'Good afternoon').text.style, isSmallAndGrey);
+    expect(paragraph(tester, 'Ana').text.style, isLarge);
+
     final bell = tester.getRect(bellButton);
     expect(bell.size, const Size(48, 48));
     expect(bell.right, 360 - 16);
+    expect(avatar.size, const Size(48, 48));
+    expect(avatar.right, bell.left);
     expect(bell.center.dy, avatar.center.dy);
-    expect(greeting.right, lessThanOrEqualTo(bell.left - 12));
-    expect(name.left, greeting.left);
-    expect(name.top, greeting.bottom);
+    expect(greeting.right, lessThanOrEqualTo(avatar.left - 12));
 
     final card = tester.getRect(find.byType(GettingStartedCard));
-    expect(card.top - name.bottom, 24);
+    expect(card.top - avatar.bottom, 24);
   });
 
-  for (final (scale, below) in [(1.0, false), (2.0, true)]) {
-    for (final name in [null, 'Ana', 'W' * 15]) {
-      testWidgets('320 dp at ${scale}x, name $name: whole words, nothing '
-          'overflows', (tester) async {
-        usePhone(tester, width: 320, textScale: scale);
-        now = DateTime(2026, 11, 20, 13);
-        await launch(tester, name: name);
-        expect(tester.takeException(), isNull);
+  testWidgets('without a name, the greeting is large', (tester) async {
+    usePhone(tester);
+    await launch(tester);
+    expect(paragraph(tester, 'Good morning').text.style, isLarge);
+  });
 
-        final avatar = tester.getRect(find.byType(ProfileAvatar));
-        final greeting = tester.getRect(find.text('Good afternoon'));
-        expect(avatar.left, 16);
-        expect(avatar.size, const Size(48, 48));
-        expectWholeWords(tester, 'Good afternoon');
-        final bell = tester.getRect(bellButton);
-        expect(bell.size, const Size(48, 48));
-        expect(bell.right, 320 - 16);
-        expect(bell.center.dy, avatar.center.dy);
-        if (below) {
-          expect(greeting.top, greaterThanOrEqualTo(avatar.bottom));
-          expect(greeting.left, 16);
-        } else {
-          expect(greeting.left, avatar.right + 12);
-          expect(greeting.right, lessThanOrEqualTo(bell.left - 12));
-        }
-        if (name != null) {
-          final row = tester.getRect(find.text(name));
-          expect(row.overlaps(bell), isFalse);
-          expect(row.top, greeting.bottom);
-          expect(row.height, 20 * scale); // one line
-          expect(row.right, lessThanOrEqualTo(320 - 16));
-        }
+  // Below the buttons only when a word would not fit beside them.
+  for (final (scale, name, below) in [
+    (1.0, null, false),
+    (1.0, 'Ana', false),
+    (1.0, 'W' * 15, true),
+    (2.0, null, true),
+    (2.0, 'Ana', false),
+    (2.0, 'Maximiliana', true),
+    (2.0, 'W' * 15, true),
+  ]) {
+    testWidgets('320 dp at ${scale}x, name $name: whole words, nothing '
+        'overflows', (tester) async {
+      usePhone(tester, width: 320, textScale: scale);
+      now = DateTime(2026, 11, 20, 13);
+      await launch(tester, name: name);
+      expect(tester.takeException(), isNull);
 
-        await openProfile(tester);
-        await type(tester, 'x' * 16); // with the error showing
-        expect(tester.takeException(), isNull);
-        await tester.ensureVisible(button('Save'));
-        expect(tester.takeException(), isNull);
-      });
-    }
+      final avatar = tester.getRect(find.byType(ProfileAvatar));
+      final greeting = tester.getRect(find.text('Good afternoon'));
+      expect(greeting.left, 16);
+      expect(avatar.size, const Size(48, 48));
+      expectWholeWords(tester, 'Good afternoon');
+      final bell = tester.getRect(bellButton);
+      expect(bell.size, const Size(48, 48));
+      expect(bell.right, 320 - 16);
+      expect(avatar.right, bell.left);
+      expect(bell.center.dy, avatar.center.dy);
+      if (below) {
+        expect(greeting.top, greaterThanOrEqualTo(avatar.bottom));
+      } else {
+        expect(greeting.right, lessThanOrEqualTo(avatar.left - 12));
+      }
+      if (name != null) {
+        final row = tester.getRect(find.text(name));
+        expect(row.overlaps(avatar), isFalse);
+        expect(row.overlaps(bell), isFalse);
+        expect(row.top, greeting.bottom);
+        expect(row.height, 28 * scale); // one line
+        expect(row.right, lessThanOrEqualTo(320 - 16));
+      }
+
+      await openProfile(tester);
+      await type(tester, 'x' * 16); // with the error showing
+      expect(tester.takeException(), isNull);
+      await tester.ensureVisible(button('Save'));
+      expect(tester.takeException(), isNull);
+    });
   }
 }

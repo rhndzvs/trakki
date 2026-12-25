@@ -188,17 +188,17 @@ Warnings always use an icon and text, not only color.
 
 The dashboard is the first tab, called **Home** in the app. It opens with a greeting instead of a title (6.13). Its totals and charts work for any date range. Presets: This period, Last 3 periods, Last 6 periods, All time, Custom. The Balance card (6.12) is the exception: it is always about the current period.
 
-KPI cards:
+Figures for the selected range:
 
-- Total Income
-- Total Spent
-- Total Saved
-- One card per category total for the selected range (for the With family template this gives Needs, Family Support, Wants, Savings)
+- Income
+- Spent
+- Saved
+- "Where it went": one card with a row per category (for the With family template this gives Needs, Family Support, Wants, Savings), each with its icon, name, total, and a bar in its color
 
 Charts:
 
 1. Income per period (bar)
-2. Spending by category per period (stacked bar)
+2. Spending by category per period (stacked bar), only when the range has more than one period
 3. Savings progress, cumulative (line)
 4. Budget versus actual per category (grouped bar)
 
@@ -206,9 +206,11 @@ Everything updates immediately when any transaction, income, or allocation chang
 
 Rules:
 
-- Total Income is the first card under the range presets, on its own row, with its amount the same size as the other KPI cards. The one big number on Home is Balance (6.12).
-- With the This period preset, Total Income and Total Spent are not shown, because the Balance card already has both. Every other preset shows them, even when its range covers only the current period.
-- Total Spent counts Spending and Rate × quantity categories only. Total Saved counts Savings categories. Savings is never counted as spending, in the cards or in the spending chart.
+- Spent and Saved are always shown, side by side, with Saved in the success color. Income is on its own row above them, with its amount the same size. The one big number on Home is Balance (6.12).
+- With the This period preset, Income is not shown, because the Balance card already has it. Every other preset shows it, even when its range covers only the current period.
+- Spent counts Spending and Rate × quantity categories only. Saved counts Savings categories. Savings is never counted as spending, in the figures or in the spending chart.
+- A bar in "Where it went" is the category's share of all the category totals in the range, savings included. With nothing spent or saved, every bar is empty. With no categories, the card is not shown.
+- "Spending by category" is left out when the range has one period, because "Where it went" already shows the same amounts.
 - **Active periods.** A period counts only if it has income above zero or at least one transaction. Empty months (for example ones created just by browsing to them) never count toward totals, and their plan is not counted as budget.
 - **Range limits.** A range never ends after today's period and never starts before the first active period, so "Last 6 periods" with data in only two periods shows two periods. Inactive periods inside a range stay on the charts as zeros, so time is not skipped. A custom range picks a From and a To month, from 24 periods back up to today's period, with From not after To.
 - An archived category appears only if it has an allocation or transactions in a period of the range, after the active categories, marked "Archived".
@@ -262,7 +264,7 @@ Home shows a card with the current period's balance, income, and expenses. It si
 - It is always about the current period, and says so with the period's dates. The range presets never change it.
 - **Balance** = Income minus Expenses. The three always add up.
 - **Income** is the period's total income (6.2).
-- **Expenses** means the same as Total Spent (6.8): Spending and Rate × quantity categories, so commute counts. Savings deposits are not expenses, so money saved stays in the balance.
+- **Expenses** means the same as Spent (6.8): Spending and Rate × quantity categories, so commute counts. Savings deposits are not expenses, so money saved stays in the balance.
 - A negative balance has a minus sign and a warning icon ("⚠ -₱320.00"), never color alone. A balance of zero has no warning.
 - It has no explanatory text. With no income it shows the real numbers:
 
@@ -284,9 +286,9 @@ Home greets the user in place of a screen title. The tab is still called Home.
 | 12:00 to 17:59 | Good afternoon |
 | 18:00 to 4:59 | Good evening |
 
-- Two rows: the greeting ("Good morning"), larger, then the name ("Ana") smaller below it, on one line that ends with "…" when it does not fit. No comma or exclamation mark. Without a name, only the greeting. Never a stand-in such as "User".
+- Two rows: the greeting ("Good morning"), small and grey, then the name ("Ana") large and bold below it, on one line that ends with "…" when it does not fit. No comma or exclamation mark. Without a name, only the greeting, in the large style. Never a stand-in such as "User".
 - The greeting is right again when the app comes back from the background.
-- A profile circle to the left of the two rows shows the first letter of the name, or a person icon without one. The notification bell (6.14) is at the top right.
+- A profile circle to the right of the two rows shows the first letter of the name, or a person icon without one. The notification bell (6.14) is beside it, at the far right.
 - Tapping the circle opens the Profile screen, where the name can be added, changed, or removed. Back returns to Home and saves nothing. The Home tab stays highlighted, and there is no Add button there.
 - The name is optional, trimmed, and at most 15 characters when typed. Onboarding asks for it too (6.1). An older name of up to 30 characters keeps working until the user changes it.
 - It is only a name on this phone: no photo and no account.

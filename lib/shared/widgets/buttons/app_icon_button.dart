@@ -14,9 +14,13 @@ class AppIconButton extends StatelessWidget {
     required this.onPressed,
     super.key,
     this.tonal = false,
+    this.circled = false,
     this.showDot = false,
     this.iconStart,
-  });
+  }) : assert(
+         !circled || (!tonal && iconStart == null),
+         'A circled button has its own fill and a centered icon.',
+       );
 
   final IconData icon;
   final String semanticLabel;
@@ -27,6 +31,10 @@ class AppIconButton extends StatelessWidget {
   /// Puts the icon on a `primaryContainer` circle, for steppers and other
   /// controls that need to stand out a little.
   final bool tonal;
+
+  /// Puts the icon on a neutral 40 dp circle, like `ProfileAvatar`. The
+  /// touch target stays 48 dp.
+  final bool circled;
 
   /// Puts a small dot on the icon: there is something to see. The dot is
   /// silent, so [semanticLabel] has to say it too.
@@ -40,17 +48,27 @@ class AppIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = IconButton.styleFrom(
-      minimumSize: const Size.square(AppSpacing.minTouchTarget),
-      backgroundColor: tonal ? AppColors.primaryContainer : Colors.transparent,
+      minimumSize: Size.square(
+        circled ? AppSpacing.circleButton : AppSpacing.minTouchTarget,
+      ),
+      // Keeps 48 dp around the smaller circle.
+      tapTargetSize: MaterialTapTargetSize.padded,
+      backgroundColor: tonal
+          ? AppColors.primaryContainer
+          : circled
+          ? AppElevation.level2
+          : Colors.transparent,
       foregroundColor: tonal
           ? AppColors.onPrimaryContainer
           : AppColors.textPrimary,
-      disabledBackgroundColor: tonal ? AppColors.surface2 : Colors.transparent,
+      disabledBackgroundColor: tonal || circled
+          ? AppColors.surface2
+          : Colors.transparent,
       disabledForegroundColor: AppColors.textDisabled,
       highlightColor: AppElevation.pressedOverlay,
       padding: switch (iconStart) {
         final start? => EdgeInsetsDirectional.only(start: start),
-        null => null,
+        null => circled ? EdgeInsets.zero : null,
       },
       alignment: iconStart == null ? null : AlignmentDirectional.centerStart,
     );

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:trakki/app/theme/app_colors.dart';
 import 'package:trakki/shared/widgets/display/app_icons.dart';
 import 'package:trakki/shared/widgets/display/profile_avatar.dart';
 
@@ -13,7 +14,10 @@ void main() {
   });
 
   testWidgets('keeps an accented letter or an emoji whole', (tester) async {
-    for (final (name, first) in [('e\u0301lan', 'E\u0301'), ('👩‍🎓 Ana', '👩‍🎓')]) {
+    for (final (name, first) in [
+      ('e\u0301lan', 'E\u0301'),
+      ('👩‍🎓 Ana', '👩‍🎓'),
+    ]) {
       await pumpInApp(tester, ProfileAvatar(name: name, onTap: () {}));
       expect(find.text(first), findsOneWidget);
     }
@@ -27,14 +31,28 @@ void main() {
     }
   });
 
-  testWidgets('is a labelled 48 dp button', (tester) async {
+  /// The drawn circle, inside the larger touch target.
+  final circle = find.descendant(
+    of: find.byType(ProfileAvatar),
+    matching: find.byType(Material),
+  );
+
+  testWidgets('is a labelled 40 dp grey circle in a 48 dp button', (
+    tester,
+  ) async {
     final semantics = tester.ensureSemantics();
     var taps = 0;
     await pumpInApp(tester, ProfileAvatar(name: 'Ana', onTap: () => taps++));
 
     await tester.tap(find.byType(ProfileAvatar));
     expect(taps, 1);
-    expect(tester.getSize(find.byType(ProfileAvatar)), const Size(48, 48));
+    final target = tester.getRect(find.byType(ProfileAvatar));
+    expect(target.size, const Size(48, 48));
+    expect(tester.getSize(circle), const Size(40, 40));
+    expect(tester.widget<Material>(circle).color, AppColors.surface2);
+    // Beside the circle, still inside the target.
+    await tester.tapAt(target.centerLeft + const Offset(2, 0));
+    expect(taps, 2);
     expect(
       tester.getSemantics(find.byType(ProfileAvatar)),
       isSemantics(label: 'Your profile', isButton: true, hasTapAction: true),
@@ -42,7 +60,7 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('stays 48 dp at 2x text, with the letter inside', (tester) async {
+  testWidgets('stays 40 dp at 2x text, with the letter inside', (tester) async {
     await pumpInApp(
       tester,
       MediaQuery(
@@ -50,10 +68,10 @@ void main() {
         child: ProfileAvatar(name: 'Wen', onTap: () {}),
       ),
     );
-    final circle = tester.getRect(find.byType(ProfileAvatar));
+    final area = tester.getRect(circle);
     final letter = tester.getRect(find.text('W'));
-    expect(circle.size, const Size(48, 48));
-    expect(circle.contains(letter.topLeft), isTrue);
-    expect(circle.contains(letter.bottomRight), isTrue);
+    expect(area.size, const Size(40, 40));
+    expect(area.contains(letter.topLeft), isTrue);
+    expect(area.contains(letter.bottomRight), isTrue);
   });
 }

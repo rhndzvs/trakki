@@ -23,10 +23,10 @@ The app is neutral: white cards on a light grey screen. Pink is only the accent,
 
 | Token | Hex | Use |
 |---|---|---|
-| `primary` | `#C93B73` | Buttons, active nav item, links, focus, key figures, the middle of the Balance card's gradient |
+| `primary` | `#C93B73` | Buttons, selected chips, active nav item, links, focus, key figures, the middle of the Balance card's gradient |
 | `onPrimary` | `#FFFFFF` | Text and icons on `primary` |
 | `primarySoft` | `#F8B4CB` | The "piggy pink". Illustrations, chart fills, highlights |
-| `primaryContainer` | `#FCE4EC` | Tinted chips, selected states, soft backgrounds |
+| `primaryContainer` | `#FCE4EC` | Selected cards, segments, and icons, tonal buttons, soft backgrounds |
 | `onPrimaryContainer` | `#7A1F45` | Text on `primaryContainer` |
 | `balanceDeep` | `#A92D63` | Bottom left of the Balance card's gradient (section 5) |
 | `balanceLight` | `#EC79A5` | Top right corner of the Balance card's gradient. Nothing may sit on it |
@@ -39,9 +39,9 @@ The app is neutral: white cards on a light grey screen. Pink is only the accent,
 |---|---|---|
 | `surface0` | `#F7F7F8` | Screen background, and Android's native splash |
 | `surface1` | `#FFFFFF` | Cards, the bottom tab bar, sheets, dialogs, unselected chips |
-| `surface2` | `#EDEDF0` | Things inside cards: calculated fields, icon circles, nested rows, progress tracks |
+| `surface2` | `#EDEDF0` | Things inside cards: calculated fields, icon circles, nested rows, progress tracks. Also the two circles in Home's header |
 | `surfaceInput` | `#FFFFFF` | Editable input fields |
-| `outline` | `#ECECEF` | The 1 dp line around cards and unselected chips |
+| `outline` | `#ECECEF` | The 1 dp line around cards and unselected chips, and on top of the bottom tab bar |
 | `scrim` | `#141416` at 40% | Behind bottom sheets and dialogs |
 
 ### 2.3 Text
@@ -56,7 +56,7 @@ The app is neutral: white cards on a light grey screen. Pink is only the accent,
 
 | Token | Hex | Use |
 |---|---|---|
-| `success` | `#24744F` | On track, target reached, income amounts (at least 4.5:1 on every surface and on `successContainer`; at limit and savings in progress stay neutral, see section 11) |
+| `success` | `#24744F` | On track, target reached, income amounts, Saved on Home (at least 4.5:1 on every surface and on `successContainer`; at limit and savings in progress stay neutral, see section 11) |
 | `warning` | `#B7791F` | Near limit |
 | `danger` | `#D9402B` | Over budget, errors |
 | `successContainer` / `warningContainer` / `dangerContainer` | `#DFF3E9` / `#FBEFD5` / `#FBE0DB` | Banner and chip backgrounds |
@@ -173,16 +173,17 @@ Tokens live in `app_elevation.dart`, and the one gradient in `app_gradients.dart
 
 Rules:
 
-- No `BoxShadow`, except the tab bar's (below). Set `elevation: 0` and `surfaceTintColor: transparent` in the theme.
+- No `BoxShadow` anywhere (a test checks it). Set `elevation: 0` and `surfaceTintColor: transparent` in the theme.
 - Never put a Level 1 card inside another Level 1 card. Go to Level 2 instead.
 - Nothing deeper than Level 2, with one exception: Home's Balance card (`AppCard`'s `prominent`), because it holds the screen's main figure.
-- Pressed state: overlay `primary` at 8% on top of the current surface.
+- Pressed state: overlay `primary` at 8% on top of the current surface. A selected chip, which is `primary` itself, uses `onPrimary` at 8% (`pressedOverlayOnPrimary`).
 
-**Borders.** Only these four, all drawn without changing any size:
+**Borders.** Only these five, all drawn without changing any size:
 - Level 1 cards: 1 dp `outline`. `AppCard` adds it. Selected cards (pink fill), Level 2 cards, and the Balance card have none.
 - Unselected `AppChoiceChip`s: 1 dp `outline`, like cards.
 - Text inputs: 1 dp `textDisabled` at rest, because a white field on a white card would be invisible, and 2 dp `primary` while focused (`danger` with an error).
 - The intro tour's speech bubble: 1 dp `outline`, like cards.
+- The bottom tab bar: 1 dp `outline` on its top edge only. The bar and the cards are both `surface1`, so without it a card scrolling behind the bar blends into it.
 
 Buttons never get borders.
 
@@ -192,7 +193,7 @@ Buttons never get borders.
 - White text on that light area fails 4.5:1, so it stays empty: the title and dates never enter the card's right third, and the light fades to nothing at its left edge and before the balance starts. At large text the dates wrap and the corner grows with them.
 - All text and icons on the card are full-strength `onPrimary`; status colors and faded text are too hard to read there. A test draws the card and checks every pixel behind them.
 
-One deliberate exception to "no shadows": **the bottom tab bar has a soft shadow along its top edge**. The bar and the cards are both `surface1`, so without it a card scrolling behind the bar blends into it. The shadow is `AppElevation.tabBarShadow`: `textPrimary` at 12%, blur 12, moved up 2 dp. It is drawn outside the bar and does not change its height. Nothing else gets a shadow, and a test checks that. (The ground under the intro tour's mascot is part of her pictures, not a shadow drawn by the app.)
+The ground under the intro tour's mascot is part of her pictures, not a shadow drawn by the app.
 
 ## 6. Editable versus calculated
 
@@ -248,18 +249,18 @@ Every reusable component lives in `lib/shared/widgets/`. This is the full list. 
 | `AppCard` | Level 1 container (built) | Radius `radiusMd`, padding `lg`, 1 dp `outline` border, no shadow. `level: AppSurfaceLevel.two` for a card nested inside another. Optional `onTap` with pressed overlay. `selected: true` fills it with `primaryContainer`. `prominent: true` gives it the gradient, for Home's Balance card only (section 5); it cannot be tapped or selected. Only the plain Level 1 card has the border |
 | `ChoiceTile` | One option in a pick-one list (built) | Built on `AppCard`. Title, optional description and icon; both texts wrap and are never cut off. Selected: `primaryContainer` fill plus a filled check icon (never color alone), announced as selected. `leading` replaces the icon with another widget, and `descriptionSemanticsLabel` with other words for screen readers. `footer` adds a widget under the description, such as the split bar on the starting plans |
 | `CurrencyTile` | One currency in a pick-one list (built) | A `ChoiceTile` with the emoji flag (`headline`) on the left, the name, then "PHP · ₱" ("AED" alone when the symbol is the code). Announced as the name and code only. The phone's own emoji font draws the flag, so it looks a little different on each brand. Used by onboarding and the Currency sheet |
-| `KpiCard` | One headline number with label and optional icon (built) | Built on `AppCard`. Label (`label` style, two lines, then ellipsis), the amount through `MoneyText` (`title`), an optional leading widget (a `CategoryIcon`) and an optional neutral caption (such as "Archived"). One size only: Home's one big number is Balance. No trend in v1 |
+| `KpiCard` | One headline number with a label (built) | Built on `AppCard`. Label (`bodySmall`, `textSecondary`, two lines, then ellipsis) over the amount through `MoneyText` (`headline`). Optional `valueColor` (`success` for Saved). One size only: Home's one big number is Balance. No trend in v1 |
 | `ChartCard` | Titled card that holds a chart (built) | Built on `AppCard`. Title (`title`, a heading for screen readers), optional subtitle, the chart, an optional legend. An `empty` widget replaces the chart and legend when there is nothing to plot |
 | `ChartLegend` | Swatch and name per chart series (built) | `Wrap` of a `swatch` square in the series color and its name (`label`, `textSecondary`). A dashed series gets a dashed swatch, so it differs by more than color |
 | `AppBarChart` | Bar chart of Money values (built) | `grouped` (bars side by side) or `stacked` mode. Takes x labels, `ChartSeries` (name, color, Money values) and a `semanticLabel`. Data only, no providers. Style from `ChartStyle` |
 | `AppLineChart` | Line chart of Money values (built) | One or two `ChartSeries`; a `dashed` series is drawn dashed. Same rules as `AppBarChart` |
 | `ChartStyle` / `ChartScale` | Shared chart look (built, `charts/chart_style.dart`) | See section 12. The only file where money becomes a `double`, for plot positions only |
 | `AppButton` | Primary, secondary (tonal), and text variants (built) | 48 dp height, `radiusFull`, optional leading icon, loading state (spinner, taps blocked). `expand: true` fills the width. `labelMaxLines` (default 1) lets a label wrap, and the button grow, where it must stay whole at large text. The label is centered by `AppTextStyles.labelHeightBehavior` (section 3), not by padding: vertical padding stays 0 and the 48 dp minimum height centers the line. Never nudge a label's padding or position on a single screen |
-| `AppIconButton` | Icon-only button (built) | 48 dp target, required `semanticLabel` (also the tooltip). `tonal: true` for steppers. `showDot: true` puts an 8 dp (`badgeDot`) `primary` dot on the icon's top corner: there is something to see. The dot is silent, so the label must say it too. `iconStart` moves the icon off center, to line it up with text near it; the 48 dp target stays the same. Used by the back button on the setup steps |
+| `AppIconButton` | Icon-only button (built) | 48 dp target, required `semanticLabel` (also the tooltip). `tonal: true` for steppers. `circled: true` puts the icon on a neutral 40 dp (`circleButton`) `surface2` circle, still with a 48 dp target (Home's bell). `showDot: true` puts an 8 dp (`badgeDot`) `primary` dot on the icon's top corner: there is something to see. The dot is silent, so the label must say it too. `iconStart` moves the icon off center, to line it up with text near it; the 48 dp target stays the same. Used by the back button on the setup steps |
 | `AppTextField` | Editable text input (built) | See section 6. Label always visible above the field. Syncs from `value` only while unfocused. Errors are passed in, or come from an optional `validator` once the user has edited. Optional `leading` and `trailing` widgets beside the input. `large: true` uses `headline` for the main amount of a form. `maxLines` for notes. `readOnly` with `onTap` makes a field that cannot be typed in and opens no keyboard (used by `DateField`). A tap can still give it focus, but it always shows `value` |
 | `ProfileNameField` | The optional profile name (built) | An `AppTextField` that shows "Keep the name to 15 characters or fewer." while the name is too long. Empty is fine. An older, longer name passed as `savedName` shows no error until it is changed. Used by onboarding's name step and the Profile screen |
 | `AmountField` | Editable money input with currency prefix (built) | Returns `Money` (null while empty or invalid), parsed with integer math by `MoneyParser`. Refuses letters and a third decimal as they are typed. Optional `validator` on the parsed amount. `large: true` for the main amount. The prefix and digits get smaller while they would not fit on the line (`AppTextField.shrinkToFit`); the field's height stays within 2 dp |
-| `AppChoiceChip` | Pill chip for picking one of many (built) | 48 dp, `radiusFull`. Selected: `primaryContainer` with a filled check icon (never color alone), announced as selected. Unselected: `surface1` with a 1 dp `outline` border, optional leading icon. Used by the Activity filters and the transaction sheet's category picker. Label centered with `labelHeightBehavior` (section 3) |
+| `AppChoiceChip` | Pill chip for picking one of many (built) | 48 dp, `radiusFull`. Selected: solid `primary` with `onPrimary` text and a filled check icon (never color alone), announced as selected. Unselected: `surface1` with a 1 dp `outline` border, optional leading icon. Used by Home's range chips, the Activity filters, and the transaction sheet's category picker. Label centered with `labelHeightBehavior` (section 3) |
 | `CountField` | Editable whole number with − and + (built) | Workdays, onsite days. `min` and `max`; reports only valid numbers that changed. Optional `onValidityChanged` reports on every edit whether the text is valid, so a form can turn Save off while the field shows an error. Errors: "Enter a number." and "Enter a number from 0 to 31.". Buttons are tonal `AppIconButton`s, disabled at the limits, and dismiss the keyboard |
 | `PercentField` | Editable percent input (built) | Returns basis points (`30.25` → 3025), up to two decimals, 0 to 100, parsed with integer math by `PercentParser`. `%` suffix. Refuses letters and a third decimal as they are typed. Error: "Enter a percent from 0 to 100.". Syncs from `value` only while unfocused |
 | `AppSegmentedControl` | Pick one of 2 or 3 options (built) | 48 dp, `surface2` track, selected option in `primaryContainer` with a filled check icon (never color alone), announced as selected in a group. Labels centered with `labelHeightBehavior` (section 3) |
@@ -269,13 +270,13 @@ Every reusable component lives in `lib/shared/widgets/`. This is the full list. 
 | `IconPicker` | Pick a category icon (built) | Grid of the 16 registry icons (section 7), each a 48 dp square. Selected: `primaryContainer` fill plus a filled check (never color alone). Each is announced by name ("Game controller") and selected state |
 | `ColorPicker` | Pick a category color (built) | The 8 category colors (section 2.5) as 48 dp circles. Selected: a `textPrimary` check on a `surface0` disc, readable on every swatch. Each is announced by name and selected state |
 | `MoneyText` | Formats and displays `Money` (built) | The only way to show money. Takes a text style token, optional color and formatter. Tabular figures, single line. An amount that does not fit shrinks, never cut off: six figures stay at 12 or more on a 320 dp phone with every currency, also at 2x text (a test checks it). `signed: true` puts "+" before positive amounts (negative ones always show "-"), so direction is in the text, not only the color |
-| `CategoryIcon` | A category's round icon (built) | Icon (`inline`) in its category color on a `surface2` circle (`xxl`). Takes the saved icon and color keys; unknown keys fall back. `CategoryIcon.custom` for a non-category icon (income). Used by `CategoryTile` and `TransactionTile` |
-| `ProfileAvatar` | The profile circle (built) | 48 dp `primaryContainer` circle with the name's first letter as a capital (`title`, `onPrimaryContainer`), or the `user` icon without a name. Large text shrinks to stay inside. Pressed overlay, announced as the button "Your profile" |
+| `CategoryIcon` | A category's round icon (built) | Icon (`inline`) in its category color on a `surface2` circle (`xxl`). Takes the saved icon and color keys; unknown keys fall back. `CategoryIcon.custom` for a non-category icon (income). Used by `CategoryTile`, `TransactionTile`, and Home's "Where it went" |
+| `ProfileAvatar` | The profile circle (built) | 40 dp (`circleButton`) `surface2` circle in a 48 dp touch target, with the name's first letter as a capital (`title`, `textPrimary`), or the `user` icon without a name. Large text shrinks to stay inside. Pressed overlay, announced as the button "Your profile" |
 | `SectionHeader` | Section title with optional action (built) | `title` style, marked as a heading for screen readers. The action is a text `AppButton` |
 | `CategoryTile` | Icon, name, allocated, actual, progress (built) | Used on budget screen and dashboard. Takes a `CategoryLine` and a formatter, does no math. Category icon in its category color on a `surface2` circle, name (2 lines), `StatusChip` with the section 11 text, `AppProgressBar`, then Allocated (Target for savings), Spent / Saved / Actual, and Left (To go for savings, never below zero). No allocation and nothing spent shows "Not set". An archived category also shows a neutral "Archived" `StatusChip` (no icon, no status color). Optional `onTap` |
 | `AppListTile` | One row in a settings list (built) | Optional leading widget, title, optional subtitle (`textSecondary`), optional trailing widget. 56 dp minimum (`listTileMinHeight`), one line each with ellipsis; `titleMaxLines` (default 1) lets a title wrap where it must stay whole at large text. When the subtitle loads later than the row, `reserveSubtitle: true` keeps an empty subtitle line until it arrives, so the row never changes height. With `onTap`, the whole row is pressable with the pressed overlay. Sits inside an `AppCard`, no border |
 | `TransactionTile` | One transaction row (built) | `CategoryIcon` (income: `coins` in `primary`), the note or else the category name ("Income" for income), then "Category · Nov 3, 2026", and the signed amount through `MoneyText` ("-₱250.00", income "+₱1,000.00" in `success`). Text ends with ellipsis; the amount never takes more than half the row. Optional `dateLabel` replaces the full date where it cannot fit (only the intro tour, "Today"). Optional `onTap`, 48 dp minimum |
-| `AppProgressBar` | Progress toward an allocation (built) | Track `surface2`, fill uses status color, `radiusFull`, 8 dp tall. Fill clamped to 0–100%; animates with `AppMotion`. Also shows onboarding's setup progress, filled with `primary` |
+| `AppProgressBar` | Progress toward an allocation (built) | Track `surface2`, fill uses status color, `radiusFull`, 8 dp tall. Fill clamped to 0–100%; animates with `AppMotion`. Also shows onboarding's setup progress, filled with `primary`, and each category's share in Home's "Where it went", filled with its category color. Give it the full width: in a loose space its track shrinks to the fill |
 | `StatusChip` | Small label such as Over budget or On track (built) | Icon plus text. Background is the status container (`surface2` for neutral states), text `textPrimary`, icon in the status color. Colors and icons come from `StatusStyle` (section 11). No status: neutral label without an icon. Label centered with `labelHeightBehavior` (section 3) |
 | `WarningBanner` | Inline warning or error message (built) | Uses status containers. Tones `warning` and `danger`, each with its own icon. Announced when it appears |
 | `EmptyState` | Illustration, message, and one action (built) | Piggy theme: icon (default `piggyBank`) on a `primaryContainer` circle, optional title, message, optional tonal action. As a screen's whole content it leaves room for the Add button at the bottom; inside a list it does not, because the list already does. `compact: true` is for one empty section of a screen: an `AppCard` with a smaller icon beside the title (`bodyStrong`) and message, and the button below. Used on Budget |
@@ -303,10 +304,10 @@ Bottom navigation with four tabs, plus one add button.
 | Activity | `receipt` | Transaction list |
 | Settings | `gearSix` | Categories, income sources, preferences |
 
-- A floating **Add** button (`plus`, `primary`) opens the add-transaction bottom sheet. It shows on Home, Budget, and Activity themselves, not on a screen opened from them (Profile, Notifications).
+- A floating **Add** button, a 56 dp (`addButtonSize`) `primary` circle with an `onPrimary` `plus`, opens the add-transaction bottom sheet. It shows on Home, Budget, and Activity themselves, not on a screen opened from them (Profile, Notifications).
 - While any sheet is open, its scrim covers the Add button and the tab bar, so neither can be tapped. Back, a tap on the scrim, or a swipe down closes only the sheet.
-- Use Material 3 `NavigationBar`, themed with `surface1` and a `primaryContainer` indicator. Its Material elevation stays 0; the soft shadow on its top edge is `AppElevation.tabBarShadow`, the app's only shadow (section 5).
-- The bar is `tabBarHeight` (64) tall instead of Material's default 80, set once in the theme. Labels always show. Flutter stops growing tab labels at 1.3x text size, so the tallest content is about 57 dp (32 indicator, 4 gap, 21 label) and fits at every text size. If labels should ever grow past 1.3x, the bar must grow too: a 2x label needs at least 68 dp.
+- Use Material 3 `NavigationBar`, themed with `surface1`. There is no pill behind the active tab (the indicator is transparent): its icon is filled, and its icon and label are `primary`. The others are `textSecondary`. Its Material elevation stays 0, and a 1 dp `outline` line is painted over its top edge, so its height does not change (section 5).
+- The bar is `tabBarHeight` (64) tall instead of Material's default 80, set once in the theme. Labels always show. Flutter stops growing tab labels at 1.3x text size, so the tallest content is about 57 dp (32 for the transparent indicator around the icon, 4 gap, 21 label) and fits at every text size. If labels should ever grow past 1.3x, the bar must grow too: a 2x label needs at least 68 dp.
 - System bars: the app draws edge to edge, with a transparent status bar and navigation bar, dark icons, and no system contrast scrim (`AppSystemBars`, applied once in `app.dart` and the app bar theme). The screen background (`surface0`) shows behind the status bar. The tab bar (`surface1`) fills the gesture area on the shell; on other screens the screen background does. `AppScaffold` keeps content clear of both bars.
 
 ## 10. Screen notes
@@ -388,10 +389,10 @@ Bottom navigation with four tabs, plus one add button.
 - In the background everything pauses, and it continues on return. Reduce motion: she stands still, with no confetti. Screen readers get only the headline and the button.
 - The layout ignores the keyboard, which may still be closing from step 5, so nothing moves.
 
-**Home** (`OverviewScreen` in the code). The profile circle and a greeting in place of a title. Then the getting-started card, until its steps are done. Then the Balance card, with the only big number on the screen. Then the date range selector, total income on its own row (not with This period), the other KPI cards in a two-column grid, then the four chart cards stacked vertically.
+**Home** (`OverviewScreen` in the code). A greeting, the profile circle, and the bell in place of a title. Then the getting-started card, until its steps are done. Then the Balance card, with the only big number on the screen. Then the date range selector, Income on its own row (not with This period), Spent and Saved side by side, "Where it went", then the chart cards stacked vertically.
 
 What is built:
-- Header (`HomeHeader`, rules in PRD 6.13): a `ProfileAvatar` on the left, and beside it the greeting in `headline`, announced as a heading, over the name in `body`, `textSecondary` (one line, then ellipsis; no row without a name). `sectionGap` below it. At the top right, after an `md` gap, the notification bell (PRD 6.14): an `AppIconButton` with `bell`, a dot while there are notifications, announced as "Notifications, 2 warnings" ("Notifications" with none). It is not an app bar, which has one line of fixed height: the greeting may wrap between words, and the header scrolls with the page. When its longest word does not fit beside the circle (2x text on a phone), the greeting and name move below the circle and the bell at full width, so no word breaks and nothing shrinks. It also shows above the loading and error states.
+- Header (`HomeHeader`, rules in PRD 6.13): on the left the greeting in `bodySmall`, `textSecondary`, announced as a heading, over the name in `headline` (one line, then ellipsis). Without a name there is no second row, and the greeting takes `headline`. `sectionGap` below it. On the right, after an `md` gap, a `ProfileAvatar` and then the notification bell (PRD 6.14): a `circled` `AppIconButton` with `bell`, a dot while there are notifications, announced as "Notifications, 2 warnings" ("Notifications" with none). It is not an app bar, which has one line of fixed height: the greeting may wrap between words, and the header scrolls with the page. When the longest word of the greeting or the name does not fit beside the buttons (large text, a very long name), both rows move below the buttons at full width, so no word of the greeting breaks and nothing shrinks. It also shows above the loading and error states.
 - Getting-started card (`GettingStartedCard`, an `AppCard`, rules in PRD 6.11): the heading "Getting started", "1 of 3 done" under it, then three `AppListTile`s: "Add your income", "Plan your budget", "Log your first expense". A done step has `checkCircle` in `success` and "Done", and cannot be tapped. A step left has `circle` in `textSecondary`, "To do", and `caretRight`, and the whole row opens it. Each row is one announcement ("Add your income, To do"). Titles wrap at large text. It loads with the rest of the screen, so it never flashes.
 - Balance card (`BalanceCard`, a `prominent` `AppCard`, rules in PRD 6.12), `sectionGap` above and below. Everything on it is `onPrimary`, and it is not tappable:
   - The heading "Balance" (`title`), then the current period's dates, "Nov 3 - Dec 2, 2026" (`bodySmall`), then the balance in `display`. Below zero it reads "-₱320.00" after a `warningOctagon` icon, announced as "Below zero".
@@ -400,10 +401,11 @@ What is built:
 - Range chips (`AppChoiceChip`, one row that scrolls sideways): This period (default), Last 3, Last 6, All time, Custom. The choice is Home's own (not the Budget and Activity period) and survives tab switches.
 - Custom opens a sheet "Custom range" with "From" and "To" `MonthSwitcher`s (24 periods back up to today's period). From after To shows the danger banner "Pick a From month that is not after To." and disables Save.
 - Under the chips, a caption "Nov 3, 2026 - Dec 2, 2026 · 2 periods" (`DateFormatter.day`, "1 period" for one). The range starts no earlier than the first period with data and ends no later than today's, so Last 6 with data in two periods says "2 periods".
-- A full-width `KpiCard` "Total income", with the same number size as the others. Then rows of two `KpiCard`s: "Total spent", "Total saved", then one per category in `sortOrder` (archived ones last, with the caption "Archived"), each with its `CategoryIcon`. An odd last card takes the full row. With This period selected, "Total income" and "Total spent" are left out, because the Balance card shows both, and the rows start with "Total saved".
-- Four `ChartCard`s:
+- `KpiCard`s (`KpiGrid`): "Income" at full width, then "Spent" and "Saved" side by side at equal heights, Saved in `success`. With This period selected, "Income" is left out, because the Balance card shows it.
+- "Where it went" (`WhereItWentCard`, a `ChartCard`): one row per category in `sortOrder`, archived ones last. Each has its `CategoryIcon`, the name (`bodyStrong`, two lines, then ellipsis), and the amount on the right (never more than half the row), over an `AppProgressBar` in the category color. An archived one has the neutral "Archived" `StatusChip` under its name. The bar is the category's share of all the category totals, savings included (`CategoryTotal.shareBasisPoints`). Each row is one announcement: name, amount, and percent. With no categories, the card is left out.
+- Four `ChartCard`s, or three when the range has one period:
   1. "Income per period": bars in `primary`. Empty: "No income in this range."
-  2. "Spending by category" (savings is left out): stacked bars in category colors, with a legend; categories with nothing spent in the range are left out. Empty: "No spending logged in this range."
+  2. "Spending by category" (savings is left out), only for a range of more than one period, because "Where it went" already shows a single one: stacked bars in category colors, with a legend; categories with nothing spent in the range are left out. Empty: "No spending logged in this range."
   3. "Savings progress" ("Running total since the start of the range."): cumulative saved in `primary`, cumulative target dashed in `primarySoft`, with a legend. Empty: "No savings category yet. Add one in Settings."
   4. "Budget versus actual" (for savings, the budget is the target): grouped bars per category, Budget in `primarySoft` and Actual in `primary`, with a legend. Empty: "No categories yet. Add some in Settings."
 - No danger color in any chart; savings never looks like a warning.

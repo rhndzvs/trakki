@@ -151,8 +151,8 @@ void main() {
     expect(big.single.money, const Money(1400000));
   });
 
-  testWidgets('range chips never change it; the two totals below show for '
-      'every range but This period', (tester) async {
+  testWidgets('range chips never change it; Income below shows for every '
+      'range but This period', (tester) async {
     h.useTallPhone(tester);
     await h.onboard(tester, income: null);
     await h.addIncome(tester, startsInPeriod: '2026-10', income: _salary);
@@ -162,28 +162,24 @@ void main() {
     Finder kpi(String label) => find.widgetWithText(KpiCard, label);
     const november = ['₱14,000.00', '₱14,000.00', '₱0.00'];
     expectAmounts(tester, november);
-    expect(kpi('Total income'), findsNothing);
-    expect(kpi('Total spent'), findsNothing);
-    expect(kpi('Total saved'), findsOneWidget);
-    expect(kpi('Wants'), findsOneWidget);
+    expect(kpi('Income'), findsNothing);
+    expect(kpi('Spent'), findsOneWidget);
+    expect(kpi('Saved'), findsOneWidget);
 
     for (final range in ['Last 3', 'Last 6', 'All time']) {
       await h.tapText(tester, range);
       expectAmounts(tester, november);
       expect(inCard(find.text('Nov 3 - Dec 2, 2026')), findsOneWidget);
       expect(
-        find.descendant(
-          of: kpi('Total income'),
-          matching: find.text('₱28,000.00'),
-        ),
+        find.descendant(of: kpi('Income'), matching: find.text('₱28,000.00')),
         findsOneWidget,
       );
-      expect(kpi('Total spent'), findsOneWidget);
+      expect(kpi('Spent'), findsOneWidget);
     }
 
     await h.tapText(tester, 'This period');
-    expect(kpi('Total income'), findsNothing);
-    expect(kpi('Total spent'), findsNothing);
+    expect(kpi('Income'), findsNothing);
+    expect(kpi('Spent'), findsOneWidget);
   });
 
   testWidgets('below zero: a minus and an icon', (tester) async {

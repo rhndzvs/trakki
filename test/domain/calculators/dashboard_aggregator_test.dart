@@ -299,4 +299,76 @@ void main() {
       expect(s.savedCumulative, [Money.zero]);
     });
   });
+
+  group('shares of all the category totals', () {
+    Map<String, int> shares(DashboardSummary s) => {
+      for (final t in s.categoryTotals) t.category.id: t.shareBasisPoints,
+    };
+
+    test('savings and commute count, in one period', () {
+      final s = summarize(
+        build(
+          [currentKey],
+          allocations: internPlan(currentKey), // commute costs ₱1,760
+          incomes: [workdays(currentKey)],
+          transactions: [
+            expense('Savings', 88000, day(2026, 11, 10)),
+            expense('Wants', 88000, day(2026, 11, 12)),
+          ],
+        ),
+      );
+      expect(shares(s), {
+        'Commute': 5000,
+        'Savings': 2500,
+        'Wants': 2500,
+        'Family': 0,
+      });
+    });
+
+    test('add up over the range, archived categories included', () {
+      final s = summarize(
+        build(
+          ['2026-10', currentKey],
+          categories: [wants, category('Old', archived: true)],
+          transactions: [
+            expense('Wants', 10000, day(2026, 10, 8)),
+            expense('Wants', 20000, day(2026, 11, 8)),
+            expense('Old', 10000, day(2026, 10, 9)),
+          ],
+        ),
+        const AllTimeRange(),
+      );
+      expect(shares(s), {'Wants': 7500, 'Old': 2500});
+    });
+
+    test('nothing spent or saved: all zero', () {
+      final s = summarize(build([currentKey], incomes: [workdays(currentKey)]));
+      expect(shares(s).values, everyElement(0));
+    });
+
+    test('round down, so they never pass 100% together', () {
+      final s = summarize(
+        build(
+          [currentKey],
+          categories: [savings, wants, family],
+          transactions: [
+            for (final id in ['Savings', 'Wants', 'Family'])
+              expense(id, 100, day(2026, 11, 8)),
+          ],
+        ),
+      );
+      expect(shares(s).values, everyElement(3333));
+    });
+
+    test('a single category has all of it', () {
+      final s = summarize(
+        build(
+          [currentKey],
+          categories: [wants],
+          transactions: [expense('Wants', 1, day(2026, 11, 8))],
+        ),
+      );
+      expect(shares(s), {'Wants': 10000});
+    });
+  });
 }

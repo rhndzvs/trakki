@@ -67,7 +67,7 @@ lib/
       app_colors.dart         # color tokens
       app_text_styles.dart    # type scale
       app_spacing.dart        # spacing and radius tokens
-      app_elevation.dart      # surface levels and the tab bar shadow
+      app_elevation.dart      # surface levels and pressed overlays
       app_gradients.dart      # the app's only gradient, on Home's Balance card
       app_motion.dart         # animation duration and curve, and the tour, "all set" (AppCheerMotion), and splash (AppSplashMotion) timelines
       app_system_bars.dart    # status and navigation bar style (edge to edge)
@@ -130,7 +130,8 @@ lib/
     transactions/
     dashboard/                # the Home tab. The code keeps its first names: overview_screen, AppTab.overview, /overview;
                               # profile_screen (/overview/profile), notifications_screen (/overview/notifications);
-                              # widgets include home_header (profile circle, greeting, name, and bell),
+                              # widgets include home_header (greeting, name, profile circle, and bell),
+                              # kpi_grid (Income, Spent, Saved), where_it_went_card (category totals and shares),
                               # getting_started_card, balance_card, and notification_tile
     settings/                 # settings_screen, income_sources_screen (/settings/income), income_source_sheet,
                               # categories_screen (/settings/categories), category_sheet, currency_sheet,
@@ -492,7 +493,7 @@ As built (`domain/calculators/`):
 - `PeriodSummaryBatch.build(periods, today, categories, sources, allocations, periodIncomes, periodBudgets, transactions)` takes rows loaded for many periods at once, gives each period only its own rows, and runs exactly the Budget path for it: `PeriodCategories.forPeriod`, then `PeriodSummaryCalculator`. It returns one `PeriodResult(period, summary, transactionCount)` per period. A period is **active** when its total income is above zero or it has a transaction. There is no second calculation path: the aggregator does no income or allocation math.
 - `DashboardRange` (`dashboard_range.dart`) is `ThisPeriodRange`, `LastPeriodsRange(n)`, `AllTimeRange`, or `CustomRange(fromKey, toKey)`. `resolve(currentKey, firstActiveKey)` gives the keys: never after today's period, never before the first active period, every key in between kept. It is empty when nothing is active or the range ends before the first active period. `CustomRange.validate` refuses From after To, From more than 24 periods back, and To after today's period. `clamped` moves a saved range back into those bounds.
 - `DashboardAggregator.summarize(results, range, currentKey)` finds the first active period among all loaded results, resolves the range, and returns a `DashboardSummary`:
-  - totals over the active periods in range only: income (`totalIncome`), spent (`PeriodSummary.totalSpent`: actual of spending and rate × quantity lines), saved (actual of savings lines), and per category the actual and the budget (allocated, or the target for savings, leftover included);
+  - totals over the active periods in range only: income (`totalIncome`), spent (`PeriodSummary.totalSpent`: actual of spending and rate × quantity lines), saved (actual of savings lines), and per category the actual, the budget (allocated, or the target for savings, leftover included), and `shareBasisPoints` (its actual as a share of every category's actual, savings included: whole basis points, rounded down, zero when they add up to zero);
   - categories: every category any period in range shows (so `PeriodCategories.forPeriod` decides about archived ones), active ones in `sortOrder`, then archived ones;
   - series, one value per period in range, zero for inactive periods: income, spending per spending and rate × quantity category, and cumulative saved and cumulative target (the sum of the savings lines' targets).
 
@@ -513,7 +514,7 @@ Edge cases the tests cover: the PRD 6.5 reference case equals its `PeriodSummary
 `Balance.from(result)` (`domain/calculators/balance.dart`) builds Home's Balance card (PRD 6.12) from one `PeriodResult`, whose `PeriodSummary` is the same result Budget shows:
 
 - `income`: the summary's `totalIncome`.
-- `expenses`: the summary's `totalSpent`, every line except savings. `DashboardAggregator` adds up the same getter for "Total spent", so the two cannot differ.
+- `expenses`: the summary's `totalSpent`, every line except savings. `DashboardAggregator` adds up the same getter for "Spent", so the two cannot differ.
 - `amount`: `income - expenses`, worked out on read, so the three always add up. `isBelowZero` when negative.
 - A period that is not active counts zero for both, as everywhere on Home, even with onsite days entered.
 

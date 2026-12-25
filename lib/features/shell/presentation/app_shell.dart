@@ -2,7 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/theme/app_elevation.dart';
+import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_spacing.dart';
 import '../../../data/providers.dart';
 import '../../../shared/widgets/display/app_icon.dart';
 import '../../../shared/widgets/display/app_icons.dart';
@@ -48,9 +49,19 @@ class AppShell extends ConsumerWidget {
               child: const AppIcon(AppIcons.plus),
             )
           : null,
-      // Painted around the bar, so the bar's own height does not change.
+      // The line is painted over the bar's top edge, so the bar's height does
+      // not change. Without it, white cards blend into the bar as they scroll
+      // behind it.
       bottomNavigationBar: DecoratedBox(
-        decoration: BoxDecoration(boxShadow: AppElevation.tabBarShadow),
+        position: DecorationPosition.foreground,
+        decoration: const BoxDecoration(
+          border: Border(
+            top: BorderSide(
+              color: AppColors.outline,
+              width: AppStroke.hairline,
+            ),
+          ),
+        ),
         child: NavigationBar(
           selectedIndex: current.index,
           onDestinationSelected: (index) =>
