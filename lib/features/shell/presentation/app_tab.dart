@@ -26,11 +26,11 @@ enum AppTab {
     AppIcons.receiptFill,
     showsAddButton: true,
   ),
-  settings(
-    '/settings',
-    'Settings',
-    AppIcons.gearSix,
-    AppIcons.gearSixFill,
+  insights(
+    '/insights',
+    'Insights',
+    AppIcons.chartBar,
+    AppIcons.chartBarFill,
     showsAddButton: false,
   );
 
@@ -48,8 +48,9 @@ enum AppTab {
   final IconData activeIcon;
   final bool showsAddButton;
 
-  /// The tab for a location such as `/budget`. Unknown paths fall back to
-  /// [overview].
+  /// The tab for a location such as `/budget`. Everything else belongs to
+  /// [overview], Settings and its screens included: Home's profile circle
+  /// opens them.
   static AppTab forLocation(String location) => values.firstWhere(
     (tab) => location == tab.path || location.startsWith('${tab.path}/'),
     orElse: () => overview,

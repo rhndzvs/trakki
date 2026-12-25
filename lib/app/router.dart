@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/providers.dart';
 import '../features/budget/presentation/screens/budget_screen.dart';
+import '../features/dashboard/presentation/screens/insights_screen.dart';
 import '../features/dashboard/presentation/screens/notifications_screen.dart';
 import '../features/dashboard/presentation/screens/overview_screen.dart';
 import '../features/dashboard/presentation/screens/profile_screen.dart';
@@ -138,12 +139,18 @@ final routerProvider = Provider<GoRouter>((ref) {
                 _tabPage(state, const ActivityScreen()),
           ),
           GoRoute(
-            path: AppTab.settings.path,
+            path: AppTab.insights.path,
             pageBuilder: (context, state) =>
-                _tabPage(state, const SettingsScreen()),
+                _tabPage(state, const InsightsScreen()),
+          ),
+          // Not a tab: Home's profile circle pushes it, so Back returns to
+          // Home. The tab bar stays, with Home highlighted, and there is no
+          // Add button.
+          GoRoute(
+            path: SettingsScreen.path,
+            pageBuilder: (context, state) =>
+                _page(state, const SettingsScreen()),
             routes: [
-              // A sub-screen inside the shell: the tab bar stays, and the
-              // Add button stays hidden because it is under /settings.
               GoRoute(
                 path: 'categories',
                 pageBuilder: (context, state) =>

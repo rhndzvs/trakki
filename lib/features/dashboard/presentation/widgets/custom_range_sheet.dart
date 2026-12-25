@@ -9,7 +9,7 @@ import '../../../../shared/widgets/feedback/warning_banner.dart';
 import '../../../../shared/widgets/navigation/app_bottom_sheet.dart';
 import '../../../../shared/widgets/navigation/month_switcher.dart';
 
-/// Picks a From and a To period for the Overview, each from 24 periods
+/// Picks a From and a To period for Insights, each from 24 periods
 /// back up to today's. Closes with the [CustomRange], or null.
 class CustomRangeSheet extends StatefulWidget {
   const CustomRangeSheet({

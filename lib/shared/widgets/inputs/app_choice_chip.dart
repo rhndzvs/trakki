@@ -4,22 +4,23 @@ import '../../../app/theme/app_palette.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_text_styles.dart';
 import '../display/app_icon.dart';
-import '../display/app_icons.dart';
 
 /// One choice in a row of pill chips, such as a filter or a category to
 /// pick. Unselected chips are `surface1` with a thin outline, like cards; the
-/// selected one fills with `primary`, with white text and a check, so the
-/// choice never depends on color alone. At least 48 dp tall.
+/// selected one is solid `primary` with white text, and is announced as
+/// selected. It has no check mark: the one place where a choice shows by
+/// color alone (DESIGN.md section 15). At least 48 dp tall.
 ///
-/// [leading] is an optional icon before the label, such as a category
-/// icon. It is swapped for the check while selected.
+/// [icon] is an optional icon before the label, such as a category icon, in
+/// [iconColor]. It turns white while selected, so it stays readable on pink.
 class AppChoiceChip extends StatelessWidget {
   const AppChoiceChip({
     required this.label,
     required this.selected,
     required this.onSelected,
     super.key,
-    this.leading,
+    this.icon,
+    this.iconColor,
   });
 
   final String label;
@@ -27,7 +28,10 @@ class AppChoiceChip extends StatelessWidget {
 
   /// Null disables the chip.
   final VoidCallback? onSelected;
-  final Widget? leading;
+  final IconData? icon;
+
+  /// Leave null to use the label's color.
+  final Color? iconColor;
 
   @override
   Widget build(BuildContext context) {
@@ -46,7 +50,7 @@ class AppChoiceChip extends StatelessWidget {
     final overlay = selected
         ? colors.pressedOverlayOnPrimary
         : colors.pressedOverlay;
-    final icon = leading;
+    final icon = this.icon;
     return Semantics(
       button: true,
       selected: selected,
@@ -70,22 +74,20 @@ class AppChoiceChip extends StatelessWidget {
             highlightColor: overlay,
             child: Padding(
               padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
+                horizontal: AppSpacing.chipPadding,
                 vertical: AppSpacing.sm,
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (selected)
+                  if (icon != null) ...[
                     AppIcon(
-                      AppIcons.checkCircleFill,
+                      icon,
                       size: AppIconSize.inline,
-                      color: color,
-                    )
-                  else
-                    ?icon,
-                  if (selected || icon != null)
+                      color: selected ? color : iconColor ?? color,
+                    ),
                     const SizedBox(width: AppSpacing.xs),
+                  ],
                   Flexible(
                     child: Text(
                       label,

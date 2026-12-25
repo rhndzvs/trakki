@@ -17,6 +17,7 @@ import 'package:trakki/shared/widgets/inputs/app_segmented_control.dart';
 import 'package:trakki/shared/widgets/inputs/calculated_field.dart';
 
 import '../../support/app_test_cleanup.dart';
+import '../../support/open_settings.dart';
 import '../budget/budget_test_harness.dart';
 
 void main() {
@@ -51,7 +52,9 @@ void main() {
     await h.onboard(tester, template: StarterTemplates.blank, income: null);
   }
 
+  /// A tab, or Settings, which is behind Home's profile circle.
   Future<void> goTo(WidgetTester tester, String tab) async {
+    if (tab == 'Settings') return openSettings(tester);
     await tester.tap(
       find.descendant(of: find.byType(NavigationBar), matching: find.text(tab)),
     );

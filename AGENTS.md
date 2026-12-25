@@ -66,7 +66,7 @@ This is the most important UI rule.
 - Icons are Phosphor glyphs from `AppIcons`, wrapped in `AppIcon`. Never import `package:phosphor_flutter` in Dart code: version 2.1.0 does not compile on Flutter 3.50 (see `docs/DESIGN.md` section 7). Category icons are saved as string keys.
 - Font is Plus Jakarta Sans, bundled as an asset.
 - Every screen needs an empty state, a loading state, and an error state.
-- Warnings use an icon plus text, not just color.
+- Warnings use an icon plus text, not just color. A selected `AppChoiceChip` is the one choice shown by color alone (solid pink, no check mark); it is still announced as selected. Do not copy this elsewhere.
 
 ## Screen rules
 
@@ -75,11 +75,12 @@ This is the most important UI rule.
 - Screens that show a period must call `ensurePeriod` for it first.
 - Screens that show one period use the shared `selectedPeriodProvider` and `PeriodHeader` from `features/shell/`, so every tab shows the same period. Do not add a second period state.
 - Write transactions only through `TransactionActions`, so every rule (no future date, no rate × quantity or archived category) is checked before the write.
-- Get today with `DateOnly.today(clock)` (the phone's local day), never `DateTime.now()`.
+- Get today with `DateOnly.today(clock)` (the phone's local day), never `DateTime.now()`. A provider that stays alive watches `todayProvider`, which follows a new day when the app comes back.
 - Editable fields that show saved data pass it as `value` (`AppTextField`, `AmountField`, `CountField`). They sync only while unfocused, so a stream update never overwrites what the user is typing (a `readOnly` field, such as `DateField`, always syncs). Save on every valid change; never write invalid input.
 - Save is enabled only when every field is valid. A field that shows an error never leaves Save enabled with an older value. Fields that report only valid input (such as `CountField`) also report their validity (`onValidityChanged`) for this. The one exception is "Start tracking" on setup step 5: it can always be tapped, and with a field that is not valid it saves nothing and scrolls to the first error (see `docs/DESIGN.md` section 10).
 - Build a screen's numbers from one calculator result (such as `PeriodSummary`), not from separate streams added up in widgets.
-- Home numbers (the first tab, `overview` and `dashboard` in the code) come from `PeriodSummaryBatch` and `DashboardAggregator` (the same `PeriodSummaryCalculator` path as Budget), never added up in widgets. Its range lives in `dashboardRangeProvider`, never in `selectedPeriodProvider`. The one exception is the Balance card: `Balance` reads today's `PeriodResult` from the same batch, and the range never changes it. "Spent" has one definition, `PeriodSummary.totalSpent`, and the shares in "Where it went" come from `CategoryTotal.shareBasisPoints`.
+- The tabs are Home, Budget, Activity, and Insights. Settings is not a tab: Home's profile circle pushes it, and Home stays highlighted there. The Add button shows only on Home, Budget, and Activity themselves.
+- Home (the first tab, `overview` in the code) and Insights numbers come from `PeriodSummaryBatch` and `DashboardAggregator` (the same `PeriodSummaryCalculator` path as Budget), never added up in widgets. The range belongs to Insights and lives in `dashboardRangeProvider`, never in `selectedPeriodProvider`. It never changes Home, which is always the current period: `Balance` reads today's `PeriodResult` from the same batch, and "Where it went" uses `DashboardView.currentTotals`. The "This week" card is the one exception: `WeekSpending` adds up dated expenses in Spending categories by calendar day, without savings or rate × quantity costs. "Spent" has one definition, `PeriodSummary.totalSpent`, and the shares in "Where it went" come from `CategoryTotal.shareBasisPoints`.
 - Home's bell and the Notifications list come only from `BudgetAlerts`, built from that same `PeriodSummary`. Never store them or any read state.
 - A period's category list comes from `PeriodCategories.forPeriod` (Activity chips: `forActivityFilter`), not `watchActive`, so archived categories with history in the period still show.
 - Create, rename, archive, and restore income sources only through `IncomeActions`. A source counts in a period only through its `period_income` row, and rows exist only from its first to its last period, so never show or count a source in a period where it has no row.

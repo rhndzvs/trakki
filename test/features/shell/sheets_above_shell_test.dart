@@ -15,6 +15,7 @@ import 'package:trakki/shared/widgets/navigation/app_bottom_sheet.dart';
 import '../../domain/backup/backup_fixtures.dart';
 import '../../support/app_test_cleanup.dart';
 import '../../support/fake_backup_file_service.dart';
+import '../../support/open_settings.dart';
 import '../budget/budget_test_harness.dart';
 
 /// Every sheet opens above the whole tab shell: the scrim covers the Add
@@ -32,7 +33,7 @@ void main() {
   final tabBar = find.byType(NavigationBar);
   final sheet = find.byType(AppSheetBody);
 
-  /// The whole app on Home, with one expense so Home shows its range chips.
+  /// The whole app on Home, with one expense so Insights shows its chips.
   Future<void> launch(WidgetTester tester) async {
     h.useTallPhone(tester);
     await h.onboard(tester);
@@ -65,16 +66,19 @@ void main() {
     await h.settle(tester);
   }
 
+  /// A tab, or Settings, which is behind Home's profile circle.
   Future<void> goTo(WidgetTester tester, String tab) async {
+    if (tab == 'Settings') return openSettings(tester);
     await tester.tap(find.descendant(of: tabBar, matching: find.text(tab)));
     await h.settle(tester);
   }
 
-  /// Per sheet: the tab, the texts to tap in order (none means the Add
-  /// button), the sheet's title, and whether the screen has an Add button.
+  /// Per sheet: the tab (or Settings), the texts to tap in order (none means
+  /// the Add button), the sheet's title, and whether the screen has an Add
+  /// button.
   final sheets = <String, (String, List<String>, String, bool)>{
     'add transaction': ('Home', [], 'Add expense', true),
-    'custom range': ('Home', ['Custom'], 'Custom range', true),
+    'custom range': ('Insights', ['Custom'], 'Custom range', false),
     'allocation': ('Budget', ['Wants'], 'Wants', true),
     'edit transaction': ('Activity', ['Coffee'], 'Edit expense', true),
     'currency': ('Settings', ['Currency'], 'Currency', false),
@@ -194,6 +198,7 @@ void main() {
     tester,
   ) async {
     await launch(tester);
+    await goTo(tester, 'Insights');
     await h.tapText(tester, 'Custom');
     await tester.tap(find.byTooltip('Previous period').first);
     await h.settle(tester);

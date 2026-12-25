@@ -17,7 +17,7 @@ import '../../../../shared/widgets/display/app_icons.dart';
 import '../../../../shared/widgets/display/money_text.dart';
 
 /// Today's period's balance, with its income and expenses (PRD 6.12). It
-/// never follows Home's range chips.
+/// never follows the range on Insights.
 ///
 /// Everything on it is full-strength `onPrimary`: status colors and faded
 /// text are too hard to read on the pink gradient.

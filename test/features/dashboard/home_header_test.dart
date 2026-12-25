@@ -13,9 +13,11 @@ import 'package:trakki/domain/models/app_settings.dart';
 import 'package:trakki/features/dashboard/presentation/screens/overview_screen.dart';
 import 'package:trakki/features/dashboard/presentation/screens/profile_screen.dart';
 import 'package:trakki/features/dashboard/presentation/widgets/getting_started_card.dart';
+import 'package:trakki/features/settings/presentation/screens/settings_screen.dart';
 import 'package:trakki/shared/widgets/buttons/app_button.dart';
 import 'package:trakki/shared/widgets/buttons/app_icon_button.dart';
 import 'package:trakki/shared/widgets/display/app_icons.dart';
+import 'package:trakki/shared/widgets/display/app_list_tile.dart';
 import 'package:trakki/shared/widgets/display/profile_avatar.dart';
 import 'package:trakki/shared/widgets/inputs/profile_name_field.dart';
 import 'package:uuid/uuid.dart';
@@ -97,15 +99,39 @@ void main() {
     await h.settle(tester);
   }
 
+  /// The circle on Home, then the first row of Settings.
   Future<void> openProfile(WidgetTester tester) async {
     await tester.tap(find.byType(ProfileAvatar));
+    await h.settle(tester);
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    await tester.tap(find.widgetWithText(AppListTile, 'Profile'));
     await h.settle(tester);
     expect(find.byType(ProfileScreen), findsOneWidget);
   }
 
   void expectHome() {
     expect(find.byType(ProfileScreen), findsNothing);
+    expect(find.byType(SettingsScreen), findsNothing);
     expect(find.byType(OverviewScreen), findsOneWidget);
+  }
+
+  /// Settings, with [subtitle] under "Profile".
+  void expectSettings(String subtitle) {
+    expect(find.byType(ProfileScreen), findsNothing);
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(find.widgetWithText(AppListTile, subtitle), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.widgetWithText(AppListTile, subtitle),
+        matching: find.text('Profile'),
+      ),
+      findsOneWidget,
+    );
+  }
+
+  Future<void> back(WidgetTester tester) async {
+    await tester.tap(find.byTooltip('Back'));
+    await h.settle(tester);
   }
 
   final bellButton = find.widgetWithIcon(AppIconButton, AppIcons.bell);
@@ -162,8 +188,10 @@ void main() {
     expect(button('Remove name'), findsNothing);
     await type(tester, '  ana  ');
     await tapButton(tester, 'Save');
-    expectHome();
+    expectSettings('ana');
     expect(find.text('Name saved'), findsOneWidget);
+    await back(tester);
+    expectHome();
     expect(find.text('Good morning'), findsOneWidget);
     expect(find.text('ana'), findsOneWidget);
     expect(inAvatar(find.text('A')), findsOneWidget);
@@ -178,12 +206,16 @@ void main() {
     expect(enabled(tester, 'Save'), isTrue);
     await type(tester, 'Bea');
     await tapButton(tester, 'Save');
+    expectSettings('Bea');
+    await back(tester);
     expect(find.text('Bea'), findsOneWidget);
 
     await openProfile(tester);
     await tapButton(tester, 'Remove name');
-    expectHome();
+    expectSettings(SettingsScreen.noNameLabel);
     expect(find.text('Name removed'), findsOneWidget);
+    await back(tester);
+    expectHome();
     expect(find.text('Good morning'), findsOneWidget);
     expect(find.text('Bea'), findsNothing);
     expect(inAvatar(find.byIcon(AppIcons.user)), findsOneWidget);
@@ -195,6 +227,8 @@ void main() {
     await openProfile(tester);
     await type(tester, '  ');
     await tapButton(tester, 'Save');
+    expectSettings(SettingsScreen.noNameLabel);
+    await back(tester);
     expectHome();
     expect(find.text('Ana'), findsNothing);
   });
@@ -215,9 +249,8 @@ void main() {
     expect(enabled(tester, 'Save'), isTrue);
   });
 
-  testWidgets('Profile is under Home, with no Add button, and Back returns', (
-    tester,
-  ) async {
+  testWidgets('Settings and Profile are under Home, with no Add button, and '
+      'Back returns one screen at a time', (tester) async {
     usePhone(tester);
     await launch(tester, name: 'Ana');
     final add = find.byType(FloatingActionButton);
@@ -230,14 +263,20 @@ void main() {
     expect(tab(), 0);
     expect(add, findsNothing);
     await type(tester, 'Bea');
-    await tester.tap(find.byTooltip('Back'));
-    await h.settle(tester);
+    await back(tester);
+    expectSettings('Ana'); // leaving saves nothing
+    expect(tab(), 0);
+    expect(add, findsNothing);
+    await back(tester);
     expectHome();
-    expect(find.text('Ana'), findsOneWidget); // leaving saves nothing
+    expect(find.text('Ana'), findsOneWidget);
     expect(add, findsOneWidget);
 
     // The phone's own Back, and a tap on the Home tab.
     await openProfile(tester);
+    await tester.binding.handlePopRoute();
+    await h.settle(tester);
+    expectSettings('Ana');
     await tester.binding.handlePopRoute();
     await h.settle(tester);
     expectHome();
@@ -270,6 +309,8 @@ void main() {
     expect(enabled(tester, 'Save'), isFalse);
     await type(tester, 'W' * 15);
     await tapButton(tester, 'Save');
+    expectSettings('W' * 15);
+    await back(tester);
     expectHome();
     expect(find.text('W' * 15), findsOneWidget);
   });

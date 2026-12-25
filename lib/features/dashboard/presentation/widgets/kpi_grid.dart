@@ -7,7 +7,7 @@ import '../../../../domain/calculators/dashboard_aggregator.dart';
 import '../../../../shared/widgets/cards/kpi_card.dart';
 
 /// Spent and Saved side by side, under Income on its own row when it shows.
-/// All amounts are the same size: Home's one big number is Balance.
+/// All amounts are the same size.
 class KpiGrid extends StatelessWidget {
   const KpiGrid({
     required this.summary,
@@ -19,7 +19,7 @@ class KpiGrid extends StatelessWidget {
   final DashboardSummary summary;
   final MoneyFormatter formatter;
 
-  /// False for This period: the Balance card above already shows it.
+  /// False for This period: the Balance card on Home already shows it.
   final bool showIncome;
 
   static const String incomeLabel = 'Income';

@@ -11,12 +11,13 @@ import '../../../../domain/calculators/greeting.dart';
 import '../../../../shared/widgets/buttons/app_icon_button.dart';
 import '../../../../shared/widgets/display/app_icons.dart';
 import '../../../../shared/widgets/display/profile_avatar.dart';
+import '../../../settings/presentation/screens/settings_screen.dart';
 import '../providers/dashboard_providers.dart';
 import '../screens/notifications_screen.dart';
-import '../screens/profile_screen.dart';
 
 /// Home's title: a greeting for the phone's local time over the name, then
-/// the profile circle (PRD 6.13) and the notification bell (PRD 6.14).
+/// the profile circle, which opens Settings (PRD 6.13), and the notification
+/// bell (PRD 6.14).
 ///
 /// Not an app bar: that is one line of fixed height, and large text needs
 /// more.
@@ -56,7 +57,7 @@ class _HomeHeaderState extends ConsumerState<HomeHeader> {
   }
 
   void _open(String path) {
-    // "Name saved" from a moment ago could cover the screen's content.
+    // A message from a moment ago could cover the screen's content.
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     context.push(path);
   }
@@ -75,7 +76,7 @@ class _HomeHeaderState extends ConsumerState<HomeHeader> {
     );
     final avatar = ProfileAvatar(
       name: name,
-      onTap: () => _open(ProfileScreen.path),
+      onTap: () => _open(SettingsScreen.path),
     );
     final bell = AppIconButton(
       icon: AppIcons.bell,

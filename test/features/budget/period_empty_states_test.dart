@@ -125,7 +125,8 @@ void main() {
           await tester.tap(button(label));
           await h.settle(tester);
           expect(find.byType(screen), findsOneWidget);
-          expect(currentTab(tester), AppTab.settings);
+          // Settings and its screens belong to Home.
+          expect(currentTab(tester), AppTab.overview);
           expect(find.byTooltip('Add transaction'), findsNothing);
 
           if (systemBack) {

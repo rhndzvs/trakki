@@ -109,7 +109,7 @@ Rules:
 
 - Users can add, rename, recolor, change the icon of, reorder, archive, and restore categories in Settings. A name is at most 30 characters; a unit label (for example "onsite day") at most 20.
 - A category's kind is chosen when it is created and cannot change, because it decides how its history is counted.
-- Archived categories keep their history. A period still shows an archived category on Budget (labelled "Archived") when it has an allocation or transactions in that period, so the lines always add up to the totals. Activity keeps a filter for it while it has transactions in the period. It is not offered for new transactions, not copied into new plans, and otherwise shown only on Home, by the rules in 6.8. Restoring puts it at the end of the list. There is no permanent delete in v1.
+- Archived categories keep their history. A period still shows an archived category on Budget (labelled "Archived") when it has an allocation or transactions in that period, so the lines always add up to the totals. Activity keeps a filter for it while it has transactions in the period. It is not offered for new transactions, not copied into new plans, and otherwise shown only on Home and Insights, by the rules in 6.8. Restoring puts it at the end of the list. There is no permanent delete in v1.
 - Categories are shared across periods, but each period has its own allocations.
 - A Rate × quantity category has a default rate, but each period keeps its own rate (for example ₱220 per onsite day). The user can change it in the category's budget sheet for one period. A new period starts from the last rate the user set. Changing the rate, or the default, never changes the cost of past periods.
 - At least one Savings-kind category is recommended but not required.
@@ -166,7 +166,7 @@ With a daily rate of ₱700, 20 workdays, and 8 onsite days:
 - Fields: type (income or expense), amount, category (for expenses), date, optional note.
 - Rules: the amount is more than zero. The date is today or earlier, never in the future. The note is at most 200 characters. An expense needs a category, and income has none.
 - An expense can use any active Spending or Savings category. Rate × quantity categories are not offered, because their actual comes from the quantity, not from transactions. Archived categories are not offered for new transactions; a transaction that already has one keeps it when edited.
-- Add from the Add button on Home, Budget, and Activity (Settings has none).
+- Add from the Add button on Home, Budget, and Activity (Insights and Settings have none).
 - List grouped by day for the viewed period (the same period as the Budget tab), filterable by All, Income, or one category at a time. The filter resets when the period changes. With nothing logged, it says how to add something. A past period says to pick a date in that period.
 - Edit and delete. Editing can change any field, including type. Deleting asks for confirmation first, and is a soft delete (see ARCHITECTURE.md).
 - Category totals are always calculated from transactions. Users never type a category total directly.
@@ -184,21 +184,24 @@ For each category in each period, the app shows: allocated, actual, remaining, a
 
 Warnings always use an icon and text, not only color.
 
-### 6.8 Dashboard
+### 6.8 Home and Insights
 
-The dashboard is the first tab, called **Home** in the app. It opens with a greeting instead of a title (6.13). Its totals and charts work for any date range. Presets: This period, Last 3 periods, Last 6 periods, All time, Custom. The Balance card (6.12) is the exception: it is always about the current period.
+The four tabs are Home, Budget, Activity, and Insights. **Home** shows how the current period is going. **Insights** shows spending over time.
+
+**Home** is always about the current period. From top to bottom: the greeting instead of a title (6.13), getting started (6.11), Balance (6.12), and "Where it went": one card with a row per category (for the With family template this gives Needs, Family Support, Wants, Savings), each with its icon, name, total, and a bar in its color.
+
+**Insights** starts with this week's spending (6.15). Below it, totals and charts work for any date range. Presets: This period, Last 3 periods, Last 6 periods, All time, Custom.
 
 Figures for the selected range:
 
 - Income
 - Spent
 - Saved
-- "Where it went": one card with a row per category (for the With family template this gives Needs, Family Support, Wants, Savings), each with its icon, name, total, and a bar in its color
 
 Charts:
 
 1. Income per period (bar)
-2. Spending by category per period (stacked bar), only when the range has more than one period
+2. Spending by category per period (stacked bar)
 3. Savings progress, cumulative (line)
 4. Budget versus actual per category (grouped bar)
 
@@ -207,18 +210,21 @@ Everything updates immediately when any transaction, income, or allocation chang
 Rules:
 
 - Spent and Saved are always shown, side by side, with Saved in the success color. Income is on its own row above them, with its amount the same size. The one big number on Home is Balance (6.12).
-- With the This period preset, Income is not shown, because the Balance card already has it. Every other preset shows it, even when its range covers only the current period.
+- With the This period preset, Income is not shown, because the Balance card on Home already has it. Every other preset shows it, even when its range covers only the current period.
 - Spent counts Spending and Rate × quantity categories only. Saved counts Savings categories. Savings is never counted as spending, in the figures or in the spending chart.
-- A bar in "Where it went" is the category's share of all the category totals in the range, savings included. With nothing spent or saved, every bar is empty. With no categories, the card is not shown.
-- "Spending by category" is left out when the range has one period, because "Where it went" already shows the same amounts.
+- A bar in "Where it went" is the category's share of all the category totals in the current period, savings included. With nothing spent or saved, every bar is empty. With no categories, the card is not shown.
 - **Active periods.** A period counts only if it has income above zero or at least one transaction. Empty months (for example ones created just by browsing to them) never count toward totals, and their plan is not counted as budget.
 - **Range limits.** A range never ends after today's period and never starts before the first active period, so "Last 6 periods" with data in only two periods shows two periods. Inactive periods inside a range stay on the charts as zeros, so time is not skipped. A custom range picks a From and a To month, from 24 periods back up to today's period, with From not after To.
-- An archived category appears only if it has an allocation or transactions in a period of the range, after the active categories, marked "Archived".
-- The chosen range is Home's own: it does not change the period shown on Budget and Activity, and it stays when switching tabs.
-- If no period has any data yet, Home shows the getting-started card (6.11) instead of zeros.
+- An archived category appears only if it has an allocation or transactions in the current period (Home) or in a period of the range (Insights), after the active categories. Home marks it "Archived".
+- The chosen range is Insights' own: it does not change Home, or the period shown on Budget and Activity, and it stays when switching tabs.
+- If no period has any data yet, Home shows the getting-started card (6.11) instead of zeros, and Insights says "Nothing to show yet".
+- When the app comes back to the foreground on a new day, today, the week, and the current period follow.
 
 ### 6.9 Settings
 
+Opened by the profile circle on Home (6.13). It is not a tab. Back returns to Home.
+
+- Profile, the first row: the name, or "Add your name" without one. It opens the Profile screen (6.13)
 - Currency (default PHP; the list is in section 7)
 - Budget period start day
 - Manage categories and income sources
@@ -255,15 +261,15 @@ Home shows a card with three first steps until all three are done. Each step say
 - The steps are worked out from the saved data every time. Nothing about them is stored, so after a restore they follow the restored data.
 - Every period counts, so a new month never brings the card back. Archiving never does either. Deleting can: without its only expense, the last step is to do again.
 - A percent counts even while there is no income yet.
-- With no data at all, the card is all Home shows under the greeting. With some data, it sits above the totals and charts. With all three done, it is gone.
+- With no data at all, the card is all Home shows under the greeting. With some data, it sits above Balance. With all three done, it is gone.
 - Going back from a screen a step opened returns to Home.
 - Already done after onboarding: "Add your income" always, and "Plan your budget" with 50/30/20 and With family. "Add your income" can still be to do on a phone set up before income was required, or after restoring a backup without any.
 
 ### 6.12 Balance
 
-Home shows a card with the current period's balance, income, and expenses. It sits below the getting-started card, when that shows, and above the range presets.
+Home shows a card with the current period's balance, income, and expenses. It sits below the getting-started card, when that shows, and above "Where it went".
 
-- It is always about the current period, and says so with the period's dates. The range presets never change it.
+- It is always about the current period, and says so with the period's dates. The range on Insights never changes it.
 - **Balance** = Income minus Expenses. The three always add up.
 - **Income** is the period's total income (6.2).
 - **Expenses** means the same as Spent (6.8): Spending and Rate × quantity categories, so commute counts. Savings deposits are not expenses, so money saved stays in the balance.
@@ -276,7 +282,7 @@ Home shows a card with the current period's balance, income, and expenses. It si
 | No income and no transactions in the current period | ₱0.00 for all three, no warning |
 | Expenses but no income | Income ₱0.00, and a negative balance with the warning icon |
 
-- The active-period rule (6.8) applies: onsite days entered before the period has any income or transaction do not count yet, as in the rest of Home. Budget already shows their cost.
+- The active-period rule (6.8) applies: onsite days entered before the period has any income or transaction do not count yet, as in the rest of Home and on Insights. Budget already shows their cost.
 
 ### 6.13 Greeting and profile
 
@@ -291,7 +297,7 @@ Home greets the user in place of a screen title. The tab is still called Home.
 - Two rows: the greeting ("Good morning"), small and grey, then the name ("Ana") large and bold below it, on one line that ends with "…" when it does not fit. No comma or exclamation mark. Without a name, only the greeting, in the large style. Never a stand-in such as "User".
 - The greeting is right again when the app comes back from the background.
 - A profile circle to the right of the two rows shows the first letter of the name, or a person icon without one. The notification bell (6.14) is beside it, at the far right.
-- Tapping the circle opens the Profile screen, where the name can be added, changed, or removed. Back returns to Home and saves nothing. The Home tab stays highlighted, and there is no Add button there.
+- Tapping the circle opens Settings (6.9). Its first row opens the Profile screen, where the name can be added, changed, or removed. Saving, removing, and Back all return to Settings, and Back saves nothing. The Home tab stays highlighted on Settings and every screen opened from it, and none of them has an Add button.
 - The name is optional, trimmed, and at most 15 characters when typed. Onboarding asks for it too (6.1). An older name of up to 30 characters keeps working until the user changes it.
 - It is only a name on this phone: no photo and no account.
 
@@ -304,7 +310,7 @@ A bell at the top right of Home opens the Notifications screen: what needs atten
   2. Each category near its limit or over budget, in Budget's order, with the same status and wording as Budget (6.7).
 - A category that is exactly used up is not listed. Savings is never listed.
 - An archived category follows the same rule as Budget (6.3), labelled "Archived".
-- It is always about the current period. Home's range presets never change it.
+- It is always about the current period. The range on Insights never changes it.
 - It is worked out from the saved data every time. Nothing is stored and nothing is marked as read: an item goes away when its cause does.
 - The bell shows a dot while the list has items. Screen readers hear the count ("Notifications, 2 warnings"). While Home loads, or if it cannot load, there is no dot.
 - Tapping an item opens Budget on the current period. Back returns to Notifications, and Back again to Home.
@@ -312,12 +318,23 @@ A bell at the top right of Home opens the Notifications screen: what needs atten
 - A fixed plan with no income yet counts as over income, as on Budget. The starter templates use only percentages, so none of them starts out over income.
 - These are not phone notifications, and the app asks for no permission.
 
+### 6.15 This week
+
+The first card on Insights: what was spent on each day of the calendar week around today, Sunday to Saturday.
+
+- It shows the week's total, its dates ("Dec 20 - 26", or "Dec 27 - Jan 2" across two months), and one bar per day with the day name and date number under it.
+- Today's bar is brighter and its labels are bold. There is no "Today" label. Days still to come are empty.
+- Tapping a day shows its amount, and tapping it again hides it. A day with nothing spent has nothing to show.
+- It counts dated expenses in Spending categories, archived ones included. Savings and income never count.
+- Rate × quantity costs, such as commute, have no dates, so they are left out. The week's total can therefore be lower than Spent (6.8) for the same days. The card does not say so.
+- It is always the current week. The range presets never change it, and it can cross two budget periods.
+
 ## 7. Formatting rules
 
 - All money is shown with the currency symbol and two decimals, for example `₱1,760.00`. Thousands separators on. A symbol that ends in a letter is followed by a space: `AED 1,760.00`, `RM 1,760.00`. An amount that does not fit gets smaller; it is never cut off.
 - The currencies, in this order: PHP ₱, USD $, EUR €, GBP £, SGD S$, AUD A$, CAD C$, HKD HK$, NZD NZ$, AED, SAR, QAR, CHF (the code is the symbol for these four), MYR RM, CNY ¥. All use two decimals. No two share a symbol.
 - Percentages are shown as whole or one-decimal numbers, for example `30%`.
-- Dates use one consistent format across the app, for example `Nov 3, 2026`.
+- Dates use one consistent format across the app, for example `Nov 3, 2026`. Shorter forms are only for a period (`Nov 3 - Dec 2, 2026`), chart months (`Nov`), and this week (`Dec 20 - 26`, `Sun`).
 - Editable fields and calculated fields must look different (see DESIGN.md).
 
 ## 8. Non-functional requirements

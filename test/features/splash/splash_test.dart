@@ -15,6 +15,7 @@ import 'package:trakki/features/onboarding/presentation/widgets/tour/welcome_dem
 import 'package:trakki/features/shell/presentation/app_shell.dart';
 import 'package:trakki/features/splash/presentation/widgets/splash_gate.dart';
 import 'package:trakki/features/splash/presentation/widgets/splash_scene.dart';
+import 'package:trakki/shared/widgets/display/profile_avatar.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../data/test_harness.dart';
@@ -501,8 +502,13 @@ void main() {
       expect(_splash, findsNothing);
       expect(find.byType(AppShell), findsOneWidget);
 
-      for (final target in ['Budget', 'Settings', 'Currency']) {
-        await tester.tap(find.text(target).last);
+      for (final target in [
+        find.text('Budget'),
+        find.text('Home'),
+        find.byType(ProfileAvatar),
+        find.text('Currency'),
+      ]) {
+        await tester.tap(target.last);
         await tester.pump();
         expect(_splash, findsNothing);
         await settleDatabase(tester);

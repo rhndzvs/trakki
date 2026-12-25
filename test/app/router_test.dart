@@ -62,11 +62,12 @@ void main() {
       );
     });
 
-    test('after onboarding, tabs stay where they are', () {
+    test('after onboarding, tabs and Settings stay where they are', () {
       for (final location in [
         '/overview',
         '/budget',
         '/activity',
+        '/insights',
         '/settings',
       ]) {
         expect(

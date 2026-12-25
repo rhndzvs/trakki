@@ -37,7 +37,7 @@ class CategorySeries {
   final List<Money> values;
 }
 
-/// Everything the Overview shows. Every number comes from the periods'
+/// One range's totals and series. Every number comes from the periods'
 /// [PeriodSummary]s; nothing here does income or allocation math.
 class DashboardSummary {
   const DashboardSummary({

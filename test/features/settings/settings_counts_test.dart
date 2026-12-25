@@ -14,8 +14,10 @@ import 'package:trakki/domain/repositories/category_repository.dart';
 import 'package:trakki/domain/repositories/income_source_repository.dart';
 import 'package:trakki/features/settings/presentation/screens/settings_screen.dart';
 import 'package:trakki/shared/widgets/display/app_list_tile.dart';
+import 'package:trakki/shared/widgets/display/profile_avatar.dart';
 
 import '../../support/app_test_cleanup.dart';
+import '../../support/open_settings.dart';
 import '../budget/budget_test_harness.dart';
 
 /// The real data, but nothing arrives until [gate] opens.
@@ -137,7 +139,7 @@ void main() {
     });
   }
 
-  group('coming back to the tab', () {
+  group('coming back to Settings', () {
     Future<void> launch(WidgetTester tester) async {
       h.useTallPhone(tester);
       await h.onboard(tester);
@@ -160,13 +162,12 @@ void main() {
 
     testWidgets('shows the counts in its first frame', (tester) async {
       await launch(tester);
-      await tapTab(tester, 'Settings');
-      await h.settle(tester);
-      await tapTab(tester, 'Budget');
+      await openSettings(tester);
+      await tapTab(tester, 'Home');
       await h.settle(tester);
       expect(find.byType(SettingsScreen), findsNothing);
 
-      await tapTab(tester, 'Settings');
+      await tester.tap(find.byType(ProfileAvatar));
       for (
         var i = 0;
         i < 5 && find.byType(SettingsScreen).evaluate().isEmpty;
@@ -180,8 +181,7 @@ void main() {
 
     testWidgets('a change made while away shows the new count', (tester) async {
       await launch(tester);
-      await tapTab(tester, 'Settings');
-      await h.settle(tester);
+      await openSettings(tester);
       await tapTab(tester, 'Budget');
       await h.settle(tester);
 
@@ -192,8 +192,7 @@ void main() {
       );
       await h.settle(tester);
 
-      await tapTab(tester, 'Settings');
-      await h.settle(tester);
+      await openSettings(tester);
       expect(subtitle('Categories', '3 active'), findsOneWidget);
     });
   });

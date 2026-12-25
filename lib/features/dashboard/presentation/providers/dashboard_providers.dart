@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/money/currencies.dart';
 import '../../../../core/money/money_formatter.dart';
-import '../../../../core/utils/date_only.dart';
 import '../../../../data/providers.dart';
 import '../../../../domain/calculators/balance.dart';
 import '../../../../domain/calculators/budget_alerts.dart';
@@ -10,6 +9,7 @@ import '../../../../domain/calculators/dashboard_aggregator.dart';
 import '../../../../domain/calculators/dashboard_range.dart';
 import '../../../../domain/calculators/getting_started.dart';
 import '../../../../domain/calculators/period_summary_batch.dart';
+import '../../../../domain/calculators/week_spending.dart';
 import '../../../../domain/models/allocation.dart';
 import '../../../../domain/models/budget_period.dart';
 import '../../../../domain/models/category.dart';
@@ -27,13 +27,10 @@ final _currentKeyProvider = Provider<String?>((ref) {
   if (startDay == null) {
     return null;
   }
-  return BudgetPeriod.containing(
-    DateOnly.today(ref.watch(clockProvider)),
-    startDay,
-  ).key;
+  return BudgetPeriod.containing(ref.watch(todayProvider), startDay).key;
 });
 
-/// The range the Overview shows. Default This period. Separate from the
+/// The range Insights shows. Default This period. Separate from the
 /// period Budget and Activity show, and not auto-disposed, so the choice
 /// survives tab switches. A custom range is clamped back into bounds when
 /// today's period changes (a new month, or a new month start day).
@@ -64,10 +61,12 @@ class DashboardRangeNotifier extends Notifier<DashboardRange> {
   }
 }
 
-/// Everything the Overview shows.
+/// Everything Home and Insights show. Only [summary] follows [range].
 class DashboardView {
   const DashboardView({
     required this.summary,
+    required this.currentTotals,
+    required this.week,
     required this.balance,
     required this.alerts,
     required this.gettingStarted,
@@ -77,6 +76,12 @@ class DashboardView {
   });
 
   final DashboardSummary summary;
+
+  /// Home's "Where it went". For [currentPeriod] only, like [balance].
+  final List<CategoryTotal> currentTotals;
+
+  /// The calendar week around today.
+  final WeekSpending week;
 
   /// For [currentPeriod] only, whatever [range] is.
   final Balance balance;
@@ -148,7 +153,7 @@ final _transactionsProvider = StreamProvider.autoDispose
           ),
     );
 
-/// The Overview's numbers, live.
+/// The numbers on Home and Insights, live.
 ///
 /// Waits for today's period to be set up (as Budget does), then loads
 /// every period from the earliest one with data to today's in a fixed
@@ -235,9 +240,10 @@ final dashboardSummaryProvider =
         )
           BudgetPeriod.fromKey(key, startDay),
       ];
+      final today = ref.watch(todayProvider);
       final results = PeriodSummaryBatch.build(
         periods: periods,
-        today: DateOnly.today(ref.watch(clockProvider)),
+        today: today,
         categories: categories.requireValue,
         sources: sources.requireValue,
         allocations: allocations.requireValue,
@@ -246,13 +252,28 @@ final dashboardSummaryProvider =
         transactions: transactions.requireValue,
       );
       final range = ref.watch(dashboardRangeProvider);
+      final summary = DashboardAggregator.summarize(
+        results: results,
+        range: range,
+        currentKey: currentKey,
+      );
       final currency = Currencies.byCode(settings.requireValue.currencyCode);
       return AsyncData(
         DashboardView(
-          summary: DashboardAggregator.summarize(
-            results: results,
-            range: range,
-            currentKey: currentKey,
+          summary: summary,
+          currentTotals: range is ThisPeriodRange
+              ? summary.categoryTotals
+              : DashboardAggregator.summarize(
+                  results: results,
+                  range: const ThisPeriodRange(),
+                  currentKey: currentKey,
+                ).categoryTotals,
+          // The window holds every transaction up to today, so also the
+          // days of this week that fall in the period before.
+          week: WeekSpending.from(
+            transactions: transactions.requireValue,
+            categories: categories.requireValue,
+            today: today,
           ),
           // The window ends at today's period, so the last result is its.
           balance: Balance.from(results.last),

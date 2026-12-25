@@ -56,14 +56,14 @@ abstract final class AppIcons {
     fontPackage: _package,
     matchTextDirection: true,
   );
-  static const IconData gearSix = IconData(
-    0xe272,
+  static const IconData chartBar = IconData(
+    0xe150,
     fontFamily: _regular,
     fontPackage: _package,
     matchTextDirection: true,
   );
-  static const IconData gearSixFill = IconData(
-    0xe272,
+  static const IconData chartBarFill = IconData(
+    0xe150,
     fontFamily: _fill,
     fontPackage: _package,
     matchTextDirection: true,

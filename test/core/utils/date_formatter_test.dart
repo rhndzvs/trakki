@@ -27,6 +27,27 @@ void main() {
     );
   });
 
+  test('a week names the second month only when it differs', () {
+    expect(
+      DateFormatter.week(DateTime.utc(2026, 12, 20), DateTime.utc(2026, 12, 26)),
+      'Dec 20 - 26',
+    );
+    expect(
+      DateFormatter.week(DateTime.utc(2026, 12, 27), DateTime.utc(2027, 1, 2)),
+      'Dec 27 - Jan 2',
+    );
+  });
+
+  test('weekday is short', () {
+    expect(
+      [
+        for (var day = 20; day <= 26; day++)
+          DateFormatter.weekday(DateTime.utc(2026, 12, day)),
+      ],
+      ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+    );
+  });
+
   test('ordinal for every day a budget month can start on', () {
     expect(
       [for (var day = 1; day <= 28; day++) DateFormatter.ordinal(day)],

@@ -159,8 +159,10 @@ void main() {
     await spend(tester, 'Wants', 999900, on: DateTime.utc(2026, 10, 10));
     expectBell(tester, 0);
 
-    // Home's range is about other cards.
+    // The range on Insights never changes them.
+    await goToTab(tester, 'Insights');
     await h.tapText(tester, 'All time');
+    await goToTab(tester, 'Home');
     expectBell(tester, 0);
 
     await openNotifications(tester);

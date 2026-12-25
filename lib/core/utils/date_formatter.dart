@@ -14,6 +14,18 @@ abstract final class DateFormatter {
   static String range(DateTime start, DateTime end) =>
       '${_monthDay.format(start)} - ${_full.format(end)}';
 
+  /// `Dec 20 - 26`, or `Dec 27 - Jan 2` when the week crosses a month. No
+  /// year: only for the current week.
+  static String week(DateTime start, DateTime end) {
+    final last = start.month == end.month ? '${end.day}' : _monthDay.format(end);
+    return '${_monthDay.format(start)} - $last';
+  }
+
+  static final DateFormat _weekday = DateFormat('EEE', 'en_US');
+
+  /// A short chart label: `Sun`.
+  static String weekday(DateTime date) => _weekday.format(date);
+
   static final DateFormat _month = DateFormat('MMM', 'en_US');
   static final DateFormat _monthShortYear = DateFormat('MMM yy', 'en_US');
 

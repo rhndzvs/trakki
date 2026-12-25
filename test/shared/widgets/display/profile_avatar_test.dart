@@ -55,7 +55,11 @@ void main() {
     expect(taps, 2);
     expect(
       tester.getSemantics(find.byType(ProfileAvatar)),
-      isSemantics(label: 'Your profile', isButton: true, hasTapAction: true),
+      isSemantics(
+        label: 'Profile and settings',
+        isButton: true,
+        hasTapAction: true,
+      ),
     );
     semantics.dispose();
   });

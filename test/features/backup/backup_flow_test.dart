@@ -15,6 +15,7 @@ import 'package:trakki/shared/widgets/buttons/app_button.dart';
 import '../../domain/backup/backup_fixtures.dart';
 import '../../support/app_test_cleanup.dart';
 import '../../support/fake_backup_file_service.dart';
+import '../../support/open_settings.dart';
 import '../budget/budget_test_harness.dart';
 
 /// A backup from another phone: start day 3, ₱700 × 20 workdays plus a
@@ -53,7 +54,9 @@ void main() {
     await h.settle(tester);
   }
 
+  /// A tab, or Settings, which is behind Home's profile circle.
   Future<void> goTo(WidgetTester tester, String tab) async {
+    if (tab == 'Settings') return openSettings(tester);
     await tester.tap(
       find.descendant(of: find.byType(NavigationBar), matching: find.text(tab)),
     );

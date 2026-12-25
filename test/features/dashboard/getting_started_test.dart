@@ -16,14 +16,14 @@ import 'package:trakki/domain/templates/starter_template.dart';
 import 'package:trakki/domain/templates/starter_templates.dart';
 import 'package:trakki/domain/usecases/finish_onboarding.dart';
 import 'package:trakki/features/budget/presentation/screens/budget_screen.dart';
+import 'package:trakki/features/dashboard/presentation/screens/insights_screen.dart';
 import 'package:trakki/features/dashboard/presentation/screens/overview_screen.dart';
+import 'package:trakki/features/dashboard/presentation/widgets/balance_card.dart';
 import 'package:trakki/features/dashboard/presentation/widgets/getting_started_card.dart';
 import 'package:trakki/features/settings/presentation/screens/categories_screen.dart';
 import 'package:trakki/features/settings/presentation/screens/income_sources_screen.dart';
-import 'package:trakki/features/settings/presentation/screens/settings_screen.dart';
 import 'package:trakki/features/shell/presentation/app_tab.dart';
 import 'package:trakki/features/transactions/presentation/screens/activity_screen.dart';
-import 'package:trakki/shared/widgets/cards/kpi_card.dart';
 import 'package:trakki/shared/widgets/display/app_icons.dart';
 import 'package:trakki/shared/widgets/display/app_list_tile.dart';
 
@@ -148,12 +148,12 @@ void main() {
         await launch(tester);
         expect(doneSteps(tester), done);
         // Per-day income with no workdays is no data yet: only the card.
-        expect(find.byType(KpiCard), findsNothing);
+        expect(find.byType(BalanceCard), findsNothing);
       });
     }
   });
 
-  testWidgets('with some data the card sits above the totals', (tester) async {
+  testWidgets('with some data the card sits above Balance', (tester) async {
     h.useTallPhone(tester);
     await h.onboard(tester, template: StarterTemplates.blank, income: null);
     await log(tester, TransactionType.income);
@@ -162,9 +162,8 @@ void main() {
     expect(doneSteps(tester), {_income});
     expect(
       tester.getBottomLeft(find.byType(GettingStartedCard)).dy,
-      lessThan(tester.getTopLeft(find.text('This period')).dy),
+      lessThan(tester.getTopLeft(find.byType(BalanceCard)).dy),
     );
-    expect(find.byType(KpiCard), findsWidgets);
   });
 
   testWidgets('it goes with the first expense and returns if that is deleted', (
@@ -177,7 +176,7 @@ void main() {
 
     final lunch = await log(tester, TransactionType.expense, category: 'Wants');
     expect(find.byType(GettingStartedCard), findsNothing);
-    expect(find.byType(KpiCard), findsWidgets);
+    expect(find.byType(BalanceCard), findsOneWidget);
 
     await h.run(
       tester,
@@ -201,7 +200,7 @@ void main() {
     await log(tester, TransactionType.expense, category: 'Wants');
     await launch(tester, now: DateTime.utc(2027, 2, 20, 12));
     expect(find.byType(OverviewScreen), findsOneWidget);
-    expect(find.byType(KpiCard), findsWidgets);
+    expect(find.byType(BalanceCard), findsOneWidget);
     expect(find.byType(GettingStartedCard), findsNothing);
   });
 
@@ -248,13 +247,13 @@ void main() {
         expectHome(tester);
       });
 
-      testWidgets('$screen opened from Home belongs to Settings', (
+      testWidgets('$screen opened from Home belongs to Home', (
         tester,
       ) async {
         await h.onboard(tester, template: template, income: null);
         await launch(tester);
         await h.tapText(tester, step);
-        expect(currentTab(tester), AppTab.settings);
+        expect(currentTab(tester), AppTab.overview);
         expect(find.byTooltip('Add transaction'), findsNothing);
       });
     }
@@ -300,7 +299,7 @@ void main() {
       AppTab.overview: OverviewScreen,
       AppTab.budget: BudgetScreen,
       AppTab.activity: ActivityScreen,
-      AppTab.settings: SettingsScreen,
+      AppTab.insights: InsightsScreen,
     };
     for (final (step, opened) in [
       (_income, IncomeSourcesScreen),

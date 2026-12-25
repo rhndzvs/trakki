@@ -17,6 +17,7 @@ import 'package:trakki/shared/widgets/inputs/amount_field.dart';
 import '../features/budget/budget_test_harness.dart';
 import '../support/app_fonts.dart';
 import '../support/app_test_cleanup.dart';
+import '../support/open_settings.dart';
 
 /// The app's smallest text size (DESIGN.md section 3). Six figures never
 /// shrink below it.
@@ -135,13 +136,15 @@ void main() {
           'text: every amount is whole', (tester) async {
         await launch(tester, currency, width: width, textScale: textScale);
         final sizes = [smallestAmount(tester, 'Home')];
+        await goTo(tester, 'Insights');
+        sizes.add(smallestAmount(tester, 'Insights'));
         await h.tapText(tester, 'All time');
-        sizes.add(smallestAmount(tester, 'Home, all time'));
+        sizes.add(smallestAmount(tester, 'Insights, all time'));
         await goTo(tester, 'Budget');
         sizes.add(smallestAmount(tester, 'Budget'));
         await goTo(tester, 'Activity');
         sizes.add(smallestAmount(tester, 'Activity'));
-        await goTo(tester, 'Settings');
+        await openSettings(tester);
         await h.tapText(tester, 'Income sources');
         sizes.add(smallestAmount(tester, 'Income sources'));
 

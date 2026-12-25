@@ -3,7 +3,7 @@ import '../models/budget_period.dart';
 /// Why a custom range cannot be used.
 enum DashboardRangeError { fromAfterTo, fromTooFarBack, toInFuture }
 
-/// The range of periods the Overview shows (PRD 6.8).
+/// The range of periods Insights shows (PRD 6.8).
 sealed class DashboardRange {
   const DashboardRange();
 

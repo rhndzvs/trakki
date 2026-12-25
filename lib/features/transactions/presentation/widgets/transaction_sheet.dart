@@ -10,7 +10,6 @@ import '../../../../domain/models/transaction.dart';
 import '../../../../domain/usecases/transaction_actions.dart';
 import '../../../../domain/validators/transaction_validator.dart';
 import '../../../../shared/widgets/buttons/app_button.dart';
-import '../../../../shared/widgets/display/app_icon.dart';
 import '../../../../shared/widgets/display/app_icons.dart';
 import '../../../../shared/widgets/feedback/app_snackbar.dart';
 import '../../../../shared/widgets/feedback/empty_state.dart';
@@ -354,11 +353,8 @@ class _CategoryPicker extends StatelessWidget {
               AppChoiceChip(
                 label: category.name,
                 selected: category.id == selectedId,
-                leading: AppIcon(
-                  AppIcons.forCategoryKey(category.iconKey),
-                  size: AppIconSize.inline,
-                  color: context.colors.category(category.colorKey),
-                ),
+                icon: AppIcons.forCategoryKey(category.iconKey),
+                iconColor: context.colors.category(category.colorKey),
                 onSelected: () => onSelected(category.id),
               ),
           ],

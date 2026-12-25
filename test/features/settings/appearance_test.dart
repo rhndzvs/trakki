@@ -16,6 +16,7 @@ import '../../domain/backup/backup_fixtures.dart';
 import '../../support/app_fonts.dart';
 import '../../support/app_test_cleanup.dart';
 import '../../support/fake_backup_file_service.dart';
+import '../../support/open_settings.dart';
 import '../budget/budget_test_harness.dart';
 
 /// Settings, Appearance: System, Light, or Dark (PRD.md section 6.9).
@@ -74,16 +75,6 @@ void main() {
       ),
     );
     unmountOnTearDown(tester);
-    await h.settle(tester);
-  }
-
-  Future<void> openSettings(WidgetTester tester) async {
-    await tester.tap(
-      find.descendant(
-        of: find.byType(NavigationBar),
-        matching: find.text('Settings'),
-      ),
-    );
     await h.settle(tester);
   }
 

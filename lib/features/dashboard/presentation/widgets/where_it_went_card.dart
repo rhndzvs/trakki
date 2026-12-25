@@ -10,8 +10,8 @@ import '../../../../shared/widgets/display/category_icon.dart';
 import '../../../../shared/widgets/display/money_text.dart';
 import '../../../../shared/widgets/display/status_chip.dart';
 
-/// Every category's total for the range, savings included, with a bar for
-/// its share of them all (PRD 6.8). The shares come from
+/// Every category's total for today's period, savings included, with a bar
+/// for its share of them all (PRD 6.8). The shares come from
 /// [CategoryTotal.shareBasisPoints].
 class WhereItWentCard extends StatelessWidget {
   const WhereItWentCard({

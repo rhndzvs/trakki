@@ -23,6 +23,7 @@ import 'package:trakki/shared/widgets/inputs/app_choice_chip.dart';
 import 'package:trakki/shared/widgets/inputs/app_segmented_control.dart';
 
 import '../../support/app_test_cleanup.dart';
+import '../../support/open_settings.dart';
 import '../budget/budget_test_harness.dart';
 
 /// Every category write goes to the real repository except [reorder],
@@ -153,7 +154,9 @@ void main() {
     );
   }
 
+  /// A tab, or Settings, which is behind Home's profile circle.
   Future<void> goTo(WidgetTester tester, String tab) async {
+    if (tab == 'Settings') return openSettings(tester);
     await tester.tap(
       find.descendant(of: find.byType(NavigationBar), matching: find.text(tab)),
     );
@@ -238,6 +241,7 @@ void main() {
   testWidgets('an appearance that cannot be saved changes nothing', (
     tester,
   ) async {
+    h.useTallPhone(tester);
     await h.onboard(tester);
     await launch(
       tester,

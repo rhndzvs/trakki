@@ -15,7 +15,7 @@ import '../../../../shared/widgets/inputs/profile_name_field.dart';
 import '../../../../shared/widgets/navigation/app_scaffold.dart';
 
 /// Adds, changes, or removes the name Home greets the user with (PRD 6.13).
-/// Opened by Home's profile circle.
+/// Opened from the first row of Settings, and returns there.
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 

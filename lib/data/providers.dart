@@ -212,7 +212,7 @@ final currentPeriodReadyProvider = FutureProvider<String>((ref) async {
 /// Goes up by one each time all data is replaced (a restore). Providers
 /// that are not auto-disposed and hold state built from the data watch it,
 /// so they start over instead of showing the old data's choices: the
-/// viewed period, the Overview range, and period setup.
+/// viewed period, the Insights range, and period setup.
 final dataEpochProvider = NotifierProvider<DataEpochNotifier, int>(
   DataEpochNotifier.new,
 );

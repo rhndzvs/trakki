@@ -7,6 +7,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/money/currencies.dart';
 import '../../../../data/providers.dart';
 import '../../../../domain/models/app_settings.dart';
+import '../../../../shared/widgets/buttons/app_icon_button.dart';
 import '../../../../shared/widgets/cards/app_card.dart';
 import '../../../../shared/widgets/display/app_icon.dart';
 import '../../../../shared/widgets/display/app_icons.dart';
@@ -14,25 +15,35 @@ import '../../../../shared/widgets/display/app_list_tile.dart';
 import '../../../../shared/widgets/display/section_header.dart';
 import '../../../../shared/widgets/feedback/empty_state.dart';
 import '../../../../shared/widgets/navigation/app_scaffold.dart';
+import '../../../dashboard/presentation/screens/profile_screen.dart';
 import '../providers/settings_providers.dart';
 import '../widgets/appearance_section.dart';
 import '../widgets/currency_sheet.dart';
 import '../widgets/data_section.dart';
 import '../widgets/start_day_sheet.dart';
 
-/// Settings: budget setup, preferences, appearance, and data (DESIGN.md
-/// section 10).
+/// Settings: the profile, budget setup, preferences, appearance, and data
+/// (DESIGN.md section 10). Opened by Home's profile circle.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
+  static const String path = '/settings';
   static const String categoriesPath = '/settings/categories';
   static const String incomePath = '/settings/income';
+
+  /// Under "Profile" while there is no name.
+  static const String noNameLabel = 'Add your name';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsStreamProvider);
     return AppScaffold(
       title: 'Settings',
+      leading: AppIconButton(
+        icon: AppIcons.arrowLeft,
+        semanticLabel: 'Back',
+        onPressed: () => context.pop(),
+      ),
       body: switch (settings) {
         AsyncValue(:final value?) => _SettingsList(settings: value),
         AsyncValue(hasError: true) => EmptyState(
@@ -67,6 +78,20 @@ class _SettingsList extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.only(bottom: AppSpacing.xl),
       children: [
+        AppCard(
+          child: AppListTile(
+            leading: const AppIcon(AppIcons.user),
+            title: 'Profile',
+            subtitle: settings.profileName ?? SettingsScreen.noNameLabel,
+            trailing: chevron,
+            onTap: () {
+              // "Name saved" from a moment ago could cover the buttons.
+              ScaffoldMessenger.of(context).hideCurrentSnackBar();
+              context.push(ProfileScreen.path);
+            },
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sectionGap),
         const SectionHeader(title: 'Budget'),
         const SizedBox(height: AppSpacing.sm),
         AppCard(

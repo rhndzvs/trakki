@@ -11,10 +11,11 @@ import 'package:trakki/data/providers.dart';
 import 'package:trakki/domain/models/app_theme_mode.dart';
 import 'package:trakki/domain/models/transaction.dart';
 import 'package:trakki/domain/usecases/transaction_actions.dart';
+import 'package:trakki/features/dashboard/presentation/screens/profile_screen.dart';
+import 'package:trakki/features/dashboard/presentation/widgets/week_card.dart';
 import 'package:trakki/features/onboarding/presentation/widgets/tour/tour_guide_images.dart';
 import 'package:trakki/shared/widgets/charts/app_bar_chart.dart';
 import 'package:trakki/shared/widgets/charts/app_line_chart.dart';
-import 'package:trakki/shared/widgets/display/profile_avatar.dart';
 import 'package:trakki/shared/widgets/inputs/app_choice_chip.dart';
 import 'package:trakki/shared/widgets/navigation/app_bottom_sheet.dart';
 
@@ -22,6 +23,7 @@ import '../domain/backup/backup_fixtures.dart';
 import '../features/budget/budget_test_harness.dart';
 import '../support/app_test_cleanup.dart';
 import '../support/fake_backup_file_service.dart';
+import '../support/open_settings.dart';
 
 /// Colors that only the light theme uses. White is one of them as a fill:
 /// in the dark theme it is only for text and icons on pink.
@@ -185,7 +187,7 @@ void main() {
 
   testWidgets('every tab, sheet, dialog, and message is dark', (tester) async {
     await h.onboard(tester);
-    // With an expense, Home shows its totals and charts.
+    // With an expense, Home and Insights show all their cards.
     final wants = await h.categoryId(tester, 'Wants');
     await h.run(
       tester,
@@ -227,17 +229,16 @@ void main() {
       await back();
     }
 
-    expect(find.byType(AppBarChart), findsWidgets);
-    expect(find.byType(AppLineChart), findsOneWidget);
     expectDark(tester, 'Home');
     await tester.tap(find.byTooltip(RegExp('^Notifications')));
     await h.settle(tester);
     expectDark(tester, 'Notifications');
     await back();
-    await tester.tap(find.byType(ProfileAvatar));
-    await h.settle(tester);
-    expectDark(tester, 'Profile');
-    await back();
+
+    await tab('Insights');
+    expect(find.byType(WeekCard), findsOneWidget);
+    expect(find.byType(AppBarChart), findsWidgets);
+    expect(find.byType(AppLineChart), findsOneWidget);
     await sheet('Custom');
 
     await tab('Budget');
@@ -259,7 +260,12 @@ void main() {
     expect(find.byType(SnackBar), findsOneWidget);
     expectDark(tester, 'snackbar');
 
-    await tab('Settings');
+    await openSettings(tester);
+    expectDark(tester, 'Settings');
+    await h.tapText(tester, 'Profile');
+    expect(find.byType(ProfileScreen), findsOneWidget);
+    expectDark(tester, 'Profile');
+    await back();
     await sheet('Currency');
     await sheet('Month starts on');
     await sheet('Restore from backup');

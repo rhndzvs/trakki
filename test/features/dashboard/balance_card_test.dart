@@ -13,8 +13,7 @@ import 'package:trakki/domain/models/transaction.dart';
 import 'package:trakki/domain/usecases/finish_onboarding.dart';
 import 'package:trakki/features/dashboard/presentation/widgets/balance_card.dart';
 import 'package:trakki/features/dashboard/presentation/widgets/getting_started_card.dart';
-import 'package:trakki/features/dashboard/presentation/widgets/range_chips.dart';
-import 'package:trakki/shared/widgets/cards/kpi_card.dart';
+import 'package:trakki/features/dashboard/presentation/widgets/where_it_went_card.dart';
 import 'package:trakki/shared/widgets/display/app_icons.dart';
 import 'package:trakki/shared/widgets/display/money_text.dart';
 
@@ -135,7 +134,7 @@ void main() {
     expectAmounts(tester, ['₱11,890.00', '₱14,000.00', '₱2,110.00']);
   });
 
-  testWidgets('sits between getting started and the range chips, and is the '
+  testWidgets('sits between getting started and "Where it went", and is the '
       'only big number', (tester) async {
     h.useTallPhone(tester);
     await h.onboard(tester, income: _salary);
@@ -143,43 +142,12 @@ void main() {
 
     double top(Type t) => tester.getTopLeft(find.byType(t)).dy;
     expect(top(GettingStartedCard), lessThan(top(BalanceCard)));
-    expect(top(BalanceCard), lessThan(top(RangeChips)));
+    expect(top(BalanceCard), lessThan(top(WhereItWentCard)));
 
     final big = tester
         .widgetList<MoneyText>(find.byType(MoneyText))
         .where((m) => m.style == AppTextStyles.display);
     expect(big.single.money, const Money(1400000));
-  });
-
-  testWidgets('range chips never change it; Income below shows for every '
-      'range but This period', (tester) async {
-    h.useTallPhone(tester);
-    await h.onboard(tester, income: null);
-    await h.addIncome(tester, startsInPeriod: '2026-10', income: _salary);
-    await spend(tester, 'Wants', 10000, on: DateTime.utc(2026, 10, 10));
-    await launch(tester);
-
-    Finder kpi(String label) => find.widgetWithText(KpiCard, label);
-    const november = ['₱14,000.00', '₱14,000.00', '₱0.00'];
-    expectAmounts(tester, november);
-    expect(kpi('Income'), findsNothing);
-    expect(kpi('Spent'), findsOneWidget);
-    expect(kpi('Saved'), findsOneWidget);
-
-    for (final range in ['Last 3', 'Last 6', 'All time']) {
-      await h.tapText(tester, range);
-      expectAmounts(tester, november);
-      expect(inCard(find.text('Nov 3 - Dec 2, 2026')), findsOneWidget);
-      expect(
-        find.descendant(of: kpi('Income'), matching: find.text('₱28,000.00')),
-        findsOneWidget,
-      );
-      expect(kpi('Spent'), findsOneWidget);
-    }
-
-    await h.tapText(tester, 'This period');
-    expect(kpi('Income'), findsNothing);
-    expect(kpi('Spent'), findsOneWidget);
   });
 
   testWidgets('below zero: a minus and an icon', (tester) async {

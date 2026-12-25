@@ -4,7 +4,6 @@ import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../domain/calculators/activity_calculator.dart';
 import '../../../../domain/models/category.dart';
-import '../../../../shared/widgets/display/app_icon.dart';
 import '../../../../shared/widgets/display/app_icons.dart';
 import '../../../../shared/widgets/inputs/app_choice_chip.dart';
 
@@ -24,30 +23,28 @@ class ActivityFilterBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final chips = <(String, ActivityFilter, Widget?)>[
-      ('All', const AllActivity(), null),
-      ('Income', const IncomeActivity(), null),
+    final chips = <(String, ActivityFilter, IconData?, Color?)>[
+      ('All', const AllActivity(), null, null),
+      ('Income', const IncomeActivity(), null, null),
       for (final c in categories)
         (
           c.name,
           CategoryActivity(c.id),
-          AppIcon(
-            AppIcons.forCategoryKey(c.iconKey),
-            size: AppIconSize.inline,
-            color: context.colors.category(c.colorKey),
-          ),
+          AppIcons.forCategoryKey(c.iconKey),
+          context.colors.category(c.colorKey),
         ),
     ];
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
         children: [
-          for (final (i, (label, filter, icon)) in chips.indexed) ...[
+          for (final (i, (label, filter, icon, color)) in chips.indexed) ...[
             if (i > 0) const SizedBox(width: AppSpacing.sm),
             AppChoiceChip(
               label: label,
               selected: filter == selected,
-              leading: icon,
+              icon: icon,
+              iconColor: color,
               onSelected: () => onSelected(filter),
             ),
           ],

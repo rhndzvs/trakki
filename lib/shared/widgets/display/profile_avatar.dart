@@ -12,7 +12,7 @@ import 'app_icons.dart';
 class ProfileAvatar extends StatelessWidget {
   const ProfileAvatar({required this.name, required this.onTap, super.key});
 
-  static const String semanticLabel = 'Your profile';
+  static const String semanticLabel = 'Profile and settings';
 
   final String? name;
   final VoidCallback onTap;

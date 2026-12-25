@@ -10,6 +10,9 @@ abstract final class AppSpacing {
   static const double xxl = 32;
   static const double xxxl = 48;
 
+  /// Space on each side of a choice chip's content.
+  static const double chipPadding = 20;
+
   static const double screenPadding = lg;
   static const double cardPadding = lg;
   static const double cardGap = md;
@@ -203,6 +206,10 @@ abstract final class AppChartSize {
 
   /// Space between bars in one group.
   static const double barGap = AppSpacing.xs;
+
+  /// The "This week" bars on Insights: plot height, and width of one bar.
+  static const double weekHeight = 120;
+  static const double weekBarWidth = AppSpacing.xl;
 
   /// Dash and gap lengths of a dashed line (the savings target).
   static const List<int> dash = [6, 4];

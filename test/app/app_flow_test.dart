@@ -12,11 +12,13 @@ import 'package:trakki/data/repositories/local_income_source_repository.dart';
 import 'package:trakki/data/repositories/local_settings_repository.dart';
 import 'package:trakki/domain/models/income_source.dart';
 import 'package:trakki/features/onboarding/presentation/screens/onboarding_screen.dart';
+import 'package:trakki/features/settings/presentation/screens/settings_screen.dart';
 import 'package:trakki/features/shell/presentation/app_shell.dart';
 import 'package:uuid/uuid.dart';
 
 import '../data/test_harness.dart';
 import '../support/app_test_cleanup.dart';
+import '../support/open_settings.dart';
 
 // Midday UTC, so the phone's local day is Nov 20 in any common time zone.
 final DateTime _now = DateTime.utc(2026, 11, 20, 12);
@@ -265,8 +267,8 @@ void main() {
     await _settle(tester);
     expect(find.text('Add expense'), findsNothing);
 
-    await tester.tap(find.text('Settings'));
-    await _settle(tester);
+    await openSettings(tester);
+    expect(find.byType(SettingsScreen), findsOneWidget);
     expect(find.byTooltip('Add transaction'), findsNothing);
 
     // The Budget tab, not the "Budget" section on Settings.
