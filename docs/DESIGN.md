@@ -497,7 +497,7 @@ What is built so far:
 - Edit mode adds a text button Delete. It asks inside the sheet ("Delete this transaction? This can't be undone." with Keep it / Delete), then removes it (a soft delete), closes, and shows "Deleted".
 - The form starts from the transaction once; data saved elsewhere never overwrites what the user is typing.
 
-**Settings** (`/settings`, inside the tab shell so the tab bar stays, with Home highlighted; back button in the app bar, no Add button). Opened by the profile circle on Home. First a card without a header, then four groups, each a `SectionHeader` over an `AppCard`. Appearance holds one control, the others `AppListTile`s:
+**Settings** (`/settings`, inside the tab shell so the tab bar stays, with Home highlighted; back button in the app bar, no Add button). Opened by the profile circle on Home. First a card without a header, then five groups, each a `SectionHeader` over an `AppCard`. Appearance holds one control, the others `AppListTile`s:
 - Profile: the `user` icon, "Profile", and the saved name under it, or "Add your name". It opens the Profile screen and hides any snackbar.
 - Budget: "Income sources" and then "Categories", each with its active count ("1 active", "4 active"), opening its own screen. Until a count has loaded, its line stays empty but keeps its height (`reserveSubtitle`), so nothing moves and no made-up zero shows. Coming back to Settings shows the last counts right away.
 - Preferences: "Currency" ("PHP · ₱", or just "AED" when the symbol is the code) and "Month starts on" ("Day 3"), each opening a sheet.
@@ -506,6 +506,7 @@ What is built so far:
   - Back up and CSV open the share sheet, then show the snackbar "Backup file ready" or "Transactions file ready". Closing the share sheet without choosing an app shows nothing. No transactions: snackbar "No transactions to export yet.".
   - Restore opens the system file picker. Cancelling does nothing. A file that cannot be restored shows a danger `WarningBanner` under the note, for example "This isn't a Trakki backup file. Nothing was changed.", "This backup was made by a newer version of Trakki. Update the app, then try again.", "This file is too big to be a Trakki backup. Nothing was changed.", or "This backup file is damaged or incomplete. Nothing was changed.". A good file opens the restore sheet.
   - Failures: "We couldn't make the backup file. Please try again." and "We couldn't make the transactions file. Please try again." in the same banner.
+- About: one row with only the version and build number, "1.0.0 (1)" (`AppInfo.versionLabel`). No label, icon, or caret, and it cannot be tapped.
 - Loading and error states.
 
 **Restore sheet** (`features/backup/presentation/widgets/restore_preview_sheet.dart`, `AppSheetBody`, buttons pinned in the footer). Opened from Settings only.

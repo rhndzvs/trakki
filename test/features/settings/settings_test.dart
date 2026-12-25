@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trakki/app/app.dart';
+import 'package:trakki/core/constants/app_info.dart';
 import 'package:trakki/core/money/money.dart';
 import 'package:trakki/data/providers.dart';
 import 'package:trakki/domain/models/app_settings.dart';
@@ -15,10 +16,15 @@ import 'package:trakki/domain/repositories/settings_repository.dart';
 import 'package:trakki/domain/templates/starter_templates.dart';
 import 'package:trakki/domain/usecases/finish_onboarding.dart';
 import 'package:trakki/domain/usecases/transaction_actions.dart';
+import 'package:trakki/features/settings/presentation/screens/settings_screen.dart';
+import 'package:trakki/features/settings/presentation/widgets/data_section.dart';
 import 'package:trakki/features/settings/presentation/widgets/start_day_sheet.dart';
 import 'package:trakki/shared/widgets/buttons/app_button.dart';
+import 'package:trakki/shared/widgets/cards/app_card.dart';
+import 'package:trakki/shared/widgets/display/app_icon.dart';
 import 'package:trakki/shared/widgets/display/app_list_tile.dart';
 import 'package:trakki/shared/widgets/display/category_tile.dart';
+import 'package:trakki/shared/widgets/display/section_header.dart';
 import 'package:trakki/shared/widgets/inputs/app_choice_chip.dart';
 import 'package:trakki/shared/widgets/inputs/app_segmented_control.dart';
 
@@ -235,6 +241,46 @@ void main() {
     await tester.tap(find.byTooltip('Back'));
     await h.settle(tester);
     expect(find.text('4 active'), findsOneWidget);
+    await h.close(tester);
+  });
+
+  testWidgets('About is the last group, with only the version', (tester) async {
+    h.useTallPhone(tester);
+    await h.onboard(tester);
+    await launch(tester);
+    await goTo(tester, 'Settings');
+
+    final version = find.text(AppInfo.versionLabel);
+    await tester.scrollUntilVisible(
+      version,
+      100,
+      scrollable: find
+          .descendant(
+            of: find.byType(SettingsScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    final headers = tester.widgetList<SectionHeader>(
+      find.byType(SectionHeader),
+    );
+    expect(headers.last.title, 'About');
+    expect(
+      tester.getTopLeft(find.text('About')).dy,
+      greaterThan(tester.getBottomLeft(find.byType(DataSection)).dy),
+    );
+
+    final row = find.ancestor(of: version, matching: find.byType(AppListTile));
+    expect(tester.widget<AppListTile>(row).onTap, isNull);
+    final card = find.ancestor(of: version, matching: find.byType(AppCard));
+    expect(
+      find.descendant(of: card, matching: find.byType(Text)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: card, matching: find.byType(AppIcon)),
+      findsNothing,
+    );
     await h.close(tester);
   });
 

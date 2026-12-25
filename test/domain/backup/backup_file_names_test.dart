@@ -33,4 +33,14 @@ void main() {
     ).firstMatch(pubspec);
     expect(match?.group(1), AppInfo.version);
   });
+
+  test('AppInfo.versionLabel shows the version and build in pubspec.yaml', () {
+    final pubspec = File('pubspec.yaml').readAsStringSync();
+    final match = RegExp(
+      r'^version:\s*([^+\s]+)\+(\d+)',
+      multiLine: true,
+    ).firstMatch(pubspec);
+    expect(match, isNotNull);
+    expect(AppInfo.versionLabel, '${match!.group(1)} (${match.group(2)})');
+  });
 }

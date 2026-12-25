@@ -232,7 +232,7 @@ Opened by the profile circle on Home (6.13). It is not a tab. Back returns to Ho
 - Manage categories and income sources
 - Appearance: System (default, follows the phone), Light, or Dark. It applies immediately to the whole app, system bar icons included, and stays after a restart
 - Data: back up, restore from a backup, and export transactions as CSV (see 6.10)
-- About, app version
+- About, the last group: only the app version and build number, for example "1.0.0 (1)"
 
 ### 6.10 Backup, restore, and CSV export
 

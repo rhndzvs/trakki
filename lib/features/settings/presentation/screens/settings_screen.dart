@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../core/constants/app_info.dart';
 import '../../../../core/money/currencies.dart';
 import '../../../../data/providers.dart';
 import '../../../../domain/models/app_settings.dart';
@@ -22,8 +23,8 @@ import '../widgets/currency_sheet.dart';
 import '../widgets/data_section.dart';
 import '../widgets/start_day_sheet.dart';
 
-/// Settings: the profile, budget setup, preferences, appearance, and data
-/// (DESIGN.md section 10). Opened by Home's profile circle.
+/// Settings: the profile, budget setup, preferences, appearance, data, and
+/// the app version (DESIGN.md section 10). Opened by Home's profile circle.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -143,6 +144,10 @@ class _SettingsList extends ConsumerWidget {
         AppearanceSection(selected: settings.themeMode),
         const SizedBox(height: AppSpacing.sectionGap),
         const DataSection(),
+        const SizedBox(height: AppSpacing.sectionGap),
+        const SectionHeader(title: 'About'),
+        const SizedBox(height: AppSpacing.sm),
+        AppCard(child: AppListTile(title: AppInfo.versionLabel)),
       ],
     );
   }

@@ -81,7 +81,7 @@ lib/
       money_parser.dart       # typed text to Money, integer math only
       currencies.dart         # the fixed currency list (code, symbol, name, emoji flag)
     utils/                    # clock.dart (injectable clock), date_only.dart, date_formatter.dart (the one date format), percent_parser.dart (typed percent to basis points, integer math), extensions
-    constants/                # app_info.dart (AppInfo.version, kept equal to pubspec.yaml by a test)
+    constants/                # app_info.dart (AppInfo.version, kept equal to pubspec.yaml by a test, and versionLabel, the same number as Settings shows it)
   domain/
     backup/                   # backup format (backup_document.dart), parser and validator (backup_parser.dart),
                               # upgrade steps (backup_upgrades.dart), transactions_csv.dart, file names, and the
@@ -642,7 +642,7 @@ Plan for later:
 - **Must have:** unit tests for `Money`, `BudgetPeriod`, and every calculator.
 - **Should have:** widget tests for each shared widget, in-memory Drift tests for DAOs and repositories.
 - **Later:** golden tests for key screens, integration test for onboarding.
-- Run `flutter analyze` and `flutter test` before every commit.
+- Run `flutter analyze` and `flutter test --concurrency=1` before every commit.
 
 ## 14. Android setup
 
