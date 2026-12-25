@@ -33,6 +33,21 @@ class _IntroTourState extends ConsumerState<IntroTour> {
     horizontal: AppSpacing.screenPadding,
   );
 
+  static const List<String> _titles = [
+    'Welcome to Trakki',
+    'Plan every peso',
+    'Track as you go',
+  ];
+
+  static const List<String> _descriptions = [
+    'A simple way to plan your money, track what you spend, and '
+        'watch your savings grow.',
+    'Split your income into categories like savings, wants and '
+        'family support, each with its own budget.',
+    'Log an expense in a few taps and see right away how each '
+        'category is doing.',
+  ];
+
   late final PageController _pages = PageController(
     initialPage: ref.read(onboardingControllerProvider).tourPage,
   );
@@ -84,30 +99,12 @@ class _IntroTourState extends ConsumerState<IntroTour> {
   }
 
   Widget _page(int index, {required bool active}) {
-    final demo = _demo(index, active: active);
-    return switch (index) {
-      0 => TourPage(
-        demo: demo,
-        title: 'Welcome to Trakki',
-        description:
-            'A simple way to plan your money, track what you spend, and '
-            'watch your savings grow.',
-      ),
-      1 => TourPage(
-        demo: demo,
-        title: 'Plan every peso',
-        description:
-            'Split your income into categories like savings, wants and '
-            'family support, each with its own budget.',
-      ),
-      _ => TourPage(
-        demo: demo,
-        title: 'Track as you go',
-        description:
-            'Log an expense in a few taps and see right away how each '
-            'category is doing.',
-      ),
-    };
+    return TourPage(
+      demo: _demo(index, active: active),
+      titles: _titles,
+      index: index,
+      description: _descriptions[index],
+    );
   }
 
   @override

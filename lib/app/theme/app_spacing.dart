@@ -50,12 +50,13 @@ abstract final class AppTourSize {
   /// keeps its shape on any screen.
   static const Size canvas = Size(320, 360);
 
-  /// The demo area's height range. It shrinks first when space runs out.
+  /// The demo's height range. It shrinks first when space runs out.
   static const double demoMaxHeight = 300;
   static const double demoMinHeight = 120;
 
   /// Height kept for the heading and description at text scale 1, with room
   /// to spare. Multiplied by the text scale, so large text shrinks the demo.
+  /// The same on every page, so the heading always starts in one place.
   static const double textReserve = 220;
 
   /// Width over height of the standing mascot's pictures.

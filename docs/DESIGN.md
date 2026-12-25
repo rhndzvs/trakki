@@ -336,7 +336,8 @@ Bottom navigation with four tabs, plus one add button.
 **Onboarding.** An intro tour of three pages, then five setup steps with one question each (name, currency, month start day, template, income).
 
 *Intro tour* (`features/onboarding/presentation/widgets/tour/`). A `PageView`: swipe, tap Next, or tap Skip. Nothing about it is saved; closing the app mid-onboarding starts again on page 1.
-- Each page: an illustration in the middle (between the status bar and the title), a heading (`headline`, announced as a heading) and a description (`body`), both centered. The illustration area keeps its shape and shrinks first on small screens and large text; if the page still does not fit, it scrolls. The controls below never scroll away.
+- Each page: an illustration, then a heading (`headline`, announced as a heading) and a description (`body`), both centered. The illustration keeps its shape and shrinks first on small screens and large text; if the page still does not fit, it scrolls. The controls below never scroll away.
+- The heading and the description start in exactly the same place on all three pages, so nothing jumps on a swipe (a test compares them). The illustration area takes the height above `AppTourSize.textReserve` × the text scale, at least `demoMinHeight`, whatever the page's own text; the illustration (at most `demoMaxHeight`) sits at its bottom, near the heading. The heading keeps the height of the tallest of the three, so at large text a one-line heading can have an empty line under it. A longer description only grows downward.
 - Copy:
   1. "Welcome to Trakki" / "A simple way to plan your money, track what you spend, and watch your savings grow."
   2. "Plan every peso" / "Split your income into categories like savings, wants and family support, each with its own budget."
