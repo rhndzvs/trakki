@@ -21,6 +21,7 @@ import 'package:trakki/shared/widgets/buttons/app_button.dart';
 import 'package:trakki/shared/widgets/feedback/empty_state.dart';
 
 import '../../support/app_test_cleanup.dart';
+import '../../support/intern_template.dart';
 import 'budget_test_harness.dart';
 
 const _noIncomeNow = 'No income for this period yet';
@@ -260,7 +261,7 @@ void main() {
       tester,
     ) async {
       usePhone(tester);
-      await launch(tester, template: StarterTemplates.intern);
+      await launch(tester, template: internTemplate);
       expect(find.byType(SummaryCard), findsOneWidget);
       expect(find.textContaining('₱1,760.00 over your income'), findsOneWidget);
     });

@@ -26,6 +26,7 @@ import 'package:trakki/domain/usecases/transaction_actions.dart';
 import 'package:trakki/features/backup/presentation/backup_messages.dart';
 
 import '../../support/fake_backup_file_service.dart';
+import '../../support/intern_template.dart';
 import '../../support/screen_numbers.dart';
 import '../test_harness.dart';
 
@@ -97,7 +98,7 @@ class _Env {
       const OnboardingChoices(
         currencyCode: 'PHP',
         periodStartDay: 3,
-        template: StarterTemplates.intern,
+        template: internTemplate,
         income: IncomeDraft(
           name: 'Internship',
           payModel: PayModel.perDay,

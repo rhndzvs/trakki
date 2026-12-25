@@ -18,6 +18,7 @@ import 'package:trakki/features/onboarding/presentation/widgets/tour/tour_playba
 import 'package:trakki/features/onboarding/presentation/widgets/tour/tour_steps.dart';
 import 'package:trakki/features/onboarding/presentation/widgets/tour/track_demo.dart';
 import 'package:trakki/features/onboarding/presentation/widgets/tour/welcome_demo.dart';
+import 'package:trakki/shared/widgets/cards/app_card.dart';
 
 Duration _ms(int ms) => Duration(milliseconds: ms);
 
@@ -210,6 +211,18 @@ void main() {
         }
       });
     }
+
+    testWidgets('page 2 sits in the middle: about as much space above her as '
+        'below the cards', (tester) async {
+      await pumpDemo(tester, demo(1, clockAt(_ms(4000), isStill: true)));
+      final canvas = const Offset(_margin, _margin) & AppTourSize.canvas;
+      final above = AppTourSize.peekTop;
+      final below =
+          canvas.bottom - tester.getRect(find.byType(AppCard).last).bottom;
+      expect(above, greaterThan(0));
+      expect(below, greaterThan(0));
+      expect(above, moreOrLessEquals(below, epsilon: AppSpacing.sm));
+    });
 
     testWidgets('no text on pages 2 and 3 is cut off', (tester) async {
       for (final page in [1, 2]) {

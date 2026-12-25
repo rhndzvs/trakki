@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:trakki/shared/widgets/cards/choice_tile.dart';
 import 'package:trakki/shared/widgets/display/app_icons.dart';
 
@@ -38,6 +39,30 @@ void main() {
       isSemantics(label: 'Fixed', isSelected: true, isButton: true),
     );
     handle.dispose();
+  });
+
+  testWidgets('a footer sits under the description, and a tap on it counts', (
+    tester,
+  ) async {
+    const footer = Key('footer');
+    var taps = 0;
+    await pumpInApp(
+      tester,
+      ChoiceTile(
+        title: '50/30/20',
+        description: 'Needs 50%',
+        footer: const SizedBox(key: footer, height: 8, width: double.infinity),
+        selected: false,
+        onTap: () => taps++,
+      ),
+    );
+
+    expect(
+      tester.getRect(find.byKey(footer)).top,
+      greaterThan(tester.getRect(find.text('Needs 50%')).bottom),
+    );
+    await tester.tapAt(tester.getCenter(find.byKey(footer)));
+    expect(taps, 1);
   });
 
   testWidgets('unselected shows an empty circle and is not selected', (

@@ -49,10 +49,9 @@ class PlanDemo extends StatelessWidget {
   );
 }
 
-/// The income card, then the four Intern starter categories. They appear one
-/// after another, each counting up to its amount while its bar fills to its
-/// share, then the unallocated rest fades in. Every amount is exact on the
-/// finished frame (PRD 6.5).
+/// The income card, then the four With family categories (PRD 6.5). They
+/// appear one after another, each counting up to its amount while its bar
+/// fills to its share. Every amount is exact on the finished frame.
 class _PlanCards extends StatelessWidget {
   const _PlanCards({required this.step});
 
@@ -62,13 +61,9 @@ class _PlanCards extends StatelessWidget {
   /// Row `i` starts at `_firstRow + i * _rowGap` and counts up over
   /// `_countUp` steps; it fades in over the first `_fadeIn` of them.
   static const int _firstRow = 4;
-  static const int _rowGap = 16;
-  static const int _countUp = 22;
+  static const int _rowGap = 20;
+  static const int _countUp = 28;
   static const int _fadeIn = 6;
-
-  /// The Unallocated line fades in last.
-  static const int _leftoverFrom = 76;
-  static const int _leftoverTo = 90;
 
   Widget _row(int index, TourDemoLine line) {
     final from = _firstRow + index * _rowGap;
@@ -87,7 +82,6 @@ class _PlanCards extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final plan = TourDemoData.plan;
-    final leftover = TourSteps.window(step, _leftoverFrom, _leftoverTo);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -107,31 +101,16 @@ class _PlanCards extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: AppSpacing.sm),
+        const SizedBox(height: AppSpacing.md),
         AppCard(
           padding: const EdgeInsets.all(AppSpacing.md),
           child: Column(
             children: [
               for (final (i, line) in plan.indexed) ...[
-                if (i > 0) const SizedBox(height: AppSpacing.md),
+                if (i > 0) const SizedBox(height: AppSpacing.lg),
                 _row(i, line),
               ],
             ],
-          ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Opacity(
-          opacity: leftover / TourSteps.full,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            child: Row(
-              children: [
-                const Expanded(
-                  child: Text('Unallocated', style: AppTextStyles.bodyStrong),
-                ),
-                MoneyText(TourDemoData.unallocated),
-              ],
-            ),
           ),
         ),
       ],

@@ -8,19 +8,21 @@ import '../../../../shared/widgets/cards/choice_tile.dart';
 import '../../../../shared/widgets/display/app_icons.dart';
 import '../providers/onboarding_controller.dart';
 import 'step_heading.dart';
+import 'template_split_bar.dart';
 
 class TemplateStep extends ConsumerWidget {
   const TemplateStep({super.key});
 
   static String _description(StarterTemplate template) => switch (template.id) {
     'fifty_thirty_twenty' => 'Needs 50%, wants 30%, and savings 20%.',
-    'intern' => 'Commute, savings, wants, and family support, paid per day.',
+    'with_family' =>
+      'Needs 50%, family support 20%, wants 15%, and savings 15%.',
     _ => 'Start empty and add your own categories.',
   };
 
   static IconData _icon(StarterTemplate template) => switch (template.id) {
     'fifty_thirty_twenty' => AppIcons.chartPieSlice,
-    'intern' => AppIcons.graduationCap,
+    'with_family' => AppIcons.heart,
     _ => AppIcons.squaresFour,
   };
 
@@ -39,6 +41,9 @@ class TemplateStep extends ConsumerWidget {
             title: template.name,
             description: _description(template),
             icon: _icon(template),
+            footer: template.categories.isEmpty
+                ? null
+                : TemplateSplitBar(categories: template.categories),
             selected: selected.id == template.id,
             onTap: () => controller.selectTemplate(template),
           ),

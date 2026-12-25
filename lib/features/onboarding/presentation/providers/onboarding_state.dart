@@ -46,7 +46,7 @@ abstract class OnboardingState with _$OnboardingState {
     @Default('') String profileName,
     @Default(AppSettings.defaultCurrencyCode) String currencyCode,
     @Default(AppSettings.defaultPeriodStartDay) int periodStartDay,
-    @Default(StarterTemplates.blank) StarterTemplate template,
+    @Default(StarterTemplates.fiftyThirtyTwenty) StarterTemplate template,
     @Default('') String incomeName,
     @Default(PayModel.fixed) PayModel payModel,
     Money? incomeAmount,

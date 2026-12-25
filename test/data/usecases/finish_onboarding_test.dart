@@ -17,6 +17,7 @@ import 'package:trakki/domain/usecases/finish_onboarding.dart';
 import 'package:trakki/domain/validators/input_validators.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../support/intern_template.dart';
 import '../test_harness.dart';
 
 /// Real repository whose ensurePeriod fails after doing its work: the last
@@ -110,7 +111,7 @@ void main() {
     profileName: ' Ana ',
     currencyCode: 'PHP',
     periodStartDay: 3,
-    template: StarterTemplates.intern,
+    template: internTemplate,
     income: IncomeDraft(
       name: 'Internship',
       payModel: PayModel.perDay,
@@ -216,7 +217,7 @@ void main() {
     const badIncome = OnboardingChoices(
       currencyCode: 'USD',
       periodStartDay: 3,
-      template: StarterTemplates.intern,
+      template: internTemplate,
       income: IncomeDraft(
         name: '  ',
         payModel: PayModel.perDay,

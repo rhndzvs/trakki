@@ -68,7 +68,7 @@ abstract final class AppTourSize {
   /// card she looks over. Her paws hang [_pawOverlap] over that edge.
   static const Size peek = Size(110, 88);
   static const double peekBob = 3;
-  static const double peekEdge = 82;
+  static const double peekEdge = 90;
   static const double _pawOverlap = 5;
 
   /// Where the paws end, as a share of the picture's height.

@@ -47,45 +47,47 @@ void main() {
     });
   });
 
-  group('TourDemoData (PRD 6.5 reference case)', () {
-    test('the Intern starter on ₱14,000.00', () {
+  group('TourDemoData', () {
+    test('With family on ₱14,000.00, with nothing left over', () {
       expect(TourDemoData.income, const Money(1400000));
       expect(TourDemoData.plan.map((l) => l.category.name), [
-        'Commute',
-        'Savings',
-        'Wants',
+        'Needs',
         'Family Support',
+        'Wants',
+        'Savings',
       ]);
       expect(TourDemoData.plan.map((l) => l.amount), const [
-        Money(176000),
-        Money(420000),
+        Money(700000),
         Money(280000),
-        Money(420000),
+        Money(210000),
+        Money(210000),
       ]);
       expect(TourDemoData.plan.map((l) => l.shareBasisPoints), [
-        1257,
-        3000,
+        5000,
         2000,
-        3000,
+        1500,
+        1500,
       ]);
-      expect(TourDemoData.allocated, const Money(1296000));
-      expect(TourDemoData.unallocated, const Money(104000));
+      expect(
+        TourDemoData.plan.fold(Money.zero, (sum, l) => sum + l.amount),
+        TourDemoData.income,
+      );
     });
 
     test('icons and colors come from the template', () {
-      final commute = TourDemoData.plan.first.category;
-      expect(commute.iconKey, 'bus');
-      expect(commute.colorKey, 'sky');
-      expect(commute.kind, CategoryKind.rateQuantity);
+      final needs = TourDemoData.plan.first.category;
+      expect(needs.iconKey, 'house');
+      expect(needs.colorKey, 'teal');
+      expect(needs.kind, CategoryKind.spending);
     });
 
-    test('track demo lines: Wants and Savings with the leftover', () {
-      expect(TourDemoData.wants.amount, const Money(280000));
+    test('track demo lines: Wants and Savings', () {
+      expect(TourDemoData.wants.amount, const Money(210000));
       expect(TourDemoData.savings.category.kind, CategoryKind.savings);
-      expect(TourDemoData.savingsTarget, const Money(524000));
+      expect(TourDemoData.savings.amount, const Money(210000));
       expect(
         TourDemoData.wants.amount - TourDemoData.lunch,
-        const Money(245000),
+        const Money(175000),
       );
     });
   });

@@ -11,6 +11,7 @@ import 'package:trakki/domain/templates/starter_templates.dart';
 import 'package:trakki/domain/validators/input_validators.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../support/intern_template.dart';
 import '../test_harness.dart';
 
 void main() {
@@ -78,8 +79,42 @@ void main() {
     expect((await allocationFor('Savings', '2026-11')).value, 2000);
   });
 
-  group('Intern starter', () {
-    setUp(() => applier.apply(StarterTemplates.intern, '2026-11'));
+  test('With family creates Needs, Family Support, Wants, Savings', () async {
+    await applier.apply(StarterTemplates.withFamily, '2026-11');
+
+    final cats = await categories.watchActive().first;
+    expect(cats.map((c) => c.name), [
+      'Needs',
+      'Family Support',
+      'Wants',
+      'Savings',
+    ]);
+    expect(cats.map((c) => c.kind), [
+      CategoryKind.spending,
+      CategoryKind.spending,
+      CategoryKind.spending,
+      CategoryKind.savings,
+    ]);
+    expect(cats.map((c) => c.sortOrder), [0, 1, 2, 3]);
+    expect(cats.map((c) => c.iconKey), [
+      'house',
+      'heart',
+      'shoppingBag',
+      'piggyBank',
+    ]);
+    expect(cats.map((c) => c.colorKey), ['teal', 'peach', 'lilac', 'pink']);
+
+    final list = await allocations.watchForPeriod('2026-11').first;
+    expect(list, hasLength(4));
+    expect(list.every((a) => a.mode == AllocationMode.percent), isTrue);
+    expect((await allocationFor('Needs', '2026-11')).value, 5000);
+    expect((await allocationFor('Family Support', '2026-11')).value, 2000);
+    expect((await allocationFor('Wants', '2026-11')).value, 1500);
+    expect((await allocationFor('Savings', '2026-11')).value, 1500);
+  });
+
+  group('the Intern reference template', () {
+    setUp(() => applier.apply(internTemplate, '2026-11'));
 
     test('creates the four categories with DESIGN.md colors', () async {
       final cats = await categories.watchActive().first;

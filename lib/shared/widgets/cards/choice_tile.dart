@@ -21,6 +21,7 @@ class ChoiceTile extends StatelessWidget {
     this.descriptionSemanticsLabel,
     this.icon,
     this.leading,
+    this.footer,
   }) : assert(icon == null || leading == null, 'Pass an icon or a leading');
 
   final String title;
@@ -32,6 +33,9 @@ class ChoiceTile extends StatelessWidget {
 
   /// Shown on the left when it is not an [icon], such as a flag.
   final Widget? leading;
+
+  /// Shown under the texts and as wide as they can get, such as a small bar.
+  final Widget? footer;
   final bool selected;
   final VoidCallback onTap;
 
@@ -42,6 +46,7 @@ class ChoiceTile extends StatelessWidget {
         ? leading
         : AppIcon(glyph, color: AppColors.primary);
     final subtitle = description;
+    final below = footer;
     return MergeSemantics(
       child: Semantics(
         selected: selected,
@@ -68,6 +73,10 @@ class ChoiceTile extends StatelessWidget {
                         style: AppTextStyles.bodySmall,
                         semanticsLabel: descriptionSemanticsLabel,
                       ),
+                    if (below != null) ...[
+                      const SizedBox(height: AppSpacing.sm),
+                      below,
+                    ],
                   ],
                 ),
               ),

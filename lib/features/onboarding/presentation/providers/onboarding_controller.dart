@@ -6,7 +6,6 @@ import '../../../../data/providers.dart';
 import '../../../../domain/models/app_settings.dart';
 import '../../../../domain/models/income_source.dart';
 import '../../../../domain/templates/starter_template.dart';
-import '../../../../domain/templates/starter_templates.dart';
 import '../../../../domain/usecases/finish_onboarding.dart';
 import 'onboarding_state.dart';
 
@@ -78,20 +77,8 @@ class OnboardingController extends Notifier<OnboardingState> {
     ),
   );
 
-  /// The Intern starter is built around daily pay, so it pre-selects
-  /// Per day. The user can still switch, and tapping the template that is
-  /// already selected keeps their choice.
-  void selectTemplate(StarterTemplate template) {
-    if (template.id == state.template.id) {
-      return;
-    }
-    state = state.copyWith(
-      template: template,
-      payModel: template.id == StarterTemplates.intern.id
-          ? PayModel.perDay
-          : PayModel.fixed,
-    );
-  }
+  void selectTemplate(StarterTemplate template) =>
+      state = state.copyWith(template: template);
 
   void setIncomeName(String name) => state = state.copyWith(incomeName: name);
 

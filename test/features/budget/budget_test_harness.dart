@@ -7,7 +7,6 @@ import 'package:trakki/data/database/app_database.dart';
 import 'package:trakki/data/providers.dart';
 import 'package:trakki/domain/models/income_source.dart';
 import 'package:trakki/domain/templates/starter_template.dart';
-import 'package:trakki/domain/templates/starter_templates.dart';
 import 'package:trakki/domain/usecases/finish_onboarding.dart';
 import 'package:trakki/domain/usecases/income_actions.dart';
 import 'package:trakki/features/budget/presentation/screens/budget_screen.dart';
@@ -16,6 +15,7 @@ import 'package:trakki/shared/widgets/inputs/app_text_field.dart';
 
 import '../../data/test_harness.dart';
 import '../../support/app_test_cleanup.dart';
+import '../../support/intern_template.dart';
 
 // Midday UTC, so the phone's local day is Nov 20, 2026 in any common time
 // zone. With start day 3 that is the period Nov 3 - Dec 2, 2026 (2026-11).
@@ -66,7 +66,7 @@ class BudgetHarness {
   /// Finishes onboarding with start day 3; the template goes into 2026-11.
   Future<void> onboard(
     WidgetTester tester, {
-    StarterTemplate template = StarterTemplates.intern,
+    StarterTemplate template = internTemplate,
     IncomeDraft? income = internship,
   }) => run(
     tester,

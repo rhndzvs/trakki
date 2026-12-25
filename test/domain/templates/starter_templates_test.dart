@@ -5,8 +5,10 @@ import 'package:trakki/domain/models/category_style_keys.dart';
 import 'package:trakki/domain/templates/starter_templates.dart';
 import 'package:trakki/domain/validators/input_validators.dart';
 
+import '../../support/intern_template.dart';
+
 void main() {
-  for (final template in StarterTemplates.all) {
+  for (final template in [...StarterTemplates.all, internTemplate]) {
     group(template.name, () {
       test('uses only registered icon and color keys', () {
         for (final c in template.categories) {
@@ -45,6 +47,37 @@ void main() {
       });
     });
   }
+
+  test('50/30/20, With family, then Blank', () {
+    expect(StarterTemplates.all.map((t) => t.id), [
+      'fifty_thirty_twenty',
+      'with_family',
+      'blank',
+    ]);
+    expect(StarterTemplates.all.map((t) => t.name), [
+      '50/30/20',
+      'With family',
+      'Blank',
+    ]);
+  });
+
+  test('every plan but Blank splits exactly 100% in percents', () {
+    expect(StarterTemplates.blank.categories, isEmpty);
+    for (final template in [
+      StarterTemplates.fiftyThirtyTwenty,
+      StarterTemplates.withFamily,
+    ]) {
+      expect(
+        template.categories.map((c) => c.allocationMode),
+        everyElement(AllocationMode.percent),
+      );
+      expect(
+        template.categories.fold(0, (sum, c) => sum + c.allocationValue),
+        InputValidators.maxBasisPoints,
+        reason: template.name,
+      );
+    }
+  });
 
   test('template ids are unique', () {
     final ids = StarterTemplates.all.map((t) => t.id).toList();

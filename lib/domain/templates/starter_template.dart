@@ -38,7 +38,7 @@ class StarterTemplate {
     required this.categories,
   });
 
-  /// Stable id, for example `intern`. Not a database id.
+  /// Stable id, for example `with_family`. Not a database id.
   final String id;
   final String name;
 

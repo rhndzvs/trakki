@@ -104,7 +104,6 @@ class _TrackCards extends StatelessWidget {
   Widget build(BuildContext context) {
     final wants = TourDemoData.wants;
     final savings = TourDemoData.savings;
-    final target = TourDemoData.savingsTarget;
 
     final spent = TourSteps.money(
       TourDemoData.lunch,
@@ -139,7 +138,7 @@ class _TrackCards extends StatelessWidget {
                 category: savings.category,
                 amount: saved,
                 amountCaption: 'Saved',
-                progressBasisPoints: saved.basisPointsOf(target),
+                progressBasisPoints: saved.basisPointsOf(savings.amount),
               ),
             ],
           ),

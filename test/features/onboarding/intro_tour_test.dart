@@ -171,8 +171,8 @@ void main() {
       await tap(tester, 'Continue');
       await tap(tester, 'Continue');
       await tap(tester, 'Continue');
-      await tester.ensureVisible(find.text('Intern starter'));
-      await tap(tester, 'Intern starter');
+      await tester.ensureVisible(find.text('With family'));
+      await tap(tester, 'With family');
       await tap(tester, 'Continue');
       await tester.enterText(find.byType(TextField).at(0), 'Internship');
       await tester.enterText(find.byType(TextField).at(1), '700');
@@ -183,10 +183,10 @@ void main() {
         () => db.select(db.categoriesTable).get(),
       ))!;
       expect(categories.map((c) => c.name), [
-        'Commute',
-        'Savings',
-        'Wants',
+        'Needs',
         'Family Support',
+        'Wants',
+        'Savings',
       ]);
       final source = (await tester.runAsync(
         () => db.select(db.incomeSourcesTable).get(),
@@ -207,21 +207,19 @@ void main() {
 
       await tap(tester, 'Next');
       expect(tester.binding.transientCallbackCount, 0);
-      for (final amount in [
-        '₱14,000.00',
-        '₱1,760.00',
-        '₱2,800.00',
-        '₱1,040.00',
-      ]) {
+      for (final amount in ['₱14,000.00', '₱7,000.00', '₱2,800.00']) {
         expect(find.text(amount), findsOneWidget, reason: amount);
       }
-      // Savings and Family Support are both 30%.
-      expect(find.text('₱4,200.00'), findsNWidgets(2));
+      // Wants and Savings are both 15%.
+      expect(find.text('₱2,100.00'), findsNWidgets(2));
+      // Every peso has a category, so there is no line for the rest.
+      expect(find.text('Unallocated'), findsNothing);
+      expect(find.text('₱0.00'), findsNothing);
 
       await tap(tester, 'Next');
       expect(tester.binding.transientCallbackCount, 0);
       expect(find.text('On track'), findsOneWidget);
-      expect(find.text('₱2,450.00'), findsOneWidget, reason: 'Wants left');
+      expect(find.text('₱1,750.00'), findsOneWidget, reason: 'Wants left');
       expect(find.text('₱500.00'), findsOneWidget, reason: 'Savings saved');
       expect(find.text('Lunch'), findsOneWidget);
       expect(find.text('-₱350.00'), findsOneWidget);
@@ -250,20 +248,20 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       // Just started: no category has counted up yet.
       expect(find.text(_page2), findsOneWidget);
-      expect(find.text('₱1,760.00'), findsNothing);
-      expect(find.text('₱4,200.00'), findsNothing);
+      expect(find.text('₱7,000.00'), findsNothing);
+      expect(find.text('₱2,100.00'), findsNothing);
 
       // After 3.5 s: the finished, exact amounts.
       await tester.pump(const Duration(milliseconds: 3900));
-      expect(find.text('₱1,760.00'), findsOneWidget);
-      expect(find.text('₱4,200.00'), findsNWidgets(2));
-      expect(find.text('₱1,040.00'), findsOneWidget);
+      expect(find.text('₱7,000.00'), findsOneWidget);
+      expect(find.text('₱2,800.00'), findsOneWidget);
+      expect(find.text('₱2,100.00'), findsNWidgets(2));
 
       // The cards never replay by themselves, but she keeps bobbing.
       final lifts = <double>{};
       for (var i = 0; i < 40; i++) {
         await tester.pump(const Duration(milliseconds: 250));
-        expect(find.text('₱4,200.00'), findsNWidgets(2), reason: 'held');
+        expect(find.text('₱2,100.00'), findsNWidgets(2), reason: 'held');
         lifts.add(
           tester
               .widgetList<TourGuidePeek>(find.byType(TourGuidePeek))
@@ -285,9 +283,9 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
       expect(find.text(_page2), findsOneWidget);
-      expect(find.text('₱4,200.00'), findsNothing, reason: 'replaying');
+      expect(find.text('₱2,100.00'), findsNothing, reason: 'replaying');
       await tester.pump(const Duration(milliseconds: 3600));
-      expect(find.text('₱4,200.00'), findsNWidgets(2));
+      expect(find.text('₱2,100.00'), findsNWidgets(2));
 
       await tester.tap(find.text('Next'));
       await tester.pump();

@@ -5,14 +5,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trakki/app/app.dart';
+import 'package:trakki/app/theme/app_colors.dart';
 import 'package:trakki/app/theme/app_spacing.dart';
 import 'package:trakki/app/theme/app_text_styles.dart';
 import 'package:trakki/data/database/app_database.dart';
 import 'package:trakki/data/providers.dart';
+import 'package:trakki/domain/templates/starter_templates.dart';
 import 'package:trakki/domain/usecases/finish_onboarding.dart';
 import 'package:trakki/features/onboarding/presentation/screens/onboarding_screen.dart';
 import 'package:trakki/features/onboarding/presentation/widgets/setup_progress.dart';
 import 'package:trakki/features/onboarding/presentation/widgets/start_day_grid.dart';
+import 'package:trakki/features/onboarding/presentation/widgets/template_split_bar.dart';
 import 'package:trakki/features/shell/presentation/app_shell.dart';
 import 'package:trakki/shared/widgets/buttons/app_button.dart';
 import 'package:trakki/shared/widgets/buttons/app_icon_button.dart';
@@ -184,17 +187,17 @@ void main() {
     expect(find.text('Starts again every 1st'), findsOneWidget);
     await tap(tester, '3');
     await tap(tester, 'Continue');
-    await tap(tester, 'Intern starter');
+    await tap(tester, 'Blank');
     await tap(tester, 'Continue');
     await tester.enterText(find.byType(TextField).at(0), 'Internship');
     await tester.enterText(find.byType(TextField).at(1), '700');
-    await tap(tester, 'Fixed');
+    await tap(tester, 'Per day');
 
     await backButton(tester);
     expectStep(4);
-    expect(isSelected(tester, 'Intern starter'), isTrue);
-    // Tapping the selected template again keeps the pay model.
-    await tap(tester, 'Intern starter');
+    expect(isSelected(tester, 'Blank'), isTrue);
+    // Another template keeps the pay model.
+    await tap(tester, 'With family');
     await backGesture(tester);
     expectStep(3);
     expect(find.text('Starts again every 3rd'), findsOneWidget);
@@ -215,7 +218,7 @@ void main() {
     expectStep(5);
     expect(fieldText(tester, 0), 'Internship');
     expect(fieldText(tester, 1), startsWith('700'));
-    expect(isSelected(tester, 'Fixed'), isTrue);
+    expect(isSelected(tester, 'Per day'), isTrue);
 
     // Nothing is saved until the last step.
     final before = await settings(tester);
@@ -235,6 +238,97 @@ void main() {
     expect(after?.currencyCode, 'USD');
     expect(after?.periodStartDay, 3);
     expect(after?.onboardingDone, isTrue);
+  });
+
+  testWidgets('step 4: 50/30/20, With family, and Blank, with the first one '
+      'selected', (tester) async {
+    useScreen(tester);
+    await openSetup(tester);
+    await goToStep(tester, 4);
+
+    final tiles = tester.widgetList<ChoiceTile>(find.byType(ChoiceTile));
+    expect(tiles.map((t) => t.title), ['50/30/20', 'With family', 'Blank']);
+    expect(tiles.map((t) => t.selected), [true, false, false]);
+    expect(tiles.map((t) => t.icon), [
+      AppIcons.chartPieSlice,
+      AppIcons.heart,
+      AppIcons.squaresFour,
+    ]);
+  });
+
+  testWidgets('step 4: each bar shows the split, and the text says the same '
+      'percentages', (tester) async {
+    final handle = tester.ensureSemantics();
+    useScreen(tester);
+    await openSetup(tester);
+    await goToStep(tester, 4);
+
+    Finder barOf(String title) => find.descendant(
+      of: find.widgetWithText(ChoiceTile, title),
+      matching: find.byType(TemplateSplitBar),
+    );
+    expect(barOf('Blank'), findsNothing);
+
+    for (final template in [
+      StarterTemplates.fiftyThirtyTwenty,
+      StarterTemplates.withFamily,
+    ]) {
+      final categories = template.categories;
+      final bar = barOf(template.name);
+      final segments = find.descendant(
+        of: bar,
+        matching: find.byType(ColoredBox),
+      );
+      expect(
+        tester.widgetList<ColoredBox>(segments).map((s) => s.color),
+        categories.map((c) => CategoryColors.fromKey(c.colorKey)),
+      );
+      final gaps = AppStroke.thin * (categories.length - 1);
+      final width = tester.getSize(bar).width - gaps;
+      for (final (i, category) in categories.indexed) {
+        expect(
+          tester.getSize(segments.at(i)).width,
+          moreOrLessEquals(
+            width * category.allocationValue / 10000,
+            epsilon: 0.5,
+          ),
+          reason: '${template.name}: ${category.name}',
+        );
+      }
+
+      final description = tester
+          .widget<ChoiceTile>(find.widgetWithText(ChoiceTile, template.name))
+          .description!;
+      for (final category in categories) {
+        expect(
+          description.toLowerCase(),
+          contains(
+            '${category.name.toLowerCase()} '
+            '${category.allocationValue ~/ 100}%',
+          ),
+        );
+      }
+      // Nothing extra for the bar: only the name and the description.
+      expect(
+        tester.getSemantics(find.widgetWithText(ChoiceTile, template.name)),
+        isSemantics(label: '${template.name}\n$description'),
+      );
+    }
+    handle.dispose();
+  });
+
+  testWidgets('no template picks Per day', (tester) async {
+    useScreen(tester);
+    await openSetup(tester);
+    await goToStep(tester, 4);
+
+    for (final template in StarterTemplates.all) {
+      await tap(tester, template.name);
+      await tap(tester, 'Continue');
+      expect(isSelected(tester, 'Fixed'), isTrue, reason: template.name);
+      expect(isSelected(tester, 'Per day'), isFalse, reason: template.name);
+      await backButton(tester);
+    }
   });
 
   testWidgets('Skip drops a name that is too long, and typed income', (

@@ -128,10 +128,12 @@ void main() {
     expect(find.text('What should we call you?'), findsOneWidget);
     await _continue(tester, times: 3);
 
-    await _tap(tester, 'Intern starter');
+    await _tap(tester, 'With family');
     await _tap(tester, 'Continue');
 
-    // Intern pre-selects Per day, so the amount is a daily rate.
+    // No template picks Per day for the user.
+    expect(find.text('Amount each month'), findsOneWidget);
+    await _tap(tester, 'Per day');
     expect(find.text('Daily rate'), findsOneWidget);
     await tester.enterText(find.byType(TextField).at(0), 'Internship');
     await tester.enterText(find.byType(TextField).at(1), '700');

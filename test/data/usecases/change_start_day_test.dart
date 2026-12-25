@@ -9,11 +9,11 @@ import 'package:trakki/domain/models/budget_period.dart';
 import 'package:trakki/domain/models/income_source.dart';
 import 'package:trakki/domain/models/period_income.dart';
 import 'package:trakki/domain/repositories/period_income_repository.dart';
-import 'package:trakki/domain/templates/starter_templates.dart';
 import 'package:trakki/domain/usecases/change_start_day.dart';
 import 'package:trakki/domain/usecases/finish_onboarding.dart';
 import 'package:trakki/domain/usecases/income_actions.dart';
 
+import '../../support/intern_template.dart';
 import '../test_harness.dart';
 
 /// Real repository whose last step fails after doing its work.
@@ -91,7 +91,7 @@ void main() {
         OnboardingChoices(
           currencyCode: 'PHP',
           periodStartDay: day,
-          template: StarterTemplates.intern,
+          template: internTemplate,
           income: income,
         ),
       );

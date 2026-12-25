@@ -116,7 +116,8 @@ lib/
     onboarding/               # presentation/providers: onboarding_controller.dart (steps and the intro tour page,
                               # never saved); widgets: the five setup steps (name_step, currency_step, start_day_step,
                               # template_step, income_step), start_day_grid.dart and budget_month_preview.dart
-                              # (the two parts of start_day_step), setup_progress.dart ("Step 1 of 5"),
+                              # (the two parts of start_day_step), template_split_bar.dart (the bar on
+                              # template_step's cards), setup_progress.dart ("Step 1 of 5"),
                               # onboarding_actions.dart (the pinned buttons), and tour/
                               # (intro_tour, tour_page, tour_controls, tour_playback (the one clock per page),
                               # tour_steps (time to whole steps, integer money), tour_demo_data, tour_demo_frame,
@@ -149,6 +150,7 @@ test/
   support/                    # app_test_cleanup.dart: widget-test tear-downs (AGENTS.md, Testing);
                               # app_fonts.dart: loads the real app font, for tests that check what fits;
                               # fake_backup_file_service.dart: records shares, returns a chosen file text;
+                              # intern_template.dart: the PRD 6.5 reference plan, which the app does not offer;
                               # screen_numbers.dart: every Budget and Home number as text
 drift_schemas/                # one saved schema dump per shipped schema version
 assets/

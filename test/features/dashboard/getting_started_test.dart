@@ -29,6 +29,7 @@ import 'package:trakki/shared/widgets/display/app_list_tile.dart';
 
 import '../../domain/backup/backup_fixtures.dart';
 import '../../support/app_test_cleanup.dart';
+import '../../support/intern_template.dart';
 import '../budget/budget_test_harness.dart';
 
 const _income = 'Add your income';
@@ -134,8 +135,10 @@ void main() {
       (StarterTemplates.blank, internship, {_income}),
       (StarterTemplates.fiftyThirtyTwenty, null, {_plan}),
       (StarterTemplates.fiftyThirtyTwenty, internship, {_income, _plan}),
-      (StarterTemplates.intern, null, {_plan}),
-      (StarterTemplates.intern, internship, {_income, _plan}),
+      (StarterTemplates.withFamily, null, {_plan}),
+      (StarterTemplates.withFamily, internship, {_income, _plan}),
+      (internTemplate, null, {_plan}),
+      (internTemplate, internship, {_income, _plan}),
     ];
     for (final (template, income, done) in cases) {
       final name = '${template.name}, ${income == null ? 'no ' : ''}income';

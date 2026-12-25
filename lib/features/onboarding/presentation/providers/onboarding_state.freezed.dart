@@ -228,7 +228,7 @@ return $default(_that.step,_that.tourPage,_that.profileName,_that.currencyCode,_
 
 
 class _OnboardingState extends OnboardingState {
-  const _OnboardingState({this.step = OnboardingStep.tour, this.tourPage = 0, this.profileName = '', this.currencyCode = AppSettings.defaultCurrencyCode, this.periodStartDay = AppSettings.defaultPeriodStartDay, this.template = StarterTemplates.blank, this.incomeName = '', this.payModel = PayModel.fixed, this.incomeAmount, this.showIncomeErrors = false, this.isSubmitting = false, this.submitFailed = false}): super._();
+  const _OnboardingState({this.step = OnboardingStep.tour, this.tourPage = 0, this.profileName = '', this.currencyCode = AppSettings.defaultCurrencyCode, this.periodStartDay = AppSettings.defaultPeriodStartDay, this.template = StarterTemplates.fiftyThirtyTwenty, this.incomeName = '', this.payModel = PayModel.fixed, this.incomeAmount, this.showIncomeErrors = false, this.isSubmitting = false, this.submitFailed = false}): super._();
   
 
 @override@JsonKey() final  OnboardingStep step;

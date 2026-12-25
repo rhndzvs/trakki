@@ -12,8 +12,8 @@ class TourDemoLine {
     required this.shareBasisPoints,
   });
 
-  /// Built from the Intern starter, so names, icons, and colors match what
-  /// the user gets if they pick that template.
+  /// Built from the With family template, so names, icons, and colors match
+  /// what the user gets if they pick it.
   final Category category;
   final Money amount;
 
@@ -22,8 +22,8 @@ class TourDemoLine {
 }
 
 /// The fixed, illustrative numbers the intro tour shows. Nothing here is the
-/// user's data. The plan follows the PRD 6.5 reference case: the Intern
-/// starter on ₱14,000.00 of income.
+/// user's data. The plan is the With family template (PRD 6.5) on ₱14,000.00
+/// of income, which leaves nothing unallocated.
 abstract final class TourDemoData {
   static const Money income = Money(1400000);
 
@@ -35,7 +35,7 @@ abstract final class TourDemoData {
   static const Money deposit = Money(50000);
 
   static final List<TourDemoLine> plan = [
-    for (final (i, template) in StarterTemplates.intern.categories.indexed)
+    for (final (i, template) in StarterTemplates.withFamily.categories.indexed)
       _line(i, template),
   ];
 
@@ -61,12 +61,6 @@ abstract final class TourDemoData {
     );
   }
 
-  static Money get allocated =>
-      plan.fold(Money.zero, (sum, line) => sum + line.amount);
-
-  /// Income not given to any category.
-  static Money get unallocated => income - allocated;
-
   /// The spending line the track demo logs Lunch in.
   static TourDemoLine get wants => plan.firstWhere(
     (line) =>
@@ -74,10 +68,8 @@ abstract final class TourDemoData {
         line.category.name == 'Wants',
   );
 
-  /// The savings line, with the leftover added to its target (the switch is
-  /// on by default).
+  /// The line the track demo's deposit goes to. Nothing is left over, so its
+  /// amount is the whole savings target.
   static TourDemoLine get savings =>
       plan.firstWhere((line) => line.category.kind == CategoryKind.savings);
-
-  static Money get savingsTarget => savings.amount + unallocated;
 }
