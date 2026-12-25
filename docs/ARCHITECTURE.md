@@ -69,7 +69,7 @@ lib/
       app_spacing.dart        # spacing and radius tokens
       app_elevation.dart      # surface levels and the tab bar shadow
       app_gradients.dart      # the app's only gradient, on Home's Balance card
-      app_motion.dart         # animation duration and curve, and the splash timeline (AppSplashMotion)
+      app_motion.dart         # animation duration and curve, and the tour, "all set" (AppCheerMotion), and splash (AppSplashMotion) timelines
       app_system_bars.dart    # status and navigation bar style (edge to edge)
       app_theme.dart          # builds ThemeData from the tokens
   core/
@@ -114,7 +114,9 @@ lib/
     backup/                   # used by Settings: providers/backup_flow_provider.dart (busy and error
                               # state), widgets/restore_preview_sheet.dart, backup_messages.dart (every line of copy)
     onboarding/               # presentation/providers: onboarding_controller.dart (steps and the intro tour page,
-                              # never saved); widgets: the five setup steps (name_step, currency_step, start_day_step,
+                              # never saved), setup_celebration_provider.dart (see 10); screens: onboarding_screen,
+                              # all_set_screen (/all-set), with widgets/all_set/ (cheer_pose (time to pose),
+                              # cheer_guide (the mascot's layers), confetti); widgets: the five setup steps (name_step, currency_step, start_day_step,
                               # template_step, income_step), start_day_grid.dart and budget_month_preview.dart
                               # (the two parts of start_day_step), template_split_bar.dart (the bar on
                               # template_step's cards), setup_progress.dart ("Step 1 of 5"),
@@ -537,6 +539,7 @@ The wording is shared with Budget: `CategoryTile.statusLabel` and `SummaryCard.o
   - It hides the app with `Visibility` (state kept). `TourPlayback` reads `Visibility.of`, so the intro tour starts only once it can be seen.
   - `TrakkiApp.showSplash` is off by default and only `main` turns it on, so widget tests start on the first screen. `test/features/splash/splash_test.dart` turns it on.
 - **Routing follows the settings stream.** `routerProvider` (in `app/router.dart`) listens to `settingsStreamProvider` and refreshes go_router when `onboarding_done` changes. While settings load, it shows `/startup`. Before onboarding is done, everything goes to `/onboarding`. After that, everything goes to the shell. Screens never navigate after onboarding themselves.
+- **"You're all set!" sits between setup and the shell.** `setupCelebrationProvider` is an in-memory flag that the router also listens to. While it is true and onboarding is done, everything goes to `/all-set`; when it is false, `/all-set` goes to Home. `OnboardingController.finish` raises it *before* the save, because the settings stream can reach the router before the save call returns, and Home would flash first. A failed save lowers it, and so do "Go to Home" and the system back. It is never stored, so a new app start opens Home, and it watches `dataEpochProvider`, so a restore clears it. `AllSetScreen` has one `Ticker` for the mascot and the confetti. It pauses in the background and continues from there; it does not rewind like `TourPlayback`.
 - **Sheets open on the root navigator, not the shell's.** The tab screens live in the `ShellRoute`'s own navigator, inside the frame that draws the Add button and tab bar, so a sheet opened there could not cover them. `AppBottomSheet` uses `useRootNavigator: true` for every sheet. Android's Back closes the sheet first, because go_router pops a route above the shell before the shell's own screens. `test/features/shell/sheets_above_shell_test.dart` checks every sheet.
 - **Multi-repository writes go through a use case and `TransactionRunner`.** `TransactionRunner` is a domain interface, and the data layer runs it as one Drift transaction. Repositories that share the database join it, so a failure anywhere rolls everything back. `FinishOnboarding` works this way and sets `onboarding_done` last.
 - **Today's period gets its income rows once per app start.** `currentPeriodReadyProvider` is a non-auto-disposed `FutureProvider`, started by the shell and never from `build()` logic. It calls `ensurePeriod` for the period containing today.

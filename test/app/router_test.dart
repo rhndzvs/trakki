@@ -36,6 +36,32 @@ void main() {
       );
     });
 
+    test('right after setup, everything goes to the all set screen', () {
+      String? go(String location, {bool? done = true}) => redirectFor(
+        onboardingDone: done,
+        celebrating: true,
+        location: location,
+      );
+      expect(go('/onboarding'), '/all-set');
+      expect(go('/overview'), '/all-set');
+      expect(go('/all-set'), isNull);
+      // The flag is raised before the save, which must not move anything.
+      expect(go('/onboarding', done: false), isNull);
+      expect(go('/startup', done: null), isNull);
+    });
+
+    test('the all set screen goes Home once it is over, and never opens '
+        'before setup is done', () {
+      expect(
+        redirectFor(onboardingDone: true, location: '/all-set'),
+        '/overview',
+      );
+      expect(
+        redirectFor(onboardingDone: false, location: '/all-set'),
+        '/onboarding',
+      );
+    });
+
     test('after onboarding, tabs stay where they are', () {
       for (final location in [
         '/overview',

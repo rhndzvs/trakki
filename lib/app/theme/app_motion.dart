@@ -2,7 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 /// Motion tokens (DESIGN.md section 13). Only progress bars, number changes,
 /// sheets, the start day on setup step 3, the onboarding intro tour
-/// ([AppTourMotion]), and the splash ([AppSplashMotion]) animate.
+/// ([AppTourMotion]), the "You're all set!" screen ([AppCheerMotion]), and
+/// the splash ([AppSplashMotion]) animate.
 abstract final class AppMotion {
   static const Duration duration = Duration(milliseconds: 200);
   static const Curve curve = Curves.easeOutCubic;
@@ -50,6 +51,35 @@ abstract final class AppTourMotion {
   static const double gentleWaveDegrees = 10;
   static const Duration hop = Duration(milliseconds: 350);
   static const int hops = 2;
+}
+
+/// The "You're all set!" screen (DESIGN.md section 10).
+abstract final class AppCheerMotion {
+  /// One jump. It loops while the screen is open.
+  static const Duration cycle = Duration(milliseconds: 900);
+
+  /// The moments of a jump, as shares of [cycle].
+  static const double crouch = 0.12;
+  static const double top = 0.40;
+  static const double land = 0.68;
+  static const double rebound = 0.82;
+
+  /// The left arm's angles on the ground and at the top of the jump.
+  static const double armDown = -8;
+  static const double armUp = 16;
+
+  /// The shadow's width and opacity at the top of the jump.
+  static const double shadowAtTop = 0.6;
+
+  /// The confetti plays once. The last piece leaves its corner by
+  /// [confettiLastStart], pieces climb between the two rise times, and they
+  /// disappear between [confettiFirstEnd] and [confettiEnd].
+  static const Duration confettiLastStart = Duration(milliseconds: 250);
+  static const Duration confettiMinRise = Duration(milliseconds: 600);
+  static const Duration confettiMaxRise = Duration(milliseconds: 1000);
+  static const Duration confettiFirstEnd = Duration(milliseconds: 2400);
+  static const Duration confettiEnd = Duration(milliseconds: 3000);
+  static const Duration confettiFade = Duration(milliseconds: 800);
 }
 
 /// The splash timeline (DESIGN.md section 10). Every time counts from the

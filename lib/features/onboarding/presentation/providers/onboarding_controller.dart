@@ -8,6 +8,7 @@ import '../../../../domain/models/income_source.dart';
 import '../../../../domain/templates/starter_template.dart';
 import '../../../../domain/usecases/finish_onboarding.dart';
 import 'onboarding_state.dart';
+import 'setup_celebration_provider.dart';
 
 /// Holds the onboarding answers until the user taps "Start tracking".
 /// Auto-disposed, so the answers are dropped once the flow closes.
@@ -89,7 +90,8 @@ class OnboardingController extends Notifier<OnboardingState> {
 
   /// Saves everything, or shows what to fix when the income name is too long
   /// or there is no amount above zero. On failure nothing is saved and the
-  /// screen shows an error; on success the router moves to the app by itself.
+  /// screen shows an error; on success the router opens the "You're all
+  /// set!" screen by itself.
   Future<void> finish() async {
     if (state.isSubmitting) {
       return;
@@ -117,10 +119,16 @@ class OnboardingController extends Notifier<OnboardingState> {
         amount: amount,
       ),
     );
+    // Read before the save: this controller can be gone when it returns.
+    final celebration = ref.read(setupCelebrationProvider.notifier)..start();
     try {
-      await ref.read(finishOnboardingProvider).call(choices);
+      final saved = await ref.read(finishOnboardingProvider).call(choices);
+      if (!saved) {
+        celebration.end();
+      }
     } on Object catch (error) {
       debugPrint('Onboarding could not finish: $error');
+      celebration.end();
       if (ref.mounted) {
         state = state.copyWith(isSubmitting: false, submitFailed: true);
       }

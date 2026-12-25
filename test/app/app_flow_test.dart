@@ -138,6 +138,7 @@ void main() {
     await tester.enterText(find.byType(TextField).at(0), 'Internship');
     await tester.enterText(find.byType(TextField).at(1), '700');
     await _tap(tester, 'Start tracking');
+    await _tap(tester, 'Go to Home');
 
     expect(find.byType(AppShell), findsOneWidget);
     expect(find.byType(OnboardingScreen), findsNothing);
@@ -185,6 +186,7 @@ void main() {
     await _continue(tester, times: 4);
     await tester.enterText(find.byType(TextField).at(1), '5000');
     await _tap(tester, 'Start tracking');
+    await _tap(tester, 'Go to Home');
 
     expect(find.byType(AppShell), findsOneWidget);
     expect(find.text('Ana'), findsOneWidget);
@@ -198,6 +200,7 @@ void main() {
     await _continue(tester, times: 4);
     await tester.enterText(find.byType(TextField).at(1), '5000');
     await _tap(tester, 'Start tracking');
+    await _tap(tester, 'Go to Home');
     expect(find.byType(AppShell), findsOneWidget);
 
     await closeApp(tester);

@@ -265,6 +265,7 @@ void main() {
     await tester.enterText(find.byType(TextField).at(0), 'Allowance');
     await tester.enterText(find.byType(TextField).at(1), '5000');
     await tapButton(tester, 'Start tracking');
+    await tapButton(tester, 'Go to Home');
 
     expect(find.byType(AppShell), findsOneWidget);
     expect(find.text('Ben'), findsOneWidget);

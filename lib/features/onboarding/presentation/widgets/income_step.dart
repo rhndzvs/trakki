@@ -13,6 +13,7 @@ import '../../../../shared/widgets/inputs/amount_field.dart';
 import '../../../../shared/widgets/inputs/app_text_field.dart';
 import '../providers/onboarding_controller.dart';
 import '../providers/onboarding_state.dart';
+import 'all_set/cheer_guide.dart';
 import 'step_heading.dart';
 
 class IncomeStep extends ConsumerStatefulWidget {
@@ -28,6 +29,16 @@ class _IncomeStepState extends ConsumerState<IncomeStep> {
 
   final GlobalKey _nameKey = GlobalKey();
   final GlobalKey _amountKey = GlobalKey();
+  bool _precached = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_precached) return;
+    _precached = true;
+    // The next screen's pictures, so they are ready when it opens.
+    CheerGuide.precache(context);
+  }
 
   /// Brings the first field with an error into view. On a small screen, at
   /// large text, or above the keyboard it can be off screen, and the button

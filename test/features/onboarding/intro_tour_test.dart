@@ -177,6 +177,7 @@ void main() {
       await tester.enterText(find.byType(TextField).at(0), 'Internship');
       await tester.enterText(find.byType(TextField).at(1), '700');
       await tap(tester, 'Start tracking');
+      await tap(tester, 'Go to Home');
 
       expect(find.byType(AppShell), findsOneWidget);
       final categories = (await tester.runAsync(

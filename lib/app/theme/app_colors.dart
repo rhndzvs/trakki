@@ -68,3 +68,16 @@ abstract final class CategoryColors {
   /// Falls back to [pink] so a stale or unknown key never crashes a screen.
   static Color fromKey(String key) => byKey[key] ?? pink;
 }
+
+/// The confetti on the "You're all set!" screen (DESIGN.md section 2.5):
+/// mostly pinks, with a gold, a green, and a blue. Decoration only.
+abstract final class ConfettiColors {
+  static const List<Color> all = [
+    AppColors.primary,
+    AppColors.primarySoft,
+    CategoryColors.pink,
+    CategoryColors.gold,
+    CategoryColors.sage,
+    CategoryColors.sky,
+  ];
+}

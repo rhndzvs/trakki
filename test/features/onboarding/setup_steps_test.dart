@@ -234,6 +234,7 @@ void main() {
     );
 
     await tap(tester, 'Start tracking');
+    await tap(tester, 'Go to Home');
     expect(find.byType(AppShell), findsOneWidget);
     final after = await settings(tester);
     expect(after?.profileName, 'Ana');
@@ -350,6 +351,7 @@ void main() {
     await goToStep(tester, 5);
     await tester.enterText(find.byType(TextField).at(1), '5000');
     await tap(tester, 'Start tracking');
+    await tap(tester, 'Go to Home');
 
     expect(find.byType(AppShell), findsOneWidget);
     expect((await settings(tester))?.profileName, isNull);
@@ -368,6 +370,7 @@ void main() {
     await tester.enterText(find.byType(TextField).at(0), '   ');
     await tester.enterText(find.byType(TextField).at(1), '5000');
     await tap(tester, 'Start tracking');
+    await tap(tester, 'Go to Home');
 
     expect(find.byType(AppShell), findsOneWidget);
     final source = (await sources(tester)).single;
@@ -397,6 +400,7 @@ void main() {
     await settleDatabase(tester);
     expect(find.text(_incomeNameTooLong), findsNothing);
     await tap(tester, 'Start tracking');
+    await tap(tester, 'Go to Home');
     expect(find.byType(AppShell), findsOneWidget);
     expect((await sources(tester)).single.name, 'x' * 30);
   });
@@ -432,6 +436,7 @@ void main() {
       await settleDatabase(tester);
       expect(find.text(error), findsNothing);
       await tap(tester, 'Start tracking');
+      await tap(tester, 'Go to Home');
       expect(find.byType(AppShell), findsOneWidget);
       expect((await sources(tester)).single.amountMinor, 70000);
     });

@@ -124,6 +124,24 @@ abstract final class AppSplashSize {
   static const double letterRise = AppSpacing.xxl;
 }
 
+/// Sizes of the "You're all set!" screen (DESIGN.md section 10).
+abstract final class AppCheerSize {
+  /// The mascot's height, and how high she jumps. Both shrink together on a
+  /// small screen.
+  static const double guide = 299;
+  static const double jump = 51;
+
+  /// Room kept above her for the jump and the stretch at its top.
+  static const double jumpRoom = 56;
+
+  static const int confettiCount = 100;
+  static const Size confettiPiece = Size(6, 10);
+  static const double confettiDot = 7;
+
+  /// The confetti spreads over this share of the screen, from the top.
+  static const double confettiArea = 2 / 3;
+}
+
 /// Icon sizes from DESIGN.md section 7. Use only these three.
 abstract final class AppIconSize {
   /// Inside text and dense rows.

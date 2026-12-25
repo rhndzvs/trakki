@@ -7,6 +7,8 @@ import '../features/budget/presentation/screens/budget_screen.dart';
 import '../features/dashboard/presentation/screens/notifications_screen.dart';
 import '../features/dashboard/presentation/screens/overview_screen.dart';
 import '../features/dashboard/presentation/screens/profile_screen.dart';
+import '../features/onboarding/presentation/providers/setup_celebration_provider.dart';
+import '../features/onboarding/presentation/screens/all_set_screen.dart';
 import '../features/onboarding/presentation/screens/onboarding_screen.dart';
 import '../features/settings/presentation/screens/categories_screen.dart';
 import '../features/settings/presentation/screens/income_sources_screen.dart';
@@ -19,21 +21,30 @@ import '../features/transactions/presentation/screens/activity_screen.dart';
 abstract final class AppRoutes {
   static const String startup = '/startup';
   static const String onboarding = '/onboarding';
+  static const String allSet = '/all-set';
   static final String home = AppTab.overview.path;
 }
 
 /// Where to send the user, or null to stay. [onboardingDone] is null while
-/// settings are still loading.
-String? redirectFor({required bool? onboardingDone, required String location}) {
+/// settings are still loading. [celebrating] is true from the moment setup
+/// starts to save until the user leaves the "You're all set!" screen.
+String? redirectFor({
+  required bool? onboardingDone,
+  required String location,
+  bool celebrating = false,
+}) {
   String? goTo(String target) => location == target ? null : target;
 
   return switch (onboardingDone) {
     null => goTo(AppRoutes.startup),
     false => goTo(AppRoutes.onboarding),
-    true =>
-      location == AppRoutes.startup || location == AppRoutes.onboarding
-          ? AppRoutes.home
-          : null,
+    true when celebrating => goTo(AppRoutes.allSet),
+    true => switch (location) {
+      AppRoutes.startup ||
+      AppRoutes.onboarding ||
+      AppRoutes.allSet => AppRoutes.home,
+      _ => null,
+    },
   };
 }
 
@@ -49,7 +60,8 @@ Page<void> _tabPage(GoRouterState state, Widget child) =>
     NoTransitionPage<void>(key: state.pageKey, child: child);
 
 /// The app's router. Redirects follow the live settings, so finishing
-/// onboarding opens the app with no manual navigation.
+/// onboarding opens the "You're all set!" screen, and leaving that opens
+/// Home, with no manual navigation.
 final routerProvider = Provider<GoRouter>((ref) {
   final onboardingDone = ValueNotifier<bool?>(null);
   ref.listen(
@@ -60,12 +72,19 @@ final routerProvider = Provider<GoRouter>((ref) {
         next.value?.onboardingDone ?? onboardingDone.value,
     fireImmediately: true,
   );
+  final celebrating = ValueNotifier<bool>(false);
+  ref.listen(
+    setupCelebrationProvider,
+    (_, next) => celebrating.value = next,
+    fireImmediately: true,
+  );
 
   final router = GoRouter(
     initialLocation: AppRoutes.startup,
-    refreshListenable: onboardingDone,
+    refreshListenable: Listenable.merge([onboardingDone, celebrating]),
     redirect: (context, state) => redirectFor(
       onboardingDone: onboardingDone.value,
+      celebrating: celebrating.value,
       location: state.matchedLocation,
     ),
     routes: [
@@ -78,6 +97,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.onboarding,
         pageBuilder: (context, state) => _page(state, const OnboardingScreen()),
+      ),
+      GoRoute(
+        path: AppRoutes.allSet,
+        // In place, like the setup steps: the button does not move.
+        pageBuilder: (context, state) => _tabPage(state, const AllSetScreen()),
       ),
       ShellRoute(
         // Not `matchedLocation`: that stays on the tab a screen was pushed
@@ -140,6 +164,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.onDispose(() {
     router.dispose();
     onboardingDone.dispose();
+    celebrating.dispose();
   });
   return router;
 });

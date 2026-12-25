@@ -65,6 +65,7 @@ Primary persona: an intern who gets paid per day worked, supports family, commut
 - Back goes to the previous step and keeps every answer. From step 1 it returns to the tour.
 - There is no restore during onboarding. A user with a backup finishes setup first, then restores it in Settings (see 6.10).
 - Nothing is saved before the last step. Finishing is all or nothing: if saving fails, nothing is saved and the user can try again.
+- After a successful save, "You're all set!" shows once: the mascot jumps, confetti plays once, and "Go to Home" (or the system back button) opens Home. There is no way back into setup. It never shows on a later app start or after a restore; closing the app on it opens Home next time. With reduce motion the mascot stands still and there is no confetti.
 - Templates in v1, in this order:
   - **50/30/20:** Needs 50%, Wants 30%, Savings 20%.
   - **With family:** Needs 50%, Family Support 20%, Wants 15%, Savings 15% (see 6.5).

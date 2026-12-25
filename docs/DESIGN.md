@@ -92,6 +92,8 @@ Template defaults (icon key / color key):
 
 Color keys live in `lib/domain/models/category_style_keys.dart` (`CategoryColorKeys`). `CategoryColors` in `app_colors.dart` maps each key to its hex.
 
+**Confetti** (`ConfettiColors`, only on "You're all set!"): `primary`, `primarySoft`, and the category colors `pink`, `gold`, `sage`, and `sky`. Decoration only.
+
 ### 2.6 Dark mode
 
 Not in v1.0. Keep all colors behind tokens so a dark set can be added in v1.1 without touching widgets.
@@ -104,7 +106,7 @@ Defined in `lib/app/theme/app_text_styles.dart`.
 
 | Style | Size / line height | Weight | Use |
 |---|---|---|---|
-| `display` | 28 / 36 | 800 | Hero amount on the dashboard |
+| `display` | 28 / 36 | 800 | Hero amount on the dashboard, and the headline "You're all set!" |
 | `headline` | 20 / 28 | 700 | Screen titles, big KPI numbers |
 | `title` | 16 / 22 | 700 | Card titles, section headers |
 | `body` | 14 / 20 | 400 | Default text, inputs |
@@ -232,7 +234,7 @@ Starter registry (add more as needed): `wallet`, `piggyBank`, `bus`, `car`, `for
 
 **The logo** is a soft pink pig with a dark plum outline, peeking over the word "Trakki" in `primary`. The pictures are finished files: do not redraw, recolor, or edit them.
 - `assets/brand/`: `pig_open`, `pig_happy`, `pig_arms`, and `coin` share one 1152 × 1152 canvas; `peek` and `letter_0` to `letter_5` share one 1200 × 960 canvas. Stack them at the same size and they line up. Only the splash uses them (section 10).
-- The mascot, only in the intro tour (section 10): `guide_shadow`, `guide_base`, `guide_eyes_open`, `guide_eyes_happy`, `guide_mouth_smile`, `guide_mouth_open`, and `guide_arm` share one 1200 × 1360 canvas, stacked in that order. The arm turns around the point 66.7% across and 71.8% down. `guide_peek` is a separate 1200 × 960 picture.
+- The mascot, only in the intro tour and on "You're all set!" (section 10): `guide_shadow`, `guide_base`, `guide_eyes_open`, `guide_eyes_happy`, `guide_mouth_smile`, `guide_mouth_open`, and `guide_arm` share one 1200 × 1360 canvas, stacked in that order. The arm turns around the point 66.7% across and 71.8% down. `guide_peek` is a separate 1200 × 960 picture. `guide_cheer_base`, `guide_cheer_arm_left`, and `guide_cheer_arm_right` are the celebrating mascot, on the same canvas as the standing one.
 - App icon (Android): the pig peeking over a `primary` band, on `primaryContainer`. Android 8 and later use the adaptive icon (`ic_launcher_foreground` over `ic_launcher_background`, cut to the phone's own shape); older versions use `ic_launcher.png`.
 - The `piggyBank` icon is still the one for savings and empty states.
 
@@ -369,6 +371,22 @@ Bottom navigation with four tabs, plus one add button.
    - A new day fades in on the grid and the pages (section 13).
 4. "Pick a starting plan": 50/30/20 (selected, `chartPieSlice`), With family (`heart`), and Blank (`squaresFour`) as `ChoiceTile`s with a short description each. For the first two it states every percentage ("Needs 50%, family support 20%, wants 15%, and savings 15%."). Under it, a `TemplateSplitBar`: 8 dp tall with `radiusFull` ends, one segment per category in its category color, as wide as its percent, with 2 dp (`AppStroke.thin`) between them. It is decorative and skipped by screen readers. Blank has none.
 5. "Add your income": name (hint "Salary", which is also the name saved when it is left blank; nothing says it is optional), pay model (Fixed or Per day, Fixed selected whatever the template), and an `AmountField` labelled "Amount each month" or "Daily rate", which is required. A name over 30 characters shows "Keep the name to 30 characters or fewer." while typing. "Start tracking" can always be tapped, the one exception to Save being disabled until every field is valid, because the error can be off screen. Without an amount above zero it shows "Enter an amount above zero." or "Enter a daily rate above zero." under the field. With either error it saves nothing and scrolls the first one into view on every try. It has a loading state. If saving fails, a `WarningBanner` at the end of the content scrolls into view and says nothing was saved.
+
+**You're all set!** (`AllSetScreen`, `/all-set`). Shown once, right after "Start tracking" saves setup, then Home (PRD 6.1). It loads no data, so it has no empty, loading, or error state. Times are in `AppCheerMotion`, sizes in `AppCheerSize`.
+- The mascot, the headline "You're all set!" (`display`, centered, announced as a heading), and a full-width "Go to Home" in exactly the place of "Start tracking" (a test compares them). No other text. It opens with no page transition.
+- The mascot is 299 dp tall, with `jumpRoom` (56) above her. When space runs out only she shrinks, and her jump with her. Layers, bottom to top: `guide_shadow`, `guide_cheer_base`, `guide_eyes_happy`, `guide_mouth_open`, `guide_cheer_arm_left`, `guide_cheer_arm_right`. They are loaded on setup step 5, so none pops in.
+- She jumps every 900 ms while the screen is open. Points are shares of the picture:
+
+| Part | Turns or scales around | Movement |
+|---|---|---|
+| All but the shadow | 0.5, 0.96 | 12%: x1.08 y0.90. 40%: up 51 dp, x0.95 y1.06. 68%: landed, x1.09 y0.89. 82%: x0.98 y1.02. 0% and 100%: rest |
+| Left arm | 0.353, 0.718 | -8° at 0% and 100%, +16° at 40% |
+| Right arm | 0.647, 0.718 | The left arm, mirrored |
+| Shadow | 0.5, 0.97 | Full at 0% and from 68%; at 40%, 60% wide at 60% opacity |
+
+- Confetti (`Confetti`, a `CustomPainter`) plays once, for 3 s: 100 small rectangles and dots shoot from the two bottom corners of the screen, spread over its upper two thirds, then fall, spin, and fade. It is behind the mascot and the text, and taps pass through it.
+- In the background everything pauses, and it continues on return. Reduce motion: she stands still, with no confetti. Screen readers get only the headline and the button.
+- The layout ignores the keyboard, which may still be closing from step 5, so nothing moves.
 
 **Home** (`OverviewScreen` in the code). The profile circle and a greeting in place of a title. Then the getting-started card, until its steps are done. Then the Balance card, with the only big number on the screen. Then the date range selector, total income on its own row (not with This period), the other KPI cards in a two-column grid, then the four chart cards stacked vertically.
 
@@ -524,10 +542,11 @@ As built (`lib/shared/widgets/charts/`):
 ## 13. Motion
 
 - Duration 200 ms, `Curves.easeOutCubic`. Tokens: `AppMotion` in `app_motion.dart`.
-- Animate progress bars, number changes, and sheet transitions. Nothing else, with three exceptions: the start day on setup step 3 (the selected circle and the two calendar pages fade to the new day, with the same duration and curve), and the splash and the intro tour, both below.
+- Animate progress bars, number changes, and sheet transitions. Nothing else, with four exceptions: the start day on setup step 3 (the selected circle and the two calendar pages fade to the new day, with the same duration and curve), and the splash, the intro tour, and "You're all set!", all below.
 - Respect the system "reduce motion" setting: `AppMotion.durationFor(context)` gives zero when it is on.
 - **The splash plays once per cold start** (section 10): the full animation, about 3.5 s with its fade, until onboarding is done, then a short still logo of 0.8 s. It never loops or replays, and a tap skips it. All its times and curves are in `AppSplashMotion` (`app_motion.dart`). With reduce motion it is a still picture for 0.6 s.
-- **The onboarding intro tour is the one place with looping illustration animations** (section 10). It waits until the splash no longer hides it. Each is built in Flutter code (no animation files or packages) and played by `TourPlayback`: one clock (a `Ticker`) per page, which hands out a `TourClock`. Its step plays the cards once over `AppTourMotion.play` (3.5 s) and then stays at the finished frame. Its elapsed time never ends and moves only the mascot; page 1 repeats every `AppTourMotion.cycle` (5 s). It runs only on the current page and while the app is in the foreground; it stops and rewinds when the page changes, the app goes to the background, or the widget is disposed. With reduce motion on, nothing runs and each page shows its finished frame. Progress becomes a whole step from 0 to 100 (`TourSteps`) before any amount is worked out, so money never passes through a `double` and the finished frame is exact. Charts stay unanimated.
+- **"You're all set!" loops the mascot's jump and plays confetti once** (section 10), built in Flutter code. One clock runs both, only in the foreground; coming back continues it. With reduce motion nothing runs.
+- **The onboarding intro tour is the only other place with looping illustration animations** (section 10). It waits until the splash no longer hides it. Each is built in Flutter code (no animation files or packages) and played by `TourPlayback`: one clock (a `Ticker`) per page, which hands out a `TourClock`. Its step plays the cards once over `AppTourMotion.play` (3.5 s) and then stays at the finished frame. Its elapsed time never ends and moves only the mascot; page 1 repeats every `AppTourMotion.cycle` (5 s). It runs only on the current page and while the app is in the foreground; it stops and rewinds when the page changes, the app goes to the background, or the widget is disposed. With reduce motion on, nothing runs and each page shows its finished frame. Progress becomes a whole step from 0 to 100 (`TourSteps`) before any amount is worked out, so money never passes through a `double` and the finished frame is exact. Charts stay unanimated.
 
 ## 14. Voice and copy
 

@@ -17,7 +17,8 @@ import '../widgets/template_step.dart';
 import '../widgets/tour/intro_tour.dart';
 
 /// First run: the intro tour, then five setup steps with one question each.
-/// When it finishes, the router sees `onboardingDone` and opens the app.
+/// When it finishes, the router sees `onboardingDone` and opens
+/// `AllSetScreen`, then Home.
 class OnboardingScreen extends ConsumerWidget {
   const OnboardingScreen({super.key});
 
