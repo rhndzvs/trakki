@@ -277,9 +277,16 @@ void main() {
     expect(BudgetHarness.fieldText(tester, 'Cost per visit'), '50.00');
     expect(find.text('Visits'), findsOneWidget);
 
+    // Close Parking's sheet (a tap on the scrim), or it covers the Add button.
+    await tester.tapAt(const Offset(20, 20));
+    await h.settle(tester);
+    expect(find.byType(BottomSheet), findsNothing);
+
     // Per-unit categories are never offered for transactions.
     await tester.tap(find.byTooltip('Add transaction'));
     await h.settle(tester);
+    expect(find.text('Add expense'), findsOneWidget);
+    expect(find.widgetWithText(AppChoiceChip, 'Wants'), findsOneWidget);
     expect(find.widgetWithText(AppChoiceChip, 'Parking'), findsNothing);
     await h.close(tester);
   });
