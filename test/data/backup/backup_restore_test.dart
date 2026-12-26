@@ -18,6 +18,7 @@ import 'package:trakki/domain/models/app_theme_mode.dart';
 import 'package:trakki/domain/models/category.dart';
 import 'package:trakki/domain/models/income_source.dart';
 import 'package:trakki/domain/models/transaction.dart';
+import 'package:trakki/domain/models/transfer.dart';
 import 'package:trakki/domain/templates/starter_templates.dart';
 import 'package:trakki/domain/usecases/category_actions.dart';
 import 'package:trakki/domain/usecases/export_transactions_csv.dart';
@@ -101,7 +102,8 @@ class _Env {
   /// source with workdays, a custom commute rate, an archived source, an
   /// archived category with history, a one-off income, a period whose
   /// leftover is not added to savings, a corrected account, an archived
-  /// account, and a deleted transaction.
+  /// account with a transfer into it, a deleted transfer, and a deleted
+  /// transaction.
   Future<void> seedEverything() async {
     await read(finishOnboardingProvider)(
       const OnboardingChoices(
@@ -155,6 +157,17 @@ class _Env {
       newAmount: const Money(480000),
     );
     final closed = await addAccount('Old bank', 100);
+    Future<Transfer> move(int amount) => read(transferActionsProvider).add(
+      TransferDraft(
+        fromId: gcash.id,
+        toId: closed.id,
+        amount: Money(amount),
+        occurredOn: DateTime.utc(2026, 11, 4),
+      ),
+    );
+    await move(1500);
+    final undone = await move(77700);
+    await read(transferActionsProvider).delete(undone.id);
     await read(accountActionsProvider).archive(closed.id);
     await spend(
       'Wants',
@@ -220,6 +233,8 @@ void main() {
       expect(before.categories.where((c) => c.archived), hasLength(1));
       expect(before.accounts.where((a) => a.archived), hasLength(1));
       expect(before.accountCorrections.single.amountMinor, -20000);
+      // The deleted one is not in the file.
+      expect(before.transfers.single.amountMinor, 1500);
       expect(before.transactions.where((t) => t.accountId != null), isNotEmpty);
       expect(before.transactions.where((t) => t.type == 'income'), isNotEmpty);
       expect(
@@ -294,12 +309,23 @@ void main() {
     );
     final old = await target.spend('Wants', 5000, DateTime.utc(2026, 11, 2));
     // In an account, so the old rows also depend on each other.
+    final cash = await target.addAccount('Cash', 9000);
     final gone = await target.spend(
       'Needs',
       7000,
       DateTime.utc(2026, 11, 3),
-      accountId: (await target.addAccount('Cash', 9000)).id,
+      accountId: cash.id,
     );
+    await target
+        .read(transferActionsProvider)
+        .add(
+          TransferDraft(
+            fromId: cash.id,
+            toId: (await target.addAccount('Bank', 0)).id,
+            amount: const Money(100),
+            occurredOn: DateTime.utc(2026, 11, 3),
+          ),
+        );
     await target.read(transactionActionsProvider).delete(gone.id);
     final oldRaw = await target.rawRows();
 
@@ -612,13 +638,17 @@ void main() {
     expect(csv.bytes.take(3), [0xEF, 0xBB, 0xBF], reason: 'UTF-8 BOM');
     final lines = csv.text.split('\r\n');
     // utf8.decode drops the BOM the bytes above start with.
-    expect(lines.first, 'Date,Type,Category,Amount,Note,Account');
+    expect(lines.first, 'Date,Type,Category,Amount,Note,Account,To account');
     // Oldest first; the deleted one is not there; the archived category
     // keeps its name.
-    expect(lines[1], '2026-09-15,expense,Family Support,500.00,,');
+    expect(lines[1], '2026-09-15,expense,Family Support,500.00,,,');
     expect(lines.where((l) => l.contains('Snacks')), hasLength(1));
     expect(lines.where((l) => l.contains('999.00')), isEmpty);
-    expect(csv.text, contains(',"Lunch, ""big""",GCash'));
+    expect(csv.text, contains(',"Lunch, ""big""",GCash,\r\n'));
+    // The archived account keeps its name, and the deleted transfer is out.
+    expect(lines.where((l) => l.contains('transfer')), [
+      '2026-11-04,transfer,,15.00,,GCash,Old bank',
+    ]);
 
     env.files.shareOutcome = ShareOutcome.dismissed;
     expect(await env.read(createBackupProvider)(), ShareOutcome.dismissed);
@@ -632,6 +662,31 @@ void main() {
       CsvExportResult.empty,
     );
     expect(env.files.shared, isEmpty);
+  });
+
+  test('CSV with only a transfer is still shared', () async {
+    final env = _Env();
+    await env.read(settingsRepositoryProvider).get();
+    final from = await env.addAccount('Cash', 100);
+    final to = await env.addAccount('Bank', 0);
+    await env
+        .read(transferActionsProvider)
+        .add(
+          TransferDraft(
+            fromId: from.id,
+            toId: to.id,
+            amount: const Money(100),
+            occurredOn: DateTime.utc(2026, 11, 3),
+          ),
+        );
+    expect(
+      await env.read(exportTransactionsCsvProvider)(),
+      CsvExportResult.shared,
+    );
+    expect(
+      env.files.shared.single.text,
+      endsWith('2026-11-03,transfer,,1.00,,Cash,Bank\r\n'),
+    );
   });
 
   test('5,000 transactions back up and restore within a few seconds', () async {

@@ -12,7 +12,7 @@ import '../../support/fake_backup_file_service.dart';
 import '../test_harness.dart';
 
 /// What the migration tests share. Each one starts from a database file that
-/// the app of that schema version wrote (`test/fixtures/v1`, `v2`, `v3`). Never
+/// the app of that schema version wrote (`test/fixtures/v1` to `v4`). Never
 /// regenerate those files: they stand for the data on users' phones.
 
 typedef Rows = Map<String, List<Map<String, Object?>>>;
@@ -67,19 +67,21 @@ String fixtureText(int version, String name) =>
 /// The tables a database of schema [version] has.
 List<String> tablesOf(int version) => [
   for (final table in BackupTables.all)
-    if (version >= 4 || !_accountTables.contains(table)) table,
+    if (version >= (_addedIn[table] ?? 1)) table,
 ];
 
-const List<String> _accountTables = [
-  BackupTables.accounts,
-  BackupTables.accountCorrections,
-];
+/// The schema version that added each table that is not from version 1.
+const Map<String, int> _addedIn = {
+  BackupTables.accounts: 4,
+  BackupTables.accountCorrections: 4,
+  BackupTables.transfers: 5,
+};
 
-/// Rows from before schema 4 as schema 4 should hold them: no accounts, and
-/// no transaction in one.
+/// Rows from before schema 4 as the app should hold them now: no accounts,
+/// no transfers, and no transaction in an account.
 Rows withoutAccounts(Rows rows) => {
   ...rows,
-  for (final table in _accountTables) table: [],
+  for (final table in _addedIn.keys) table: [],
   'transactions': [
     for (final row in rows['transactions']!) {...row, 'account_id': null},
   ],
@@ -88,7 +90,7 @@ Rows withoutAccounts(Rows rows) => {
 /// The same for the tables of a backup file.
 JsonMap withoutAccountsJson(JsonMap tables) => {
   ...tables,
-  for (final table in _accountTables) table: <Object?>[],
+  for (final table in _addedIn.keys) table: <Object?>[],
   'transactions': [
     for (final row in tables['transactions']! as List)
       {...row as JsonMap, 'account_id': null},

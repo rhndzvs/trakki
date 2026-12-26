@@ -8,18 +8,23 @@ import '../../../../domain/calculators/last_used_account.dart';
 import '../../../../domain/models/account.dart';
 import '../../../../domain/models/budget_period.dart';
 import '../../../../domain/models/transaction.dart';
+import '../../../../domain/models/transfer.dart';
 import '../../../shell/presentation/providers/period_providers.dart';
 
 /// Every account with its amount now. Home's Balance, the Accounts screen,
-/// and the transaction sheet all read this one, so they always agree.
+/// Activity, and the sheets all read this one, so they always agree.
 class AccountsView {
   const AccountsView({
     required this.balances,
     required this.lastUsedId,
     required this.formatter,
+    this.transfers = const [],
   });
 
   final AccountBalances balances;
+
+  /// From every period, newest first. [balances] already counts them.
+  final List<Transfer> transfers;
 
   /// What a new transaction starts with. Null with no active account.
   final String? lastUsedId;
@@ -45,9 +50,15 @@ final _loggedProvider = StreamProvider.autoDispose<List<Transaction>>((ref) {
   return ref.watch(transactionRepositoryProvider).watchWithAccount();
 });
 
+final _transfersProvider = StreamProvider.autoDispose<List<Transfer>>((ref) {
+  ref.watch(dataEpochProvider);
+  return ref.watch(transferRepositoryProvider).watchAll();
+});
+
 /// Opens the streams again after an error.
 void retryAccounts(WidgetRef ref) {
   ref
+    ..invalidate(_transfersProvider)
     ..invalidate(_accountsProvider)
     ..invalidate(_correctionsProvider)
     ..invalidate(_loggedProvider);
@@ -60,7 +71,14 @@ final accountsViewProvider = Provider.autoDispose<AsyncValue<AccountsView>>((
   final accounts = ref.watch(_accountsProvider);
   final corrections = ref.watch(_correctionsProvider);
   final logged = ref.watch(_loggedProvider);
-  final inputs = <AsyncValue<Object?>>[settings, accounts, corrections, logged];
+  final transfers = ref.watch(_transfersProvider);
+  final inputs = <AsyncValue<Object?>>[
+    settings,
+    accounts,
+    corrections,
+    logged,
+    transfers,
+  ];
   for (final input in inputs) {
     if (input.hasError) {
       return AsyncError(input.error!, input.stackTrace ?? StackTrace.current);
@@ -76,11 +94,13 @@ final accountsViewProvider = Provider.autoDispose<AsyncValue<AccountsView>>((
         accounts: accounts.requireValue,
         corrections: corrections.requireValue,
         transactions: logged.requireValue,
+        transfers: transfers.requireValue,
         period: BudgetPeriod.containing(
           ref.watch(todayProvider),
           saved.periodStartDay,
         ),
       ),
+      transfers: transfers.requireValue,
       lastUsedId: LastUsedAccount.idFrom(
         accounts: accounts.requireValue,
         logged: logged.requireValue,

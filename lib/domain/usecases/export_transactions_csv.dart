@@ -11,7 +11,7 @@ enum CsvExportResult {
   shared,
   dismissed,
 
-  /// There are no transactions, so nothing was shared.
+  /// There are no transactions or transfers, so nothing was shared.
   empty,
 }
 
@@ -31,11 +31,12 @@ class ExportTransactionsCsv {
     // The backup read: one consistent read of transactions and category
     // names, with created_at to order same-day rows.
     final document = await _reader.readAll();
-    if (document.transactions.isEmpty) {
+    if (document.transactions.isEmpty && document.transfers.isEmpty) {
       return CsvExportResult.empty;
     }
     final csv = TransactionsCsv.build(
       document.transactions,
+      document.transfers,
       document.categories,
       document.accounts,
     );

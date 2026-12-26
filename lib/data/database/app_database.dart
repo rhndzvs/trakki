@@ -10,6 +10,7 @@ import 'tables/income_sources_table.dart';
 import 'tables/period_budgets_table.dart';
 import 'tables/period_income_table.dart';
 import 'tables/transactions_table.dart';
+import 'tables/transfers_table.dart';
 
 part 'app_database.g.dart';
 
@@ -24,6 +25,7 @@ part 'app_database.g.dart';
     AccountsTable,
     AccountCorrectionsTable,
     TransactionsTable,
+    TransfersTable,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -35,7 +37,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Also written into backups, and used to refuse a backup made by a
   /// newer schema.
-  static const int currentSchemaVersion = 4;
+  static const int currentSchemaVersion = 5;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -65,6 +67,9 @@ class AppDatabase extends _$AppDatabase {
           // Null for every old transaction, so none of them moves an
           // account.
           await m.addColumn(transactionsTable, transactionsTable.accountId);
+        }
+        if (from < 5) {
+          await m.createTable(transfersTable);
         }
         await customStatement('PRAGMA user_version = $to');
       });

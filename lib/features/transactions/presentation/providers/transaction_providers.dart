@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/money/currencies.dart';
 import '../../../../core/money/money_formatter.dart';
-import '../../../../core/utils/date_only.dart';
 import '../../../../data/providers.dart';
 import '../../../../domain/calculators/activity_calculator.dart';
 import '../../../../domain/calculators/period_categories.dart';
@@ -124,14 +123,8 @@ final transactionFormProvider =
       if (inputs.any((input) => !input.hasValue)) {
         return const AsyncLoading();
       }
-      final today = DateOnly.today(ref.watch(clockProvider));
-      var earliest = BudgetPeriod.containing(
-        today,
-        settings.requireValue.periodStartDay,
-      );
-      for (var i = 0; i < SelectedPeriod.maxBack; i++) {
-        earliest = earliest.previous();
-      }
+      // Never null here: the settings are loaded.
+      final (:today, :earliest) = ref.watch(logDatesProvider)!;
       return AsyncData(
         TransactionFormData(
           formatter: MoneyFormatter(
@@ -144,7 +137,7 @@ final transactionFormProvider =
           ],
           lastUsedAccountId: accounts.requireValue.lastUsedId,
           today: today,
-          earliest: earliest.start,
+          earliest: earliest,
         ),
       );
     });
@@ -177,6 +170,7 @@ class ActivityView {
     required this.filter,
     required this.filterCategories,
     required this.categories,
+    required this.accounts,
     required this.formatter,
   });
 
@@ -192,7 +186,13 @@ class ActivityView {
 
   /// Every category, archived included, to show each transaction's.
   final List<Category> categories;
+
+  /// Every account, archived included, to name each transfer's.
+  final List<Account> accounts;
   final MoneyFormatter formatter;
+
+  /// Looked up each time, so a renamed account shows its new name.
+  String accountName(String id) => accounts.firstWhere((a) => a.id == id).name;
 
   Category? categoryOf(Transaction t) {
     for (final c in categories) {
@@ -228,8 +228,14 @@ final activityViewProvider = Provider.autoDispose<AsyncValue<ActivityView>>((
   final settings = ref.watch(settingsStreamProvider);
   final categories = ref.watch(allCategoriesProvider);
   final transactions = ref.watch(_periodTransactionsProvider(period));
+  final accounts = ref.watch(accountsViewProvider);
   final filter = ref.watch(activityFilterProvider);
-  final inputs = <AsyncValue<Object?>>[settings, categories, transactions];
+  final inputs = <AsyncValue<Object?>>[
+    settings,
+    categories,
+    transactions,
+    accounts,
+  ];
   for (final input in inputs) {
     if (input.hasError) {
       return AsyncError(input.error!, input.stackTrace ?? StackTrace.current);
@@ -247,6 +253,10 @@ final activityViewProvider = Provider.autoDispose<AsyncValue<ActivityView>>((
       filter: filter,
       summary: ActivityCalculator.summarize(
         transactions: transactions.requireValue,
+        transfers: [
+          for (final t in accounts.requireValue.transfers)
+            if (period.contains(t.occurredOn)) t,
+        ],
         categories: all,
         filter: filter,
       ),
@@ -256,6 +266,7 @@ final activityViewProvider = Provider.autoDispose<AsyncValue<ActivityView>>((
         transactions: transactions.requireValue,
       ),
       categories: all,
+      accounts: [for (final b in accounts.requireValue.balances.all) b.account],
       formatter: MoneyFormatter(
         symbol: Currencies.byCode(settings.requireValue.currencyCode).symbol,
       ),

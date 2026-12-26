@@ -23,8 +23,10 @@ import '../budget/budget_test_harness.dart';
 void main() {
   late BudgetHarness h;
   late FakeBackupFileService files;
+  late Map<String, int> accounts;
 
   setUp(() {
+    accounts = {};
     h = BudgetHarness();
     files = FakeBackupFileService();
   });
@@ -37,6 +39,9 @@ void main() {
   Future<void> launch(WidgetTester tester) async {
     h.useTallPhone(tester);
     await h.onboard(tester);
+    for (final MapEntry(key: name, value: minor) in accounts.entries) {
+      await h.addAccount(tester, name, minor);
+    }
     final wants = await h.categoryId(tester, 'Wants');
     await h.run(
       tester,
@@ -84,6 +89,7 @@ void main() {
       'Add account',
       false,
     ),
+    'transfer': ('Home', ['₱30.00', 'Transfer'], 'Transfer', false),
     'custom range': ('Insights', ['Custom'], 'Custom range', false),
     'allocation': ('Budget', ['Wants'], 'Wants', true),
     'edit transaction': ('Activity', ['Coffee'], 'Edit expense', true),
@@ -108,6 +114,10 @@ void main() {
       in sheets.entries) {
     testWidgets('the $name sheet covers the Add button and tab bar, and '
         'closes alone', (tester) async {
+      if (name == 'transfer') {
+        // Only with two accounts is there anything to transfer.
+        accounts = {'Cash': 1000, 'GCash': 2000};
+      }
       await launch(tester);
       files.nextPick = encode(fullFile());
       await goTo(tester, tab);

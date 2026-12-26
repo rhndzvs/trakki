@@ -7,15 +7,22 @@ import '../../../../domain/models/category.dart';
 import '../../../../shared/widgets/display/app_icons.dart';
 import '../../../../shared/widgets/inputs/app_choice_chip.dart';
 
-/// One row of single-select filter chips: All, Income, then one per
-/// category (already in sort order). Scrolls sideways when it is wide.
+/// One row of single-select filter chips: All, Income, Transfers when there
+/// are any, then one per category (already in sort order). Scrolls sideways
+/// when it is wide.
 class ActivityFilterBar extends StatelessWidget {
   const ActivityFilterBar({
     required this.selected,
     required this.categories,
     required this.onSelected,
     super.key,
+    this.showTransfers = false,
   });
+
+  static const String transfersLabel = 'Transfers';
+
+  /// Whether the period has a transfer, so the chip finds something.
+  final bool showTransfers;
 
   final ActivityFilter selected;
   final List<Category> categories;
@@ -26,6 +33,8 @@ class ActivityFilterBar extends StatelessWidget {
     final chips = <(String, ActivityFilter, IconData?, Color?)>[
       ('All', const AllActivity(), null, null),
       ('Income', const IncomeActivity(), null, null),
+      if (showTransfers)
+        (transfersLabel, const TransfersActivity(), null, null),
       for (final c in categories)
         (
           c.name,

@@ -397,6 +397,12 @@ abstract final class AppIcons {
     fontPackage: _package,
     matchTextDirection: true,
   );
+  static const IconData arrowsLeftRight = IconData(
+    0xe0a0,
+    fontFamily: _regular,
+    fontPackage: _package,
+    matchTextDirection: true,
+  );
 
   /// Icons for the saved account icon keys ([AccountIconKeys]).
   static const Map<String, IconData> accountByKey = {

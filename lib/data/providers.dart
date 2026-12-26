@@ -16,6 +16,7 @@ import '../domain/repositories/period_income_repository.dart';
 import '../domain/repositories/settings_repository.dart';
 import '../domain/repositories/transaction_repository.dart';
 import '../domain/repositories/transaction_runner.dart';
+import '../domain/repositories/transfer_repository.dart';
 import '../domain/templates/template_applier.dart';
 import '../domain/usecases/account_actions.dart';
 import '../domain/usecases/category_actions.dart';
@@ -28,6 +29,7 @@ import '../domain/usecases/prepare_period.dart';
 import '../domain/usecases/restore_backup.dart';
 import '../domain/usecases/save_allocation.dart';
 import '../domain/usecases/transaction_actions.dart';
+import '../domain/usecases/transfer_actions.dart';
 import 'backup/backup_exporter.dart';
 import 'backup/backup_restorer.dart';
 import 'backup/platform_backup_file_service.dart';
@@ -41,6 +43,7 @@ import 'repositories/local_period_budget_repository.dart';
 import 'repositories/local_period_income_repository.dart';
 import 'repositories/local_settings_repository.dart';
 import 'repositories/local_transaction_repository.dart';
+import 'repositories/local_transfer_repository.dart';
 import 'seed/local_template_applier.dart';
 
 // Lives in data/ because it builds the Drift database. Screens only use the
@@ -83,6 +86,14 @@ final transactionRepositoryProvider = Provider<TransactionRepository>(
 
 final accountRepositoryProvider = Provider<AccountRepository>(
   (ref) => LocalAccountRepository(
+    ref.watch(appDatabaseProvider),
+    clock: ref.watch(clockProvider),
+    uuid: ref.watch(uuidProvider),
+  ),
+);
+
+final transferRepositoryProvider = Provider<TransferRepository>(
+  (ref) => LocalTransferRepository(
     ref.watch(appDatabaseProvider),
     clock: ref.watch(clockProvider),
     uuid: ref.watch(uuidProvider),
@@ -172,6 +183,16 @@ final accountActionsProvider = Provider<AccountActions>(
     transactions: ref.watch(transactionRunnerProvider),
     accounts: ref.watch(accountRepositoryProvider),
     logged: ref.watch(transactionRepositoryProvider),
+    transfers: ref.watch(transferRepositoryProvider),
+    clock: ref.watch(clockProvider),
+  ),
+);
+
+final transferActionsProvider = Provider<TransferActions>(
+  (ref) => TransferActions(
+    transactions: ref.watch(transactionRunnerProvider),
+    transfers: ref.watch(transferRepositoryProvider),
+    accounts: ref.watch(accountRepositoryProvider),
     clock: ref.watch(clockProvider),
   ),
 );

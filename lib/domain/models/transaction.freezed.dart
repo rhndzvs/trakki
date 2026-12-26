@@ -21,7 +21,8 @@ mixin _$Transaction {
  String? get categoryId;/// Optional, income only.
  String? get incomeSourceId;/// The account an expense is paid from or income goes to. Null means it
 /// moves no account. Always null for savings deposits.
- String? get accountId; String? get note;
+ String? get accountId; String? get note;/// When it was saved. Orders the entries of one day in Activity.
+ DateTime? get loggedAt;
 /// Create a copy of Transaction
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -33,20 +34,20 @@ $TransactionCopyWith<Transaction> get copyWith => _$TransactionCopyWithImpl<Tran
 @override
 bool operator ==(Object other) {
   final _this = this as Transaction;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Transaction&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.amount, _this.amount) || other.amount == _this.amount)&&(identical(other.occurredOn, _this.occurredOn) || other.occurredOn == _this.occurredOn)&&(identical(other.categoryId, _this.categoryId) || other.categoryId == _this.categoryId)&&(identical(other.incomeSourceId, _this.incomeSourceId) || other.incomeSourceId == _this.incomeSourceId)&&(identical(other.accountId, _this.accountId) || other.accountId == _this.accountId)&&(identical(other.note, _this.note) || other.note == _this.note));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Transaction&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.amount, _this.amount) || other.amount == _this.amount)&&(identical(other.occurredOn, _this.occurredOn) || other.occurredOn == _this.occurredOn)&&(identical(other.categoryId, _this.categoryId) || other.categoryId == _this.categoryId)&&(identical(other.incomeSourceId, _this.incomeSourceId) || other.incomeSourceId == _this.incomeSourceId)&&(identical(other.accountId, _this.accountId) || other.accountId == _this.accountId)&&(identical(other.note, _this.note) || other.note == _this.note)&&(identical(other.loggedAt, _this.loggedAt) || other.loggedAt == _this.loggedAt));
 }
 
 
 @override
 int get hashCode {
   final _this = this as Transaction;
-  return Object.hash(runtimeType,_this.id,_this.type,_this.amount,_this.occurredOn,_this.categoryId,_this.incomeSourceId,_this.accountId,_this.note);
+  return Object.hash(runtimeType,_this.id,_this.type,_this.amount,_this.occurredOn,_this.categoryId,_this.incomeSourceId,_this.accountId,_this.note,_this.loggedAt);
 }
 
 @override
 String toString() {
   final _this = this as Transaction;
-  return 'Transaction(id: ${_this.id}, type: ${_this.type}, amount: ${_this.amount}, occurredOn: ${_this.occurredOn}, categoryId: ${_this.categoryId}, incomeSourceId: ${_this.incomeSourceId}, accountId: ${_this.accountId}, note: ${_this.note})';
+  return 'Transaction(id: ${_this.id}, type: ${_this.type}, amount: ${_this.amount}, occurredOn: ${_this.occurredOn}, categoryId: ${_this.categoryId}, incomeSourceId: ${_this.incomeSourceId}, accountId: ${_this.accountId}, note: ${_this.note}, loggedAt: ${_this.loggedAt})';
 }
 
 
@@ -57,7 +58,7 @@ abstract mixin class $TransactionCopyWith<$Res>  {
   factory $TransactionCopyWith(Transaction value, $Res Function(Transaction) _then) = _$TransactionCopyWithImpl;
 @useResult
 $Res call({
- String id, TransactionType type, Money amount, DateTime occurredOn, String? categoryId, String? incomeSourceId, String? accountId, String? note
+ String id, TransactionType type, Money amount, DateTime occurredOn, String? categoryId, String? incomeSourceId, String? accountId, String? note, DateTime? loggedAt
 });
 
 
@@ -74,7 +75,7 @@ class _$TransactionCopyWithImpl<$Res>
 
 /// Create a copy of Transaction
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? type = null,Object? amount = null,Object? occurredOn = null,Object? categoryId = freezed,Object? incomeSourceId = freezed,Object? accountId = freezed,Object? note = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? type = null,Object? amount = null,Object? occurredOn = null,Object? categoryId = freezed,Object? incomeSourceId = freezed,Object? accountId = freezed,Object? note = freezed,Object? loggedAt = freezed,}) {
   return _then(Transaction(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
@@ -84,7 +85,8 @@ as DateTime,categoryId: freezed == categoryId ? _self.categoryId : categoryId //
 as String?,incomeSourceId: freezed == incomeSourceId ? _self.incomeSourceId : incomeSourceId // ignore: cast_nullable_to_non_nullable
 as String?,accountId: freezed == accountId ? _self.accountId : accountId // ignore: cast_nullable_to_non_nullable
 as String?,note: freezed == note ? _self.note : note // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,loggedAt: freezed == loggedAt ? _self.loggedAt : loggedAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,
   ));
 }
 
@@ -169,10 +171,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  TransactionType type,  Money amount,  DateTime occurredOn,  String? categoryId,  String? incomeSourceId,  String? accountId,  String? note)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  TransactionType type,  Money amount,  DateTime occurredOn,  String? categoryId,  String? incomeSourceId,  String? accountId,  String? note,  DateTime? loggedAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Transaction() when $default != null:
-return $default(_that.id,_that.type,_that.amount,_that.occurredOn,_that.categoryId,_that.incomeSourceId,_that.accountId,_that.note);case _:
+return $default(_that.id,_that.type,_that.amount,_that.occurredOn,_that.categoryId,_that.incomeSourceId,_that.accountId,_that.note,_that.loggedAt);case _:
   return orElse();
 
 }
@@ -190,10 +192,10 @@ return $default(_that.id,_that.type,_that.amount,_that.occurredOn,_that.category
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  TransactionType type,  Money amount,  DateTime occurredOn,  String? categoryId,  String? incomeSourceId,  String? accountId,  String? note)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  TransactionType type,  Money amount,  DateTime occurredOn,  String? categoryId,  String? incomeSourceId,  String? accountId,  String? note,  DateTime? loggedAt)  $default,) {final _that = this;
 switch (_that) {
 case _Transaction():
-return $default(_that.id,_that.type,_that.amount,_that.occurredOn,_that.categoryId,_that.incomeSourceId,_that.accountId,_that.note);case _:
+return $default(_that.id,_that.type,_that.amount,_that.occurredOn,_that.categoryId,_that.incomeSourceId,_that.accountId,_that.note,_that.loggedAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -210,10 +212,10 @@ return $default(_that.id,_that.type,_that.amount,_that.occurredOn,_that.category
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  TransactionType type,  Money amount,  DateTime occurredOn,  String? categoryId,  String? incomeSourceId,  String? accountId,  String? note)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  TransactionType type,  Money amount,  DateTime occurredOn,  String? categoryId,  String? incomeSourceId,  String? accountId,  String? note,  DateTime? loggedAt)?  $default,) {final _that = this;
 switch (_that) {
 case _Transaction() when $default != null:
-return $default(_that.id,_that.type,_that.amount,_that.occurredOn,_that.categoryId,_that.incomeSourceId,_that.accountId,_that.note);case _:
+return $default(_that.id,_that.type,_that.amount,_that.occurredOn,_that.categoryId,_that.incomeSourceId,_that.accountId,_that.note,_that.loggedAt);case _:
   return null;
 
 }
@@ -225,7 +227,7 @@ return $default(_that.id,_that.type,_that.amount,_that.occurredOn,_that.category
 
 
 class _Transaction implements Transaction {
-  const _Transaction({required this.id, required this.type, required this.amount, required this.occurredOn, this.categoryId, this.incomeSourceId, this.accountId, this.note});
+  const _Transaction({required this.id, required this.type, required this.amount, required this.occurredOn, this.categoryId, this.incomeSourceId, this.accountId, this.note, this.loggedAt});
   
 
 @override final  String id;
@@ -242,6 +244,8 @@ class _Transaction implements Transaction {
 /// moves no account. Always null for savings deposits.
 @override final  String? accountId;
 @override final  String? note;
+/// When it was saved. Orders the entries of one day in Activity.
+@override final  DateTime? loggedAt;
 
 /// Create a copy of Transaction
 /// with the given fields replaced by the non-null parameter values.
@@ -253,18 +257,18 @@ _$TransactionCopyWith<_Transaction> get copyWith => __$TransactionCopyWithImpl<_
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Transaction&&(identical(other.id, id) || other.id == id)&&(identical(other.type, type) || other.type == type)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.occurredOn, occurredOn) || other.occurredOn == occurredOn)&&(identical(other.categoryId, categoryId) || other.categoryId == categoryId)&&(identical(other.incomeSourceId, incomeSourceId) || other.incomeSourceId == incomeSourceId)&&(identical(other.accountId, accountId) || other.accountId == accountId)&&(identical(other.note, note) || other.note == note));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Transaction&&(identical(other.id, id) || other.id == id)&&(identical(other.type, type) || other.type == type)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.occurredOn, occurredOn) || other.occurredOn == occurredOn)&&(identical(other.categoryId, categoryId) || other.categoryId == categoryId)&&(identical(other.incomeSourceId, incomeSourceId) || other.incomeSourceId == incomeSourceId)&&(identical(other.accountId, accountId) || other.accountId == accountId)&&(identical(other.note, note) || other.note == note)&&(identical(other.loggedAt, loggedAt) || other.loggedAt == loggedAt));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,type,amount,occurredOn,categoryId,incomeSourceId,accountId,note);
+    return Object.hash(runtimeType,id,type,amount,occurredOn,categoryId,incomeSourceId,accountId,note,loggedAt);
 }
 
 @override
 String toString() {
-    return 'Transaction(id: $id, type: $type, amount: $amount, occurredOn: $occurredOn, categoryId: $categoryId, incomeSourceId: $incomeSourceId, accountId: $accountId, note: $note)';
+    return 'Transaction(id: $id, type: $type, amount: $amount, occurredOn: $occurredOn, categoryId: $categoryId, incomeSourceId: $incomeSourceId, accountId: $accountId, note: $note, loggedAt: $loggedAt)';
 }
 
 
@@ -275,7 +279,7 @@ abstract mixin class _$TransactionCopyWith<$Res> implements $TransactionCopyWith
   factory _$TransactionCopyWith(_Transaction value, $Res Function(_Transaction) _then) = __$TransactionCopyWithImpl;
 @override @useResult
 $Res call({
- String id, TransactionType type, Money amount, DateTime occurredOn, String? categoryId, String? incomeSourceId, String? accountId, String? note
+ String id, TransactionType type, Money amount, DateTime occurredOn, String? categoryId, String? incomeSourceId, String? accountId, String? note, DateTime? loggedAt
 });
 
 
@@ -292,7 +296,7 @@ class __$TransactionCopyWithImpl<$Res>
 
 /// Create a copy of Transaction
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? type = null,Object? amount = null,Object? occurredOn = null,Object? categoryId = freezed,Object? incomeSourceId = freezed,Object? accountId = freezed,Object? note = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? type = null,Object? amount = null,Object? occurredOn = null,Object? categoryId = freezed,Object? incomeSourceId = freezed,Object? accountId = freezed,Object? note = freezed,Object? loggedAt = freezed,}) {
   return _then(_Transaction(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
@@ -302,7 +306,8 @@ as DateTime,categoryId: freezed == categoryId ? _self.categoryId : categoryId //
 as String?,incomeSourceId: freezed == incomeSourceId ? _self.incomeSourceId : incomeSourceId // ignore: cast_nullable_to_non_nullable
 as String?,accountId: freezed == accountId ? _self.accountId : accountId // ignore: cast_nullable_to_non_nullable
 as String?,note: freezed == note ? _self.note : note // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,loggedAt: freezed == loggedAt ? _self.loggedAt : loggedAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,
   ));
 }
 

@@ -28,6 +28,7 @@ class BackupRestorer implements BackupWriter {
   Future<void> replaceAll(BackupDocument d) => _db.transaction(() async {
     // Children first, so no foreign key ever points at a deleted row.
     for (final table in <TableInfo<Table, Object?>>[
+      _db.transfersTable,
       _db.transactionsTable,
       _db.accountCorrectionsTable,
       _db.accountsTable,
@@ -163,6 +164,18 @@ class BackupRestorer implements BackupWriter {
           accountId: Value(r.accountId),
           occurredOn: r.occurredOn,
           note: Value(r.note),
+        ),
+    ]);
+    await _insert(_db.transfersTable, BackupTables.transfers, [
+      for (final r in d.transfers)
+        TransfersTableCompanion.insert(
+          id: r.id,
+          createdAt: r.createdAt,
+          updatedAt: r.updatedAt,
+          fromAccountId: r.fromAccountId,
+          toAccountId: r.toAccountId,
+          amountMinor: r.amountMinor,
+          occurredOn: r.occurredOn,
         ),
     ]);
   });

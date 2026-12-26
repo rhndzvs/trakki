@@ -7,6 +7,7 @@ import 'package:trakki/domain/models/income_source.dart';
 import 'package:trakki/domain/models/period_budget.dart';
 import 'package:trakki/domain/models/period_income.dart';
 import 'package:trakki/domain/models/transaction.dart';
+import 'package:trakki/domain/models/transfer.dart';
 
 /// Small builders so each test only states what it cares about.
 
@@ -124,6 +125,21 @@ Transaction income(int minor, DateTime on, {String? accountId}) => Transaction(
   amount: Money(minor),
   occurredOn: on,
   accountId: accountId,
+);
+
+Transfer transfer(
+  String from,
+  String to,
+  int minor,
+  DateTime on, {
+  DateTime? loggedAt,
+}) => Transfer(
+  id: 'm${_txCount++}',
+  fromAccountId: from,
+  toAccountId: to,
+  amount: Money(minor),
+  occurredOn: on,
+  loggedAt: loggedAt,
 );
 
 Account account(String id, int openingMinor, {bool archived = false}) =>

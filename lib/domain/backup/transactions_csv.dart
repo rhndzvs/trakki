@@ -11,14 +11,19 @@ abstract final class TransactionsCsv {
   /// RFC 4180 line ending.
   static const String lineEnd = '\r\n';
 
+  /// The Type of a transfer's row.
+  static const String transferType = 'transfer';
+
   static const List<String> header = [
     'Date',
     'Type',
     'Category',
     'Amount',
     'Note',
-    // Last, so the columns of spreadsheets already in use never move.
+    // New columns go last, so the columns of spreadsheets already in use
+    // never move.
     'Account',
+    'To account',
   ];
 
   /// A spreadsheet runs a cell that starts with one of these as a formula,
@@ -26,49 +31,85 @@ abstract final class TransactionsCsv {
   /// return are on the list too (OWASP, CSV injection).
   static const Set<String> _formulaStarts = {'=', '+', '-', '@', '\t', '\r'};
 
-  /// All [transactions], oldest first (by date, then by when they were
-  /// logged, then by id so the order is total and never depends on the
-  /// input order). [categories] and [accounts] give the names; archived ones
-  /// keep theirs.
+  /// All [transactions] and [transfers], oldest first (by date, then by when
+  /// they were logged, then by id so the order is total and never depends on
+  /// the input order). [categories] and [accounts] give the names; archived
+  /// ones keep theirs.
   static String build(
     List<BackupTransaction> transactions,
+    List<BackupTransfer> transfers,
     List<BackupCategory> categories,
     List<BackupAccount> accounts,
   ) {
     final names = {for (final c in categories) c.id: c.name};
     final accountNames = {for (final a in accounts) a.id: a.name};
-    final sorted = [...transactions]
-      ..sort((a, b) {
-        final byDate = a.occurredOn.compareTo(b.occurredOn);
-        if (byDate != 0) {
-          return byDate;
-        }
-        final byLogged = a.createdAt.compareTo(b.createdAt);
-        return byLogged != 0 ? byLogged : a.id.compareTo(b.id);
-      });
+    final lines =
+        [
+          for (final t in transactions)
+            (
+              date: t.occurredOn,
+              row: t as BackupRow,
+              cells: _cells(
+                date: t.occurredOn,
+                type: t.type,
+                category: names[t.categoryId],
+                amount: t.amountMinor,
+                note: t.note,
+                account: accountNames[t.accountId],
+              ),
+            ),
+          for (final t in transfers)
+            (
+              date: t.occurredOn,
+              row: t as BackupRow,
+              cells: _cells(
+                date: t.occurredOn,
+                type: transferType,
+                amount: t.amountMinor,
+                account: accountNames[t.fromAccountId],
+                toAccount: accountNames[t.toAccountId],
+              ),
+            ),
+        ]..sort((a, b) {
+          final byDate = a.date.compareTo(b.date);
+          if (byDate != 0) {
+            return byDate;
+          }
+          final byLogged = a.row.createdAt.compareTo(b.row.createdAt);
+          return byLogged != 0 ? byLogged : a.row.id.compareTo(b.row.id);
+        });
     final buffer = StringBuffer(bom)
       ..write(header.join(','))
       ..write(lineEnd);
-    for (final t in sorted) {
-      final category = t.categoryId == null ? '' : names[t.categoryId] ?? '';
+    for (final line in lines) {
       buffer
-        ..write(
-          [
-            // Date, type, and amount are never guarded: they are made by the
-            // app, never typed by the user, and a guard would turn a
-            // negative amount into text.
-            _quote(t.occurredOn),
-            _quote(t.type),
-            _quote(_guard(category)),
-            _quote(MoneyFormatter.plain(Money(t.amountMinor))),
-            _quote(_guard(t.note ?? '')),
-            _quote(_guard(accountNames[t.accountId] ?? '')),
-          ].join(','),
-        )
+        ..write(line.cells)
         ..write(lineEnd);
     }
     return buffer.toString();
   }
+
+  /// One line, in the order of [header].
+  static String _cells({
+    required String date,
+    required String type,
+    required int amount,
+    String? category,
+    String? note,
+    String? account,
+    String? toAccount,
+  }) => [
+    // Date, type, and amount are never guarded: they are made by the app,
+    // never typed by the user, and a guard would turn a negative amount into
+    // text.
+    _quote(date),
+    _quote(type),
+    _quote(_guard(category ?? '')),
+    _quote(MoneyFormatter.plain(Money(amount))),
+    _quote(_guard(note ?? '')),
+    _quote(_guard(account ?? '')),
+    _quote(_guard(toAccount ?? '')),
+  ].join(',');
 
   static String _guard(String text) =>
       text.isNotEmpty && _formulaStarts.contains(text[0]) ? "'$text" : text;

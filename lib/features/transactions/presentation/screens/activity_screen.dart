@@ -13,8 +13,8 @@ import '../providers/transaction_providers.dart';
 import '../widgets/activity_filter_bar.dart';
 import '../widgets/activity_list.dart';
 
-/// The viewed period's transactions, grouped by day. Shares the period
-/// with the Budget tab, so both always show the same one.
+/// The viewed period's transactions and transfers, grouped by day. Shares
+/// the period with the Budget tab, so both always show the same one.
 class ActivityScreen extends ConsumerWidget {
   const ActivityScreen({super.key});
 
@@ -90,6 +90,7 @@ class _Content extends ConsumerWidget {
         ActivityFilterBar(
           selected: view.filter,
           categories: view.filterCategories,
+          showTransfers: summary.hasTransfers,
           onSelected: notifier.select,
         ),
         const SizedBox(height: AppSpacing.sm),

@@ -32,6 +32,7 @@ void _refusedAfter(void Function(JsonMap file) change, BackupProblem problem) {
 JsonMap _withoutAccounts(JsonMap file) {
   rowsIn(file, 'accounts').clear();
   rowsIn(file, 'account_corrections').clear();
+  rowsIn(file, 'transfers').clear();
   for (final row in rowsIn(file, 'transactions')) {
     row['account_id'] = null;
   }
@@ -218,7 +219,7 @@ void main() {
 
       final doc = (_parse(encode(file)) as BackupValid).document;
 
-      expect(doc.schemaVersion, 4);
+      expect(doc.schemaVersion, 5);
       expect(doc.settings.profileName, isNull);
       final expected = _withoutAccounts(fullFile());
       rowsIn(expected, 'app_settings').first
@@ -233,7 +234,7 @@ void main() {
 
       final doc = (_parse(encode(file)) as BackupValid).document;
 
-      expect(doc.schemaVersion, 4);
+      expect(doc.schemaVersion, 5);
       final expected = _withoutAccounts(fullFile());
       rowsIn(expected, 'app_settings').first['theme_mode'] = 'system';
       expect(doc.toJson(), expected);
@@ -243,15 +244,28 @@ void main() {
       final file = fullFile()..['schemaVersion'] = 3;
       (file['tables']! as JsonMap)
         ..remove('accounts')
-        ..remove('account_corrections');
+        ..remove('account_corrections')
+        ..remove('transfers');
       for (final row in rowsIn(file, 'transactions')) {
         row.remove('account_id');
       }
 
       final doc = (_parse(encode(file)) as BackupValid).document;
 
-      expect(doc.schemaVersion, 4);
+      expect(doc.schemaVersion, 5);
       expect(doc.toJson(), _withoutAccounts(fullFile()));
+    });
+
+    test('a schema 4 file gets no transfers, and loses nothing', () {
+      final file = fullFile()..['schemaVersion'] = 4;
+      (file['tables']! as JsonMap).remove('transfers');
+
+      final doc = (_parse(encode(file)) as BackupValid).document;
+
+      expect(doc.schemaVersion, 5);
+      final expected = fullFile();
+      rowsIn(expected, 'transfers').clear();
+      expect(doc.toJson(), expected);
     });
 
     test('a broken schema 1 file is still refused, not a crash', () {
@@ -426,6 +440,28 @@ void main() {
       ]) {
         _refusedAfter((f) => rowsIn(f, table).first[column] = value, problem);
       }
+    });
+
+    test('transfers the app could not have saved', () {
+      for (final (column, value, problem) in [
+        ('amount_minor', 0, BackupProblem.badValue),
+        ('amount_minor', -1, BackupProblem.badValue),
+        ('occurred_on', '2026-02-30', BackupProblem.badValue),
+        ('from_account_id', 'gone', BackupProblem.missingReference),
+        ('to_account_id', 'gone', BackupProblem.missingReference),
+        // The From account.
+        ('to_account_id', 'ac-1', BackupProblem.badValue),
+        ('to_account_id', null, BackupProblem.badField),
+      ]) {
+        _refusedAfter(
+          (f) => rowsIn(f, 'transfers').first[column] = value,
+          problem,
+        );
+      }
+      _refusedAfter(
+        (f) => rowsIn(f, 'transfers').add(transferRow()),
+        BackupProblem.duplicateId,
+      );
     });
 
     test('a savings deposit in an account', () {

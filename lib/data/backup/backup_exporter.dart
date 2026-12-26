@@ -156,6 +156,18 @@ class BackupExporter implements BackupReader {
             note: r.note,
           ),
       ],
+      transfers: [
+        for (final r in await _live(_db.transfersTable))
+          BackupTransfer(
+            id: r.id,
+            createdAt: r.createdAt,
+            updatedAt: r.updatedAt,
+            fromAccountId: r.fromAccountId,
+            toAccountId: r.toAccountId,
+            amountMinor: r.amountMinor,
+            occurredOn: r.occurredOn,
+          ),
+      ],
     );
   });
 }

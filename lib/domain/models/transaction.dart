@@ -29,5 +29,8 @@ abstract class Transaction with _$Transaction {
     /// moves no account. Always null for savings deposits.
     String? accountId,
     String? note,
+
+    /// When it was saved. Orders the entries of one day in Activity.
+    DateTime? loggedAt,
   }) = _Transaction;
 }

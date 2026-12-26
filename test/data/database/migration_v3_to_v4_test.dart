@@ -76,6 +76,7 @@ void main() {
             .read(transactionRepositoryProvider)
             .watchInRange(DateTime.utc(2000), DateTime.utc(2100))
             .first,
+        transfers: const [],
         period: BudgetPeriod.fromKey('2026-11', 3),
       );
       expect(balances.total, const Money(123456));

@@ -105,10 +105,18 @@ JsonMap incomeRow({String id = 'tx-2'}) => {
   'account_id': null,
 };
 
+JsonMap transferRow({String id = 'tr-1'}) => {
+  ..._base(id),
+  'from_account_id': 'ac-1',
+  'to_account_id': 'ac-2',
+  'amount_minor': 20000,
+  'occurred_on': '2026-11-08',
+};
+
 JsonMap _file(Map<String, List<JsonMap>> tables) => {
   'format': 'trakki-backup',
   'formatVersion': 1,
-  'schemaVersion': 4,
+  'schemaVersion': 5,
   'appVersion': '1.0.0+1',
   'exportedAt': '2026-11-20T12:00:00.000Z',
   'tables': tables,
@@ -125,6 +133,7 @@ JsonMap minimalFile() => _file({
   'accounts': [],
   'account_corrections': [],
   'transactions': [],
+  'transfers': [],
 });
 
 /// A row in every table, with every reference in place: a valid file.
@@ -135,9 +144,10 @@ JsonMap fullFile() => _file({
   'categories': [categoryRow()],
   'period_budgets': [budgetRow()],
   'allocations': [allocationRow()],
-  'accounts': [accountRow()],
+  'accounts': [accountRow(), accountRow(id: 'ac-2')],
   'account_corrections': [correctionRow()],
   'transactions': [expenseRow(), incomeRow()],
+  'transfers': [transferRow()],
 });
 
 /// The rows of [table] in a file, to change in place.

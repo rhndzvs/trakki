@@ -5,7 +5,6 @@ import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/money/money.dart';
 import '../../../../data/providers.dart';
-import '../../../../domain/models/account.dart';
 import '../../../../domain/models/category.dart';
 import '../../../../domain/models/transaction.dart';
 import '../../../../domain/usecases/transaction_actions.dart';
@@ -15,6 +14,7 @@ import '../../../../shared/widgets/display/app_icons.dart';
 import '../../../../shared/widgets/feedback/app_snackbar.dart';
 import '../../../../shared/widgets/feedback/empty_state.dart';
 import '../../../../shared/widgets/feedback/warning_banner.dart';
+import '../../../../shared/widgets/inputs/account_picker.dart';
 import '../../../../shared/widgets/inputs/amount_field.dart';
 import '../../../../shared/widgets/inputs/app_choice_chip.dart';
 import '../../../../shared/widgets/inputs/app_segmented_control.dart';
@@ -52,9 +52,6 @@ class TransactionSheet extends ConsumerStatefulWidget {
   static const String paidFromLabel = 'Paid from';
   static const String goesToLabel = 'Goes to';
 
-  /// The last account choice: the transaction moves no account.
-  static const String noAccountLabel = 'None';
-
   static const String noCategoriesMessage =
       'No categories to spend from yet. Add one in Settings.';
 
@@ -69,8 +66,7 @@ class TransactionSheet extends ConsumerStatefulWidget {
     TransactionValidationError.archivedCategory => 'Choose another category.',
     TransactionValidationError.accountNotFound ||
     TransactionValidationError.archivedAccount => 'Choose another account.',
-    TransactionValidationError.savingsHasAccount =>
-      'Savings has no account.',
+    TransactionValidationError.savingsHasAccount => 'Savings has no account.',
     TransactionValidationError.futureDate => 'Pick today or an earlier day.',
     TransactionValidationError.noteTooLong =>
       'Keep the note to ${TransactionValidator.maxNoteLength} '
@@ -259,13 +255,15 @@ class _TransactionSheetState extends ConsumerState<TransactionSheet> {
         ],
         if (accounts.isNotEmpty && !_isSavings(data)) ...[
           const SizedBox(height: AppSpacing.lg),
-          _AccountPicker(
+          AccountPicker(
             label: _isIncome
                 ? TransactionSheet.goesToLabel
                 : TransactionSheet.paidFromLabel,
             choices: accounts,
             selectedId: _accountId(data),
             onSelected: (id) => setState(() => _pickedAccount = (id: id)),
+            // The transaction moves no account.
+            onNone: () => setState(() => _pickedAccount = (id: null)),
           ),
         ],
         const SizedBox(height: AppSpacing.lg),
@@ -367,50 +365,6 @@ class _TransactionSheetState extends ConsumerState<TransactionSheet> {
       ],
     );
   }
-}
-
-/// The account chips, with "None" last.
-class _AccountPicker extends StatelessWidget {
-  const _AccountPicker({
-    required this.label,
-    required this.choices,
-    required this.selectedId,
-    required this.onSelected,
-  });
-
-  final String label;
-  final List<Account> choices;
-  final String? selectedId;
-  final ValueChanged<String?> onSelected;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Text(label, style: context.textStyles.label),
-      const SizedBox(height: AppSpacing.xs),
-      Wrap(
-        spacing: AppSpacing.sm,
-        runSpacing: AppSpacing.sm,
-        children: [
-          for (final account in choices)
-            AppChoiceChip(
-              label: account.name,
-              selected: account.id == selectedId,
-              icon: AppIcons.forAccountKey(account.iconKey),
-              iconColor: context.colors.accent,
-              onSelected: () => onSelected(account.id),
-            ),
-          AppChoiceChip(
-            label: TransactionSheet.noAccountLabel,
-            selected: selectedId == null,
-            onSelected: () => onSelected(null),
-          ),
-        ],
-      ),
-    ],
-  );
 }
 
 /// The category chips for an expense, or a message when there are none.

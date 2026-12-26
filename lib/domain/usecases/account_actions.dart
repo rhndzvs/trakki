@@ -7,6 +7,7 @@ import '../models/budget_period.dart';
 import '../repositories/account_repository.dart';
 import '../repositories/transaction_repository.dart';
 import '../repositories/transaction_runner.dart';
+import '../repositories/transfer_repository.dart';
 import '../validators/account_validator.dart';
 
 /// Adds, edits, corrects, archives, and restores accounts with every rule
@@ -16,12 +17,14 @@ class AccountActions {
     required this._transactions,
     required this._accounts,
     required this._logged,
+    required this._transfers,
     required this._clock,
   });
 
   final TransactionRunner _transactions;
   final AccountRepository _accounts;
   final TransactionRepository _logged;
+  final TransferRepository _transfers;
   final Clock _clock;
 
   Future<Account> add({
@@ -84,6 +87,7 @@ class AccountActions {
       accounts: [account!],
       corrections: await _accounts.watchCorrections().first,
       transactions: await _logged.watchWithAccount().first,
+      transfers: await _transfers.watchAll().first,
       // Only for the change, which is not used here.
       period: BudgetPeriod.containing(DateOnly.today(_clock), 1),
     ).all.single.amount;

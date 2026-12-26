@@ -36,6 +36,7 @@ abstract final class BackupTables {
   static const String accounts = 'accounts';
   static const String accountCorrections = 'account_corrections';
   static const String transactions = 'transactions';
+  static const String transfers = 'transfers';
 
   /// Parents before children: the order rows are inserted in.
   static const List<String> all = [
@@ -48,6 +49,7 @@ abstract final class BackupTables {
     accounts,
     accountCorrections,
     transactions,
+    transfers,
   ];
 }
 
@@ -362,6 +364,33 @@ class BackupTransaction extends BackupRow {
   };
 }
 
+class BackupTransfer extends BackupRow {
+  const BackupTransfer({
+    required super.id,
+    required super.createdAt,
+    required super.updatedAt,
+    required this.fromAccountId,
+    required this.toAccountId,
+    required this.amountMinor,
+    required this.occurredOn,
+  });
+
+  final String fromAccountId;
+  final String toAccountId;
+  final int amountMinor;
+
+  /// `YYYY-MM-DD`.
+  final String occurredOn;
+
+  @override
+  JsonMap get _columns => {
+    'from_account_id': fromAccountId,
+    'to_account_id': toAccountId,
+    'amount_minor': amountMinor,
+    'occurred_on': occurredOn,
+  };
+}
+
 /// A whole backup: header plus the live rows of every table.
 class BackupDocument {
   const BackupDocument({
@@ -378,6 +407,7 @@ class BackupDocument {
     required this.accounts,
     required this.accountCorrections,
     required this.transactions,
+    required this.transfers,
   });
 
   final int formatVersion;
@@ -399,6 +429,7 @@ class BackupDocument {
   final List<BackupAccount> accounts;
   final List<BackupAccountCorrection> accountCorrections;
   final List<BackupTransaction> transactions;
+  final List<BackupTransfer> transfers;
 
   JsonMap toJson() => {
     'format': BackupFormat.marker,
@@ -418,6 +449,7 @@ class BackupDocument {
         for (final r in accountCorrections) r.toJson(),
       ],
       BackupTables.transactions: [for (final r in transactions) r.toJson()],
+      BackupTables.transfers: [for (final r in transfers) r.toJson()],
     },
   };
 }

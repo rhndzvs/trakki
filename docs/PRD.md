@@ -46,6 +46,7 @@ Primary persona: an intern who gets paid per day worked, supports family, commut
 | Allocation | How much of a period's income is assigned to a category. Either a percentage or a fixed amount. |
 | Transaction | A single logged income or expense with date, amount, category, account, and optional note. |
 | Account | A place the user keeps money, such as Cash, GCash, or a bank (6.16). Never connected to a bank, and nothing to do with signing in (section 10). |
+| Transfer | Money moved between two accounts (6.17). Not a transaction, and never income, an expense, or savings. |
 | Balance | The total of all accounts (6.12). |
 | Unallocated | Income not yet assigned to any category. |
 | Template | A starter set of categories and allocations chosen at onboarding. |
@@ -175,7 +176,7 @@ With a daily rate of ₱700, 20 workdays, and 8 onsite days:
   - A savings deposit has no account, and the field is hidden for it: the money stays in the balance (6.12).
   - With no active account the field is not shown, unless the edited transaction already has one.
 - Add from the Add button on Home, Budget, and Activity (Insights and Settings have none).
-- List grouped by day for the viewed period (the same period as the Budget tab), filterable by All, Income, or one category at a time. The filter resets when the period changes. With nothing logged, it says how to add something. A past period says to pick a date in that period.
+- List grouped by day for the viewed period (the same period as the Budget tab), filterable by All, Income, Transfers (only when the period has one, 6.17), or one category at a time. The filter resets when the period changes. With nothing logged, it says how to add something. A past period says to pick a date in that period.
 - Edit and delete. Editing can change any field, including type. Deleting asks for confirmation first, and is a soft delete (see ARCHITECTURE.md).
 - Category totals are always calculated from transactions. Users never type a category total directly.
 - A deposit into savings is logged as an expense-type transaction in the Savings category.
@@ -223,7 +224,7 @@ Rules:
 - With the This period preset, Income is not shown, because the Balance card on Home already has it. Every other preset shows it, even when its range covers only the current period.
 - Spent counts Spending and Rate × quantity categories only. Saved counts Savings categories. Savings is never counted as spending, in the figures or in the spending chart.
 - A bar in "Where it went" is the category's share of all the category totals in the current period, savings included. With nothing spent or saved, every bar is empty. With no categories, the card is not shown.
-- "Recent" lists the 3 latest transactions dated in the current period, in Activity's order: newest day first, then the last one added. Each shows its category icon, its note (or the category name), category, date, and signed amount (6.6). Tapping one opens it for editing (6.6). "See all" opens Activity on the current period, and Back returns to Home. With no transactions in the period, the card is not shown.
+- "Recent" lists the 3 latest transactions dated in the current period, in Activity's order: newest day first, then the last one added. Each shows its category icon, its note (or the category name), category, date, and signed amount (6.6). Tapping one opens it for editing (6.6). "See all" opens Activity on the current period, and Back returns to Home. Transfers (6.17) are left out, because they are neither spent nor earned. With no transactions in the period, the card is not shown.
 - **Active periods.** A period counts only if it has income above zero or at least one transaction. Empty months (for example ones created just by browsing to them) never count toward totals, and their plan is not counted as budget.
 - **Range limits.** A range never ends after today's period and never starts before the first active period, so "Last 6 periods" with data in only two periods shows two periods. Inactive periods inside a range stay on the charts as zeros, so time is not skipped. A custom range picks a From and a To month, from 24 periods back up to today's period, with From not after To.
 - An archived category appears only if it has an allocation or transactions in the current period (Home) or in a period of the range (Insights), after the active categories. Home marks it "Archived".
@@ -252,11 +253,11 @@ Opened by the profile circle on Home (6.13). It is not a tab. Back returns to Ho
 - Restoring is only in Settings. On a new phone, the user finishes setup first (6.1), then restores. The backup replaces everything entered in setup: name, currency, start day, categories, and income.
 - The profile name (6.13) is part of the backup. A backup made before the app had names restores in full and leaves no name. A name of up to 30 characters, from before the 15-character limit, still restores.
 - The Appearance choice (6.9) is part of the backup, and restoring brings it back at once. A backup made before the app had it restores as System.
-- Accounts and their corrections (6.16) are part of the backup. A backup made before the app had accounts restores with none, and its transactions have no account.
+- Accounts, their corrections (6.16), and transfers (6.17) are part of the backup. A backup made before the app had accounts restores with none, and its transactions have no account. One made before transfers restores with none of those.
 - An income source name over 30 characters, which setup once allowed, is shortened to 30 when it is restored. No other value is ever changed to fit: a category name, unit label, or note that is too long still counts as damaged.
 - A file that is not a Trakki backup, is damaged, is over 20 MB, or comes from a newer app version is refused with a plain message, and nothing changes.
 - After a restore, every tab shows the restored data, and Budget, Activity, and Home go back to today's period.
-- **Export transactions (CSV)** makes a spreadsheet file of every transaction (Date, Type, Category, Amount, Note, Account), oldest first, and opens the share sheet. Account is blank when there is none, and an archived account keeps its name. Corrections are not in it, because they are not transactions. With no transactions it says "No transactions to export yet." A CSV cannot be restored.
+- **Export transactions (CSV)** makes a spreadsheet file of every transaction and transfer (Date, Type, Category, Amount, Note, Account, To account), oldest first, and opens the share sheet. Account is blank when there is none, and an archived account keeps its name. A transfer has the type "transfer", no category or note, the From account in Account, and the other one in To account, which is blank for everything else. Every amount is positive, so a sum must first be filtered by Type. Corrections are not in it. With no transactions and no transfers it says "No transactions to export yet." A CSV cannot be restored.
 - All of this works offline and needs no permissions.
 - Not included: encryption, automatic or scheduled backups, a "last backed up" date, cloud upload, importing a CSV, merging two backups, and other file formats.
 
@@ -288,7 +289,7 @@ Home shows a card with the balance of all accounts (6.16), over the current peri
 - Balance is **not** Income minus Expenses. Pay from income sources and commute costs count in those two but move no account (6.16).
 - Savings deposits are not expenses and have no account, so money saved stays in the balance.
 - A negative balance has a minus sign and a warning icon ("⚠ -₱320.00"), never color alone. A balance of zero has no warning.
-- **The change** is in a small pill under the amount: "▲ ₱1,200.00 this period", or "▼" when the balance went down. It adds up what moved the active accounts with a date in the current period: transactions and corrections. Adding, archiving, or restoring an account is not a change, because that money was not earned or spent. At zero the pill is hidden.
+- **The change** is in a small pill under the amount: "▲ ₱1,200.00 this period", or "▼" when the balance went down. It adds up what moved the active accounts with a date in the current period: transactions and corrections. A transfer (6.17), or adding, archiving, or restoring an account, is not a change, because that money was not earned or spent. At zero the pill is hidden.
 - Tapping the card opens the Accounts screen (6.16). There is no edit button on it, and no other explanatory text.
 
 | Situation | Shows |
@@ -349,16 +350,29 @@ The first card on Insights: what was spent on each day of the calendar week arou
 Where the user keeps money, such as Cash, GCash, or a bank. The user types the amounts; nothing is connected to a bank. Opened by the Balance card on Home. It is not a tab: Home stays highlighted, and there is no Add button.
 
 - The screen shows the total, then each active account with its icon, name, and amount, oldest first. The total is the same number as Balance (6.12).
-- **What an account holds** = the amount typed when it was added, plus corrections, plus income that goes to it, minus expenses paid from it. It is worked out every time and never stored. Nothing else moves an account:
+- **What an account holds** = the amount typed when it was added, plus corrections, plus income that goes to it, minus expenses paid from it, plus transfers in, minus transfers out (6.17). It is worked out every time and never stored. Nothing else moves an account:
   - **Pay from income sources** does not, because it has no payday yet. When paid, the user corrects the account's amount. Logging the pay as income as well would count it twice in Income.
   - **Rate × quantity costs**, such as commute, do not, because they have no date. The user corrects the amount.
   - **Transactions with no account** do not. That includes every transaction from before the app had accounts.
 - **Add:** a name (1 to 30 characters), an amount of zero or more, and an icon.
 - **Edit:** rename it, change its icon, or correct its amount. A correction saves the difference, dated today. It is not income or an expense: it changes the Balance and its pill, and nothing on Budget, Activity, or Insights. An amount left alone saves no correction.
-- An account can go below zero when more is paid from it than it holds. It then shows a minus sign and a warning icon. A typed amount is never below zero, so credit cards are not covered.
-- **Archive:** asks first, and says how much leaves the Balance. The account leaves the list, the total, and the choices for new transactions. Its transactions keep it. **Restore** brings it back with its amount. There is no permanent delete.
+- An account can go below zero when more is paid or transferred from it than it holds. It then shows a minus sign and a warning icon. A typed amount is never below zero, so credit cards are not covered.
+- **Archive:** asks first, and says how much leaves the Balance. The account leaves the list, the total, and the choices for new transactions. Its transactions and transfers keep it. **Restore** brings it back with its amount. There is no permanent delete.
 - With no accounts: "No accounts yet" / "Add one to see your Balance."
-- Not built yet: transfers between accounts (stage 2), confirming a payday (stage 3), and a setup step for accounts (stage 4).
+- Not built yet: confirming a payday (stage 3) and a setup step for accounts (stage 4).
+
+### 6.17 Transfers
+
+Money moved from one account to another, such as GCash to BPI. Added with the Transfer button on the Accounts screen, which shows only with two or more active accounts.
+
+- Fields: From, To, amount, and date. No note. From and To must be different, the amount is more than zero, and the date is today or earlier.
+- **It changes only its two accounts.** With both active, the Balance stays the same. It is never income, an expense, or savings, and changes nothing on Budget, Insights, "Where it went", "This week", "Recent", or the pill on the Balance card. It does not make a month active, does not do a getting-started step, and does not count as the last account used.
+- **Start values:** From is the last account used (6.6). To is empty, or the other account when there are only two. To never offers the From account. Choosing the To account as From swaps the two.
+- **More than the account holds** is allowed. The sheet says where it goes: "GCash will go to -₱200.00." Lowering or turning around a saved transfer can do the same to its To account.
+- **Fees** have no field. A fee is logged as an expense paid from that account.
+- **On Activity** it is in the list of its day as "GCash to BPI", with no plus or minus, and never in Spent, Saved, or Income. It shows under All and under Transfers, a filter that is there only when the period has one. Tapping it edits or deletes it; deleting asks first and is a soft delete.
+- **Archived accounts** are not offered for a new transfer. A saved one keeps its archived account and can still be edited or deleted. When only one side is archived, that changes the Balance, because the archived side is not in it, so the sheet says "BPI is archived, so changing this changes your Balance."
+- **Renaming** an account shows its new name on every transfer, old ones too.
 
 ## 7. Formatting rules
 
@@ -383,7 +397,7 @@ Where the user keeps money, such as Cash, GCash, or a bank. The user types the a
 
 | Milestone | Contents |
 |---|---|
-| **MVP (v1.0)** | Guest mode, onboarding with templates, income sources (fixed and per day), categories with three kinds, monthly allocation with validation, transactions, accounts (stage 1 of 4, see 6.16), category tracking with warnings, dashboard with 4 charts and date range, settings, backup and restore with a file, CSV export of transactions, light and dark themes with a System, Light, or Dark choice in Settings |
+| **MVP (v1.0)** | Guest mode, onboarding with templates, income sources (fixed and per day), categories with three kinds, monthly allocation with validation, transactions, accounts and transfers (stages 1 and 2 of 4, see 6.16 and 6.17), category tracking with warnings, dashboard with 4 charts and date range, settings, backup and restore with a file, CSV export of transactions, light and dark themes with a System, Light, or Dark choice in Settings |
 | **v1.1** | Recurring transactions, per-period notes |
 | **v1.2** | Optional sign-in, cloud backup and sync, guest-to-account migration |
 | **v2** | iOS, hourly and tiered pay, daily work log with per-day rate override, reminders, spending insights |
@@ -409,7 +423,7 @@ Where the user keeps money, such as Cash, GCash, or a bank. The user types the a
 8. Killing and reopening the app keeps all data.
 9. All money values display in the selected currency format with two decimals.
 10. Every screen has an empty state, and all calculation logic has passing unit tests.
-11. Balance on Home equals the total on the Accounts screen, carries over into a new month, and is moved only by typed amounts, corrections, and transactions with an account.
+11. Balance on Home equals the total on the Accounts screen, carries over into a new month, and is moved only by typed amounts, corrections, and transactions with an account. A transfer between two active accounts never changes it.
 
 ## 12. Open questions
 

@@ -213,6 +213,9 @@ abstract final class BackupParser {
     final transactions = [
       for (final r in rows[BackupTables.transactions]!) _transaction(r),
     ];
+    final transfers = [
+      for (final r in rows[BackupTables.transfers]!) _transfer(r),
+    ];
 
     if (settingsRows.isEmpty) {
       throw const _Invalid(BackupProblem.settingsMissing, 'app_settings');
@@ -230,6 +233,7 @@ abstract final class BackupParser {
     final accountIds = _uniqueIds(BackupTables.accounts, accounts);
     _uniqueIds(BackupTables.accountCorrections, corrections);
     _uniqueIds(BackupTables.transactions, transactions);
+    _uniqueIds(BackupTables.transfers, transfers);
 
     _uniqueKeys(
       BackupTables.periodIncome,
@@ -266,6 +270,11 @@ abstract final class BackupParser {
       }
     }
 
+    for (final (i, r) in transfers.indexed) {
+      _reference(accountIds, r.fromAccountId, 'transfers[$i]');
+      _reference(accountIds, r.toAccountId, 'transfers[$i]');
+    }
+
     return BackupDocument(
       formatVersion: BackupFormat.formatVersion,
       schemaVersion: currentSchemaVersion,
@@ -280,6 +289,7 @@ abstract final class BackupParser {
       accounts: accounts,
       accountCorrections: corrections,
       transactions: transactions,
+      transfers: transfers,
     );
   }
 
@@ -481,6 +491,27 @@ abstract final class BackupParser {
       createdAt: r.timestamp('created_at'),
       updatedAt: r.timestamp('updated_at'),
       accountId: r.str('account_id'),
+      amountMinor: amount,
+      occurredOn: r.date('occurred_on'),
+    );
+  }
+
+  static BackupTransfer _transfer(_Row r) {
+    final from = r.str('from_account_id');
+    final to = r.str('to_account_id');
+    if (from == to) {
+      r.fail('to_account_id', 'the same account twice');
+    }
+    final amount = r.integer('amount_minor');
+    if (amount <= 0) {
+      r.fail('amount_minor', 'must be more than zero');
+    }
+    return BackupTransfer(
+      id: r.id(),
+      createdAt: r.timestamp('created_at'),
+      updatedAt: r.timestamp('updated_at'),
+      fromAccountId: from,
+      toAccountId: to,
       amountMinor: amount,
       occurredOn: r.date('occurred_on'),
     );

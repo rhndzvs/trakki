@@ -4,15 +4,17 @@ import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/utils/date_formatter.dart';
+import '../../../../domain/calculators/activity_calculator.dart';
 import '../../../../shared/widgets/display/money_text.dart';
 import '../../../../shared/widgets/display/transaction_tile.dart';
 import '../../../../shared/widgets/navigation/app_scaffold.dart';
+import '../../../accounts/presentation/widgets/transfer_sheet.dart';
 import '../providers/transaction_providers.dart';
 import 'transaction_sheet.dart';
+import 'transfer_tile.dart';
 
-/// The totals for what is shown, then the transactions under one header
-/// per day, newest day first. Every number comes from the view's
-/// `ActivitySummary`.
+/// The totals for what is shown, then the entries under one header per day,
+/// newest day first. Every number comes from the view's `ActivitySummary`.
 class ActivityList extends StatelessWidget {
   const ActivityList({required this.view, super.key});
 
@@ -27,9 +29,11 @@ class ActivityList extends StatelessWidget {
         bottom: AppScaffold.contentBottomPadding(context),
       ),
       children: [
-        _Totals(view: view),
-        for (final day in summary.days) ...[
-          const SizedBox(height: AppSpacing.lg),
+        // Transfers are in none of the totals, so they would all be zero.
+        if (view.filter is! TransfersActivity) _Totals(view: view),
+        for (final (i, day) in summary.days.indexed) ...[
+          if (i > 0 || view.filter is! TransfersActivity)
+            const SizedBox(height: AppSpacing.lg),
           Semantics(
             header: true,
             child: Text(
@@ -37,13 +41,22 @@ class ActivityList extends StatelessWidget {
               style: context.textStyles.label,
             ),
           ),
-          for (final t in day.transactions)
-            TransactionTile(
-              transaction: t,
-              category: view.categoryOf(t),
-              formatter: view.formatter,
-              onTap: () => TransactionSheet.open(context, existing: t),
-            ),
+          for (final entry in day.entries)
+            switch (entry) {
+              TransactionEntry(transaction: final t) => TransactionTile(
+                transaction: t,
+                category: view.categoryOf(t),
+                formatter: view.formatter,
+                onTap: () => TransactionSheet.open(context, existing: t),
+              ),
+              TransferEntry(transfer: final t) => TransferTile(
+                transfer: t,
+                fromName: view.accountName(t.fromAccountId),
+                toName: view.accountName(t.toAccountId),
+                formatter: view.formatter,
+                onTap: () => TransferSheet.open(context, existing: t),
+              ),
+            },
         ],
       ],
     );

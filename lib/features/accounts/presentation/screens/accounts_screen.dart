@@ -20,6 +20,7 @@ import '../../../../shared/widgets/navigation/app_scaffold.dart';
 import '../providers/account_providers.dart';
 import '../widgets/account_amount.dart';
 import '../widgets/account_sheet.dart';
+import '../widgets/transfer_sheet.dart';
 
 /// Every account and their total (PRD 6.16). Opened by Home's Balance card.
 class AccountsScreen extends ConsumerWidget {
@@ -30,6 +31,7 @@ class AccountsScreen extends ConsumerWidget {
   static const String emptyTitle = 'No accounts yet';
   static const String emptyMessage = 'Add one to see your Balance.';
   static const String addLabel = 'Add account';
+  static const String transferLabel = 'Transfer';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -88,13 +90,7 @@ class _AccountsBody extends StatelessWidget {
         else
           _TotalCard(balances: balances, formatter: formatter),
         const SizedBox(height: AppSpacing.md),
-        AppButton(
-          label: AccountsScreen.addLabel,
-          icon: AppIcons.plus,
-          variant: AppButtonVariant.tonal,
-          expand: true,
-          onPressed: () => AccountSheet.open(context),
-        ),
+        _Actions(canTransfer: active.length >= 2),
         const SizedBox(height: AppSpacing.md),
         for (final item in active)
           Padding(
@@ -106,6 +102,46 @@ class _AccountsBody extends StatelessWidget {
           ),
         if (balances.archived.isNotEmpty)
           _ArchivedAccounts(items: balances.archived, formatter: formatter),
+      ],
+    );
+  }
+}
+
+/// "Add account", with "Transfer" beside it once there are two accounts to
+/// move money between.
+class _Actions extends StatelessWidget {
+  const _Actions({required this.canTransfer});
+
+  final bool canTransfer;
+
+  @override
+  Widget build(BuildContext context) {
+    final add = AppButton(
+      label: AccountsScreen.addLabel,
+      icon: AppIcons.plus,
+      variant: AppButtonVariant.tonal,
+      expand: true,
+      // Half a small phone is narrow at large text.
+      labelMaxLines: 2,
+      onPressed: () => AccountSheet.open(context),
+    );
+    if (!canTransfer) {
+      return add;
+    }
+    return Row(
+      children: [
+        Expanded(child: add),
+        const SizedBox(width: AppSpacing.md),
+        Expanded(
+          child: AppButton(
+            label: AccountsScreen.transferLabel,
+            icon: AppIcons.arrowsLeftRight,
+            variant: AppButtonVariant.tonal,
+            expand: true,
+            labelMaxLines: 2,
+            onPressed: () => TransferSheet.open(context),
+          ),
+        ),
       ],
     );
   }

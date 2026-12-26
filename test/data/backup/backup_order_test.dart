@@ -156,6 +156,16 @@ String _tiedFile(Random random) {
             'occurred_on': '2026-11-05',
           },
       ]),
+      'transfers': shuffled([
+        for (final (i, id) in accounts.indexed)
+          {
+            ..._base(_uuid(random)),
+            'from_account_id': id,
+            'to_account_id': accounts[(i + 1) % accounts.length],
+            'amount_minor': 1,
+            'occurred_on': '2026-11-05',
+          },
+      ]),
     },
   });
 }
@@ -247,8 +257,16 @@ class _Db {
       'transactions.watchWithAccount': idsOf(
         await read(transactionRepositoryProvider).watchWithAccount().first,
       ),
+      'transfers.watchAll': idsOf(
+        await read(transferRepositoryProvider).watchAll().first,
+      ),
       'csv': [
-        TransactionsCsv.build(doc.transactions, doc.categories, doc.accounts),
+        TransactionsCsv.build(
+          doc.transactions,
+          doc.transfers,
+          doc.categories,
+          doc.accounts,
+        ),
       ],
       'export': [jsonEncode(doc.toJson()['tables'])],
     };
@@ -303,11 +321,16 @@ void main() {
             reason: 'seed $seed: $name',
           );
         }
-        expect(
-          before['transactions.watchInRange'],
-          sorted(before['transactions.watchInRange']!).reversed,
-          reason: 'seed $seed: newest first, so ids descend on a tie',
-        );
+        for (final name in [
+          'transactions.watchInRange',
+          'transfers.watchAll',
+        ]) {
+          expect(
+            before[name],
+            sorted(before[name]!).reversed,
+            reason: 'seed $seed: $name, newest first, so ids descend on a tie',
+          );
+        }
       }
     },
   );

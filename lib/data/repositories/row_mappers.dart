@@ -9,6 +9,7 @@ import '../../domain/models/income_source.dart';
 import '../../domain/models/period_budget.dart';
 import '../../domain/models/period_income.dart';
 import '../../domain/models/transaction.dart' as domain;
+import '../../domain/models/transfer.dart';
 import '../database/app_database.dart';
 
 // Text values stored in the database. Kept here so the domain enums can be
@@ -72,6 +73,18 @@ extension TransactionRowMapper on TransactionRow {
     incomeSourceId: incomeSourceId,
     accountId: accountId,
     note: note,
+    loggedAt: createdAt,
+  );
+}
+
+extension TransferRowMapper on TransferRow {
+  Transfer toDomain() => Transfer(
+    id: id,
+    fromAccountId: fromAccountId,
+    toAccountId: toAccountId,
+    amount: Money(amountMinor),
+    occurredOn: DateOnly.parseIso(occurredOn),
+    loggedAt: createdAt,
   );
 }
 

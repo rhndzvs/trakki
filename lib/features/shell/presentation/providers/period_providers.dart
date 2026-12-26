@@ -125,3 +125,24 @@ class SelectedPeriodNotifier extends Notifier<SelectedPeriod> {
     );
   }
 }
+
+/// The days something can be logged on.
+typedef LogDates = ({DateTime today, DateTime earliest});
+
+/// From the start of the oldest period the app lets the user open, up to
+/// today. Null while the settings load. Auto-disposed, so "today" is worked
+/// out again each time a sheet opens.
+final logDatesProvider = Provider.autoDispose<LogDates?>((ref) {
+  final startDay = ref.watch(
+    settingsStreamProvider.select((s) => s.value?.periodStartDay),
+  );
+  if (startDay == null) {
+    return null;
+  }
+  final today = DateOnly.today(ref.watch(clockProvider));
+  var earliest = BudgetPeriod.containing(today, startDay);
+  for (var i = 0; i < SelectedPeriod.maxBack; i++) {
+    earliest = earliest.previous();
+  }
+  return (today: today, earliest: earliest.start);
+});

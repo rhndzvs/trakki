@@ -2,8 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:trakki/core/money/money.dart';
 import 'package:trakki/domain/calculators/account_balances.dart';
 import 'package:trakki/domain/calculators/last_used_account.dart';
+import 'package:trakki/domain/calculators/transfer_preview.dart';
 import 'package:trakki/domain/models/account.dart';
 import 'package:trakki/domain/models/transaction.dart';
+import 'package:trakki/domain/models/transfer.dart';
 
 import 'test_fixtures.dart';
 
@@ -15,10 +17,12 @@ AccountBalances of(
   List<Account> accounts, {
   List<AccountCorrection> corrections = const [],
   List<Transaction> transactions = const [],
+  List<Transfer> transfers = const [],
 }) => AccountBalances.from(
   accounts: accounts,
   corrections: corrections,
   transactions: transactions,
+  transfers: transfers,
   period: nov,
 );
 
@@ -111,6 +115,100 @@ void main() {
   test('no accounts: nothing, and a zero total', () {
     expect(of([]).all, isEmpty);
     expect(of([]).total, Money.zero);
+  });
+
+  group('transfers', () {
+    test('move the amounts and never the total or the change', () {
+      final b = of(
+        [cash, gcash],
+        transfers: [
+          transfer('GCash', 'Cash', 70001, on),
+          transfer('Cash', 'GCash', 1, day(2026, 10, 1)),
+        ],
+      );
+      expect(b.all.map((a) => a.amount.minor), [170000, -20000]);
+      expect(b.total, const Money(150000));
+      expect(b.all.map((a) => a.change), [Money.zero, Money.zero]);
+    });
+
+    test('with one side archived, the total loses that money but the '
+        'change stays zero', () {
+      final old = account('Old', 0, archived: true);
+      final b = of(
+        [cash, old],
+        transfers: [transfer('Cash', 'Old', 30000, on)],
+      );
+      expect(b.total, const Money(70000));
+      expect(b.archived.single.amount, const Money(30000));
+      expect(b.change, Money.zero);
+    });
+  });
+
+  group('below zero after a transfer', () {
+    List<(String, int)> after(
+      AccountBalances balances,
+      String? from,
+      String? to,
+      int? minor, {
+      Transfer? existing,
+    }) => [
+      for (final a in TransferPreview.belowZero(
+        balances: balances,
+        draft: TransferDraft(
+          fromId: from,
+          toId: to,
+          amount: minor == null ? null : Money(minor),
+          occurredOn: on,
+        ),
+        existing: existing,
+      ))
+        (a.account.id, a.amount.minor),
+    ];
+
+    test('a new one: only when it takes more than there is', () {
+      final b = of([cash, gcash]);
+      expect(after(b, 'GCash', 'Cash', 50000), isEmpty);
+      expect(after(b, 'GCash', 'Cash', 70000), [('GCash', -20000)]);
+      // The To account does not have to be chosen yet.
+      expect(after(b, 'GCash', null, 70000), [('GCash', -20000)]);
+      expect(after(b, 'GCash', 'Cash', null), isEmpty);
+    });
+
+    test('money into an account that stays below zero is no warning', () {
+      final b = of([cash, account('Low', -9000)]);
+      expect(after(b, 'Cash', 'Low', 1000), isEmpty);
+    });
+
+    test('editing takes the old transfer out first', () {
+      final saved = transfer('GCash', 'Cash', 40000, on);
+      final b = of([cash, gcash], transfers: [saved]);
+      // GCash holds 10000 now, and 50000 without the transfer.
+      expect(after(b, 'GCash', 'Cash', 50000, existing: saved), isEmpty);
+      expect(after(b, 'GCash', 'Cash', 50001, existing: saved), [
+        ('GCash', -1),
+      ]);
+    });
+
+    test('lowering a transfer can put the To account below zero', () {
+      final empty = account('Bank', 0);
+      final saved = transfer('Cash', 'Bank', 30000, on);
+      final b = of(
+        [cash, empty],
+        transactions: [expense('Wants', 25000, on, accountId: 'Bank')],
+        transfers: [saved],
+      );
+      expect(after(b, 'Cash', 'Bank', 20000, existing: saved), [
+        ('Bank', -5000),
+      ]);
+    });
+
+    test('turning a transfer around counts both ways', () {
+      final saved = transfer('GCash', 'Cash', 40000, on);
+      final b = of([cash, gcash], transfers: [saved]);
+      expect(after(b, 'Cash', 'GCash', 100001, existing: saved), [
+        ('Cash', -1),
+      ]);
+    });
   });
 
   group('last account used', () {

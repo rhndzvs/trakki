@@ -22,6 +22,7 @@ abstract final class BackupUpgrades {
     1: _schema1To2,
     2: _schema2To3,
     3: _schema3To4,
+    4: _schema4To5,
   };
 
   /// Schema 2 added `app_settings.profile_name`. Older files have no name.
@@ -43,14 +44,30 @@ abstract final class BackupUpgrades {
       'account_id',
       null,
     );
-    final tables = upgraded['tables'];
+    return _withEmptyTables(upgraded, 4, const [
+      BackupTables.accounts,
+      BackupTables.accountCorrections,
+    ]);
+  }
+
+  /// Schema 5 added transfers. Older files have none.
+  static JsonMap _schema4To5(JsonMap raw) =>
+      _withEmptyTables(raw, 5, const [BackupTables.transfers]);
+
+  /// [raw] as schema [version], with new [names] tables that hold no rows.
+  static JsonMap _withEmptyTables(
+    JsonMap raw,
+    int version,
+    List<String> names,
+  ) {
+    final tables = raw['tables'];
     return {
-      ...upgraded,
+      ...raw,
+      'schemaVersion': version,
       if (tables is JsonMap)
         'tables': {
           ...tables,
-          BackupTables.accounts: const <Object?>[],
-          BackupTables.accountCorrections: const <Object?>[],
+          for (final name in names) name: const <Object?>[],
         },
     };
   }
