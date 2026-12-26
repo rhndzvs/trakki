@@ -11,14 +11,17 @@ abstract interface class PeriodIncomeRepository {
   /// Entries with keys from [fromKey] to [toKey], both included.
   Stream<List<PeriodIncome>> watchInKeyRange(String fromKey, String toKey);
 
+  /// Every entry of every period.
+  Stream<List<PeriodIncome>> watchAll();
+
   /// The smallest key with a live entry, or null when there is none.
   Stream<String?> watchEarliestKey();
 
   /// Makes sure every source whose first and last period include
-  /// [periodKey] has an entry for it. A new entry copies the amount from the
-  /// source's latest earlier period, or uses the source's current amount if
-  /// it has none. Units start empty. Safe to call repeatedly. Returns the
-  /// entries created.
+  /// [periodKey] has an entry for it. A new entry copies the amount, and how
+  /// many times it is paid, from the source's latest earlier period, or uses
+  /// the source's current ones if it has none. Units start empty. Safe to
+  /// call repeatedly. Returns the entries created.
   Future<List<PeriodIncome>> ensurePeriod(String periodKey);
 
   /// Gives one source an entry in every period from [fromKey] to [toKey]
@@ -42,6 +45,16 @@ abstract interface class PeriodIncomeRepository {
     Money amount,
   );
 
+  /// Changes a fixed source's amount and how many times it is paid (1 or 2)
+  /// in this period. The two always change together, so a period never pays
+  /// an old amount a new number of times. Creates the entry if missing.
+  Future<PeriodIncome> setFixedPay(
+    String periodKey,
+    String incomeSourceId, {
+    required Money amount,
+    required int timesPaid,
+  });
+
   /// Sets the workday count for a source in a period. Updates the existing
   /// entry if there is one, otherwise creates it with the same default
   /// amount [ensurePeriod] would use.
@@ -52,7 +65,7 @@ abstract interface class PeriodIncomeRepository {
   );
 
   /// Soft deletes every entry in a period after [periodKey] that holds
-  /// nothing the user entered: no units, and the same amount [ensurePeriod]
+  /// nothing the user entered: no units, and the same pay [ensurePeriod]
   /// would give it again. Entries with data are kept and returned in `kept`.
   /// Used when the month start day changes, so entries made for today's old
   /// period are made again, from the latest amount, when their period really

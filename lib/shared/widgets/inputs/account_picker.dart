@@ -15,6 +15,7 @@ class AccountPicker extends StatelessWidget {
     required this.onSelected,
     super.key,
     this.onNone,
+    this.undecided = false,
     this.message,
   });
 
@@ -25,6 +26,9 @@ class AccountPicker extends StatelessWidget {
 
   /// Adds a last chip, "None", which is selected while [selectedId] is null.
   final VoidCallback? onNone;
+
+  /// The user still has to choose, so "None" is not selected either.
+  final bool undecided;
 
   /// Shown under the chips, for example what is still missing.
   final String? message;
@@ -53,7 +57,7 @@ class AccountPicker extends StatelessWidget {
           if (onNone case final onNone?)
             AppChoiceChip(
               label: noneLabel,
-              selected: selectedId == null,
+              selected: selectedId == null && !undecided,
               onSelected: onNone,
             ),
         ],

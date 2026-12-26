@@ -54,8 +54,29 @@ void _refusedAfter(void Function(JsonMap file) change, BackupProblem problem) {
   _refused(file, problem);
 }
 
+/// [file] as an app from before paydays would have saved it.
+JsonMap _withoutPaydays(JsonMap file) {
+  rowsIn(file, 'payday_answers').clear();
+  for (final row in rowsIn(file, 'income_sources')) {
+    for (final column in [
+      'payday_first',
+      'payday_second',
+      'account_id',
+      'paydays_from',
+    ]) {
+      row[column] = null;
+    }
+  }
+  for (final row in rowsIn(file, 'transactions')) {
+    row['payday'] = null;
+    row['income_source_id'] = null;
+  }
+  return file;
+}
+
 /// [file] as an app from before accounts would have saved it.
 JsonMap _withoutAccounts(JsonMap file) {
+  _withoutPaydays(file);
   rowsIn(file, 'accounts').clear();
   rowsIn(file, 'account_corrections').clear();
   rowsIn(file, 'transfers').clear();
@@ -292,9 +313,31 @@ void main() {
       final doc = (_parse(encode(file)) as BackupValid).document;
 
       expect(doc.schemaVersion, AppDatabase.currentSchemaVersion);
-      final expected = fullFile();
+      final expected = _withoutPaydays(fullFile());
       rowsIn(expected, 'transfers').clear();
       expect(doc.toJson(), expected);
+    });
+
+    test('a schema 6 file gets no paydays, and its income stays one-off', () {
+      final file = fullFile()..['schemaVersion'] = 6;
+      (file['tables']! as JsonMap).remove('payday_answers');
+      for (final column in [
+        'payday_first',
+        'payday_second',
+        'account_id',
+        'paydays_from',
+      ]) {
+        rowsIn(file, 'income_sources').first.remove(column);
+      }
+      rowsIn(file, 'period_income').first.remove('paydays');
+      for (final row in rowsIn(file, 'transactions')) {
+        row.remove('payday');
+      }
+
+      final doc = (_parse(encode(file)) as BackupValid).document;
+
+      expect(doc.schemaVersion, AppDatabase.currentSchemaVersion);
+      expect(doc.toJson(), _withoutPaydays(fullFile()));
     });
 
     test('a schema 5 file turns unit costs into expenses, and loses '
@@ -302,7 +345,7 @@ void main() {
       final doc = (_parse(encode(_unitCostFile())) as BackupValid).document;
 
       expect(doc.schemaVersion, AppDatabase.currentSchemaVersion);
-      final expected = fullFile();
+      final expected = _withoutPaydays(fullFile());
       final tables = expected['tables']! as JsonMap;
       (tables['categories']! as List).add(
         categoryRow(id: 'cat-2', name: 'Commute'),
@@ -389,6 +432,71 @@ void main() {
           'app_settings': ['not a row'],
         };
       }, BackupProblem.badField);
+    });
+  });
+
+  group('paydays', () {
+    void refusedWith(
+      String table,
+      Map<String, Object?> change,
+      BackupProblem problem,
+    ) => _refusedAfter((f) => rowsIn(f, table).last.addAll(change), problem);
+
+    test('days, counts, and dates that cannot be', () {
+      for (final (table, change) in <(String, Map<String, Object?>)>[
+        ('income_sources', {'payday_first': 0}),
+        ('income_sources', {'payday_first': 32, 'payday_second': null}),
+        ('income_sources', {'payday_first': 30, 'payday_second': 15}),
+        ('income_sources', {'payday_first': 28, 'payday_second': 30}),
+        ('income_sources', {'payday_first': null}),
+        ('income_sources', {'paydays_from': null}),
+        ('income_sources', {'paydays_from': '2026-02-30'}),
+        ('period_income', {'paydays': 0}),
+        ('period_income', {'paydays': 3}),
+        ('transactions', {'payday': '2026-13-01'}),
+        // Only pay from a source has a payday.
+        ('transactions', {'income_source_id': null}),
+        ('payday_answers', {'payday': 'soon'}),
+        ('payday_answers', {'hidden_on': '2026-11-31'}),
+      ]) {
+        final file = fullFile();
+        rowsIn(file, table).last.addAll(change);
+        expect(_parse(encode(file)), isA<BackupInvalid>(), reason: '$change');
+      }
+    });
+
+    test('links to nothing', () {
+      refusedWith('income_sources', {
+        'account_id': 'nope',
+      }, BackupProblem.missingReference);
+      refusedWith('payday_answers', {
+        'income_source_id': 'nope',
+      }, BackupProblem.missingReference);
+    });
+
+    test('one payday received twice, or answered twice', () {
+      _refusedAfter(
+        (f) => ((f['tables']! as JsonMap)['transactions']! as List).add(
+          incomeRow(id: 'tx-3'),
+        ),
+        BackupProblem.duplicateLiveKey,
+      );
+      _refusedAfter(
+        (f) => ((f['tables']! as JsonMap)['payday_answers']! as List).add(
+          answerRow(id: 'pa-2'),
+        ),
+        BackupProblem.duplicateLiveKey,
+      );
+    });
+
+    test('pay with no set date can be received any number of times', () {
+      final file = fullFile();
+      for (final id in ['tx-3', 'tx-4']) {
+        ((file['tables']! as JsonMap)['transactions']! as List).add(
+          incomeRow(id: id)..['payday'] = null,
+        );
+      }
+      expect(_parse(encode(file)), isA<BackupValid>());
     });
   });
 

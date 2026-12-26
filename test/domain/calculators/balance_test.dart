@@ -66,11 +66,12 @@ Balance balanceOf(
 Transaction spend(String id, int minor, {String? accountId}) =>
     expense(id, minor, day(2026, 11, 10), accountId: accountId);
 
-/// Checks income and expenses, and that they equal Insights' figures for
-/// the same period.
+/// Checks the income received and the expenses, and that Insights has the
+/// same expenses and the [planned] income.
 void expectFlow(
   PeriodResult result, {
   required int income,
+  required int planned,
   required int expenses,
 }) {
   final b = balanceOf(result);
@@ -82,14 +83,31 @@ void expectFlow(
     range: const ThisPeriodRange(),
     currentKey: nov.key,
   );
-  expect(b.income, insights.totalIncome);
+  expect(insights.totalIncome, Money(planned));
   expect(b.expenses, insights.totalSpent);
 }
 
 void main() {
   group('income and expenses of the period', () {
     test('PRD 6.5 reference case: commute is an expense', () {
-      expectFlow(resultOf(), income: 1400000, expenses: 176000);
+      expectFlow(resultOf(), income: 0, planned: 1400000, expenses: 176000);
+    });
+
+    test('received pay counts as income, and never again in the plan', () {
+      expectFlow(
+        resultOf(
+          transactions: [
+            income(
+              680000,
+              day(2026, 11, 15),
+            ).copyWith(incomeSourceId: 'Job', payday: day(2026, 11, 15)),
+            income(100000, day(2026, 11, 5)),
+          ],
+        ),
+        income: 780000,
+        planned: 1500000,
+        expenses: 176000,
+      );
     });
 
     test('money saved is not an expense', () {
@@ -97,7 +115,8 @@ void main() {
         resultOf(
           transactions: [spend('Wants', 35000), spend('Savings', 420000)],
         ),
-        income: 1400000,
+        income: 0,
+        planned: 1400000,
         expenses: 211000,
       );
     });
@@ -105,7 +124,8 @@ void main() {
     test('one-off income counts', () {
       expectFlow(
         resultOf(transactions: [income(100000, day(2026, 11, 5))]),
-        income: 1500000,
+        income: 100000,
+        planned: 1500000,
         expenses: 176000,
       );
     });
@@ -117,7 +137,8 @@ void main() {
           categories: [...intern, old],
           transactions: [spend('Old', 10000)],
         ),
-        income: 1400000,
+        income: 0,
+        planned: 1400000,
         expenses: 186000,
       );
     });
@@ -126,12 +147,18 @@ void main() {
       expectFlow(
         resultOf(units: null, transactions: [spend('Wants', 35000)]),
         income: 0,
+        planned: 0,
         expenses: 211000,
       );
     });
 
     test('nothing logged and no income: zero', () {
-      expectFlow(resultOf(units: null, commuteCost: 0), income: 0, expenses: 0);
+      expectFlow(
+        resultOf(units: null, commuteCost: 0),
+        income: 0,
+        planned: 0,
+        expenses: 0,
+      );
     });
   });
 
@@ -151,7 +178,7 @@ void main() {
       final b = balanceOf(resultOf(), accounts: [account('Cash', 50000)]);
       expect(b.total, const Money(50000));
       expect(b.change, Money.zero);
-      expect(b.income, const Money(1400000));
+      expect(b.income, Money.zero);
       expect(b.expenses, const Money(176000));
     });
 

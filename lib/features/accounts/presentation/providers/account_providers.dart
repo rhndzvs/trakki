@@ -19,9 +19,13 @@ class AccountsView {
     required this.lastUsedId,
     required this.formatter,
     this.transfers = const [],
+    this.corrections = const [],
   });
 
   final AccountBalances balances;
+
+  /// From every account. [balances] already counts them.
+  final List<AccountCorrection> corrections;
 
   /// From every period, newest first. [balances] already counts them.
   final List<Transfer> transfers;
@@ -101,6 +105,7 @@ final accountsViewProvider = Provider.autoDispose<AsyncValue<AccountsView>>((
         ),
       ),
       transfers: transfers.requireValue,
+      corrections: corrections.requireValue,
       lastUsedId: LastUsedAccount.idFrom(
         accounts: accounts.requireValue,
         logged: logged.requireValue,

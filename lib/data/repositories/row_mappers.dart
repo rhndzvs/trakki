@@ -6,6 +6,7 @@ import '../../domain/models/app_settings.dart';
 import '../../domain/models/app_theme_mode.dart';
 import '../../domain/models/category.dart' as domain;
 import '../../domain/models/income_source.dart';
+import '../../domain/models/paydays.dart';
 import '../../domain/models/period_budget.dart';
 import '../../domain/models/period_income.dart';
 import '../../domain/models/transaction.dart' as domain;
@@ -30,6 +31,8 @@ const Map<AppThemeMode, String> themeModeToDb = {
   AppThemeMode.light: 'light',
   AppThemeMode.dark: 'dark',
 };
+
+DateTime? _day(String? iso) => iso == null ? null : DateOnly.parseIso(iso);
 
 T _fromDb<T>(Map<T, String> map, String value) => map.entries
     .firstWhere(
@@ -68,6 +71,7 @@ extension TransactionRowMapper on TransactionRow {
     occurredOn: DateOnly.parseIso(occurredOn),
     categoryId: categoryId,
     incomeSourceId: incomeSourceId,
+    payday: _day(payday),
     accountId: accountId,
     note: note,
     loggedAt: createdAt,
@@ -92,6 +96,7 @@ extension AccountRowMapper on AccountRow {
     iconKey: iconKey,
     openingAmount: Money(openingAmountMinor),
     archived: archived,
+    addedOn: DateOnly.of(createdAt.toLocal()),
   );
 }
 
@@ -123,6 +128,19 @@ extension IncomeSourceRowMapper on IncomeSourceRow {
     archived: archived,
     startsInPeriod: startsInPeriod,
     endsInPeriod: endsInPeriod,
+    paydays: Paydays.fromDays(paydayFirst, paydaySecond),
+    accountId: accountId,
+    paydaysFrom: _day(paydaysFrom),
+  );
+}
+
+extension PaydayAnswerRowMapper on PaydayAnswerRow {
+  PaydayAnswer toDomain() => PaydayAnswer(
+    id: id,
+    incomeSourceId: incomeSourceId,
+    payday: DateOnly.parseIso(payday),
+    hiddenOn: _day(hiddenOn),
+    skipped: skipped,
   );
 }
 
@@ -132,6 +150,7 @@ extension PeriodIncomeRowMapper on PeriodIncomeRow {
     periodKey: periodKey,
     incomeSourceId: incomeSourceId,
     amount: Money(amountMinor),
+    timesPaid: paydays ?? 1,
     units: units,
   );
 }

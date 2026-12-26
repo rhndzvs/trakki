@@ -46,6 +46,7 @@ class ActivityList extends StatelessWidget {
               TransactionEntry(transaction: final t) => TransactionTile(
                 transaction: t,
                 category: view.categoryOf(t),
+                sourceName: view.paydays.sourceNameOf(t),
                 formatter: view.formatter,
                 onTap: () => TransactionSheet.open(context, existing: t),
               ),

@@ -37,19 +37,21 @@ abstract final class BackupTables {
   static const String accountCorrections = 'account_corrections';
   static const String transactions = 'transactions';
   static const String transfers = 'transfers';
+  static const String paydayAnswers = 'payday_answers';
 
   /// Parents before children: the order rows are inserted in.
   static const List<String> all = [
     settings,
+    accounts,
     incomeSources,
     periodIncome,
     categories,
     periodBudgets,
     allocations,
-    accounts,
     accountCorrections,
     transactions,
     transfers,
+    paydayAnswers,
   ];
 }
 
@@ -133,6 +135,10 @@ class BackupIncomeSource extends BackupRow {
     required this.archived,
     required this.startsInPeriod,
     this.endsInPeriod,
+    this.paydayFirst,
+    this.paydaySecond,
+    this.accountId,
+    this.paydaysFrom,
   });
 
   final String name;
@@ -143,6 +149,12 @@ class BackupIncomeSource extends BackupRow {
   final bool archived;
   final String startsInPeriod;
   final String? endsInPeriod;
+  final int? paydayFirst;
+  final int? paydaySecond;
+  final String? accountId;
+
+  /// `YYYY-MM-DD`.
+  final String? paydaysFrom;
 
   @override
   JsonMap get _columns => {
@@ -152,6 +164,10 @@ class BackupIncomeSource extends BackupRow {
     'archived': archived,
     'starts_in_period': startsInPeriod,
     'ends_in_period': endsInPeriod,
+    'payday_first': paydayFirst,
+    'payday_second': paydaySecond,
+    'account_id': accountId,
+    'paydays_from': paydaysFrom,
   };
 }
 
@@ -164,6 +180,7 @@ class BackupPeriodIncome extends BackupRow {
     required this.incomeSourceId,
     required this.amountMinor,
     this.units,
+    this.paydays,
   });
 
   final String periodKey;
@@ -171,12 +188,16 @@ class BackupPeriodIncome extends BackupRow {
   final int amountMinor;
   final int? units;
 
+  /// How many times the amount is paid. Null means once.
+  final int? paydays;
+
   @override
   JsonMap get _columns => {
     'period_key': periodKey,
     'income_source_id': incomeSourceId,
     'amount_minor': amountMinor,
     'units': units,
+    'paydays': paydays,
   };
 }
 
@@ -322,6 +343,7 @@ class BackupTransaction extends BackupRow {
     required this.occurredOn,
     this.categoryId,
     this.incomeSourceId,
+    this.payday,
     this.accountId,
     this.note,
   });
@@ -334,6 +356,9 @@ class BackupTransaction extends BackupRow {
   final String occurredOn;
   final String? categoryId;
   final String? incomeSourceId;
+
+  /// `YYYY-MM-DD`. Only on received pay.
+  final String? payday;
   final String? accountId;
   final String? note;
 
@@ -346,6 +371,36 @@ class BackupTransaction extends BackupRow {
     'occurred_on': occurredOn,
     'note': note,
     'account_id': accountId,
+    'payday': payday,
+  };
+}
+
+class BackupPaydayAnswer extends BackupRow {
+  const BackupPaydayAnswer({
+    required super.id,
+    required super.createdAt,
+    required super.updatedAt,
+    required this.incomeSourceId,
+    required this.payday,
+    required this.skipped,
+    this.hiddenOn,
+  });
+
+  final String incomeSourceId;
+
+  /// `YYYY-MM-DD`.
+  final String payday;
+
+  /// `YYYY-MM-DD`.
+  final String? hiddenOn;
+  final bool skipped;
+
+  @override
+  JsonMap get _columns => {
+    'income_source_id': incomeSourceId,
+    'payday': payday,
+    'hidden_on': hiddenOn,
+    'skipped': skipped,
   };
 }
 
@@ -393,6 +448,7 @@ class BackupDocument {
     required this.accountCorrections,
     required this.transactions,
     required this.transfers,
+    required this.paydayAnswers,
   });
 
   final int formatVersion;
@@ -415,6 +471,7 @@ class BackupDocument {
   final List<BackupAccountCorrection> accountCorrections;
   final List<BackupTransaction> transactions;
   final List<BackupTransfer> transfers;
+  final List<BackupPaydayAnswer> paydayAnswers;
 
   JsonMap toJson() => {
     'format': BackupFormat.marker,
@@ -435,6 +492,7 @@ class BackupDocument {
       ],
       BackupTables.transactions: [for (final r in transactions) r.toJson()],
       BackupTables.transfers: [for (final r in transfers) r.toJson()],
+      BackupTables.paydayAnswers: [for (final r in paydayAnswers) r.toJson()],
     },
   };
 }

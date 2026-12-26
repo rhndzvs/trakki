@@ -18,6 +18,7 @@ import '../../../../domain/models/period_budget.dart';
 import '../../../../domain/models/period_income.dart';
 import '../../../../domain/models/transaction.dart';
 import '../../../accounts/presentation/providers/account_providers.dart';
+import '../../../income/presentation/providers/payday_providers.dart';
 import '../../../shell/presentation/providers/period_providers.dart';
 
 /// Today's period key, or null while the settings load.
@@ -77,6 +78,7 @@ class DashboardView {
     required this.week,
     required this.balance,
     required this.hasAccounts,
+    required this.paydays,
     required this.recent,
     required this.alerts,
     required this.gettingStarted,
@@ -99,6 +101,9 @@ class DashboardView {
 
   /// Whether there is any account, archived ones included.
   final bool hasAccounts;
+
+  /// For Home's payday cards, and the names of received pay in [recent].
+  final PaydayView paydays;
 
   /// Home's "Recent": the latest of [currentPeriod], newest first.
   final List<RecentTransaction> recent;
@@ -231,8 +236,10 @@ final dashboardSummaryProvider =
       final periodBudgets = ref.watch(_periodBudgetsProvider(window));
       final transactions = ref.watch(_transactionsProvider(window));
       final accounts = ref.watch(accountsViewProvider);
+      final paydays = ref.watch(paydayViewProvider);
       final inputs = <AsyncValue<Object?>>[
         accounts,
+        paydays,
         categories,
         sources,
         allAllocations,
@@ -297,6 +304,7 @@ final dashboardSummaryProvider =
           // The window ends at today's period, so the last result is its.
           balance: Balance.from(results.last, accounts.requireValue.balances),
           hasAccounts: accounts.requireValue.balances.all.isNotEmpty,
+          paydays: paydays.requireValue,
           // The repository gives newest first, the order Activity shows.
           recent: [
             for (final t

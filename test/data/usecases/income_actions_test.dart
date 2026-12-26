@@ -2,12 +2,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:trakki/core/money/money.dart';
 import 'package:trakki/data/database/app_database.dart';
 import 'package:trakki/data/drift_transaction_runner.dart';
+import 'package:trakki/data/repositories/local_account_repository.dart';
 import 'package:trakki/data/repositories/local_income_source_repository.dart';
 import 'package:trakki/data/repositories/local_period_income_repository.dart';
 import 'package:trakki/data/repositories/local_settings_repository.dart';
 import 'package:trakki/domain/calculators/income_calculator.dart';
+import 'package:trakki/domain/models/account.dart';
 import 'package:trakki/domain/models/budget_period.dart';
 import 'package:trakki/domain/models/income_source.dart';
+import 'package:trakki/domain/models/paydays.dart';
 import 'package:trakki/domain/usecases/income_actions.dart';
 import 'package:trakki/domain/validators/income_validator.dart';
 import 'package:uuid/uuid.dart';
@@ -19,6 +22,7 @@ void main() {
   late FakeClock clock;
   late LocalIncomeSourceRepository sources;
   late LocalPeriodIncomeRepository periodIncome;
+  late LocalAccountRepository accounts;
   late IncomeActions actions;
 
   // The fake clock is Nov 3, 2026; the start day defaults to 1, so today's
@@ -36,7 +40,13 @@ void main() {
       clock: clock.call,
       uuid: const Uuid(),
     );
+    accounts = LocalAccountRepository(
+      db,
+      clock: clock.call,
+      uuid: const Uuid(),
+    );
     actions = IncomeActions(
+      accounts: accounts,
       transactions: DriftTransactionRunner(db),
       sources: sources,
       periodIncome: periodIncome,
@@ -56,7 +66,11 @@ void main() {
     PayModel payModel = PayModel.fixed,
     Money? amount = const Money(500000),
     String start = '2026-11',
+    Paydays paydays = Paydays.none,
+    String? to,
   }) => IncomeSourceDraft(
+    paydays: paydays,
+    accountId: to,
     name: name,
     payModel: payModel,
     amount: amount,
@@ -144,15 +158,153 @@ void main() {
     });
   });
 
-  test('rename trims and checks the name', () async {
+  test('edit trims and checks the name', () async {
     final s = await actions.add(draft());
-    await actions.rename(s.id, '  Salary ');
+    Future<void> rename(String name) =>
+        actions.edit(s.id, name: name, paydays: Paydays.none, accountId: null);
+    await rename('  Salary ');
     expect((await sources.getById(s.id))!.name, 'Salary');
     await expectLater(
-      actions.rename(s.id, 'a' * 31),
+      rename('a' * 31),
       refused(IncomeValidationError.nameTooLong),
     );
     expect((await sources.getById(s.id))!.name, 'Salary');
+  });
+
+  group('paydays', () {
+    Future<Account> newAccount(String name) => accounts.add(
+      name: name,
+      iconKey: AccountIconKeys.wallet,
+      openingAmount: Money.zero,
+    );
+
+    test('two paydays pay the amount twice, and only ask from today', () async {
+      final gcash = await newAccount('GCash');
+      final s = await actions.add(
+        draft(
+          start: '2026-10',
+          paydays: const Paydays.twice(15, 30),
+          to: gcash.id,
+        ),
+      );
+
+      final saved = (await sources.getById(s.id))!;
+      expect(saved.paydays, const Paydays.twice(15, 30));
+      expect(saved.accountId, gcash.id);
+      expect(saved.paydaysFrom, DateTime.utc(2026, 11, 3));
+      for (final key in ['2026-10', '2026-11']) {
+        expect(await incomeIn(key), const Money(1000000), reason: key);
+      }
+    });
+
+    test('days and accounts are checked, and nothing is written', () async {
+      final closed = await newAccount('Closed');
+      await accounts.setArchived(closed.id, archived: true);
+      for (final (bad, error) in [
+        (
+          draft(paydays: const Paydays.once(0)),
+          IncomeValidationError.paydayOutOfRange,
+        ),
+        (
+          draft(paydays: const Paydays.once(32)),
+          IncomeValidationError.paydayOutOfRange,
+        ),
+        (
+          draft(paydays: const Paydays.twice(28, 30)),
+          IncomeValidationError.paydaysTooClose,
+        ),
+        (
+          draft(paydays: const Paydays.twice(15, 15)),
+          IncomeValidationError.paydaysTooClose,
+        ),
+        (draft(to: closed.id), IncomeValidationError.accountNotAvailable),
+        (draft(to: 'nope'), IncomeValidationError.accountNotAvailable),
+      ]) {
+        await expectLater(actions.add(bad), refused(error));
+      }
+      expect(await db.select(db.incomeSourcesTable).get(), isEmpty);
+    });
+
+    test('from once to twice: the new amount counts from today on, and past '
+        'months keep theirs', () async {
+      final s = await actions.add(draft(start: '2026-10'));
+      Future<void> twice(Money? amount) => actions.edit(
+        s.id,
+        name: 'Allowance',
+        paydays: const Paydays.twice(15, 30),
+        accountId: null,
+        fixedAmount: amount,
+      );
+
+      await expectLater(
+        twice(null),
+        refused(IncomeValidationError.amountNotPositive),
+      );
+      expect((await sources.getById(s.id))!.paydays, Paydays.none);
+
+      await twice(const Money(260000));
+      await periodIncome.ensurePeriod('2026-12');
+      expect(await incomeIn('2026-10'), const Money(500000));
+      expect(await incomeIn('2026-11'), const Money(520000));
+      expect(await incomeIn('2026-12'), const Money(520000));
+    });
+
+    test('a month first opened after the change copies the amount and the '
+        'count together', () async {
+      final s = await actions.add(draft());
+      clock.now = DateTime.utc(2027, 1, 5, 9); // December was never opened.
+      await actions.edit(
+        s.id,
+        name: 'Allowance',
+        paydays: const Paydays.twice(15, 30),
+        accountId: null,
+        fixedAmount: const Money(300000),
+      );
+      await periodIncome.ensurePeriod('2026-12');
+      expect(await incomeIn('2026-12'), const Money(500000));
+      expect(await incomeIn('2027-01'), const Money(600000));
+    });
+
+    test('another day with the same count needs no amount, and asks from '
+        'that day on', () async {
+      final s = await actions.add(draft(paydays: const Paydays.once(15)));
+      clock.now = DateTime.utc(2026, 11, 10, 9);
+      Future<IncomeSource> edit(String name, Paydays paydays) async {
+        await actions.edit(s.id, name: name, paydays: paydays, accountId: null);
+        return (await sources.getById(s.id))!;
+      }
+
+      final renamed = await edit('Salary', const Paydays.once(15));
+      expect(renamed.paydaysFrom, DateTime.utc(2026, 11, 3));
+      final moved = await edit('Salary', const Paydays.once(20));
+      expect(moved.paydaysFrom, DateTime.utc(2026, 11, 10));
+      expect(await incomeIn('2026-11'), const Money(500000));
+      expect((await edit('Salary', Paydays.none)).paydaysFrom, isNull);
+    });
+
+    test('an archived account it already has may stay', () async {
+      final gcash = await newAccount('GCash');
+      final s = await actions.add(draft(to: gcash.id));
+      await accounts.setArchived(gcash.id, archived: true);
+      await actions.edit(
+        s.id,
+        name: 'Salary',
+        paydays: Paydays.none,
+        accountId: gcash.id,
+      );
+      expect((await sources.getById(s.id))!.accountId, gcash.id);
+    });
+
+    test('restoring asks from that day on', () async {
+      final s = await actions.add(draft(paydays: const Paydays.once(15)));
+      await actions.archive(s.id);
+      clock.now = DateTime.utc(2027, 2, 3, 9);
+      await actions.restore(s.id);
+      expect(
+        (await sources.getById(s.id))!.paydaysFrom,
+        DateTime.utc(2027, 2, 3),
+      );
+    });
   });
 
   group('archive and restore', () {

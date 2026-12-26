@@ -87,6 +87,25 @@ class LocalTransactionRepository implements TransactionRepository {
           .map((rows) => rows.map((r) => r.toDomain()).toList());
 
   @override
+  Stream<List<domain.Transaction>> watchPay() =>
+      (_db.select(_table)
+            ..where(
+              (t) =>
+                  t.deletedAt.isNull() &
+                  t.incomeSourceId.isNotNull() &
+                  t.type.equals(
+                    transactionTypeToDb[domain.TransactionType.income]!,
+                  ),
+            )
+            ..orderBy([
+              (t) => OrderingTerm.desc(t.occurredOn),
+              (t) => OrderingTerm.desc(t.createdAt),
+              (t) => OrderingTerm.desc(t.id),
+            ]))
+          .watch()
+          .map((rows) => rows.map((r) => r.toDomain()).toList());
+
+  @override
   Future<domain.Transaction?> getById(String id) async {
     final row = await (_db.select(
       _table,
@@ -101,6 +120,7 @@ class LocalTransactionRepository implements TransactionRepository {
     required DateTime occurredOn,
     String? categoryId,
     String? incomeSourceId,
+    DateTime? payday,
     String? accountId,
     String? note,
   }) async {
@@ -122,6 +142,7 @@ class LocalTransactionRepository implements TransactionRepository {
             occurredOn: DateOnly.toIso(occurredOn),
             categoryId: Value(categoryId),
             incomeSourceId: Value(incomeSourceId),
+            payday: Value(payday == null ? null : DateOnly.toIso(payday)),
             accountId: Value(accountId),
             note: Value(note),
           ),
@@ -144,6 +165,10 @@ class LocalTransactionRepository implements TransactionRepository {
         occurredOn: Value(DateOnly.toIso(transaction.occurredOn)),
         categoryId: Value(transaction.categoryId),
         incomeSourceId: Value(transaction.incomeSourceId),
+        payday: Value(switch (transaction.payday) {
+          final day? => DateOnly.toIso(day),
+          null => null,
+        }),
         accountId: Value(transaction.accountId),
         note: Value(transaction.note),
       ),

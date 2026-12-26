@@ -15,11 +15,13 @@ import 'money_text.dart';
 /// amount. Expenses read `-₱250.00` and income `+₱1,000.00`, so the
 /// direction is in the text, not only the color. A savings deposit is stored
 /// as an expense but reads `+₱500.00`: saving does not lower the balance.
+/// Received pay goes by its source's name.
 class TransactionTile extends StatelessWidget {
   const TransactionTile({
     required this.transaction,
     super.key,
     this.category,
+    this.sourceName,
     this.dateLabel,
     this.formatter = const MoneyFormatter(),
     this.onTap,
@@ -31,18 +33,23 @@ class TransactionTile extends StatelessWidget {
   /// when the category can no longer be found.
   final Category? category;
 
+  /// The income source of received pay. Null for anything else.
+  final String? sourceName;
+
   /// Replaces the full date where there is no room for it (the intro tour).
   final String? dateLabel;
   final MoneyFormatter formatter;
   final VoidCallback? onTap;
 
   static const String incomeLabel = 'Income';
+  static const String payLabel = 'Pay';
 
   bool get _isIncome => transaction.type == TransactionType.income;
 
   bool get _isSavings => category?.kind == CategoryKind.savings;
 
-  String get _kindName => _isIncome ? incomeLabel : category?.name ?? 'Expense';
+  String get _kindName =>
+      _isIncome ? sourceName ?? incomeLabel : category?.name ?? 'Expense';
 
   @override
   Widget build(BuildContext context) {
@@ -50,6 +57,9 @@ class TransactionTile extends StatelessWidget {
     final note = transaction.note;
     final date = dateLabel ?? DateFormatter.day(transaction.occurredOn);
     final cat = category;
+    final hasNote = note != null && note.isNotEmpty;
+    // With no note the title is already the source's name.
+    final kind = sourceName != null && !hasNote ? payLabel : _kindName;
     return EntryRow(
       icon: _isIncome || cat == null
           ? CategoryIcon.custom(
@@ -57,8 +67,8 @@ class TransactionTile extends StatelessWidget {
               color: _isIncome ? colors.accent : colors.textSecondary,
             )
           : CategoryIcon(iconKey: cat.iconKey, colorKey: cat.colorKey),
-      title: note == null || note.isEmpty ? _kindName : note,
-      caption: '$_kindName · $date',
+      title: hasNote ? note : _kindName,
+      caption: '$kind · $date',
       amount: MoneyText(
         _isIncome || _isSavings ? transaction.amount : -transaction.amount,
         formatter: formatter,

@@ -11,6 +11,12 @@ import 'income_sources_table.dart';
   name: 'transactions_category_occurred_on',
   columns: {#categoryId, #occurredOn},
 )
+// The same payday can never be received twice.
+@TableIndex.sql(
+  'CREATE UNIQUE INDEX transactions_source_payday_live '
+  'ON transactions (income_source_id, payday) '
+  'WHERE deleted_at IS NULL AND payday IS NOT NULL',
+)
 class TransactionsTable extends Table with BaseColumns {
   @override
   String get tableName => 'transactions';
@@ -25,6 +31,8 @@ class TransactionsTable extends Table with BaseColumns {
   TextColumn get categoryId =>
       text().nullable().references(CategoriesTable, #id)();
 
+  /// Set only on pay received from an income source, so it is never added to
+  /// what the source is expected to pay.
   TextColumn get incomeSourceId =>
       text().nullable().references(IncomeSourcesTable, #id)();
 
@@ -36,9 +44,14 @@ class TransactionsTable extends Table with BaseColumns {
 
   /// The account an expense is paid from or income goes to. Null means no
   /// account, as for everything logged before accounts existed. Always null
-  /// for savings deposits. Added in schema 4, so it stays the last column.
+  /// for savings deposits. Added in schema 4, so it stays after the others.
   TextColumn get accountId =>
       text().nullable().references(AccountsTable, #id)();
+
+  /// The payday (`YYYY-MM-DD`) this received pay settles. Null for pay with
+  /// no set date and for everything else. Added in schema 7, so it stays the
+  /// last column.
+  TextColumn get payday => text().nullable()();
 
   @override
   List<String> get customConstraints => ['CHECK (amount_minor > 0)'];

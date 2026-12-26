@@ -631,16 +631,19 @@ void main() {
     expect(csv.bytes.take(3), [0xEF, 0xBB, 0xBF], reason: 'UTF-8 BOM');
     final lines = csv.text.split('\r\n');
     // utf8.decode drops the BOM the bytes above start with.
-    expect(lines.first, 'Date,Type,Category,Amount,Note,Account,To account');
+    expect(
+      lines.first,
+      'Date,Type,Category,Amount,Note,Account,To account,Income source',
+    );
     // Oldest first; the deleted one is not there; the archived category
     // keeps its name.
-    expect(lines[1], '2026-09-15,expense,Family Support,500.00,,,');
+    expect(lines[1], '2026-09-15,expense,Family Support,500.00,,,,');
     expect(lines.where((l) => l.contains('Snacks')), hasLength(1));
     expect(lines.where((l) => l.contains('999.00')), isEmpty);
-    expect(csv.text, contains(',"Lunch, ""big""",GCash,\r\n'));
+    expect(csv.text, contains(',"Lunch, ""big""",GCash,,\r\n'));
     // The archived account keeps its name, and the deleted transfer is out.
     expect(lines.where((l) => l.contains('transfer')), [
-      '2026-11-04,transfer,,15.00,,GCash,Old bank',
+      '2026-11-04,transfer,,15.00,,GCash,Old bank,',
     ]);
 
     env.files.shareOutcome = ShareOutcome.dismissed;
@@ -678,7 +681,7 @@ void main() {
     );
     expect(
       env.files.shared.single.text,
-      endsWith('2026-11-03,transfer,,1.00,,Cash,Bank\r\n'),
+      endsWith('2026-11-03,transfer,,1.00,,Cash,Bank,\r\n'),
     );
   });
 

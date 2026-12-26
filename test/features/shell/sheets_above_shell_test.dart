@@ -5,7 +5,10 @@ import 'package:trakki/app/app.dart';
 import 'package:trakki/core/money/money.dart';
 import 'package:trakki/data/providers.dart';
 import 'package:trakki/domain/calculators/dashboard_range.dart';
+import 'package:trakki/domain/models/income_source.dart';
+import 'package:trakki/domain/models/paydays.dart';
 import 'package:trakki/domain/models/transaction.dart';
+import 'package:trakki/domain/usecases/income_actions.dart';
 import 'package:trakki/domain/usecases/transaction_actions.dart';
 import 'package:trakki/features/dashboard/presentation/providers/dashboard_providers.dart';
 import 'package:trakki/shared/widgets/buttons/app_button.dart';
@@ -24,8 +27,10 @@ void main() {
   late BudgetHarness h;
   late FakeBackupFileService files;
   late Map<String, int> accounts;
+  late bool payday;
 
   setUp(() {
+    payday = false;
     accounts = {};
     h = BudgetHarness();
     files = FakeBackupFileService();
@@ -41,6 +46,22 @@ void main() {
     await h.onboard(tester);
     for (final MapEntry(key: name, value: minor) in accounts.entries) {
       await h.addAccount(tester, name, minor);
+    }
+    if (payday) {
+      await h.run(
+        tester,
+        () => h.data
+            .read(incomeActionsProvider)
+            .add(
+              const IncomeSourceDraft(
+                name: 'Salary',
+                payModel: PayModel.fixed,
+                amount: Money(700000),
+                startsInPeriod: '2026-11',
+                paydays: Paydays.once(20), // today
+              ),
+            ),
+      );
     }
     final wants = await h.categoryId(tester, 'Wants');
     await h.run(
@@ -90,6 +111,7 @@ void main() {
       false,
     ),
     'transfer': ('Home', ['₱30.00', 'Transfer'], 'Transfer', false),
+    'pay': ('Home', ['Payday Nov 20, 2026'], 'Receive pay', true),
     'custom range': ('Insights', ['Custom'], 'Custom range', false),
     'allocation': ('Budget', ['Wants'], 'Wants', true),
     'edit transaction': ('Activity', ['Coffee'], 'Edit expense', true),
@@ -118,6 +140,7 @@ void main() {
         // Only with two accounts is there anything to transfer.
         accounts = {'Cash': 1000, 'GCash': 2000};
       }
+      payday = name == 'pay';
       await launch(tester);
       files.nextPick = encode(fullFile());
       await goTo(tester, tab);

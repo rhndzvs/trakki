@@ -6,6 +6,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/money/money.dart';
 import '../../../../data/providers.dart';
 import '../../../../domain/models/category.dart';
+import '../../../../domain/models/income_source.dart';
 import '../../../../domain/models/transaction.dart';
 import '../../../../domain/usecases/transaction_actions.dart';
 import '../../../../domain/validators/transaction_validator.dart';
@@ -22,6 +23,7 @@ import '../../../../shared/widgets/inputs/app_text_field.dart';
 import '../../../../shared/widgets/inputs/date_field.dart';
 import '../../../../shared/widgets/navigation/app_bottom_sheet.dart';
 import '../providers/transaction_providers.dart';
+import 'pay_sheet.dart';
 
 /// Adds a transaction, or edits one ([existing]) with a way to delete it.
 ///
@@ -40,6 +42,9 @@ class TransactionSheet extends ConsumerStatefulWidget {
     BuildContext context, {
     Transaction? existing,
   }) async {
+    if (existing != null && existing.isPay) {
+      return PaySheet.open(context, existing: existing);
+    }
     final message = await AppBottomSheet.showBody<String>(
       context: context,
       builder: (_) => TransactionSheet(existing: existing),
@@ -51,6 +56,16 @@ class TransactionSheet extends ConsumerStatefulWidget {
 
   static const String paidFromLabel = 'Paid from';
   static const String goesToLabel = 'Goes to';
+
+  static const String sourceLabel = 'Where is it from?';
+  static const String otherSource = 'Something else';
+  static const String chooseSource =
+      'Choose one, so your pay never counts twice.';
+
+  /// An edited expense cannot become pay, because it settles no payday.
+  static const String isItPayNote =
+      'Is this your pay? Delete it, then add it again with + and pick its '
+      "source, so it isn't counted twice.";
 
   static const String noCategoriesMessage =
       'No categories to spend from yet. Add one in Settings.';
@@ -70,6 +85,10 @@ class TransactionSheet extends ConsumerStatefulWidget {
     TransactionValidationError.noteTooLong =>
       'Keep the note to ${TransactionValidator.maxNoteLength} '
           'characters or fewer.',
+    TransactionValidationError.notAPayday => 'Choose another payday.',
+    TransactionValidationError.alreadyReceived =>
+      'This pay was already received.',
+    TransactionValidationError.payIsIncome => 'Pay is always income.',
   };
 
   @override
@@ -79,6 +98,15 @@ class TransactionSheet extends ConsumerStatefulWidget {
 class _TransactionSheetState extends ConsumerState<TransactionSheet> {
   late TransactionType _type = widget.existing?.type ?? TransactionType.expense;
   late Money? _amount = widget.existing?.amount;
+
+  /// Where new income comes from, with a null id for "Something else". Null
+  /// until the user tells.
+  ({String? id})? _source;
+
+  /// What the amount and note fields start from. Changes only when another
+  /// source is picked, so it never overwrites what the user is typing.
+  late Money? _startAmount = widget.existing?.amount;
+  late String _startNote = widget.existing?.note ?? '';
   late String? _categoryId = widget.existing?.categoryId;
 
   /// The account the user tapped, with a null id for "None". Null until they
@@ -95,6 +123,29 @@ class _TransactionSheetState extends ConsumerState<TransactionSheet> {
 
   bool get _editing => widget.existing != null;
   bool get _isIncome => _type == TransactionType.income;
+
+  /// New income has to say whether it is pay: pay from a source is already
+  /// in the budget, so logging it as other income would count it twice.
+  bool _asksSource(TransactionFormData data) =>
+      _isIncome && !_editing && data.paySources.isNotEmpty;
+
+  IncomeSource? _paySource(TransactionFormData data) {
+    for (final s in data.paySources) {
+      if (_asksSource(data) && s.id == _source?.id) {
+        return s;
+      }
+    }
+    return null;
+  }
+
+  void _pickSource(String? id) => _restartFields(() => _source = (id: id));
+
+  /// The fields are built again, so they start from what was typed so far.
+  void _restartFields(VoidCallback change) => setState(() {
+    change();
+    _startAmount = _amount;
+    _startNote = _note;
+  });
 
   /// A savings deposit stays in the user's Balance, so it has no account.
   bool _isSavings(TransactionFormData data) =>
@@ -208,14 +259,62 @@ class _TransactionSheetState extends ConsumerState<TransactionSheet> {
             : const Center(child: CircularProgressIndicator()),
       );
     }
+    final source = _paySource(data);
+    if (source != null) {
+      return PaySheet.add(
+        key: ValueKey(source.id),
+        source: source,
+        typed: (amount: _startAmount, date: _date, note: _startNote),
+        onTyped: (typed) {
+          _amount = typed.amount;
+          _date = typed.date;
+          _note = typed.note;
+        },
+        header: _typeAndSource(data),
+      );
+    }
     final error = _error(data);
     final draft = _draft(data);
+    final undecided = _asksSource(data) && _source == null;
     return AppSheetBody(
       title: _title(data),
-      footer: _footer(error == null ? draft : null),
+      footer: _footer(error == null && !undecided ? draft : null),
       child: _form(data, error),
     );
   }
+
+  /// Expense or Income, then, for new income, where it is from.
+  Widget _typeAndSource(TransactionFormData data) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      AppSegmentedControl<TransactionType>(
+        segments: const [
+          AppSegment(value: TransactionType.expense, label: 'Expense'),
+          AppSegment(value: TransactionType.income, label: 'Income'),
+        ],
+        selected: _type,
+        onChanged: (type) => _restartFields(() => _type = type),
+      ),
+      if (_asksSource(data)) ...[
+        const SizedBox(height: AppSpacing.lg),
+        _SourcePicker(
+          sources: data.paySources,
+          picked: _source,
+          onPicked: _pickSource,
+        ),
+      ],
+      if (_isIncome &&
+          widget.existing?.type == TransactionType.expense &&
+          data.paySources.isNotEmpty) ...[
+        const SizedBox(height: AppSpacing.lg),
+        const WarningBanner(
+          tone: WarningBannerTone.warning,
+          message: TransactionSheet.isItPayNote,
+        ),
+      ],
+    ],
+  );
 
   Widget _form(TransactionFormData data, TransactionValidationError? error) {
     final accounts = data.accountChoices(keep: widget.existing?.accountId);
@@ -227,7 +326,7 @@ class _TransactionSheetState extends ConsumerState<TransactionSheet> {
           label: 'Amount',
           large: true,
           currencySymbol: data.currencySymbol,
-          value: widget.existing?.amount,
+          value: _startAmount,
           validator: (amount) => amount == null || !amount.isPositive
               ? TransactionSheet.messageFor(
                   TransactionValidationError.amountNotPositive,
@@ -236,14 +335,7 @@ class _TransactionSheetState extends ConsumerState<TransactionSheet> {
           onChanged: (amount) => setState(() => _amount = amount),
         ),
         const SizedBox(height: AppSpacing.lg),
-        AppSegmentedControl<TransactionType>(
-          segments: const [
-            AppSegment(value: TransactionType.expense, label: 'Expense'),
-            AppSegment(value: TransactionType.income, label: 'Income'),
-          ],
-          selected: _type,
-          onChanged: (type) => setState(() => _type = type),
-        ),
+        _typeAndSource(data),
         if (!_isIncome) ...[
           const SizedBox(height: AppSpacing.lg),
           _CategoryPicker(
@@ -279,7 +371,7 @@ class _TransactionSheetState extends ConsumerState<TransactionSheet> {
         const SizedBox(height: AppSpacing.lg),
         AppTextField(
           label: 'Note (optional)',
-          value: widget.existing?.note ?? '',
+          value: _startNote,
           maxLines: 3,
           textCapitalization: TextCapitalization.sentences,
           validator: (text) =>
@@ -364,6 +456,56 @@ class _TransactionSheetState extends ConsumerState<TransactionSheet> {
       ],
     );
   }
+}
+
+/// Where new income is from: one chip per income source, then "Something
+/// else". None is selected until the user picks one.
+class _SourcePicker extends StatelessWidget {
+  const _SourcePicker({
+    required this.sources,
+    required this.picked,
+    required this.onPicked,
+  });
+
+  final List<IncomeSource> sources;
+  final ({String? id})? picked;
+  final ValueChanged<String?> onPicked;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text(TransactionSheet.sourceLabel, style: context.textStyles.label),
+      const SizedBox(height: AppSpacing.xs),
+      Wrap(
+        spacing: AppSpacing.sm,
+        runSpacing: AppSpacing.sm,
+        children: [
+          for (final source in sources)
+            AppChoiceChip(
+              label: source.name,
+              selected: picked != null && picked!.id == source.id,
+              icon: AppIcons.coins,
+              iconColor: context.colors.accent,
+              onSelected: () => onPicked(source.id),
+            ),
+          AppChoiceChip(
+            label: TransactionSheet.otherSource,
+            selected: picked != null && picked!.id == null,
+            onSelected: () => onPicked(null),
+          ),
+        ],
+      ),
+      if (picked == null) ...[
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          TransactionSheet.chooseSource,
+          style: context.textStyles.bodySmall,
+        ),
+      ],
+    ],
+  );
 }
 
 /// The category chips for an expense, or a message when there are none.

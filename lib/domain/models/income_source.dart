@@ -1,11 +1,12 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../../core/money/money.dart';
+import 'paydays.dart';
 
 part 'income_source.freezed.dart';
 
 enum PayModel {
-  /// The same amount every period.
+  /// The same amount every payday.
   fixed,
 
   /// Daily rate × workdays entered for each period.
@@ -19,8 +20,8 @@ abstract class IncomeSource with _$IncomeSource {
     required String name,
     required PayModel payModel,
 
-    /// Amount per period for [PayModel.fixed], daily rate for
-    /// [PayModel.perDay].
+    /// Amount per payday for [PayModel.fixed] (paid `paydays.timesPaid` times
+    /// a period), daily rate for [PayModel.perDay].
     required Money amount,
     required bool archived,
 
@@ -29,6 +30,14 @@ abstract class IncomeSource with _$IncomeSource {
 
     /// The last period it earns in. Set when archived, null while active.
     String? endsInPeriod,
+    @Default(Paydays.none) Paydays paydays,
+
+    /// Where the pay goes when it is received. Null means not chosen.
+    String? accountId,
+
+    /// The first day the app may ask about: when the paydays were set or
+    /// changed, or the source was restored. Null without paydays.
+    DateTime? paydaysFrom,
   }) = _IncomeSource;
 
   const IncomeSource._();

@@ -29,7 +29,8 @@ void main() {
     await h.launch(tester);
 
     expect(find.byType(OverviewScreen), findsOneWidget);
-    expect(balance(tester), (income: '₱14,000.00', expenses: '₱1,760.00'));
+    // Nothing is received yet, only planned.
+    expect(balance(tester), (income: '₱0.00', expenses: '₱1,760.00'));
     expect(went(tester, 'Commute'), '₱1,760.00');
     expect(went(tester, 'Savings'), '₱0.00');
     expect(went(tester, 'Wants'), '₱0.00');
@@ -44,7 +45,7 @@ void main() {
       greaterThan(tester.getBottomLeft(find.byType(BalanceCard)).dy),
     );
 
-    // The Budget tab shows the same income and commute cost.
+    // The Budget tab shows the planned income and the same commute cost.
     await h.goTo(tester, 'Budget');
     expect(find.text('₱14,000.00'), findsWidgets);
     expect(find.text('₱1,760.00'), findsWidgets);
@@ -68,7 +69,7 @@ void main() {
 
     void expectNovember() {
       expect(went(tester, 'Wants'), '₱500.00');
-      expect(balance(tester), (income: '₱14,000.00', expenses: '₱2,260.00'));
+      expect(balance(tester), (income: '₱0.00', expenses: '₱2,260.00'));
       expect(find.text('Wants · Nov 10, 2026'), findsOneWidget);
       expect(find.text('Wants · Oct 10, 2026'), findsNothing);
     }
@@ -137,7 +138,7 @@ void main() {
     await h.addIncome(tester, startsInPeriod: '2026-10', income: allowance);
     await h.launch(tester);
 
-    expect(balance(tester).income, '₱10,000.00');
+    expect(balance(tester).income, '₱0.00');
     expect(find.byType(WhereItWentCard), findsNothing);
   });
 

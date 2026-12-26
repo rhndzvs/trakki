@@ -24,6 +24,7 @@ abstract final class TransactionsCsv {
     // never move.
     'Account',
     'To account',
+    'Income source',
   ];
 
   /// A spreadsheet runs a cell that starts with one of these as a formula,
@@ -33,14 +34,16 @@ abstract final class TransactionsCsv {
 
   /// All [transactions] and [transfers], oldest first (by date, then by when
   /// they were logged, then by id so the order is total and never depends on
-  /// the input order). [categories] and [accounts] give the names; archived
-  /// ones keep theirs.
+  /// the input order). [categories], [accounts], and [sources] give the
+  /// names; archived ones keep theirs. Expected pay is never in it.
   static String build(
     List<BackupTransaction> transactions,
     List<BackupTransfer> transfers,
     List<BackupCategory> categories,
     List<BackupAccount> accounts,
+    List<BackupIncomeSource> sources,
   ) {
+    final sourceNames = {for (final s in sources) s.id: s.name};
     final names = {for (final c in categories) c.id: c.name};
     final accountNames = {for (final a in accounts) a.id: a.name};
     final lines =
@@ -56,6 +59,7 @@ abstract final class TransactionsCsv {
                 amount: t.amountMinor,
                 note: t.note,
                 account: accountNames[t.accountId],
+                source: sourceNames[t.incomeSourceId],
               ),
             ),
           for (final t in transfers)
@@ -98,6 +102,7 @@ abstract final class TransactionsCsv {
     String? note,
     String? account,
     String? toAccount,
+    String? source,
   }) => [
     // Date, type, and amount are never guarded: they are made by the app,
     // never typed by the user, and a guard would turn a negative amount into
@@ -109,6 +114,7 @@ abstract final class TransactionsCsv {
     _quote(_guard(note ?? '')),
     _quote(_guard(account ?? '')),
     _quote(_guard(toAccount ?? '')),
+    _quote(_guard(source ?? '')),
   ].join(',');
 
   static String _guard(String text) =>

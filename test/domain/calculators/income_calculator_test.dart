@@ -102,6 +102,39 @@ void main() {
       expect(total, const Money(1400000 + 200000 + 50000));
     });
 
+    test('a fixed amount counts once per payday', () {
+      expect(
+        IncomeCalculator.incomeForSource(fixedSource('s', 1), nov, [
+          incomeRow('s', amountMinor: 700000).copyWith(timesPaid: 2),
+        ]),
+        const Money(1400000),
+      );
+    });
+
+    test('received pay is left out here, and is all that counts as '
+        'received', () {
+      final pay = income(
+        680000,
+        day(2026, 11, 15),
+      ).copyWith(incomeSourceId: 's');
+      final gift = income(50000, day(2026, 11, 15));
+      final late = income(999, day(2026, 12, 3)).copyWith(incomeSourceId: 's');
+      final transactions = [pay, gift, late, expense('w', 5, pay.occurredOn)];
+      expect(
+        IncomeCalculator.totalIncome(
+          period: nov,
+          sources: [fixedSource('s', 700000)],
+          periodIncomes: [incomeRow('s', amountMinor: 700000)],
+          transactions: transactions,
+        ),
+        const Money(750000),
+      );
+      expect(
+        IncomeCalculator.receivedIncome(nov, transactions),
+        const Money(730000),
+      );
+    });
+
     test('ignores expense transactions', () {
       final total = IncomeCalculator.totalIncome(
         period: nov,

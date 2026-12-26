@@ -58,7 +58,7 @@ void main() {
       find.byType(RangeChips),
       find.text('Nov 3, 2026 - Dec 2, 2026 · 1 period'),
       find.widgetWithText(KpiCard, 'Spent'),
-      find.text('Income per period'),
+      find.text('Planned income per period'),
       find.text('Spending by category'),
       find.text('Savings progress'),
       find.text('Budget versus actual'),
@@ -68,7 +68,7 @@ void main() {
 
     expect(kpi(tester, 'Spent'), '₱1,760.00');
     expect(kpi(tester, 'Saved'), '₱0.00');
-    expect(find.widgetWithText(KpiCard, 'Income'), findsNothing);
+    expect(kpi(tester, 'Planned income'), '₱14,000.00');
 
     // Side by side, the same height.
     final spent = tester.getRect(find.widgetWithText(KpiCard, 'Spent'));
@@ -78,7 +78,7 @@ void main() {
     expect(spent.size, saved.size);
 
     await h.tapText(tester, 'All time');
-    expect(kpi(tester, 'Income'), '₱14,000.00');
+    expect(kpi(tester, 'Planned income'), '₱14,000.00');
     expect(kpi(tester, 'Spent'), '₱1,760.00');
   });
 
@@ -125,7 +125,7 @@ void main() {
     final twoPeriods = find.text('Oct 3, 2026 - Dec 2, 2026 · 2 periods');
     for (final range in ['Last 3', 'Last 6', 'All time']) {
       await h.tapText(tester, range);
-      expect(kpi(tester, 'Income'), '₱20,000.00', reason: range);
+      expect(kpi(tester, 'Planned income'), '₱20,000.00', reason: range);
       expect(twoPeriods, findsOneWidget, reason: range);
     }
 
@@ -135,7 +135,7 @@ void main() {
     expect(twoPeriods, findsOneWidget);
 
     await h.tapText(tester, 'This period');
-    expect(find.widgetWithText(KpiCard, 'Income'), findsNothing);
+    expect(kpi(tester, 'Planned income'), '₱10,000.00');
   });
 
   testWidgets('the custom range sheet validates and applies', (tester) async {
@@ -167,7 +167,7 @@ void main() {
 
     // September had no data, so the range starts at October.
     expect(find.text('Oct 3, 2026 - Nov 2, 2026 · 1 period'), findsOneWidget);
-    expect(kpi(tester, 'Income'), '₱10,000.00');
+    expect(kpi(tester, 'Planned income'), '₱10,000.00');
   });
 
   testWidgets('no data at all: an empty state that says what to do', (
@@ -210,7 +210,7 @@ void main() {
     expect(find.text(InsightsCharts.noSavings), findsOneWidget);
     expect(find.text(InsightsCharts.noCategories), findsOneWidget);
     expect(
-      find.bySemanticsLabel('Income per period: Nov ₱10,000.00'),
+      find.bySemanticsLabel('Planned income per period: Nov ₱10,000.00'),
       findsOneWidget,
     );
   });
@@ -222,7 +222,7 @@ void main() {
     await launch(tester);
 
     expect(
-      find.bySemanticsLabel('Income per period: Nov ₱14,000.00'),
+      find.bySemanticsLabel('Planned income per period: Nov ₱14,000.00'),
       findsOneWidget,
     );
     // Also for a single period.
@@ -310,7 +310,7 @@ void main() {
     await launch(tester);
     expect(find.byType(KpiCard), findsWidgets);
     expect(tester.takeException(), isNull);
-    await h.tapText(tester, 'All time'); // with Income
+    await h.tapText(tester, 'All time');
     expect(tester.takeException(), isNull);
   });
 }

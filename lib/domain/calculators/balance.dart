@@ -5,8 +5,8 @@ import 'period_summary_batch.dart';
 /// What Home's Balance card shows (PRD 6.12): the money in all accounts,
 /// carried across periods, over one period's income and expenses.
 ///
-/// The three do not add up, on purpose. Pay from income sources is in no
-/// account, and neither is a transaction logged without one.
+/// The three do not add up, on purpose: a transaction logged without an
+/// account is in no account.
 class Balance {
   const Balance({
     required this.income,
@@ -23,7 +23,7 @@ class Balance {
     return Balance(
       total: hasAccounts ? accounts.total : null,
       change: hasAccounts ? accounts.change : Money.zero,
-      income: result.isActive ? result.summary.totalIncome : Money.zero,
+      income: result.isActive ? result.summary.receivedIncome : Money.zero,
       expenses: result.isActive ? result.summary.totalSpent : Money.zero,
     );
   }
@@ -35,6 +35,7 @@ class Balance {
   /// How much [total] changed in the period.
   final Money change;
 
+  /// Money received, never what the sources are expected to pay.
   final Money income;
 
   /// Spending categories. Never savings.

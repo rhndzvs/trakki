@@ -15,8 +15,13 @@ abstract class PeriodIncome with _$PeriodIncome {
     required String periodKey,
     required String incomeSourceId,
 
-    /// The fixed amount, or the daily rate for per-day sources.
+    /// The fixed amount for each payday, or the daily rate for per-day
+    /// sources.
     required Money amount,
+
+    /// How many times a fixed [amount] is paid in this period: 1 or 2. A
+    /// snapshot, like [amount]. Not used for per-day sources.
+    @Default(1) int timesPaid,
 
     /// Workdays for per-day sources. Null for fixed sources, or not entered
     /// yet.

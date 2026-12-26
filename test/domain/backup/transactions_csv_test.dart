@@ -90,15 +90,18 @@ String _build(
   List<BackupCategory>? categories,
   List<BackupAccount>? accounts,
   List<BackupTransfer> transfers = const [],
+  List<BackupIncomeSource> sources = const [],
 }) => TransactionsCsv.build(
   transactions,
   transfers,
   categories ?? _categories,
   accounts ?? _accounts,
+  sources,
 );
 
 const String _headerLine =
-    '\uFEFFDate,Type,Category,Amount,Note,Account,To account\r\n';
+    '\uFEFFDate,Type,Category,Amount,Note,Account,To account,'
+    'Income source\r\n';
 
 /// The data lines, without the BOM and header.
 List<String> _rows(String csv) {
@@ -124,10 +127,41 @@ void main() {
   test('an expense and an income row', () {
     final csv = _build([_expense(note: 'Lunch', amount: 176000), _income()]);
     expect(_rows(csv), [
-      '2026-11-05,expense,Wants,1760.00,Lunch,,',
+      '2026-11-05,expense,Wants,1760.00,Lunch,,,',
       // Income has no category: the cell is empty.
-      '2026-11-06,income,,1000.00,,,',
+      '2026-11-06,income,,1000.00,,,,',
     ]);
+  });
+
+  test('received pay names its source, archived ones too', () {
+    final csv = _build(
+      [
+        BackupTransaction(
+          id: 'pay',
+          createdAt: _t,
+          updatedAt: _t,
+          type: 'income',
+          amountMinor: 680000,
+          occurredOn: '2026-11-16',
+          accountId: 'gcash',
+          incomeSourceId: 'job',
+          payday: '2026-11-15',
+        ),
+      ],
+      sources: [
+        BackupIncomeSource(
+          id: 'job',
+          createdAt: _t,
+          updatedAt: _t,
+          name: '=Salary',
+          payModel: 'fixed',
+          amountMinor: 700000,
+          archived: true,
+          startsInPeriod: '2026-11',
+        ),
+      ],
+    );
+    expect(_rows(csv), ["2026-11-16,income,,6800.00,,GCash,,'=Salary"]);
   });
 
   test('a transfer has both accounts, and no category or note', () {
@@ -144,11 +178,11 @@ void main() {
       ],
     );
     expect(_rows(csv), [
-      '2026-11-01,transfer,,500.00,,Old bank,GCash',
-      '2026-11-04,income,,1000.00,,,',
-      '2026-11-05,transfer,,500.00,,GCash,Old bank',
-      '2026-11-05,expense,Wants,250.00,Lunch,GCash,',
-      '2026-11-05,transfer,,500.00,,GCash,Old bank',
+      '2026-11-01,transfer,,500.00,,Old bank,GCash,',
+      '2026-11-04,income,,1000.00,,,,',
+      '2026-11-05,transfer,,500.00,,GCash,Old bank,',
+      '2026-11-05,expense,Wants,250.00,Lunch,GCash,,',
+      '2026-11-05,transfer,,500.00,,GCash,Old bank,',
     ]);
   });
 
@@ -158,8 +192,8 @@ void main() {
       _income(accountId: 'closed'),
     ]);
     expect(_rows(csv), [
-      '2026-11-05,expense,Wants,250.00,Lunch,GCash,',
-      '2026-11-06,income,,1000.00,,Old bank,',
+      '2026-11-05,expense,Wants,250.00,Lunch,GCash,,',
+      '2026-11-06,income,,1000.00,,Old bank,,',
     ]);
   });
 
@@ -213,8 +247,8 @@ void main() {
       _expense(note: 'Rice, eggs'),
       _expense(id: 'b', note: 'line one\nline two'),
     ]);
-    expect(csv, contains(',"Rice, eggs",,\r\n'));
-    expect(csv, contains(',"line one\nline two",,\r\n'));
+    expect(csv, contains(',"Rice, eggs",,,\r\n'));
+    expect(csv, contains(',"line one\nline two",,,\r\n'));
   });
 
   test('quotes inside text are doubled', () {
@@ -224,7 +258,7 @@ void main() {
     );
     expect(
       _rows(csv).single,
-      '2026-11-05,expense,"Mom\'s ""fund""",250.00,"The ""good"" one",,',
+      '2026-11-05,expense,"Mom\'s ""fund""",250.00,"The ""good"" one",,,',
     );
   });
 
@@ -238,8 +272,8 @@ void main() {
       );
       expect(_rows(csv), [
         "2026-11-05,expense,'${start}Cat,250.00,'${start}SUM(A1),"
-            "'${start}Acc,",
-        "2026-11-06,transfer,,500.00,,'${start}Acc,'${start}To",
+            "'${start}Acc,,",
+        "2026-11-06,transfer,,500.00,,'${start}Acc,'${start}To,",
       ], reason: start);
     }
   });
@@ -249,8 +283,8 @@ void main() {
       _expense(note: '\tcmd'),
       _expense(id: 'b', note: '=1,2'),
     ]);
-    expect(csv, contains(",'\tcmd,,\r\n"));
-    expect(csv, contains(',"\'=1,2",,\r\n'));
+    expect(csv, contains(",'\tcmd,,,\r\n"));
+    expect(csv, contains(',"\'=1,2",,,\r\n'));
   });
 
   test('the guard never touches the date or amount columns', () {
@@ -261,6 +295,6 @@ void main() {
 
   test('a minus inside a note is left alone', () {
     final csv = _build([_expense(note: 'Taxi - airport')]);
-    expect(_rows(csv).single, endsWith(',Taxi - airport,,'));
+    expect(_rows(csv).single, endsWith(',Taxi - airport,,,'));
   });
 }

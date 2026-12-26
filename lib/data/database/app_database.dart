@@ -10,6 +10,7 @@ import 'tables/allocations_table.dart';
 import 'tables/app_settings_table.dart';
 import 'tables/categories_table.dart';
 import 'tables/income_sources_table.dart';
+import 'tables/payday_answers_table.dart';
 import 'tables/period_budgets_table.dart';
 import 'tables/period_income_table.dart';
 import 'tables/transactions_table.dart';
@@ -29,6 +30,7 @@ part 'app_database.g.dart';
     AccountCorrectionsTable,
     TransactionsTable,
     TransfersTable,
+    PaydayAnswersTable,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -43,7 +45,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Also written into backups, and used to refuse a backup made by a
   /// newer schema.
-  static const int currentSchemaVersion = 6;
+  static const int currentSchemaVersion = 7;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -79,6 +81,26 @@ class AppDatabase extends _$AppDatabase {
         }
         if (from < 6) {
           await _unitCostsToExpenses();
+        }
+        if (from < 7) {
+          await m.addColumn(incomeSourcesTable, incomeSourcesTable.paydayFirst);
+          await m.addColumn(
+            incomeSourcesTable,
+            incomeSourcesTable.paydaySecond,
+          );
+          await m.addColumn(incomeSourcesTable, incomeSourcesTable.accountId);
+          await m.addColumn(incomeSourcesTable, incomeSourcesTable.paydaysFrom);
+          await m.addColumn(periodIncomeTable, periodIncomeTable.paydays);
+          await m.addColumn(transactionsTable, transactionsTable.payday);
+          await m.createIndex(transactionsSourcePaydayLive);
+          await m.createTable(paydayAnswersTable);
+          await m.createIndex(paydayAnswersSourcePaydayLive);
+          // From now on a source means received pay, which Budget leaves out.
+          // The app never set one before, but a stray one must keep counting.
+          await customStatement(
+            'UPDATE transactions SET income_source_id = NULL '
+            'WHERE income_source_id IS NOT NULL',
+          );
         }
         await customStatement('PRAGMA user_version = $to');
       });

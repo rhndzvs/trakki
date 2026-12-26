@@ -8,8 +8,10 @@ import 'package:trakki/data/providers.dart';
 import 'package:trakki/domain/models/income_source.dart';
 import 'package:trakki/domain/templates/starter_templates.dart';
 import 'package:trakki/domain/usecases/income_actions.dart';
+import 'package:trakki/domain/validators/income_validator.dart';
 import 'package:trakki/features/settings/presentation/screens/income_sources_screen.dart';
 import 'package:trakki/features/settings/presentation/widgets/income_source_sheet.dart';
+import 'package:trakki/features/settings/presentation/widgets/payday_fields.dart';
 import 'package:trakki/shared/widgets/buttons/app_button.dart';
 import 'package:trakki/shared/widgets/display/app_list_tile.dart';
 import 'package:trakki/shared/widgets/inputs/amount_field.dart';
@@ -210,6 +212,56 @@ void main() {
       await h.close(tester);
     },
   );
+
+  testWidgets('paid twice a month: the amount is per payday, and changing '
+      'back keeps the monthly total', (tester) async {
+    await onboardBlank(tester);
+    await h.addAccount(tester, 'GCash', 0);
+    await launch(tester);
+    await openIncome(tester);
+    await tapButton(tester, 'Add income source');
+    expect(find.text(PaydayFields.noDateHelper), findsOneWidget);
+    await h.type(tester, 'Name', 'Salary');
+    await tapInSheet(tester, find.text(PaydayFields.twice));
+    expect(BudgetHarness.fieldText(tester, 'First day'), '15');
+    expect(BudgetHarness.fieldText(tester, 'Second day'), '30');
+    expect(find.text(PaydayFields.lastDayHelper), findsOneWidget);
+    await h.type(tester, 'Amount each payday', '7000');
+    expect(inSheet(find.text('₱14,000.00')), findsOneWidget);
+
+    // Both could be the last day of February.
+    await h.type(tester, 'First day', '29');
+    expect(enabled(tester, 'Save'), isFalse);
+    expect(
+      find.text(
+        IncomeSourceSheet.messageFor(IncomeValidationError.paydaysTooClose),
+      ),
+      findsOneWidget,
+    );
+    await h.type(tester, 'First day', '32');
+    expect(enabled(tester, 'Save'), isFalse);
+    await h.type(tester, 'First day', '10');
+    await tapInSheet(tester, find.text('GCash'));
+    await tapButton(tester, 'Save');
+    expect(find.text('₱14,000.00'), findsOneWidget);
+
+    Future<IncomeSourceRow> saved() => h.run(
+      tester,
+      () async => (await h.db.select(h.db.incomeSourcesTable).get()).single,
+    );
+    var row = await saved();
+    expect((row.paydayFirst, row.paydaySecond), (10, 30));
+    expect(row.accountId, isNotNull);
+
+    await h.tapText(tester, 'Salary');
+    await tapInSheet(tester, find.text(PaydayFields.noDate));
+    expect(BudgetHarness.fieldText(tester, 'Amount each month'), '14,000.00');
+    expect(find.text(IncomeSourceSheet.newAmountNote), findsOneWidget);
+    await tapButton(tester, 'Save');
+    row = await saved();
+    expect((row.paydayFirst, row.paydaySecond), (null, null));
+    expect(find.text('₱14,000.00'), findsOneWidget);
+  });
 
   testWidgets('archive keeps income; restore leaves the gap empty', (
     tester,

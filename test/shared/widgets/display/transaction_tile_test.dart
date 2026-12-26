@@ -57,6 +57,28 @@ void main() {
     expect(find.text('-₱250.00'), findsOneWidget);
   });
 
+  testWidgets('received pay goes by its source, or its note', (tester) async {
+    Future<void> pump(String? note) => pumpInApp(
+      tester,
+      TransactionTile(
+        transaction: tx(
+          type: TransactionType.income,
+          minor: 700000,
+          note: note,
+        ),
+        sourceName: 'Salary',
+      ),
+    );
+    await pump(null);
+    expect(find.text('Salary'), findsOneWidget);
+    expect(find.text('Pay · Nov 3, 2026'), findsOneWidget);
+    expect(find.text('+₱7,000.00'), findsOneWidget);
+
+    await pump('With bonus');
+    expect(find.text('With bonus'), findsOneWidget);
+    expect(find.text('Salary · Nov 3, 2026'), findsOneWidget);
+  });
+
   testWidgets('dateLabel replaces the full date', (tester) async {
     await pumpInApp(
       tester,

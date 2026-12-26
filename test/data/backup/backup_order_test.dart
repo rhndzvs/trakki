@@ -74,6 +74,10 @@ String _tiedFile(Random random) {
             'archived': false,
             'starts_in_period': '2026-10',
             'ends_in_period': null,
+            'payday_first': 15,
+            'payday_second': 30,
+            'account_id': accounts.first,
+            'paydays_from': '2026-10-01',
           },
       ]),
       'period_income': shuffled([
@@ -85,6 +89,7 @@ String _tiedFile(Random random) {
               'income_source_id': source,
               'amount_minor': 100000,
               'units': null,
+              'paydays': 2,
             },
       ]),
       'categories': shuffled([
@@ -135,6 +140,30 @@ String _tiedFile(Random random) {
             'note': 'Same',
             // Savings deposits have no account.
             'account_id': i.isEven ? null : accounts[i],
+            'payday': null,
+          },
+        // Received pay, one per source for the same payday.
+        for (final source in sources)
+          {
+            ..._base(_uuid(random)),
+            'type': 'income',
+            'amount_minor': 200000,
+            'category_id': null,
+            'income_source_id': source,
+            'occurred_on': '2026-11-05',
+            'note': 'Same',
+            'account_id': accounts.first,
+            'payday': '2026-10-15',
+          },
+      ]),
+      'payday_answers': shuffled([
+        for (final source in sources)
+          {
+            ..._base(_uuid(random)),
+            'income_source_id': source,
+            'payday': '2026-11-15',
+            'hidden_on': '2026-11-20',
+            'skipped': false,
           },
       ]),
       'accounts': shuffled([
@@ -257,6 +286,15 @@ class _Db {
       'transactions.watchWithAccount': idsOf(
         await read(transactionRepositoryProvider).watchWithAccount().first,
       ),
+      'transactions.watchPay': idsOf(
+        await read(transactionRepositoryProvider).watchPay().first,
+      ),
+      'periodIncome.watchAll': idsOf(
+        await read(periodIncomeRepositoryProvider).watchAll().first,
+      ),
+      'paydayAnswers.watchAll': idsOf(
+        await read(paydayAnswerRepositoryProvider).watchAll().first,
+      ),
       'transfers.watchAll': idsOf(
         await read(transferRepositoryProvider).watchAll().first,
       ),
@@ -266,6 +304,7 @@ class _Db {
           doc.transfers,
           doc.categories,
           doc.accounts,
+          doc.incomeSources,
         ),
       ],
       'export': [jsonEncode(doc.toJson()['tables'])],

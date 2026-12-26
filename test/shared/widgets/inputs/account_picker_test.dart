@@ -58,4 +58,21 @@ void main() {
     await tester.tap(find.text('None'));
     expect(none, 1);
   });
+
+  testWidgets('undecided: not even "None" is selected', (tester) async {
+    await pumpInApp(
+      tester,
+      AccountPicker(
+        label: 'Goes to',
+        choices: accounts,
+        selectedId: null,
+        undecided: true,
+        onSelected: (_) {},
+        onNone: () {},
+      ),
+    );
+    for (final label in ['Cash', 'GCash', 'None']) {
+      expect(selected(tester, label), isFalse, reason: label);
+    }
+  });
 }

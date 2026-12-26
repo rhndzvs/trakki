@@ -29,6 +29,7 @@ abstract final class BackupUpgrades {
     3: _schema3To4,
     4: _schema4To5,
     5: _schema5To6,
+    6: _schema6To7,
   };
 
   /// Schema 2 added `app_settings.profile_name`. Older files have no name.
@@ -161,6 +162,25 @@ abstract final class BackupUpgrades {
     };
   }
 
+  /// Schema 7 added paydays and received pay. Older files have no set dates
+  /// and no received pay. A source on an old transaction is cleared, as the
+  /// database migration does, so that income keeps counting as one-off.
+  static JsonMap _schema6To7(JsonMap raw, DateTime today) {
+    var upgraded = raw;
+    for (final (table, column) in const [
+      (BackupTables.incomeSources, 'payday_first'),
+      (BackupTables.incomeSources, 'payday_second'),
+      (BackupTables.incomeSources, 'account_id'),
+      (BackupTables.incomeSources, 'paydays_from'),
+      (BackupTables.periodIncome, 'paydays'),
+      (BackupTables.transactions, 'payday'),
+      (BackupTables.transactions, 'income_source_id'),
+    ]) {
+      upgraded = _withColumn(upgraded, 7, table, column, null);
+    }
+    return _withEmptyTables(upgraded, 7, const [BackupTables.paydayAnswers]);
+  }
+
   /// The start day in the settings row. A bad one gives 1: the parser refuses
   /// that file anyway, with the right reason.
   static int _startDay(List<Object?> settings) {
@@ -209,7 +229,7 @@ abstract final class BackupUpgrades {
     Object? value,
   ) => _withColumn(raw, version, BackupTables.settings, column, value);
 
-  /// [raw] as schema [version], with [column] added to every row of [table].
+  /// [raw] as schema [version], with [column] set in every row of [table].
   /// Anything malformed is passed on as it is, for the parser to refuse.
   static JsonMap _withColumn(
     JsonMap raw,

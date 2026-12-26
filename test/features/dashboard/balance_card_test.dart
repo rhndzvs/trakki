@@ -10,7 +10,9 @@ import 'package:trakki/app/theme/app_text_styles.dart';
 import 'package:trakki/core/money/money.dart';
 import 'package:trakki/data/providers.dart';
 import 'package:trakki/domain/models/income_source.dart';
+import 'package:trakki/domain/models/transaction.dart';
 import 'package:trakki/domain/usecases/finish_onboarding.dart';
+import 'package:trakki/domain/usecases/transaction_actions.dart';
 import 'package:trakki/features/accounts/presentation/screens/accounts_screen.dart';
 import 'package:trakki/features/dashboard/presentation/widgets/balance_card.dart';
 import 'package:trakki/features/dashboard/presentation/widgets/getting_started_card.dart';
@@ -94,18 +96,18 @@ void main() {
     expect(inCard(find.byIcon(AppIcons.warningOctagon)), findsNothing);
     // Adding accounts is not a change.
     expect(find.byType(BalancePill), findsNothing);
-    expectAmounts(tester, ['₱6,000.50', '₱14,000.00', '₱0.00']);
+    expectAmounts(tester, ['₱6,000.50', '₱0.00', '₱0.00']);
 
     await h.logExpense(tester, 'Wants', 35000, accountId: cash);
-    expectAmounts(tester, ['₱5,650.50', '₱14,000.00', '₱350.00']);
+    expectAmounts(tester, ['₱5,650.50', '₱0.00', '₱350.00']);
 
     // With no account it only counts as an expense.
     await h.logExpense(tester, 'Wants', 10000);
-    expectAmounts(tester, ['₱5,650.50', '₱14,000.00', '₱450.00']);
+    expectAmounts(tester, ['₱5,650.50', '₱0.00', '₱450.00']);
 
     // Money saved stays in the balance.
     await h.logExpense(tester, 'Savings', 100000);
-    expectAmounts(tester, ['₱5,650.50', '₱14,000.00', '₱450.00']);
+    expectAmounts(tester, ['₱5,650.50', '₱0.00', '₱450.00']);
   });
 
   testWidgets('sits between getting started and "Where it went", and is the '
@@ -133,7 +135,7 @@ void main() {
     await h.logExpense(tester, 'Wants', 132000, accountId: cash);
     await launch(tester);
 
-    expectAmounts(tester, ['-₱320.00', '₱14,000.00', '₱1,320.00']);
+    expectAmounts(tester, ['-₱320.00', '₱0.00', '₱1,320.00']);
     expect(inCard(find.byIcon(AppIcons.warningOctagon)), findsOneWidget);
     expect(inCard(find.text('▼ ₱1,320.00 this period')), findsOneWidget);
     expect(
@@ -162,7 +164,7 @@ void main() {
       on: DateTime.utc(2026, 11, 2),
     );
     await launch(tester);
-    expectAmounts(tester, ['₱7,000.00', '₱14,000.00', '₱0.00']);
+    expectAmounts(tester, ['₱7,000.00', '₱0.00', '₱0.00']);
     expect(find.byType(BalancePill), findsNothing);
 
     await h.logExpense(
@@ -191,7 +193,7 @@ void main() {
           ),
     );
     await h.settle(tester);
-    expectAmounts(tester, ['₱8,200.00', '₱14,000.00', '₱800.00']);
+    expectAmounts(tester, ['₱8,200.00', '₱0.00', '₱800.00']);
     expect(inCard(find.text('▲ ₱1,200.00 this period')), findsOneWidget);
     expect(
       tester.getSemantics(find.byType(BalancePill)),
@@ -349,6 +351,19 @@ void main() {
       expectWhole();
 
       final cash = await h.addAccount(tester, 'Cash', 9876543);
+      await h.settle(tester);
+      await h.run(
+        tester,
+        () => h.data
+            .read(transactionActionsProvider)
+            .add(
+              TransactionDraft(
+                type: TransactionType.income,
+                amount: _sixFigures.amount,
+                occurredOn: DateTime.utc(2026, 11, 10),
+              ),
+            ),
+      );
       await h.settle(tester);
       await h.logExpense(tester, 'Wants', 99999999, accountId: cash);
       expectAmounts(tester, ['-₱901,234.56', '₱987,654.32', '₱999,999.99']);

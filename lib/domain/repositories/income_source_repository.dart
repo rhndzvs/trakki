@@ -1,5 +1,6 @@
 import '../../core/money/money.dart';
 import '../models/income_source.dart';
+import '../models/paydays.dart';
 
 /// Writes throw `ValidationException` when a rule is broken.
 abstract interface class IncomeSourceRepository {
@@ -20,9 +21,21 @@ abstract interface class IncomeSourceRepository {
     required PayModel payModel,
     required Money amount,
     required String startsInPeriod,
+    Paydays paydays = Paydays.none,
+    String? accountId,
+    DateTime? paydaysFrom,
   });
 
   Future<void> rename(String id, String name);
+
+  /// Sets when the source pays, the account it goes to, and the first day
+  /// the app may ask about.
+  Future<void> setPaydays(
+    String id, {
+    required Paydays paydays,
+    required String? accountId,
+    required DateTime? paydaysFrom,
+  });
 
   /// Sets the default fixed amount or daily rate, depending on the pay model.
   /// Only periods created afterwards use it; existing periods keep their own.

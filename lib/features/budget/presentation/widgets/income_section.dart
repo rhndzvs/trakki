@@ -129,7 +129,11 @@ class _IncomeBlock extends ConsumerWidget {
     final entry = line.entry;
     final repository = ref.read(periodIncomeRepositoryProvider);
     final key = view.period.key;
-    final amountLabel = _perDay ? 'Daily rate' : 'Amount each month';
+    final amountLabel = _perDay
+        ? 'Daily rate'
+        : (entry?.timesPaid ?? 1) > 1
+        ? 'Amount each payday'
+        : 'Amount each month';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -188,7 +192,8 @@ class _IncomeBlock extends ConsumerWidget {
         ],
         const SizedBox(height: AppSpacing.md),
         CalculatedField(
-          label: 'Income this period',
+          // Not what was received: Home shows that.
+          label: 'Expected this period',
           value: line.income,
           formatter: view.formatter,
         ),

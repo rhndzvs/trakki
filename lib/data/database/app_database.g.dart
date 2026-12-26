@@ -591,6 +591,535 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
   }
 }
 
+class $AccountsTableTable extends AccountsTable
+    with TableInfo<$AccountsTableTable, AccountRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AccountsTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _iconKeyMeta = const VerificationMeta(
+    'iconKey',
+  );
+  @override
+  late final GeneratedColumn<String> iconKey = GeneratedColumn<String>(
+    'icon_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _openingAmountMinorMeta =
+      const VerificationMeta('openingAmountMinor');
+  @override
+  late final GeneratedColumn<int> openingAmountMinor = GeneratedColumn<int>(
+    'opening_amount_minor',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _archivedMeta = const VerificationMeta(
+    'archived',
+  );
+  @override
+  late final GeneratedColumn<bool> archived = GeneratedColumn<bool>(
+    'archived',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("archived" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    name,
+    iconKey,
+    openingAmountMinor,
+    archived,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'accounts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AccountRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('icon_key')) {
+      context.handle(
+        _iconKeyMeta,
+        iconKey.isAcceptableOrUnknown(data['icon_key']!, _iconKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_iconKeyMeta);
+    }
+    if (data.containsKey('opening_amount_minor')) {
+      context.handle(
+        _openingAmountMinorMeta,
+        openingAmountMinor.isAcceptableOrUnknown(
+          data['opening_amount_minor']!,
+          _openingAmountMinorMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_openingAmountMinorMeta);
+    }
+    if (data.containsKey('archived')) {
+      context.handle(
+        _archivedMeta,
+        archived.isAcceptableOrUnknown(data['archived']!, _archivedMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  AccountRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AccountRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      iconKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}icon_key'],
+      )!,
+      openingAmountMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}opening_amount_minor'],
+      )!,
+      archived: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}archived'],
+      )!,
+    );
+  }
+
+  @override
+  $AccountsTableTable createAlias(String alias) {
+    return $AccountsTableTable(attachedDatabase, alias);
+  }
+}
+
+class AccountRow extends DataClass implements Insertable<AccountRow> {
+  /// UUID v4, generated by the repository on the device.
+  final String id;
+
+  /// UTC.
+  final DateTime createdAt;
+
+  /// UTC. Set on every write.
+  final DateTime updatedAt;
+
+  /// UTC. Set means soft deleted. Normal reads skip these rows.
+  final DateTime? deletedAt;
+  final String name;
+
+  /// Key into the account icons, never a code point.
+  final String iconKey;
+
+  /// What the user typed when adding the account. Centavos. Never changed
+  /// later: a new amount is saved as a correction.
+  final int openingAmountMinor;
+  final bool archived;
+  const AccountRow({
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.name,
+    required this.iconKey,
+    required this.openingAmountMinor,
+    required this.archived,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['name'] = Variable<String>(name);
+    map['icon_key'] = Variable<String>(iconKey);
+    map['opening_amount_minor'] = Variable<int>(openingAmountMinor);
+    map['archived'] = Variable<bool>(archived);
+    return map;
+  }
+
+  AccountsTableCompanion toCompanion(bool nullToAbsent) {
+    return AccountsTableCompanion(
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      name: Value(name),
+      iconKey: Value(iconKey),
+      openingAmountMinor: Value(openingAmountMinor),
+      archived: Value(archived),
+    );
+  }
+
+  factory AccountRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AccountRow(
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      name: serializer.fromJson<String>(json['name']),
+      iconKey: serializer.fromJson<String>(json['iconKey']),
+      openingAmountMinor: serializer.fromJson<int>(json['openingAmountMinor']),
+      archived: serializer.fromJson<bool>(json['archived']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'name': serializer.toJson<String>(name),
+      'iconKey': serializer.toJson<String>(iconKey),
+      'openingAmountMinor': serializer.toJson<int>(openingAmountMinor),
+      'archived': serializer.toJson<bool>(archived),
+    };
+  }
+
+  AccountRow copyWith({
+    String? id,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? name,
+    String? iconKey,
+    int? openingAmountMinor,
+    bool? archived,
+  }) => AccountRow(
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    name: name ?? this.name,
+    iconKey: iconKey ?? this.iconKey,
+    openingAmountMinor: openingAmountMinor ?? this.openingAmountMinor,
+    archived: archived ?? this.archived,
+  );
+  AccountRow copyWithCompanion(AccountsTableCompanion data) {
+    return AccountRow(
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      name: data.name.present ? data.name.value : this.name,
+      iconKey: data.iconKey.present ? data.iconKey.value : this.iconKey,
+      openingAmountMinor: data.openingAmountMinor.present
+          ? data.openingAmountMinor.value
+          : this.openingAmountMinor,
+      archived: data.archived.present ? data.archived.value : this.archived,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AccountRow(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('name: $name, ')
+          ..write('iconKey: $iconKey, ')
+          ..write('openingAmountMinor: $openingAmountMinor, ')
+          ..write('archived: $archived')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    name,
+    iconKey,
+    openingAmountMinor,
+    archived,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AccountRow &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.name == this.name &&
+          other.iconKey == this.iconKey &&
+          other.openingAmountMinor == this.openingAmountMinor &&
+          other.archived == this.archived);
+}
+
+class AccountsTableCompanion extends UpdateCompanion<AccountRow> {
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> name;
+  final Value<String> iconKey;
+  final Value<int> openingAmountMinor;
+  final Value<bool> archived;
+  final Value<int> rowid;
+  const AccountsTableCompanion({
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.name = const Value.absent(),
+    this.iconKey = const Value.absent(),
+    this.openingAmountMinor = const Value.absent(),
+    this.archived = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AccountsTableCompanion.insert({
+    required String id,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String name,
+    required String iconKey,
+    required int openingAmountMinor,
+    this.archived = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       name = Value(name),
+       iconKey = Value(iconKey),
+       openingAmountMinor = Value(openingAmountMinor);
+  static Insertable<AccountRow> custom({
+    Expression<String>? id,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<String>? name,
+    Expression<String>? iconKey,
+    Expression<int>? openingAmountMinor,
+    Expression<bool>? archived,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (name != null) 'name': name,
+      if (iconKey != null) 'icon_key': iconKey,
+      if (openingAmountMinor != null)
+        'opening_amount_minor': openingAmountMinor,
+      if (archived != null) 'archived': archived,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AccountsTableCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? name,
+    Value<String>? iconKey,
+    Value<int>? openingAmountMinor,
+    Value<bool>? archived,
+    Value<int>? rowid,
+  }) {
+    return AccountsTableCompanion(
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      name: name ?? this.name,
+      iconKey: iconKey ?? this.iconKey,
+      openingAmountMinor: openingAmountMinor ?? this.openingAmountMinor,
+      archived: archived ?? this.archived,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (iconKey.present) {
+      map['icon_key'] = Variable<String>(iconKey.value);
+    }
+    if (openingAmountMinor.present) {
+      map['opening_amount_minor'] = Variable<int>(openingAmountMinor.value);
+    }
+    if (archived.present) {
+      map['archived'] = Variable<bool>(archived.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AccountsTableCompanion(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('name: $name, ')
+          ..write('iconKey: $iconKey, ')
+          ..write('openingAmountMinor: $openingAmountMinor, ')
+          ..write('archived: $archived, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $IncomeSourcesTableTable extends IncomeSourcesTable
     with TableInfo<$IncomeSourcesTableTable, IncomeSourceRow> {
   @override
@@ -707,6 +1236,55 @@ class $IncomeSourcesTableTable extends IncomeSourcesTable
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _paydayFirstMeta = const VerificationMeta(
+    'paydayFirst',
+  );
+  @override
+  late final GeneratedColumn<int> paydayFirst = GeneratedColumn<int>(
+    'payday_first',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'CHECK (payday_first BETWEEN 1 AND 31)',
+  );
+  static const VerificationMeta _paydaySecondMeta = const VerificationMeta(
+    'paydaySecond',
+  );
+  @override
+  late final GeneratedColumn<int> paydaySecond = GeneratedColumn<int>(
+    'payday_second',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'CHECK (payday_second BETWEEN 1 AND 31)',
+  );
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES accounts (id)',
+    ),
+  );
+  static const VerificationMeta _paydaysFromMeta = const VerificationMeta(
+    'paydaysFrom',
+  );
+  @override
+  late final GeneratedColumn<String> paydaysFrom = GeneratedColumn<String>(
+    'paydays_from',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -719,6 +1297,10 @@ class $IncomeSourcesTableTable extends IncomeSourcesTable
     archived,
     startsInPeriod,
     endsInPeriod,
+    paydayFirst,
+    paydaySecond,
+    accountId,
+    paydaysFrom,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -812,6 +1394,39 @@ class $IncomeSourcesTableTable extends IncomeSourcesTable
         ),
       );
     }
+    if (data.containsKey('payday_first')) {
+      context.handle(
+        _paydayFirstMeta,
+        paydayFirst.isAcceptableOrUnknown(
+          data['payday_first']!,
+          _paydayFirstMeta,
+        ),
+      );
+    }
+    if (data.containsKey('payday_second')) {
+      context.handle(
+        _paydaySecondMeta,
+        paydaySecond.isAcceptableOrUnknown(
+          data['payday_second']!,
+          _paydaySecondMeta,
+        ),
+      );
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    }
+    if (data.containsKey('paydays_from')) {
+      context.handle(
+        _paydaysFromMeta,
+        paydaysFrom.isAcceptableOrUnknown(
+          data['paydays_from']!,
+          _paydaysFromMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -861,6 +1476,22 @@ class $IncomeSourcesTableTable extends IncomeSourcesTable
         DriftSqlType.string,
         data['${effectivePrefix}ends_in_period'],
       ),
+      paydayFirst: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}payday_first'],
+      ),
+      paydaySecond: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}payday_second'],
+      ),
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      ),
+      paydaysFrom: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}paydays_from'],
+      ),
     );
   }
 
@@ -887,7 +1518,7 @@ class IncomeSourceRow extends DataClass implements Insertable<IncomeSourceRow> {
   /// `fixed` or `per_day`.
   final String payModel;
 
-  /// Fixed amount per period, or the daily rate for `per_day`. Centavos.
+  /// Fixed amount per payday, or the daily rate for `per_day`. Centavos.
   final int amountMinor;
   final bool archived;
 
@@ -898,6 +1529,20 @@ class IncomeSourceRow extends DataClass implements Insertable<IncomeSourceRow> {
   /// The last period the source earns in, set when it is archived. Null
   /// while it is active. Keys compare as text.
   final String? endsInPeriod;
+
+  /// Day of the month, 1 to 31 (past the month's end means its last day).
+  /// Null means no set date.
+  final int? paydayFirst;
+
+  /// The later of two paydays. Null with one or none.
+  final int? paydaySecond;
+
+  /// The account the pay goes to. Null means not chosen.
+  final String? accountId;
+
+  /// The first day (`YYYY-MM-DD`) the app may ask about. Null without
+  /// paydays.
+  final String? paydaysFrom;
   const IncomeSourceRow({
     required this.id,
     required this.createdAt,
@@ -909,6 +1554,10 @@ class IncomeSourceRow extends DataClass implements Insertable<IncomeSourceRow> {
     required this.archived,
     required this.startsInPeriod,
     this.endsInPeriod,
+    this.paydayFirst,
+    this.paydaySecond,
+    this.accountId,
+    this.paydaysFrom,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -926,6 +1575,18 @@ class IncomeSourceRow extends DataClass implements Insertable<IncomeSourceRow> {
     map['starts_in_period'] = Variable<String>(startsInPeriod);
     if (!nullToAbsent || endsInPeriod != null) {
       map['ends_in_period'] = Variable<String>(endsInPeriod);
+    }
+    if (!nullToAbsent || paydayFirst != null) {
+      map['payday_first'] = Variable<int>(paydayFirst);
+    }
+    if (!nullToAbsent || paydaySecond != null) {
+      map['payday_second'] = Variable<int>(paydaySecond);
+    }
+    if (!nullToAbsent || accountId != null) {
+      map['account_id'] = Variable<String>(accountId);
+    }
+    if (!nullToAbsent || paydaysFrom != null) {
+      map['paydays_from'] = Variable<String>(paydaysFrom);
     }
     return map;
   }
@@ -946,6 +1607,18 @@ class IncomeSourceRow extends DataClass implements Insertable<IncomeSourceRow> {
       endsInPeriod: endsInPeriod == null && nullToAbsent
           ? const Value.absent()
           : Value(endsInPeriod),
+      paydayFirst: paydayFirst == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paydayFirst),
+      paydaySecond: paydaySecond == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paydaySecond),
+      accountId: accountId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(accountId),
+      paydaysFrom: paydaysFrom == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paydaysFrom),
     );
   }
 
@@ -965,6 +1638,10 @@ class IncomeSourceRow extends DataClass implements Insertable<IncomeSourceRow> {
       archived: serializer.fromJson<bool>(json['archived']),
       startsInPeriod: serializer.fromJson<String>(json['startsInPeriod']),
       endsInPeriod: serializer.fromJson<String?>(json['endsInPeriod']),
+      paydayFirst: serializer.fromJson<int?>(json['paydayFirst']),
+      paydaySecond: serializer.fromJson<int?>(json['paydaySecond']),
+      accountId: serializer.fromJson<String?>(json['accountId']),
+      paydaysFrom: serializer.fromJson<String?>(json['paydaysFrom']),
     );
   }
   @override
@@ -981,6 +1658,10 @@ class IncomeSourceRow extends DataClass implements Insertable<IncomeSourceRow> {
       'archived': serializer.toJson<bool>(archived),
       'startsInPeriod': serializer.toJson<String>(startsInPeriod),
       'endsInPeriod': serializer.toJson<String?>(endsInPeriod),
+      'paydayFirst': serializer.toJson<int?>(paydayFirst),
+      'paydaySecond': serializer.toJson<int?>(paydaySecond),
+      'accountId': serializer.toJson<String?>(accountId),
+      'paydaysFrom': serializer.toJson<String?>(paydaysFrom),
     };
   }
 
@@ -995,6 +1676,10 @@ class IncomeSourceRow extends DataClass implements Insertable<IncomeSourceRow> {
     bool? archived,
     String? startsInPeriod,
     Value<String?> endsInPeriod = const Value.absent(),
+    Value<int?> paydayFirst = const Value.absent(),
+    Value<int?> paydaySecond = const Value.absent(),
+    Value<String?> accountId = const Value.absent(),
+    Value<String?> paydaysFrom = const Value.absent(),
   }) => IncomeSourceRow(
     id: id ?? this.id,
     createdAt: createdAt ?? this.createdAt,
@@ -1006,6 +1691,10 @@ class IncomeSourceRow extends DataClass implements Insertable<IncomeSourceRow> {
     archived: archived ?? this.archived,
     startsInPeriod: startsInPeriod ?? this.startsInPeriod,
     endsInPeriod: endsInPeriod.present ? endsInPeriod.value : this.endsInPeriod,
+    paydayFirst: paydayFirst.present ? paydayFirst.value : this.paydayFirst,
+    paydaySecond: paydaySecond.present ? paydaySecond.value : this.paydaySecond,
+    accountId: accountId.present ? accountId.value : this.accountId,
+    paydaysFrom: paydaysFrom.present ? paydaysFrom.value : this.paydaysFrom,
   );
   IncomeSourceRow copyWithCompanion(IncomeSourcesTableCompanion data) {
     return IncomeSourceRow(
@@ -1025,6 +1714,16 @@ class IncomeSourceRow extends DataClass implements Insertable<IncomeSourceRow> {
       endsInPeriod: data.endsInPeriod.present
           ? data.endsInPeriod.value
           : this.endsInPeriod,
+      paydayFirst: data.paydayFirst.present
+          ? data.paydayFirst.value
+          : this.paydayFirst,
+      paydaySecond: data.paydaySecond.present
+          ? data.paydaySecond.value
+          : this.paydaySecond,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      paydaysFrom: data.paydaysFrom.present
+          ? data.paydaysFrom.value
+          : this.paydaysFrom,
     );
   }
 
@@ -1040,7 +1739,11 @@ class IncomeSourceRow extends DataClass implements Insertable<IncomeSourceRow> {
           ..write('amountMinor: $amountMinor, ')
           ..write('archived: $archived, ')
           ..write('startsInPeriod: $startsInPeriod, ')
-          ..write('endsInPeriod: $endsInPeriod')
+          ..write('endsInPeriod: $endsInPeriod, ')
+          ..write('paydayFirst: $paydayFirst, ')
+          ..write('paydaySecond: $paydaySecond, ')
+          ..write('accountId: $accountId, ')
+          ..write('paydaysFrom: $paydaysFrom')
           ..write(')'))
         .toString();
   }
@@ -1057,6 +1760,10 @@ class IncomeSourceRow extends DataClass implements Insertable<IncomeSourceRow> {
     archived,
     startsInPeriod,
     endsInPeriod,
+    paydayFirst,
+    paydaySecond,
+    accountId,
+    paydaysFrom,
   );
   @override
   bool operator ==(Object other) =>
@@ -1071,7 +1778,11 @@ class IncomeSourceRow extends DataClass implements Insertable<IncomeSourceRow> {
           other.amountMinor == this.amountMinor &&
           other.archived == this.archived &&
           other.startsInPeriod == this.startsInPeriod &&
-          other.endsInPeriod == this.endsInPeriod);
+          other.endsInPeriod == this.endsInPeriod &&
+          other.paydayFirst == this.paydayFirst &&
+          other.paydaySecond == this.paydaySecond &&
+          other.accountId == this.accountId &&
+          other.paydaysFrom == this.paydaysFrom);
 }
 
 class IncomeSourcesTableCompanion extends UpdateCompanion<IncomeSourceRow> {
@@ -1085,6 +1796,10 @@ class IncomeSourcesTableCompanion extends UpdateCompanion<IncomeSourceRow> {
   final Value<bool> archived;
   final Value<String> startsInPeriod;
   final Value<String?> endsInPeriod;
+  final Value<int?> paydayFirst;
+  final Value<int?> paydaySecond;
+  final Value<String?> accountId;
+  final Value<String?> paydaysFrom;
   final Value<int> rowid;
   const IncomeSourcesTableCompanion({
     this.id = const Value.absent(),
@@ -1097,6 +1812,10 @@ class IncomeSourcesTableCompanion extends UpdateCompanion<IncomeSourceRow> {
     this.archived = const Value.absent(),
     this.startsInPeriod = const Value.absent(),
     this.endsInPeriod = const Value.absent(),
+    this.paydayFirst = const Value.absent(),
+    this.paydaySecond = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.paydaysFrom = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   IncomeSourcesTableCompanion.insert({
@@ -1110,6 +1829,10 @@ class IncomeSourcesTableCompanion extends UpdateCompanion<IncomeSourceRow> {
     this.archived = const Value.absent(),
     required String startsInPeriod,
     this.endsInPeriod = const Value.absent(),
+    this.paydayFirst = const Value.absent(),
+    this.paydaySecond = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.paydaysFrom = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        createdAt = Value(createdAt),
@@ -1129,6 +1852,10 @@ class IncomeSourcesTableCompanion extends UpdateCompanion<IncomeSourceRow> {
     Expression<bool>? archived,
     Expression<String>? startsInPeriod,
     Expression<String>? endsInPeriod,
+    Expression<int>? paydayFirst,
+    Expression<int>? paydaySecond,
+    Expression<String>? accountId,
+    Expression<String>? paydaysFrom,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1142,6 +1869,10 @@ class IncomeSourcesTableCompanion extends UpdateCompanion<IncomeSourceRow> {
       if (archived != null) 'archived': archived,
       if (startsInPeriod != null) 'starts_in_period': startsInPeriod,
       if (endsInPeriod != null) 'ends_in_period': endsInPeriod,
+      if (paydayFirst != null) 'payday_first': paydayFirst,
+      if (paydaySecond != null) 'payday_second': paydaySecond,
+      if (accountId != null) 'account_id': accountId,
+      if (paydaysFrom != null) 'paydays_from': paydaysFrom,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1157,6 +1888,10 @@ class IncomeSourcesTableCompanion extends UpdateCompanion<IncomeSourceRow> {
     Value<bool>? archived,
     Value<String>? startsInPeriod,
     Value<String?>? endsInPeriod,
+    Value<int?>? paydayFirst,
+    Value<int?>? paydaySecond,
+    Value<String?>? accountId,
+    Value<String?>? paydaysFrom,
     Value<int>? rowid,
   }) {
     return IncomeSourcesTableCompanion(
@@ -1170,6 +1905,10 @@ class IncomeSourcesTableCompanion extends UpdateCompanion<IncomeSourceRow> {
       archived: archived ?? this.archived,
       startsInPeriod: startsInPeriod ?? this.startsInPeriod,
       endsInPeriod: endsInPeriod ?? this.endsInPeriod,
+      paydayFirst: paydayFirst ?? this.paydayFirst,
+      paydaySecond: paydaySecond ?? this.paydaySecond,
+      accountId: accountId ?? this.accountId,
+      paydaysFrom: paydaysFrom ?? this.paydaysFrom,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1207,6 +1946,18 @@ class IncomeSourcesTableCompanion extends UpdateCompanion<IncomeSourceRow> {
     if (endsInPeriod.present) {
       map['ends_in_period'] = Variable<String>(endsInPeriod.value);
     }
+    if (paydayFirst.present) {
+      map['payday_first'] = Variable<int>(paydayFirst.value);
+    }
+    if (paydaySecond.present) {
+      map['payday_second'] = Variable<int>(paydaySecond.value);
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (paydaysFrom.present) {
+      map['paydays_from'] = Variable<String>(paydaysFrom.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1226,6 +1977,10 @@ class IncomeSourcesTableCompanion extends UpdateCompanion<IncomeSourceRow> {
           ..write('archived: $archived, ')
           ..write('startsInPeriod: $startsInPeriod, ')
           ..write('endsInPeriod: $endsInPeriod, ')
+          ..write('paydayFirst: $paydayFirst, ')
+          ..write('paydaySecond: $paydaySecond, ')
+          ..write('accountId: $accountId, ')
+          ..write('paydaysFrom: $paydaysFrom, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1325,6 +2080,18 @@ class $PeriodIncomeTableTable extends PeriodIncomeTable
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _paydaysMeta = const VerificationMeta(
+    'paydays',
+  );
+  @override
+  late final GeneratedColumn<int> paydays = GeneratedColumn<int>(
+    'paydays',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'CHECK (paydays BETWEEN 1 AND 2)',
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1335,6 +2102,7 @@ class $PeriodIncomeTableTable extends PeriodIncomeTable
     incomeSourceId,
     amountMinor,
     units,
+    paydays,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1411,6 +2179,12 @@ class $PeriodIncomeTableTable extends PeriodIncomeTable
         units.isAcceptableOrUnknown(data['units']!, _unitsMeta),
       );
     }
+    if (data.containsKey('paydays')) {
+      context.handle(
+        _paydaysMeta,
+        paydays.isAcceptableOrUnknown(data['paydays']!, _paydaysMeta),
+      );
+    }
     return context;
   }
 
@@ -1452,6 +2226,10 @@ class $PeriodIncomeTableTable extends PeriodIncomeTable
         DriftSqlType.int,
         data['${effectivePrefix}units'],
       ),
+      paydays: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}paydays'],
+      ),
     );
   }
 
@@ -1478,12 +2256,18 @@ class PeriodIncomeRow extends DataClass implements Insertable<PeriodIncomeRow> {
   final String periodKey;
   final String incomeSourceId;
 
-  /// The source's pay for this period in centavos: the fixed amount, or the
-  /// daily rate for `per_day`. An input the user can edit, not a total.
+  /// The source's pay for this period in centavos: the fixed amount for each
+  /// payday, or the daily rate for `per_day`. An input the user can edit, not
+  /// a total.
   final int amountMinor;
 
   /// Workdays for `per_day` sources. Null for `fixed`, or not entered yet.
   final int? units;
+
+  /// How many times the fixed amount is paid in this period. Null means
+  /// once, as for every row from before paydays. Always null for `per_day`.
+  /// Added in schema 7, so it stays the last column.
+  final int? paydays;
   const PeriodIncomeRow({
     required this.id,
     required this.createdAt,
@@ -1493,6 +2277,7 @@ class PeriodIncomeRow extends DataClass implements Insertable<PeriodIncomeRow> {
     required this.incomeSourceId,
     required this.amountMinor,
     this.units,
+    this.paydays,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1508,6 +2293,9 @@ class PeriodIncomeRow extends DataClass implements Insertable<PeriodIncomeRow> {
     map['amount_minor'] = Variable<int>(amountMinor);
     if (!nullToAbsent || units != null) {
       map['units'] = Variable<int>(units);
+    }
+    if (!nullToAbsent || paydays != null) {
+      map['paydays'] = Variable<int>(paydays);
     }
     return map;
   }
@@ -1526,6 +2314,9 @@ class PeriodIncomeRow extends DataClass implements Insertable<PeriodIncomeRow> {
       units: units == null && nullToAbsent
           ? const Value.absent()
           : Value(units),
+      paydays: paydays == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paydays),
     );
   }
 
@@ -1543,6 +2334,7 @@ class PeriodIncomeRow extends DataClass implements Insertable<PeriodIncomeRow> {
       incomeSourceId: serializer.fromJson<String>(json['incomeSourceId']),
       amountMinor: serializer.fromJson<int>(json['amountMinor']),
       units: serializer.fromJson<int?>(json['units']),
+      paydays: serializer.fromJson<int?>(json['paydays']),
     );
   }
   @override
@@ -1557,6 +2349,7 @@ class PeriodIncomeRow extends DataClass implements Insertable<PeriodIncomeRow> {
       'incomeSourceId': serializer.toJson<String>(incomeSourceId),
       'amountMinor': serializer.toJson<int>(amountMinor),
       'units': serializer.toJson<int?>(units),
+      'paydays': serializer.toJson<int?>(paydays),
     };
   }
 
@@ -1569,6 +2362,7 @@ class PeriodIncomeRow extends DataClass implements Insertable<PeriodIncomeRow> {
     String? incomeSourceId,
     int? amountMinor,
     Value<int?> units = const Value.absent(),
+    Value<int?> paydays = const Value.absent(),
   }) => PeriodIncomeRow(
     id: id ?? this.id,
     createdAt: createdAt ?? this.createdAt,
@@ -1578,6 +2372,7 @@ class PeriodIncomeRow extends DataClass implements Insertable<PeriodIncomeRow> {
     incomeSourceId: incomeSourceId ?? this.incomeSourceId,
     amountMinor: amountMinor ?? this.amountMinor,
     units: units.present ? units.value : this.units,
+    paydays: paydays.present ? paydays.value : this.paydays,
   );
   PeriodIncomeRow copyWithCompanion(PeriodIncomeTableCompanion data) {
     return PeriodIncomeRow(
@@ -1593,6 +2388,7 @@ class PeriodIncomeRow extends DataClass implements Insertable<PeriodIncomeRow> {
           ? data.amountMinor.value
           : this.amountMinor,
       units: data.units.present ? data.units.value : this.units,
+      paydays: data.paydays.present ? data.paydays.value : this.paydays,
     );
   }
 
@@ -1606,7 +2402,8 @@ class PeriodIncomeRow extends DataClass implements Insertable<PeriodIncomeRow> {
           ..write('periodKey: $periodKey, ')
           ..write('incomeSourceId: $incomeSourceId, ')
           ..write('amountMinor: $amountMinor, ')
-          ..write('units: $units')
+          ..write('units: $units, ')
+          ..write('paydays: $paydays')
           ..write(')'))
         .toString();
   }
@@ -1621,6 +2418,7 @@ class PeriodIncomeRow extends DataClass implements Insertable<PeriodIncomeRow> {
     incomeSourceId,
     amountMinor,
     units,
+    paydays,
   );
   @override
   bool operator ==(Object other) =>
@@ -1633,7 +2431,8 @@ class PeriodIncomeRow extends DataClass implements Insertable<PeriodIncomeRow> {
           other.periodKey == this.periodKey &&
           other.incomeSourceId == this.incomeSourceId &&
           other.amountMinor == this.amountMinor &&
-          other.units == this.units);
+          other.units == this.units &&
+          other.paydays == this.paydays);
 }
 
 class PeriodIncomeTableCompanion extends UpdateCompanion<PeriodIncomeRow> {
@@ -1645,6 +2444,7 @@ class PeriodIncomeTableCompanion extends UpdateCompanion<PeriodIncomeRow> {
   final Value<String> incomeSourceId;
   final Value<int> amountMinor;
   final Value<int?> units;
+  final Value<int?> paydays;
   final Value<int> rowid;
   const PeriodIncomeTableCompanion({
     this.id = const Value.absent(),
@@ -1655,6 +2455,7 @@ class PeriodIncomeTableCompanion extends UpdateCompanion<PeriodIncomeRow> {
     this.incomeSourceId = const Value.absent(),
     this.amountMinor = const Value.absent(),
     this.units = const Value.absent(),
+    this.paydays = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   PeriodIncomeTableCompanion.insert({
@@ -1666,6 +2467,7 @@ class PeriodIncomeTableCompanion extends UpdateCompanion<PeriodIncomeRow> {
     required String incomeSourceId,
     required int amountMinor,
     this.units = const Value.absent(),
+    this.paydays = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        createdAt = Value(createdAt),
@@ -1682,6 +2484,7 @@ class PeriodIncomeTableCompanion extends UpdateCompanion<PeriodIncomeRow> {
     Expression<String>? incomeSourceId,
     Expression<int>? amountMinor,
     Expression<int>? units,
+    Expression<int>? paydays,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1693,6 +2496,7 @@ class PeriodIncomeTableCompanion extends UpdateCompanion<PeriodIncomeRow> {
       if (incomeSourceId != null) 'income_source_id': incomeSourceId,
       if (amountMinor != null) 'amount_minor': amountMinor,
       if (units != null) 'units': units,
+      if (paydays != null) 'paydays': paydays,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1706,6 +2510,7 @@ class PeriodIncomeTableCompanion extends UpdateCompanion<PeriodIncomeRow> {
     Value<String>? incomeSourceId,
     Value<int>? amountMinor,
     Value<int?>? units,
+    Value<int?>? paydays,
     Value<int>? rowid,
   }) {
     return PeriodIncomeTableCompanion(
@@ -1717,6 +2522,7 @@ class PeriodIncomeTableCompanion extends UpdateCompanion<PeriodIncomeRow> {
       incomeSourceId: incomeSourceId ?? this.incomeSourceId,
       amountMinor: amountMinor ?? this.amountMinor,
       units: units ?? this.units,
+      paydays: paydays ?? this.paydays,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1748,6 +2554,9 @@ class PeriodIncomeTableCompanion extends UpdateCompanion<PeriodIncomeRow> {
     if (units.present) {
       map['units'] = Variable<int>(units.value);
     }
+    if (paydays.present) {
+      map['paydays'] = Variable<int>(paydays.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1765,6 +2574,7 @@ class PeriodIncomeTableCompanion extends UpdateCompanion<PeriodIncomeRow> {
           ..write('incomeSourceId: $incomeSourceId, ')
           ..write('amountMinor: $amountMinor, ')
           ..write('units: $units, ')
+          ..write('paydays: $paydays, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3573,535 +4383,6 @@ class AllocationsTableCompanion extends UpdateCompanion<AllocationRow> {
   }
 }
 
-class $AccountsTableTable extends AccountsTable
-    with TableInfo<$AccountsTableTable, AccountRow> {
-  @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $AccountsTableTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _idMeta = const VerificationMeta('id');
-  @override
-  late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _createdAtMeta = const VerificationMeta(
-    'createdAt',
-  );
-  @override
-  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
-    'created_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
-    'updatedAt',
-  );
-  @override
-  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
-    'updated_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
-    'deletedAt',
-  );
-  @override
-  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
-    'deleted_at',
-    aliasedName,
-    true,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _nameMeta = const VerificationMeta('name');
-  @override
-  late final GeneratedColumn<String> name = GeneratedColumn<String>(
-    'name',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _iconKeyMeta = const VerificationMeta(
-    'iconKey',
-  );
-  @override
-  late final GeneratedColumn<String> iconKey = GeneratedColumn<String>(
-    'icon_key',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _openingAmountMinorMeta =
-      const VerificationMeta('openingAmountMinor');
-  @override
-  late final GeneratedColumn<int> openingAmountMinor = GeneratedColumn<int>(
-    'opening_amount_minor',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _archivedMeta = const VerificationMeta(
-    'archived',
-  );
-  @override
-  late final GeneratedColumn<bool> archived = GeneratedColumn<bool>(
-    'archived',
-    aliasedName,
-    false,
-    type: DriftSqlType.bool,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("archived" IN (0, 1))',
-    ),
-    defaultValue: const Constant(false),
-  );
-  @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    createdAt,
-    updatedAt,
-    deletedAt,
-    name,
-    iconKey,
-    openingAmountMinor,
-    archived,
-  ];
-  @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
-  static const String $name = 'accounts';
-  @override
-  VerificationContext validateIntegrity(
-    Insertable<AccountRow> instance, {
-    bool isInserting = false,
-  }) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('id')) {
-      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    } else if (isInserting) {
-      context.missing(_idMeta);
-    }
-    if (data.containsKey('created_at')) {
-      context.handle(
-        _createdAtMeta,
-        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_createdAtMeta);
-    }
-    if (data.containsKey('updated_at')) {
-      context.handle(
-        _updatedAtMeta,
-        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_updatedAtMeta);
-    }
-    if (data.containsKey('deleted_at')) {
-      context.handle(
-        _deletedAtMeta,
-        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
-      );
-    }
-    if (data.containsKey('name')) {
-      context.handle(
-        _nameMeta,
-        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_nameMeta);
-    }
-    if (data.containsKey('icon_key')) {
-      context.handle(
-        _iconKeyMeta,
-        iconKey.isAcceptableOrUnknown(data['icon_key']!, _iconKeyMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_iconKeyMeta);
-    }
-    if (data.containsKey('opening_amount_minor')) {
-      context.handle(
-        _openingAmountMinorMeta,
-        openingAmountMinor.isAcceptableOrUnknown(
-          data['opening_amount_minor']!,
-          _openingAmountMinorMeta,
-        ),
-      );
-    } else if (isInserting) {
-      context.missing(_openingAmountMinorMeta);
-    }
-    if (data.containsKey('archived')) {
-      context.handle(
-        _archivedMeta,
-        archived.isAcceptableOrUnknown(data['archived']!, _archivedMeta),
-      );
-    }
-    return context;
-  }
-
-  @override
-  Set<GeneratedColumn> get $primaryKey => {id};
-  @override
-  AccountRow map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return AccountRow(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      createdAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}created_at'],
-      )!,
-      updatedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}updated_at'],
-      )!,
-      deletedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}deleted_at'],
-      ),
-      name: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}name'],
-      )!,
-      iconKey: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}icon_key'],
-      )!,
-      openingAmountMinor: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}opening_amount_minor'],
-      )!,
-      archived: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}archived'],
-      )!,
-    );
-  }
-
-  @override
-  $AccountsTableTable createAlias(String alias) {
-    return $AccountsTableTable(attachedDatabase, alias);
-  }
-}
-
-class AccountRow extends DataClass implements Insertable<AccountRow> {
-  /// UUID v4, generated by the repository on the device.
-  final String id;
-
-  /// UTC.
-  final DateTime createdAt;
-
-  /// UTC. Set on every write.
-  final DateTime updatedAt;
-
-  /// UTC. Set means soft deleted. Normal reads skip these rows.
-  final DateTime? deletedAt;
-  final String name;
-
-  /// Key into the account icons, never a code point.
-  final String iconKey;
-
-  /// What the user typed when adding the account. Centavos. Never changed
-  /// later: a new amount is saved as a correction.
-  final int openingAmountMinor;
-  final bool archived;
-  const AccountRow({
-    required this.id,
-    required this.createdAt,
-    required this.updatedAt,
-    this.deletedAt,
-    required this.name,
-    required this.iconKey,
-    required this.openingAmountMinor,
-    required this.archived,
-  });
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    map['id'] = Variable<String>(id);
-    map['created_at'] = Variable<DateTime>(createdAt);
-    map['updated_at'] = Variable<DateTime>(updatedAt);
-    if (!nullToAbsent || deletedAt != null) {
-      map['deleted_at'] = Variable<DateTime>(deletedAt);
-    }
-    map['name'] = Variable<String>(name);
-    map['icon_key'] = Variable<String>(iconKey);
-    map['opening_amount_minor'] = Variable<int>(openingAmountMinor);
-    map['archived'] = Variable<bool>(archived);
-    return map;
-  }
-
-  AccountsTableCompanion toCompanion(bool nullToAbsent) {
-    return AccountsTableCompanion(
-      id: Value(id),
-      createdAt: Value(createdAt),
-      updatedAt: Value(updatedAt),
-      deletedAt: deletedAt == null && nullToAbsent
-          ? const Value.absent()
-          : Value(deletedAt),
-      name: Value(name),
-      iconKey: Value(iconKey),
-      openingAmountMinor: Value(openingAmountMinor),
-      archived: Value(archived),
-    );
-  }
-
-  factory AccountRow.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return AccountRow(
-      id: serializer.fromJson<String>(json['id']),
-      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
-      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
-      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
-      name: serializer.fromJson<String>(json['name']),
-      iconKey: serializer.fromJson<String>(json['iconKey']),
-      openingAmountMinor: serializer.fromJson<int>(json['openingAmountMinor']),
-      archived: serializer.fromJson<bool>(json['archived']),
-    );
-  }
-  @override
-  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'id': serializer.toJson<String>(id),
-      'createdAt': serializer.toJson<DateTime>(createdAt),
-      'updatedAt': serializer.toJson<DateTime>(updatedAt),
-      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
-      'name': serializer.toJson<String>(name),
-      'iconKey': serializer.toJson<String>(iconKey),
-      'openingAmountMinor': serializer.toJson<int>(openingAmountMinor),
-      'archived': serializer.toJson<bool>(archived),
-    };
-  }
-
-  AccountRow copyWith({
-    String? id,
-    DateTime? createdAt,
-    DateTime? updatedAt,
-    Value<DateTime?> deletedAt = const Value.absent(),
-    String? name,
-    String? iconKey,
-    int? openingAmountMinor,
-    bool? archived,
-  }) => AccountRow(
-    id: id ?? this.id,
-    createdAt: createdAt ?? this.createdAt,
-    updatedAt: updatedAt ?? this.updatedAt,
-    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
-    name: name ?? this.name,
-    iconKey: iconKey ?? this.iconKey,
-    openingAmountMinor: openingAmountMinor ?? this.openingAmountMinor,
-    archived: archived ?? this.archived,
-  );
-  AccountRow copyWithCompanion(AccountsTableCompanion data) {
-    return AccountRow(
-      id: data.id.present ? data.id.value : this.id,
-      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
-      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
-      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
-      name: data.name.present ? data.name.value : this.name,
-      iconKey: data.iconKey.present ? data.iconKey.value : this.iconKey,
-      openingAmountMinor: data.openingAmountMinor.present
-          ? data.openingAmountMinor.value
-          : this.openingAmountMinor,
-      archived: data.archived.present ? data.archived.value : this.archived,
-    );
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('AccountRow(')
-          ..write('id: $id, ')
-          ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt, ')
-          ..write('deletedAt: $deletedAt, ')
-          ..write('name: $name, ')
-          ..write('iconKey: $iconKey, ')
-          ..write('openingAmountMinor: $openingAmountMinor, ')
-          ..write('archived: $archived')
-          ..write(')'))
-        .toString();
-  }
-
-  @override
-  int get hashCode => Object.hash(
-    id,
-    createdAt,
-    updatedAt,
-    deletedAt,
-    name,
-    iconKey,
-    openingAmountMinor,
-    archived,
-  );
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is AccountRow &&
-          other.id == this.id &&
-          other.createdAt == this.createdAt &&
-          other.updatedAt == this.updatedAt &&
-          other.deletedAt == this.deletedAt &&
-          other.name == this.name &&
-          other.iconKey == this.iconKey &&
-          other.openingAmountMinor == this.openingAmountMinor &&
-          other.archived == this.archived);
-}
-
-class AccountsTableCompanion extends UpdateCompanion<AccountRow> {
-  final Value<String> id;
-  final Value<DateTime> createdAt;
-  final Value<DateTime> updatedAt;
-  final Value<DateTime?> deletedAt;
-  final Value<String> name;
-  final Value<String> iconKey;
-  final Value<int> openingAmountMinor;
-  final Value<bool> archived;
-  final Value<int> rowid;
-  const AccountsTableCompanion({
-    this.id = const Value.absent(),
-    this.createdAt = const Value.absent(),
-    this.updatedAt = const Value.absent(),
-    this.deletedAt = const Value.absent(),
-    this.name = const Value.absent(),
-    this.iconKey = const Value.absent(),
-    this.openingAmountMinor = const Value.absent(),
-    this.archived = const Value.absent(),
-    this.rowid = const Value.absent(),
-  });
-  AccountsTableCompanion.insert({
-    required String id,
-    required DateTime createdAt,
-    required DateTime updatedAt,
-    this.deletedAt = const Value.absent(),
-    required String name,
-    required String iconKey,
-    required int openingAmountMinor,
-    this.archived = const Value.absent(),
-    this.rowid = const Value.absent(),
-  }) : id = Value(id),
-       createdAt = Value(createdAt),
-       updatedAt = Value(updatedAt),
-       name = Value(name),
-       iconKey = Value(iconKey),
-       openingAmountMinor = Value(openingAmountMinor);
-  static Insertable<AccountRow> custom({
-    Expression<String>? id,
-    Expression<DateTime>? createdAt,
-    Expression<DateTime>? updatedAt,
-    Expression<DateTime>? deletedAt,
-    Expression<String>? name,
-    Expression<String>? iconKey,
-    Expression<int>? openingAmountMinor,
-    Expression<bool>? archived,
-    Expression<int>? rowid,
-  }) {
-    return RawValuesInsertable({
-      if (id != null) 'id': id,
-      if (createdAt != null) 'created_at': createdAt,
-      if (updatedAt != null) 'updated_at': updatedAt,
-      if (deletedAt != null) 'deleted_at': deletedAt,
-      if (name != null) 'name': name,
-      if (iconKey != null) 'icon_key': iconKey,
-      if (openingAmountMinor != null)
-        'opening_amount_minor': openingAmountMinor,
-      if (archived != null) 'archived': archived,
-      if (rowid != null) 'rowid': rowid,
-    });
-  }
-
-  AccountsTableCompanion copyWith({
-    Value<String>? id,
-    Value<DateTime>? createdAt,
-    Value<DateTime>? updatedAt,
-    Value<DateTime?>? deletedAt,
-    Value<String>? name,
-    Value<String>? iconKey,
-    Value<int>? openingAmountMinor,
-    Value<bool>? archived,
-    Value<int>? rowid,
-  }) {
-    return AccountsTableCompanion(
-      id: id ?? this.id,
-      createdAt: createdAt ?? this.createdAt,
-      updatedAt: updatedAt ?? this.updatedAt,
-      deletedAt: deletedAt ?? this.deletedAt,
-      name: name ?? this.name,
-      iconKey: iconKey ?? this.iconKey,
-      openingAmountMinor: openingAmountMinor ?? this.openingAmountMinor,
-      archived: archived ?? this.archived,
-      rowid: rowid ?? this.rowid,
-    );
-  }
-
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    if (id.present) {
-      map['id'] = Variable<String>(id.value);
-    }
-    if (createdAt.present) {
-      map['created_at'] = Variable<DateTime>(createdAt.value);
-    }
-    if (updatedAt.present) {
-      map['updated_at'] = Variable<DateTime>(updatedAt.value);
-    }
-    if (deletedAt.present) {
-      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
-    }
-    if (name.present) {
-      map['name'] = Variable<String>(name.value);
-    }
-    if (iconKey.present) {
-      map['icon_key'] = Variable<String>(iconKey.value);
-    }
-    if (openingAmountMinor.present) {
-      map['opening_amount_minor'] = Variable<int>(openingAmountMinor.value);
-    }
-    if (archived.present) {
-      map['archived'] = Variable<bool>(archived.value);
-    }
-    if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
-    }
-    return map;
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('AccountsTableCompanion(')
-          ..write('id: $id, ')
-          ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt, ')
-          ..write('deletedAt: $deletedAt, ')
-          ..write('name: $name, ')
-          ..write('iconKey: $iconKey, ')
-          ..write('openingAmountMinor: $openingAmountMinor, ')
-          ..write('archived: $archived, ')
-          ..write('rowid: $rowid')
-          ..write(')'))
-        .toString();
-  }
-}
-
 class $AccountCorrectionsTableTable extends AccountCorrectionsTable
     with TableInfo<$AccountCorrectionsTableTable, AccountCorrectionRow> {
   @override
@@ -4730,6 +5011,15 @@ class $TransactionsTableTable extends TransactionsTable
       'REFERENCES accounts (id)',
     ),
   );
+  static const VerificationMeta _paydayMeta = const VerificationMeta('payday');
+  @override
+  late final GeneratedColumn<String> payday = GeneratedColumn<String>(
+    'payday',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -4743,6 +5033,7 @@ class $TransactionsTableTable extends TransactionsTable
     occurredOn,
     note,
     accountId,
+    payday,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -4837,6 +5128,12 @@ class $TransactionsTableTable extends TransactionsTable
         accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
       );
     }
+    if (data.containsKey('payday')) {
+      context.handle(
+        _paydayMeta,
+        payday.isAcceptableOrUnknown(data['payday']!, _paydayMeta),
+      );
+    }
     return context;
   }
 
@@ -4890,6 +5187,10 @@ class $TransactionsTableTable extends TransactionsTable
         DriftSqlType.string,
         data['${effectivePrefix}account_id'],
       ),
+      payday: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payday'],
+      ),
     );
   }
 
@@ -4920,6 +5221,9 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
 
   /// Required for expenses, null for income.
   final String? categoryId;
+
+  /// Set only on pay received from an income source, so it is never added to
+  /// what the source is expected to pay.
   final String? incomeSourceId;
 
   /// `YYYY-MM-DD` text, not a timestamp, so time zones can never move a
@@ -4929,8 +5233,13 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
 
   /// The account an expense is paid from or income goes to. Null means no
   /// account, as for everything logged before accounts existed. Always null
-  /// for savings deposits. Added in schema 4, so it stays the last column.
+  /// for savings deposits. Added in schema 4, so it stays after the others.
   final String? accountId;
+
+  /// The payday (`YYYY-MM-DD`) this received pay settles. Null for pay with
+  /// no set date and for everything else. Added in schema 7, so it stays the
+  /// last column.
+  final String? payday;
   const TransactionRow({
     required this.id,
     required this.createdAt,
@@ -4943,6 +5252,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     required this.occurredOn,
     this.note,
     this.accountId,
+    this.payday,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -4968,6 +5278,9 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     if (!nullToAbsent || accountId != null) {
       map['account_id'] = Variable<String>(accountId);
     }
+    if (!nullToAbsent || payday != null) {
+      map['payday'] = Variable<String>(payday);
+    }
     return map;
   }
 
@@ -4992,6 +5305,9 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       accountId: accountId == null && nullToAbsent
           ? const Value.absent()
           : Value(accountId),
+      payday: payday == null && nullToAbsent
+          ? const Value.absent()
+          : Value(payday),
     );
   }
 
@@ -5012,6 +5328,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       occurredOn: serializer.fromJson<String>(json['occurredOn']),
       note: serializer.fromJson<String?>(json['note']),
       accountId: serializer.fromJson<String?>(json['accountId']),
+      payday: serializer.fromJson<String?>(json['payday']),
     );
   }
   @override
@@ -5029,6 +5346,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       'occurredOn': serializer.toJson<String>(occurredOn),
       'note': serializer.toJson<String?>(note),
       'accountId': serializer.toJson<String?>(accountId),
+      'payday': serializer.toJson<String?>(payday),
     };
   }
 
@@ -5044,6 +5362,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     String? occurredOn,
     Value<String?> note = const Value.absent(),
     Value<String?> accountId = const Value.absent(),
+    Value<String?> payday = const Value.absent(),
   }) => TransactionRow(
     id: id ?? this.id,
     createdAt: createdAt ?? this.createdAt,
@@ -5058,6 +5377,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     occurredOn: occurredOn ?? this.occurredOn,
     note: note.present ? note.value : this.note,
     accountId: accountId.present ? accountId.value : this.accountId,
+    payday: payday.present ? payday.value : this.payday,
   );
   TransactionRow copyWithCompanion(TransactionsTableCompanion data) {
     return TransactionRow(
@@ -5080,6 +5400,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           : this.occurredOn,
       note: data.note.present ? data.note.value : this.note,
       accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      payday: data.payday.present ? data.payday.value : this.payday,
     );
   }
 
@@ -5096,7 +5417,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           ..write('incomeSourceId: $incomeSourceId, ')
           ..write('occurredOn: $occurredOn, ')
           ..write('note: $note, ')
-          ..write('accountId: $accountId')
+          ..write('accountId: $accountId, ')
+          ..write('payday: $payday')
           ..write(')'))
         .toString();
   }
@@ -5114,6 +5436,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     occurredOn,
     note,
     accountId,
+    payday,
   );
   @override
   bool operator ==(Object other) =>
@@ -5129,7 +5452,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           other.incomeSourceId == this.incomeSourceId &&
           other.occurredOn == this.occurredOn &&
           other.note == this.note &&
-          other.accountId == this.accountId);
+          other.accountId == this.accountId &&
+          other.payday == this.payday);
 }
 
 class TransactionsTableCompanion extends UpdateCompanion<TransactionRow> {
@@ -5144,6 +5468,7 @@ class TransactionsTableCompanion extends UpdateCompanion<TransactionRow> {
   final Value<String> occurredOn;
   final Value<String?> note;
   final Value<String?> accountId;
+  final Value<String?> payday;
   final Value<int> rowid;
   const TransactionsTableCompanion({
     this.id = const Value.absent(),
@@ -5157,6 +5482,7 @@ class TransactionsTableCompanion extends UpdateCompanion<TransactionRow> {
     this.occurredOn = const Value.absent(),
     this.note = const Value.absent(),
     this.accountId = const Value.absent(),
+    this.payday = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   TransactionsTableCompanion.insert({
@@ -5171,6 +5497,7 @@ class TransactionsTableCompanion extends UpdateCompanion<TransactionRow> {
     required String occurredOn,
     this.note = const Value.absent(),
     this.accountId = const Value.absent(),
+    this.payday = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        createdAt = Value(createdAt),
@@ -5190,6 +5517,7 @@ class TransactionsTableCompanion extends UpdateCompanion<TransactionRow> {
     Expression<String>? occurredOn,
     Expression<String>? note,
     Expression<String>? accountId,
+    Expression<String>? payday,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -5204,6 +5532,7 @@ class TransactionsTableCompanion extends UpdateCompanion<TransactionRow> {
       if (occurredOn != null) 'occurred_on': occurredOn,
       if (note != null) 'note': note,
       if (accountId != null) 'account_id': accountId,
+      if (payday != null) 'payday': payday,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -5220,6 +5549,7 @@ class TransactionsTableCompanion extends UpdateCompanion<TransactionRow> {
     Value<String>? occurredOn,
     Value<String?>? note,
     Value<String?>? accountId,
+    Value<String?>? payday,
     Value<int>? rowid,
   }) {
     return TransactionsTableCompanion(
@@ -5234,6 +5564,7 @@ class TransactionsTableCompanion extends UpdateCompanion<TransactionRow> {
       occurredOn: occurredOn ?? this.occurredOn,
       note: note ?? this.note,
       accountId: accountId ?? this.accountId,
+      payday: payday ?? this.payday,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -5274,6 +5605,9 @@ class TransactionsTableCompanion extends UpdateCompanion<TransactionRow> {
     if (accountId.present) {
       map['account_id'] = Variable<String>(accountId.value);
     }
+    if (payday.present) {
+      map['payday'] = Variable<String>(payday.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -5294,6 +5628,7 @@ class TransactionsTableCompanion extends UpdateCompanion<TransactionRow> {
           ..write('occurredOn: $occurredOn, ')
           ..write('note: $note, ')
           ..write('accountId: $accountId, ')
+          ..write('payday: $payday, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -5851,12 +6186,551 @@ class TransfersTableCompanion extends UpdateCompanion<TransferRow> {
   }
 }
 
+class $PaydayAnswersTableTable extends PaydayAnswersTable
+    with TableInfo<$PaydayAnswersTableTable, PaydayAnswerRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PaydayAnswersTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _incomeSourceIdMeta = const VerificationMeta(
+    'incomeSourceId',
+  );
+  @override
+  late final GeneratedColumn<String> incomeSourceId = GeneratedColumn<String>(
+    'income_source_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES income_sources (id)',
+    ),
+  );
+  static const VerificationMeta _paydayMeta = const VerificationMeta('payday');
+  @override
+  late final GeneratedColumn<String> payday = GeneratedColumn<String>(
+    'payday',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 10,
+      maxTextLength: 10,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _hiddenOnMeta = const VerificationMeta(
+    'hiddenOn',
+  );
+  @override
+  late final GeneratedColumn<String> hiddenOn = GeneratedColumn<String>(
+    'hidden_on',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _skippedMeta = const VerificationMeta(
+    'skipped',
+  );
+  @override
+  late final GeneratedColumn<bool> skipped = GeneratedColumn<bool>(
+    'skipped',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("skipped" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    incomeSourceId,
+    payday,
+    hiddenOn,
+    skipped,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'payday_answers';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PaydayAnswerRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('income_source_id')) {
+      context.handle(
+        _incomeSourceIdMeta,
+        incomeSourceId.isAcceptableOrUnknown(
+          data['income_source_id']!,
+          _incomeSourceIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_incomeSourceIdMeta);
+    }
+    if (data.containsKey('payday')) {
+      context.handle(
+        _paydayMeta,
+        payday.isAcceptableOrUnknown(data['payday']!, _paydayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_paydayMeta);
+    }
+    if (data.containsKey('hidden_on')) {
+      context.handle(
+        _hiddenOnMeta,
+        hiddenOn.isAcceptableOrUnknown(data['hidden_on']!, _hiddenOnMeta),
+      );
+    }
+    if (data.containsKey('skipped')) {
+      context.handle(
+        _skippedMeta,
+        skipped.isAcceptableOrUnknown(data['skipped']!, _skippedMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PaydayAnswerRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PaydayAnswerRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      incomeSourceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}income_source_id'],
+      )!,
+      payday: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payday'],
+      )!,
+      hiddenOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}hidden_on'],
+      ),
+      skipped: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}skipped'],
+      )!,
+    );
+  }
+
+  @override
+  $PaydayAnswersTableTable createAlias(String alias) {
+    return $PaydayAnswersTableTable(attachedDatabase, alias);
+  }
+}
+
+class PaydayAnswerRow extends DataClass implements Insertable<PaydayAnswerRow> {
+  /// UUID v4, generated by the repository on the device.
+  final String id;
+
+  /// UTC.
+  final DateTime createdAt;
+
+  /// UTC. Set on every write.
+  final DateTime updatedAt;
+
+  /// UTC. Set means soft deleted. Normal reads skip these rows.
+  final DateTime? deletedAt;
+  final String incomeSourceId;
+
+  /// `YYYY-MM-DD` text, like a transaction's date.
+  final String payday;
+
+  /// The day "Not yet" was tapped (`YYYY-MM-DD`). Hidden for that day only.
+  final String? hiddenOn;
+
+  /// Never ask about this payday again.
+  final bool skipped;
+  const PaydayAnswerRow({
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.incomeSourceId,
+    required this.payday,
+    this.hiddenOn,
+    required this.skipped,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['income_source_id'] = Variable<String>(incomeSourceId);
+    map['payday'] = Variable<String>(payday);
+    if (!nullToAbsent || hiddenOn != null) {
+      map['hidden_on'] = Variable<String>(hiddenOn);
+    }
+    map['skipped'] = Variable<bool>(skipped);
+    return map;
+  }
+
+  PaydayAnswersTableCompanion toCompanion(bool nullToAbsent) {
+    return PaydayAnswersTableCompanion(
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      incomeSourceId: Value(incomeSourceId),
+      payday: Value(payday),
+      hiddenOn: hiddenOn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(hiddenOn),
+      skipped: Value(skipped),
+    );
+  }
+
+  factory PaydayAnswerRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PaydayAnswerRow(
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      incomeSourceId: serializer.fromJson<String>(json['incomeSourceId']),
+      payday: serializer.fromJson<String>(json['payday']),
+      hiddenOn: serializer.fromJson<String?>(json['hiddenOn']),
+      skipped: serializer.fromJson<bool>(json['skipped']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'incomeSourceId': serializer.toJson<String>(incomeSourceId),
+      'payday': serializer.toJson<String>(payday),
+      'hiddenOn': serializer.toJson<String?>(hiddenOn),
+      'skipped': serializer.toJson<bool>(skipped),
+    };
+  }
+
+  PaydayAnswerRow copyWith({
+    String? id,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? incomeSourceId,
+    String? payday,
+    Value<String?> hiddenOn = const Value.absent(),
+    bool? skipped,
+  }) => PaydayAnswerRow(
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    incomeSourceId: incomeSourceId ?? this.incomeSourceId,
+    payday: payday ?? this.payday,
+    hiddenOn: hiddenOn.present ? hiddenOn.value : this.hiddenOn,
+    skipped: skipped ?? this.skipped,
+  );
+  PaydayAnswerRow copyWithCompanion(PaydayAnswersTableCompanion data) {
+    return PaydayAnswerRow(
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      incomeSourceId: data.incomeSourceId.present
+          ? data.incomeSourceId.value
+          : this.incomeSourceId,
+      payday: data.payday.present ? data.payday.value : this.payday,
+      hiddenOn: data.hiddenOn.present ? data.hiddenOn.value : this.hiddenOn,
+      skipped: data.skipped.present ? data.skipped.value : this.skipped,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PaydayAnswerRow(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('incomeSourceId: $incomeSourceId, ')
+          ..write('payday: $payday, ')
+          ..write('hiddenOn: $hiddenOn, ')
+          ..write('skipped: $skipped')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    incomeSourceId,
+    payday,
+    hiddenOn,
+    skipped,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PaydayAnswerRow &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.incomeSourceId == this.incomeSourceId &&
+          other.payday == this.payday &&
+          other.hiddenOn == this.hiddenOn &&
+          other.skipped == this.skipped);
+}
+
+class PaydayAnswersTableCompanion extends UpdateCompanion<PaydayAnswerRow> {
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> incomeSourceId;
+  final Value<String> payday;
+  final Value<String?> hiddenOn;
+  final Value<bool> skipped;
+  final Value<int> rowid;
+  const PaydayAnswersTableCompanion({
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.incomeSourceId = const Value.absent(),
+    this.payday = const Value.absent(),
+    this.hiddenOn = const Value.absent(),
+    this.skipped = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PaydayAnswersTableCompanion.insert({
+    required String id,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String incomeSourceId,
+    required String payday,
+    this.hiddenOn = const Value.absent(),
+    this.skipped = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       incomeSourceId = Value(incomeSourceId),
+       payday = Value(payday);
+  static Insertable<PaydayAnswerRow> custom({
+    Expression<String>? id,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<String>? incomeSourceId,
+    Expression<String>? payday,
+    Expression<String>? hiddenOn,
+    Expression<bool>? skipped,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (incomeSourceId != null) 'income_source_id': incomeSourceId,
+      if (payday != null) 'payday': payday,
+      if (hiddenOn != null) 'hidden_on': hiddenOn,
+      if (skipped != null) 'skipped': skipped,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PaydayAnswersTableCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? incomeSourceId,
+    Value<String>? payday,
+    Value<String?>? hiddenOn,
+    Value<bool>? skipped,
+    Value<int>? rowid,
+  }) {
+    return PaydayAnswersTableCompanion(
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      incomeSourceId: incomeSourceId ?? this.incomeSourceId,
+      payday: payday ?? this.payday,
+      hiddenOn: hiddenOn ?? this.hiddenOn,
+      skipped: skipped ?? this.skipped,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (incomeSourceId.present) {
+      map['income_source_id'] = Variable<String>(incomeSourceId.value);
+    }
+    if (payday.present) {
+      map['payday'] = Variable<String>(payday.value);
+    }
+    if (hiddenOn.present) {
+      map['hidden_on'] = Variable<String>(hiddenOn.value);
+    }
+    if (skipped.present) {
+      map['skipped'] = Variable<bool>(skipped.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PaydayAnswersTableCompanion(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('incomeSourceId: $incomeSourceId, ')
+          ..write('payday: $payday, ')
+          ..write('hiddenOn: $hiddenOn, ')
+          ..write('skipped: $skipped, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $AppSettingsTableTable appSettingsTable = $AppSettingsTableTable(
     this,
   );
+  late final $AccountsTableTable accountsTable = $AccountsTableTable(this);
   late final $IncomeSourcesTableTable incomeSourcesTable =
       $IncomeSourcesTableTable(this);
   late final $PeriodIncomeTableTable periodIncomeTable =
@@ -5869,12 +6743,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $AllocationsTableTable allocationsTable = $AllocationsTableTable(
     this,
   );
-  late final $AccountsTableTable accountsTable = $AccountsTableTable(this);
   late final $AccountCorrectionsTableTable accountCorrectionsTable =
       $AccountCorrectionsTableTable(this);
   late final $TransactionsTableTable transactionsTable =
       $TransactionsTableTable(this);
   late final $TransfersTableTable transfersTable = $TransfersTableTable(this);
+  late final $PaydayAnswersTableTable paydayAnswersTable =
+      $PaydayAnswersTableTable(this);
   late final Index periodIncomePeriodSourceLive = Index(
     'period_income_period_source_live',
     'CREATE UNIQUE INDEX period_income_period_source_live ON period_income (period_key, income_source_id) WHERE deleted_at IS NULL',
@@ -5895,26 +6770,37 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'transactions_category_occurred_on',
     'CREATE INDEX transactions_category_occurred_on ON transactions (category_id, occurred_on)',
   );
+  late final Index transactionsSourcePaydayLive = Index(
+    'transactions_source_payday_live',
+    'CREATE UNIQUE INDEX transactions_source_payday_live ON transactions (income_source_id, payday) WHERE deleted_at IS NULL AND payday IS NOT NULL',
+  );
+  late final Index paydayAnswersSourcePaydayLive = Index(
+    'payday_answers_source_payday_live',
+    'CREATE UNIQUE INDEX payday_answers_source_payday_live ON payday_answers (income_source_id, payday) WHERE deleted_at IS NULL',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     appSettingsTable,
+    accountsTable,
     incomeSourcesTable,
     periodIncomeTable,
     categoriesTable,
     periodBudgetsTable,
     allocationsTable,
-    accountsTable,
     accountCorrectionsTable,
     transactionsTable,
     transfersTable,
+    paydayAnswersTable,
     periodIncomePeriodSourceLive,
     periodBudgetsPeriodKeyLive,
     allocationsPeriodCategoryLive,
     transactionsOccurredOn,
     transactionsCategoryOccurredOn,
+    transactionsSourcePaydayLive,
+    paydayAnswersSourcePaydayLive,
   ];
   @override
   DriftDatabaseOptions get options =>
@@ -6220,6 +7106,766 @@ typedef $$AppSettingsTableTableProcessedTableManager =
       AppSettingsRow,
       PrefetchHooks Function()
     >;
+typedef $$AccountsTableTableCreateCompanionBuilder =
+    AccountsTableCompanion Function({
+      required String id,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<DateTime?> deletedAt,
+      required String name,
+      required String iconKey,
+      required int openingAmountMinor,
+      Value<bool> archived,
+      Value<int> rowid,
+    });
+typedef $$AccountsTableTableUpdateCompanionBuilder =
+    AccountsTableCompanion Function({
+      Value<String> id,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<String> name,
+      Value<String> iconKey,
+      Value<int> openingAmountMinor,
+      Value<bool> archived,
+      Value<int> rowid,
+    });
+
+final class $$AccountsTableTableReferences
+    extends BaseReferences<_$AppDatabase, $AccountsTableTable, AccountRow> {
+  $$AccountsTableTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static MultiTypedResultKey<$IncomeSourcesTableTable, List<IncomeSourceRow>>
+  _incomeSourcesTableRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.incomeSourcesTable,
+        aliasName: 'accounts__id__income_sources__account_id',
+      );
+
+  $$IncomeSourcesTableTableProcessedTableManager get incomeSourcesTableRefs {
+    final manager = $$IncomeSourcesTableTableTableManager(
+      $_db,
+      $_db.incomeSourcesTable,
+    ).filter((f) => f.accountId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _incomeSourcesTableRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $AccountCorrectionsTableTable,
+    List<AccountCorrectionRow>
+  >
+  _accountCorrectionsTableRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.accountCorrectionsTable,
+        aliasName: 'accounts__id__account_corrections__account_id',
+      );
+
+  $$AccountCorrectionsTableTableProcessedTableManager
+  get accountCorrectionsTableRefs {
+    final manager = $$AccountCorrectionsTableTableTableManager(
+      $_db,
+      $_db.accountCorrectionsTable,
+    ).filter((f) => f.accountId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _accountCorrectionsTableRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$TransactionsTableTable, List<TransactionRow>>
+  _transactionsTableRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.transactionsTable,
+        aliasName: 'accounts__id__transactions__account_id',
+      );
+
+  $$TransactionsTableTableProcessedTableManager get transactionsTableRefs {
+    final manager = $$TransactionsTableTableTableManager(
+      $_db,
+      $_db.transactionsTable,
+    ).filter((f) => f.accountId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _transactionsTableRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$TransfersTableTable, List<TransferRow>>
+  _transfersOutTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.transfersTable,
+    aliasName: 'accounts__id__transfers__from_account_id',
+  );
+
+  $$TransfersTableTableProcessedTableManager get transfersOut {
+    final manager = $$TransfersTableTableTableManager(
+      $_db,
+      $_db.transfersTable,
+    ).filter((f) => f.fromAccountId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_transfersOutTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$TransfersTableTable, List<TransferRow>>
+  _transfersInTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.transfersTable,
+    aliasName: 'accounts__id__transfers__to_account_id',
+  );
+
+  $$TransfersTableTableProcessedTableManager get transfersIn {
+    final manager = $$TransfersTableTableTableManager(
+      $_db,
+      $_db.transfersTable,
+    ).filter((f) => f.toAccountId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_transfersInTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$AccountsTableTableFilterComposer
+    extends Composer<_$AppDatabase, $AccountsTableTable> {
+  $$AccountsTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get iconKey => $composableBuilder(
+    column: $table.iconKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get openingAmountMinor => $composableBuilder(
+    column: $table.openingAmountMinor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get archived => $composableBuilder(
+    column: $table.archived,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> incomeSourcesTableRefs(
+    Expression<bool> Function($$IncomeSourcesTableTableFilterComposer f) f,
+  ) {
+    final $$IncomeSourcesTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.incomeSourcesTable,
+      getReferencedColumn: (t) => t.accountId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$IncomeSourcesTableTableFilterComposer(
+            $db: $db,
+            $table: $db.incomeSourcesTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> accountCorrectionsTableRefs(
+    Expression<bool> Function($$AccountCorrectionsTableTableFilterComposer f) f,
+  ) {
+    final $$AccountCorrectionsTableTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.accountCorrectionsTable,
+          getReferencedColumn: (t) => t.accountId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$AccountCorrectionsTableTableFilterComposer(
+                $db: $db,
+                $table: $db.accountCorrectionsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<bool> transactionsTableRefs(
+    Expression<bool> Function($$TransactionsTableTableFilterComposer f) f,
+  ) {
+    final $$TransactionsTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.transactionsTable,
+      getReferencedColumn: (t) => t.accountId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TransactionsTableTableFilterComposer(
+            $db: $db,
+            $table: $db.transactionsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> transfersOut(
+    Expression<bool> Function($$TransfersTableTableFilterComposer f) f,
+  ) {
+    final $$TransfersTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.transfersTable,
+      getReferencedColumn: (t) => t.fromAccountId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TransfersTableTableFilterComposer(
+            $db: $db,
+            $table: $db.transfersTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> transfersIn(
+    Expression<bool> Function($$TransfersTableTableFilterComposer f) f,
+  ) {
+    final $$TransfersTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.transfersTable,
+      getReferencedColumn: (t) => t.toAccountId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TransfersTableTableFilterComposer(
+            $db: $db,
+            $table: $db.transfersTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$AccountsTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $AccountsTableTable> {
+  $$AccountsTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get iconKey => $composableBuilder(
+    column: $table.iconKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get openingAmountMinor => $composableBuilder(
+    column: $table.openingAmountMinor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get archived => $composableBuilder(
+    column: $table.archived,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$AccountsTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AccountsTableTable> {
+  $$AccountsTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get iconKey =>
+      $composableBuilder(column: $table.iconKey, builder: (column) => column);
+
+  GeneratedColumn<int> get openingAmountMinor => $composableBuilder(
+    column: $table.openingAmountMinor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get archived =>
+      $composableBuilder(column: $table.archived, builder: (column) => column);
+
+  Expression<T> incomeSourcesTableRefs<T extends Object>(
+    Expression<T> Function($$IncomeSourcesTableTableAnnotationComposer a) f,
+  ) {
+    final $$IncomeSourcesTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.incomeSourcesTable,
+          getReferencedColumn: (t) => t.accountId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$IncomeSourcesTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.incomeSourcesTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> accountCorrectionsTableRefs<T extends Object>(
+    Expression<T> Function($$AccountCorrectionsTableTableAnnotationComposer a)
+    f,
+  ) {
+    final $$AccountCorrectionsTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.accountCorrectionsTable,
+          getReferencedColumn: (t) => t.accountId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$AccountCorrectionsTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.accountCorrectionsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> transactionsTableRefs<T extends Object>(
+    Expression<T> Function($$TransactionsTableTableAnnotationComposer a) f,
+  ) {
+    final $$TransactionsTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.transactionsTable,
+          getReferencedColumn: (t) => t.accountId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$TransactionsTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.transactionsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> transfersOut<T extends Object>(
+    Expression<T> Function($$TransfersTableTableAnnotationComposer a) f,
+  ) {
+    final $$TransfersTableTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.transfersTable,
+      getReferencedColumn: (t) => t.fromAccountId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TransfersTableTableAnnotationComposer(
+            $db: $db,
+            $table: $db.transfersTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> transfersIn<T extends Object>(
+    Expression<T> Function($$TransfersTableTableAnnotationComposer a) f,
+  ) {
+    final $$TransfersTableTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.transfersTable,
+      getReferencedColumn: (t) => t.toAccountId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TransfersTableTableAnnotationComposer(
+            $db: $db,
+            $table: $db.transfersTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$AccountsTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AccountsTableTable,
+          AccountRow,
+          $$AccountsTableTableFilterComposer,
+          $$AccountsTableTableOrderingComposer,
+          $$AccountsTableTableAnnotationComposer,
+          $$AccountsTableTableCreateCompanionBuilder,
+          $$AccountsTableTableUpdateCompanionBuilder,
+          (AccountRow, $$AccountsTableTableReferences),
+          AccountRow,
+          PrefetchHooks Function({
+            bool incomeSourcesTableRefs,
+            bool accountCorrectionsTableRefs,
+            bool transactionsTableRefs,
+            bool transfersOut,
+            bool transfersIn,
+          })
+        > {
+  $$AccountsTableTableTableManager(_$AppDatabase db, $AccountsTableTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AccountsTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AccountsTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AccountsTableTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> iconKey = const Value.absent(),
+                Value<int> openingAmountMinor = const Value.absent(),
+                Value<bool> archived = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AccountsTableCompanion(
+                id: id,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                name: name,
+                iconKey: iconKey,
+                openingAmountMinor: openingAmountMinor,
+                archived: archived,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                required String name,
+                required String iconKey,
+                required int openingAmountMinor,
+                Value<bool> archived = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AccountsTableCompanion.insert(
+                id: id,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                name: name,
+                iconKey: iconKey,
+                openingAmountMinor: openingAmountMinor,
+                archived: archived,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$AccountsTableTable, AccountRow>(table),
+                  $$AccountsTableTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                incomeSourcesTableRefs = false,
+                accountCorrectionsTableRefs = false,
+                transactionsTableRefs = false,
+                transfersOut = false,
+                transfersIn = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (incomeSourcesTableRefs) db.incomeSourcesTable,
+                    if (accountCorrectionsTableRefs) db.accountCorrectionsTable,
+                    if (transactionsTableRefs) db.transactionsTable,
+                    if (transfersOut) db.transfersTable,
+                    if (transfersIn) db.transfersTable,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (incomeSourcesTableRefs)
+                        await $_getPrefetchedDataByColumns<
+                          AccountRow,
+                          $AccountsTableTable,
+                          IncomeSourceRow,
+                          $IncomeSourcesTableTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$AccountsTableTableReferences
+                              ._incomeSourcesTableRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$AccountsTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).incomeSourcesTableRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'account_id',
+                          typedResults: items,
+                        ),
+                      if (accountCorrectionsTableRefs)
+                        await $_getPrefetchedDataByColumns<
+                          AccountRow,
+                          $AccountsTableTable,
+                          AccountCorrectionRow,
+                          $AccountCorrectionsTableTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$AccountsTableTableReferences
+                              ._accountCorrectionsTableRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$AccountsTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).accountCorrectionsTableRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'account_id',
+                          typedResults: items,
+                        ),
+                      if (transactionsTableRefs)
+                        await $_getPrefetchedDataByColumns<
+                          AccountRow,
+                          $AccountsTableTable,
+                          TransactionRow,
+                          $TransactionsTableTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$AccountsTableTableReferences
+                              ._transactionsTableRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$AccountsTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).transactionsTableRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'account_id',
+                          typedResults: items,
+                        ),
+                      if (transfersOut)
+                        await $_getPrefetchedDataByColumns<
+                          AccountRow,
+                          $AccountsTableTable,
+                          TransferRow,
+                          $TransfersTableTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$AccountsTableTableReferences
+                              ._transfersOutTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$AccountsTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).transfersOut,
+                          currentColumn: 'id',
+                          referencedColumn: 'from_account_id',
+                          typedResults: items,
+                        ),
+                      if (transfersIn)
+                        await $_getPrefetchedDataByColumns<
+                          AccountRow,
+                          $AccountsTableTable,
+                          TransferRow,
+                          $TransfersTableTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$AccountsTableTableReferences
+                              ._transfersInTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$AccountsTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).transfersIn,
+                          currentColumn: 'id',
+                          referencedColumn: 'to_account_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$AccountsTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AccountsTableTable,
+      AccountRow,
+      $$AccountsTableTableFilterComposer,
+      $$AccountsTableTableOrderingComposer,
+      $$AccountsTableTableAnnotationComposer,
+      $$AccountsTableTableCreateCompanionBuilder,
+      $$AccountsTableTableUpdateCompanionBuilder,
+      (AccountRow, $$AccountsTableTableReferences),
+      AccountRow,
+      PrefetchHooks Function({
+        bool incomeSourcesTableRefs,
+        bool accountCorrectionsTableRefs,
+        bool transactionsTableRefs,
+        bool transfersOut,
+        bool transfersIn,
+      })
+    >;
 typedef $$IncomeSourcesTableTableCreateCompanionBuilder =
     IncomeSourcesTableCompanion Function({
       required String id,
@@ -6232,6 +7878,10 @@ typedef $$IncomeSourcesTableTableCreateCompanionBuilder =
       Value<bool> archived,
       required String startsInPeriod,
       Value<String?> endsInPeriod,
+      Value<int?> paydayFirst,
+      Value<int?> paydaySecond,
+      Value<String?> accountId,
+      Value<String?> paydaysFrom,
       Value<int> rowid,
     });
 typedef $$IncomeSourcesTableTableUpdateCompanionBuilder =
@@ -6246,6 +7896,10 @@ typedef $$IncomeSourcesTableTableUpdateCompanionBuilder =
       Value<bool> archived,
       Value<String> startsInPeriod,
       Value<String?> endsInPeriod,
+      Value<int?> paydayFirst,
+      Value<int?> paydaySecond,
+      Value<String?> accountId,
+      Value<String?> paydaysFrom,
       Value<int> rowid,
     });
 
@@ -6261,6 +7915,23 @@ final class $$IncomeSourcesTableTableReferences
     super.$_table,
     super.$_typedResult,
   );
+
+  static $AccountsTableTable _accountIdTable(_$AppDatabase db) =>
+      db.accountsTable.createAlias('income_sources__account_id__accounts__id');
+
+  $$AccountsTableTableProcessedTableManager? get accountId {
+    final $_column = $_itemColumn<String>('account_id');
+    if ($_column == null) return null;
+    final manager = $$AccountsTableTableTableManager(
+      $_db,
+      $_db.accountsTable,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_accountIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
 
   static MultiTypedResultKey<$PeriodIncomeTableTable, List<PeriodIncomeRow>>
   _periodIncomeTableRefsTable(_$AppDatabase db) =>
@@ -6298,6 +7969,27 @@ final class $$IncomeSourcesTableTableReferences
 
     final cache = $_typedResult.readTableOrNull(
       _transactionsTableRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$PaydayAnswersTableTable, List<PaydayAnswerRow>>
+  _paydayAnswersTableRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.paydayAnswersTable,
+        aliasName: 'income_sources__id__payday_answers__income_source_id',
+      );
+
+  $$PaydayAnswersTableTableProcessedTableManager get paydayAnswersTableRefs {
+    final manager = $$PaydayAnswersTableTableTableManager(
+      $_db,
+      $_db.paydayAnswersTable,
+    ).filter((f) => f.incomeSourceId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _paydayAnswersTableRefsTable($_db),
     );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
@@ -6364,6 +8056,44 @@ class $$IncomeSourcesTableTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<int> get paydayFirst => $composableBuilder(
+    column: $table.paydayFirst,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get paydaySecond => $composableBuilder(
+    column: $table.paydaySecond,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get paydaysFrom => $composableBuilder(
+    column: $table.paydaysFrom,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$AccountsTableTableFilterComposer get accountId {
+    final $$AccountsTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.accountId,
+      referencedTable: $db.accountsTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AccountsTableTableFilterComposer(
+            $db: $db,
+            $table: $db.accountsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
   Expression<bool> periodIncomeTableRefs(
     Expression<bool> Function($$PeriodIncomeTableTableFilterComposer f) f,
   ) {
@@ -6405,6 +8135,31 @@ class $$IncomeSourcesTableTableFilterComposer
           }) => $$TransactionsTableTableFilterComposer(
             $db: $db,
             $table: $db.transactionsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> paydayAnswersTableRefs(
+    Expression<bool> Function($$PaydayAnswersTableTableFilterComposer f) f,
+  ) {
+    final $$PaydayAnswersTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.paydayAnswersTable,
+      getReferencedColumn: (t) => t.incomeSourceId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaydayAnswersTableTableFilterComposer(
+            $db: $db,
+            $table: $db.paydayAnswersTable,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -6473,6 +8228,44 @@ class $$IncomeSourcesTableTableOrderingComposer
     column: $table.endsInPeriod,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get paydayFirst => $composableBuilder(
+    column: $table.paydayFirst,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get paydaySecond => $composableBuilder(
+    column: $table.paydaySecond,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get paydaysFrom => $composableBuilder(
+    column: $table.paydaysFrom,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$AccountsTableTableOrderingComposer get accountId {
+    final $$AccountsTableTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.accountId,
+      referencedTable: $db.accountsTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AccountsTableTableOrderingComposer(
+            $db: $db,
+            $table: $db.accountsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$IncomeSourcesTableTableAnnotationComposer
@@ -6519,6 +8312,44 @@ class $$IncomeSourcesTableTableAnnotationComposer
     column: $table.endsInPeriod,
     builder: (column) => column,
   );
+
+  GeneratedColumn<int> get paydayFirst => $composableBuilder(
+    column: $table.paydayFirst,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get paydaySecond => $composableBuilder(
+    column: $table.paydaySecond,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get paydaysFrom => $composableBuilder(
+    column: $table.paydaysFrom,
+    builder: (column) => column,
+  );
+
+  $$AccountsTableTableAnnotationComposer get accountId {
+    final $$AccountsTableTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.accountId,
+      referencedTable: $db.accountsTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AccountsTableTableAnnotationComposer(
+            $db: $db,
+            $table: $db.accountsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 
   Expression<T> periodIncomeTableRefs<T extends Object>(
     Expression<T> Function($$PeriodIncomeTableTableAnnotationComposer a) f,
@@ -6571,6 +8402,32 @@ class $$IncomeSourcesTableTableAnnotationComposer
         );
     return f(composer);
   }
+
+  Expression<T> paydayAnswersTableRefs<T extends Object>(
+    Expression<T> Function($$PaydayAnswersTableTableAnnotationComposer a) f,
+  ) {
+    final $$PaydayAnswersTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.paydayAnswersTable,
+          getReferencedColumn: (t) => t.incomeSourceId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$PaydayAnswersTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.paydayAnswersTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$IncomeSourcesTableTableTableManager
@@ -6587,8 +8444,10 @@ class $$IncomeSourcesTableTableTableManager
           (IncomeSourceRow, $$IncomeSourcesTableTableReferences),
           IncomeSourceRow,
           PrefetchHooks Function({
+            bool accountId,
             bool periodIncomeTableRefs,
             bool transactionsTableRefs,
+            bool paydayAnswersTableRefs,
           })
         > {
   $$IncomeSourcesTableTableTableManager(
@@ -6619,6 +8478,10 @@ class $$IncomeSourcesTableTableTableManager
                 Value<bool> archived = const Value.absent(),
                 Value<String> startsInPeriod = const Value.absent(),
                 Value<String?> endsInPeriod = const Value.absent(),
+                Value<int?> paydayFirst = const Value.absent(),
+                Value<int?> paydaySecond = const Value.absent(),
+                Value<String?> accountId = const Value.absent(),
+                Value<String?> paydaysFrom = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => IncomeSourcesTableCompanion(
                 id: id,
@@ -6631,6 +8494,10 @@ class $$IncomeSourcesTableTableTableManager
                 archived: archived,
                 startsInPeriod: startsInPeriod,
                 endsInPeriod: endsInPeriod,
+                paydayFirst: paydayFirst,
+                paydaySecond: paydaySecond,
+                accountId: accountId,
+                paydaysFrom: paydaysFrom,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -6645,6 +8512,10 @@ class $$IncomeSourcesTableTableTableManager
                 Value<bool> archived = const Value.absent(),
                 required String startsInPeriod,
                 Value<String?> endsInPeriod = const Value.absent(),
+                Value<int?> paydayFirst = const Value.absent(),
+                Value<int?> paydaySecond = const Value.absent(),
+                Value<String?> accountId = const Value.absent(),
+                Value<String?> paydaysFrom = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => IncomeSourcesTableCompanion.insert(
                 id: id,
@@ -6657,6 +8528,10 @@ class $$IncomeSourcesTableTableTableManager
                 archived: archived,
                 startsInPeriod: startsInPeriod,
                 endsInPeriod: endsInPeriod,
+                paydayFirst: paydayFirst,
+                paydaySecond: paydaySecond,
+                accountId: accountId,
+                paydaysFrom: paydaysFrom,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -6668,14 +8543,50 @@ class $$IncomeSourcesTableTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({periodIncomeTableRefs = false, transactionsTableRefs = false}) {
+              ({
+                accountId = false,
+                periodIncomeTableRefs = false,
+                transactionsTableRefs = false,
+                paydayAnswersTableRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (periodIncomeTableRefs) db.periodIncomeTable,
                     if (transactionsTableRefs) db.transactionsTable,
+                    if (paydayAnswersTableRefs) db.paydayAnswersTable,
                   ],
-                  addJoins: null,
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (accountId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.accountId,
+                            referencedTable: $$IncomeSourcesTableTableReferences
+                                ._accountIdTable(db),
+                            referencedColumn:
+                                $$IncomeSourcesTableTableReferences
+                                    ._accountIdTable(db)
+                                    .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (periodIncomeTableRefs)
@@ -6718,6 +8629,26 @@ class $$IncomeSourcesTableTableTableManager
                           referencedColumn: 'income_source_id',
                           typedResults: items,
                         ),
+                      if (paydayAnswersTableRefs)
+                        await $_getPrefetchedDataByColumns<
+                          IncomeSourceRow,
+                          $IncomeSourcesTableTable,
+                          PaydayAnswerRow,
+                          $PaydayAnswersTableTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$IncomeSourcesTableTableReferences
+                              ._paydayAnswersTableRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$IncomeSourcesTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).paydayAnswersTableRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'income_source_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -6739,8 +8670,10 @@ typedef $$IncomeSourcesTableTableProcessedTableManager =
       (IncomeSourceRow, $$IncomeSourcesTableTableReferences),
       IncomeSourceRow,
       PrefetchHooks Function({
+        bool accountId,
         bool periodIncomeTableRefs,
         bool transactionsTableRefs,
+        bool paydayAnswersTableRefs,
       })
     >;
 typedef $$PeriodIncomeTableTableCreateCompanionBuilder =
@@ -6753,6 +8686,7 @@ typedef $$PeriodIncomeTableTableCreateCompanionBuilder =
       required String incomeSourceId,
       required int amountMinor,
       Value<int?> units,
+      Value<int?> paydays,
       Value<int> rowid,
     });
 typedef $$PeriodIncomeTableTableUpdateCompanionBuilder =
@@ -6765,6 +8699,7 @@ typedef $$PeriodIncomeTableTableUpdateCompanionBuilder =
       Value<String> incomeSourceId,
       Value<int> amountMinor,
       Value<int?> units,
+      Value<int?> paydays,
       Value<int> rowid,
     });
 
@@ -6844,6 +8779,11 @@ class $$PeriodIncomeTableTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<int> get paydays => $composableBuilder(
+    column: $table.paydays,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$IncomeSourcesTableTableFilterComposer get incomeSourceId {
     final $$IncomeSourcesTableTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -6912,6 +8852,11 @@ class $$PeriodIncomeTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get paydays => $composableBuilder(
+    column: $table.paydays,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$IncomeSourcesTableTableOrderingComposer get incomeSourceId {
     final $$IncomeSourcesTableTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -6967,6 +8912,9 @@ class $$PeriodIncomeTableTableAnnotationComposer
 
   GeneratedColumn<int> get units =>
       $composableBuilder(column: $table.units, builder: (column) => column);
+
+  GeneratedColumn<int> get paydays =>
+      $composableBuilder(column: $table.paydays, builder: (column) => column);
 
   $$IncomeSourcesTableTableAnnotationComposer get incomeSourceId {
     final $$IncomeSourcesTableTableAnnotationComposer composer =
@@ -7034,6 +8982,7 @@ class $$PeriodIncomeTableTableTableManager
                 Value<String> incomeSourceId = const Value.absent(),
                 Value<int> amountMinor = const Value.absent(),
                 Value<int?> units = const Value.absent(),
+                Value<int?> paydays = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PeriodIncomeTableCompanion(
                 id: id,
@@ -7044,6 +8993,7 @@ class $$PeriodIncomeTableTableTableManager
                 incomeSourceId: incomeSourceId,
                 amountMinor: amountMinor,
                 units: units,
+                paydays: paydays,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -7056,6 +9006,7 @@ class $$PeriodIncomeTableTableTableManager
                 required String incomeSourceId,
                 required int amountMinor,
                 Value<int?> units = const Value.absent(),
+                Value<int?> paydays = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PeriodIncomeTableCompanion.insert(
                 id: id,
@@ -7066,6 +9017,7 @@ class $$PeriodIncomeTableTableTableManager
                 incomeSourceId: incomeSourceId,
                 amountMinor: amountMinor,
                 units: units,
+                paydays: paydays,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -8343,670 +10295,6 @@ typedef $$AllocationsTableTableProcessedTableManager =
       AllocationRow,
       PrefetchHooks Function({bool categoryId})
     >;
-typedef $$AccountsTableTableCreateCompanionBuilder =
-    AccountsTableCompanion Function({
-      required String id,
-      required DateTime createdAt,
-      required DateTime updatedAt,
-      Value<DateTime?> deletedAt,
-      required String name,
-      required String iconKey,
-      required int openingAmountMinor,
-      Value<bool> archived,
-      Value<int> rowid,
-    });
-typedef $$AccountsTableTableUpdateCompanionBuilder =
-    AccountsTableCompanion Function({
-      Value<String> id,
-      Value<DateTime> createdAt,
-      Value<DateTime> updatedAt,
-      Value<DateTime?> deletedAt,
-      Value<String> name,
-      Value<String> iconKey,
-      Value<int> openingAmountMinor,
-      Value<bool> archived,
-      Value<int> rowid,
-    });
-
-final class $$AccountsTableTableReferences
-    extends BaseReferences<_$AppDatabase, $AccountsTableTable, AccountRow> {
-  $$AccountsTableTableReferences(
-    super.$_db,
-    super.$_table,
-    super.$_typedResult,
-  );
-
-  static MultiTypedResultKey<
-    $AccountCorrectionsTableTable,
-    List<AccountCorrectionRow>
-  >
-  _accountCorrectionsTableRefsTable(_$AppDatabase db) =>
-      MultiTypedResultKey.fromTable(
-        db.accountCorrectionsTable,
-        aliasName: 'accounts__id__account_corrections__account_id',
-      );
-
-  $$AccountCorrectionsTableTableProcessedTableManager
-  get accountCorrectionsTableRefs {
-    final manager = $$AccountCorrectionsTableTableTableManager(
-      $_db,
-      $_db.accountCorrectionsTable,
-    ).filter((f) => f.accountId.id.sqlEquals($_itemColumn<String>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(
-      _accountCorrectionsTableRefsTable($_db),
-    );
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
-
-  static MultiTypedResultKey<$TransactionsTableTable, List<TransactionRow>>
-  _transactionsTableRefsTable(_$AppDatabase db) =>
-      MultiTypedResultKey.fromTable(
-        db.transactionsTable,
-        aliasName: 'accounts__id__transactions__account_id',
-      );
-
-  $$TransactionsTableTableProcessedTableManager get transactionsTableRefs {
-    final manager = $$TransactionsTableTableTableManager(
-      $_db,
-      $_db.transactionsTable,
-    ).filter((f) => f.accountId.id.sqlEquals($_itemColumn<String>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(
-      _transactionsTableRefsTable($_db),
-    );
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
-
-  static MultiTypedResultKey<$TransfersTableTable, List<TransferRow>>
-  _transfersOutTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
-    db.transfersTable,
-    aliasName: 'accounts__id__transfers__from_account_id',
-  );
-
-  $$TransfersTableTableProcessedTableManager get transfersOut {
-    final manager = $$TransfersTableTableTableManager(
-      $_db,
-      $_db.transfersTable,
-    ).filter((f) => f.fromAccountId.id.sqlEquals($_itemColumn<String>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(_transfersOutTable($_db));
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
-
-  static MultiTypedResultKey<$TransfersTableTable, List<TransferRow>>
-  _transfersInTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
-    db.transfersTable,
-    aliasName: 'accounts__id__transfers__to_account_id',
-  );
-
-  $$TransfersTableTableProcessedTableManager get transfersIn {
-    final manager = $$TransfersTableTableTableManager(
-      $_db,
-      $_db.transfersTable,
-    ).filter((f) => f.toAccountId.id.sqlEquals($_itemColumn<String>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(_transfersInTable($_db));
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
-}
-
-class $$AccountsTableTableFilterComposer
-    extends Composer<_$AppDatabase, $AccountsTableTable> {
-  $$AccountsTableTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<DateTime> get createdAt => $composableBuilder(
-    column: $table.createdAt,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
-    column: $table.updatedAt,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
-    column: $table.deletedAt,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get name => $composableBuilder(
-    column: $table.name,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get iconKey => $composableBuilder(
-    column: $table.iconKey,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get openingAmountMinor => $composableBuilder(
-    column: $table.openingAmountMinor,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<bool> get archived => $composableBuilder(
-    column: $table.archived,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  Expression<bool> accountCorrectionsTableRefs(
-    Expression<bool> Function($$AccountCorrectionsTableTableFilterComposer f) f,
-  ) {
-    final $$AccountCorrectionsTableTableFilterComposer composer =
-        $composerBuilder(
-          composer: this,
-          getCurrentColumn: (t) => t.id,
-          referencedTable: $db.accountCorrectionsTable,
-          getReferencedColumn: (t) => t.accountId,
-          builder:
-              (
-                joinBuilder, {
-                $addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer,
-              }) => $$AccountCorrectionsTableTableFilterComposer(
-                $db: $db,
-                $table: $db.accountCorrectionsTable,
-                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-                joinBuilder: joinBuilder,
-                $removeJoinBuilderFromRootComposer:
-                    $removeJoinBuilderFromRootComposer,
-              ),
-        );
-    return f(composer);
-  }
-
-  Expression<bool> transactionsTableRefs(
-    Expression<bool> Function($$TransactionsTableTableFilterComposer f) f,
-  ) {
-    final $$TransactionsTableTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.transactionsTable,
-      getReferencedColumn: (t) => t.accountId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$TransactionsTableTableFilterComposer(
-            $db: $db,
-            $table: $db.transactionsTable,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
-  Expression<bool> transfersOut(
-    Expression<bool> Function($$TransfersTableTableFilterComposer f) f,
-  ) {
-    final $$TransfersTableTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.transfersTable,
-      getReferencedColumn: (t) => t.fromAccountId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$TransfersTableTableFilterComposer(
-            $db: $db,
-            $table: $db.transfersTable,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
-  Expression<bool> transfersIn(
-    Expression<bool> Function($$TransfersTableTableFilterComposer f) f,
-  ) {
-    final $$TransfersTableTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.transfersTable,
-      getReferencedColumn: (t) => t.toAccountId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$TransfersTableTableFilterComposer(
-            $db: $db,
-            $table: $db.transfersTable,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-}
-
-class $$AccountsTableTableOrderingComposer
-    extends Composer<_$AppDatabase, $AccountsTableTable> {
-  $$AccountsTableTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
-    column: $table.createdAt,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
-    column: $table.updatedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
-    column: $table.deletedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get name => $composableBuilder(
-    column: $table.name,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get iconKey => $composableBuilder(
-    column: $table.iconKey,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get openingAmountMinor => $composableBuilder(
-    column: $table.openingAmountMinor,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<bool> get archived => $composableBuilder(
-    column: $table.archived,
-    builder: (column) => ColumnOrderings(column),
-  );
-}
-
-class $$AccountsTableTableAnnotationComposer
-    extends Composer<_$AppDatabase, $AccountsTableTable> {
-  $$AccountsTableTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get createdAt =>
-      $composableBuilder(column: $table.createdAt, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get updatedAt =>
-      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get deletedAt =>
-      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
-
-  GeneratedColumn<String> get name =>
-      $composableBuilder(column: $table.name, builder: (column) => column);
-
-  GeneratedColumn<String> get iconKey =>
-      $composableBuilder(column: $table.iconKey, builder: (column) => column);
-
-  GeneratedColumn<int> get openingAmountMinor => $composableBuilder(
-    column: $table.openingAmountMinor,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<bool> get archived =>
-      $composableBuilder(column: $table.archived, builder: (column) => column);
-
-  Expression<T> accountCorrectionsTableRefs<T extends Object>(
-    Expression<T> Function($$AccountCorrectionsTableTableAnnotationComposer a)
-    f,
-  ) {
-    final $$AccountCorrectionsTableTableAnnotationComposer composer =
-        $composerBuilder(
-          composer: this,
-          getCurrentColumn: (t) => t.id,
-          referencedTable: $db.accountCorrectionsTable,
-          getReferencedColumn: (t) => t.accountId,
-          builder:
-              (
-                joinBuilder, {
-                $addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer,
-              }) => $$AccountCorrectionsTableTableAnnotationComposer(
-                $db: $db,
-                $table: $db.accountCorrectionsTable,
-                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-                joinBuilder: joinBuilder,
-                $removeJoinBuilderFromRootComposer:
-                    $removeJoinBuilderFromRootComposer,
-              ),
-        );
-    return f(composer);
-  }
-
-  Expression<T> transactionsTableRefs<T extends Object>(
-    Expression<T> Function($$TransactionsTableTableAnnotationComposer a) f,
-  ) {
-    final $$TransactionsTableTableAnnotationComposer composer =
-        $composerBuilder(
-          composer: this,
-          getCurrentColumn: (t) => t.id,
-          referencedTable: $db.transactionsTable,
-          getReferencedColumn: (t) => t.accountId,
-          builder:
-              (
-                joinBuilder, {
-                $addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer,
-              }) => $$TransactionsTableTableAnnotationComposer(
-                $db: $db,
-                $table: $db.transactionsTable,
-                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-                joinBuilder: joinBuilder,
-                $removeJoinBuilderFromRootComposer:
-                    $removeJoinBuilderFromRootComposer,
-              ),
-        );
-    return f(composer);
-  }
-
-  Expression<T> transfersOut<T extends Object>(
-    Expression<T> Function($$TransfersTableTableAnnotationComposer a) f,
-  ) {
-    final $$TransfersTableTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.transfersTable,
-      getReferencedColumn: (t) => t.fromAccountId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$TransfersTableTableAnnotationComposer(
-            $db: $db,
-            $table: $db.transfersTable,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
-  Expression<T> transfersIn<T extends Object>(
-    Expression<T> Function($$TransfersTableTableAnnotationComposer a) f,
-  ) {
-    final $$TransfersTableTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.transfersTable,
-      getReferencedColumn: (t) => t.toAccountId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$TransfersTableTableAnnotationComposer(
-            $db: $db,
-            $table: $db.transfersTable,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-}
-
-class $$AccountsTableTableTableManager
-    extends
-        RootTableManager<
-          _$AppDatabase,
-          $AccountsTableTable,
-          AccountRow,
-          $$AccountsTableTableFilterComposer,
-          $$AccountsTableTableOrderingComposer,
-          $$AccountsTableTableAnnotationComposer,
-          $$AccountsTableTableCreateCompanionBuilder,
-          $$AccountsTableTableUpdateCompanionBuilder,
-          (AccountRow, $$AccountsTableTableReferences),
-          AccountRow,
-          PrefetchHooks Function({
-            bool accountCorrectionsTableRefs,
-            bool transactionsTableRefs,
-            bool transfersOut,
-            bool transfersIn,
-          })
-        > {
-  $$AccountsTableTableTableManager(_$AppDatabase db, $AccountsTableTable table)
-    : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$AccountsTableTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$AccountsTableTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$AccountsTableTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> id = const Value.absent(),
-                Value<DateTime> createdAt = const Value.absent(),
-                Value<DateTime> updatedAt = const Value.absent(),
-                Value<DateTime?> deletedAt = const Value.absent(),
-                Value<String> name = const Value.absent(),
-                Value<String> iconKey = const Value.absent(),
-                Value<int> openingAmountMinor = const Value.absent(),
-                Value<bool> archived = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => AccountsTableCompanion(
-                id: id,
-                createdAt: createdAt,
-                updatedAt: updatedAt,
-                deletedAt: deletedAt,
-                name: name,
-                iconKey: iconKey,
-                openingAmountMinor: openingAmountMinor,
-                archived: archived,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String id,
-                required DateTime createdAt,
-                required DateTime updatedAt,
-                Value<DateTime?> deletedAt = const Value.absent(),
-                required String name,
-                required String iconKey,
-                required int openingAmountMinor,
-                Value<bool> archived = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => AccountsTableCompanion.insert(
-                id: id,
-                createdAt: createdAt,
-                updatedAt: updatedAt,
-                deletedAt: deletedAt,
-                name: name,
-                iconKey: iconKey,
-                openingAmountMinor: openingAmountMinor,
-                archived: archived,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$AccountsTableTable, AccountRow>(table),
-                  $$AccountsTableTableReferences(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback:
-              ({
-                accountCorrectionsTableRefs = false,
-                transactionsTableRefs = false,
-                transfersOut = false,
-                transfersIn = false,
-              }) {
-                return PrefetchHooks(
-                  db: db,
-                  explicitlyWatchedTables: [
-                    if (accountCorrectionsTableRefs) db.accountCorrectionsTable,
-                    if (transactionsTableRefs) db.transactionsTable,
-                    if (transfersOut) db.transfersTable,
-                    if (transfersIn) db.transfersTable,
-                  ],
-                  addJoins: null,
-                  getPrefetchedDataCallback: (items) async {
-                    return [
-                      if (accountCorrectionsTableRefs)
-                        await $_getPrefetchedDataByColumns<
-                          AccountRow,
-                          $AccountsTableTable,
-                          AccountCorrectionRow,
-                          $AccountCorrectionsTableTable
-                        >(
-                          currentTable: table,
-                          referencedTable: $$AccountsTableTableReferences
-                              ._accountCorrectionsTableRefsTable(db),
-                          managerFromTypedResult: (p0) =>
-                              $$AccountsTableTableReferences(
-                                db,
-                                table,
-                                p0,
-                              ).accountCorrectionsTableRefs,
-                          currentColumn: 'id',
-                          referencedColumn: 'account_id',
-                          typedResults: items,
-                        ),
-                      if (transactionsTableRefs)
-                        await $_getPrefetchedDataByColumns<
-                          AccountRow,
-                          $AccountsTableTable,
-                          TransactionRow,
-                          $TransactionsTableTable
-                        >(
-                          currentTable: table,
-                          referencedTable: $$AccountsTableTableReferences
-                              ._transactionsTableRefsTable(db),
-                          managerFromTypedResult: (p0) =>
-                              $$AccountsTableTableReferences(
-                                db,
-                                table,
-                                p0,
-                              ).transactionsTableRefs,
-                          currentColumn: 'id',
-                          referencedColumn: 'account_id',
-                          typedResults: items,
-                        ),
-                      if (transfersOut)
-                        await $_getPrefetchedDataByColumns<
-                          AccountRow,
-                          $AccountsTableTable,
-                          TransferRow,
-                          $TransfersTableTable
-                        >(
-                          currentTable: table,
-                          referencedTable: $$AccountsTableTableReferences
-                              ._transfersOutTable(db),
-                          managerFromTypedResult: (p0) =>
-                              $$AccountsTableTableReferences(
-                                db,
-                                table,
-                                p0,
-                              ).transfersOut,
-                          currentColumn: 'id',
-                          referencedColumn: 'from_account_id',
-                          typedResults: items,
-                        ),
-                      if (transfersIn)
-                        await $_getPrefetchedDataByColumns<
-                          AccountRow,
-                          $AccountsTableTable,
-                          TransferRow,
-                          $TransfersTableTable
-                        >(
-                          currentTable: table,
-                          referencedTable: $$AccountsTableTableReferences
-                              ._transfersInTable(db),
-                          managerFromTypedResult: (p0) =>
-                              $$AccountsTableTableReferences(
-                                db,
-                                table,
-                                p0,
-                              ).transfersIn,
-                          currentColumn: 'id',
-                          referencedColumn: 'to_account_id',
-                          typedResults: items,
-                        ),
-                    ];
-                  },
-                );
-              },
-        ),
-      );
-}
-
-typedef $$AccountsTableTableProcessedTableManager =
-    ProcessedTableManager<
-      _$AppDatabase,
-      $AccountsTableTable,
-      AccountRow,
-      $$AccountsTableTableFilterComposer,
-      $$AccountsTableTableOrderingComposer,
-      $$AccountsTableTableAnnotationComposer,
-      $$AccountsTableTableCreateCompanionBuilder,
-      $$AccountsTableTableUpdateCompanionBuilder,
-      (AccountRow, $$AccountsTableTableReferences),
-      AccountRow,
-      PrefetchHooks Function({
-        bool accountCorrectionsTableRefs,
-        bool transactionsTableRefs,
-        bool transfersOut,
-        bool transfersIn,
-      })
-    >;
 typedef $$AccountCorrectionsTableTableCreateCompanionBuilder =
     AccountCorrectionsTableCompanion Function({
       required String id,
@@ -9403,6 +10691,7 @@ typedef $$TransactionsTableTableCreateCompanionBuilder =
       required String occurredOn,
       Value<String?> note,
       Value<String?> accountId,
+      Value<String?> payday,
       Value<int> rowid,
     });
 typedef $$TransactionsTableTableUpdateCompanionBuilder =
@@ -9418,6 +10707,7 @@ typedef $$TransactionsTableTableUpdateCompanionBuilder =
       Value<String> occurredOn,
       Value<String?> note,
       Value<String?> accountId,
+      Value<String?> payday,
       Value<int> rowid,
     });
 
@@ -9530,6 +10820,11 @@ class $$TransactionsTableTableFilterComposer
 
   ColumnFilters<String> get note => $composableBuilder(
     column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payday => $composableBuilder(
+    column: $table.payday,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -9652,6 +10947,11 @@ class $$TransactionsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get payday => $composableBuilder(
+    column: $table.payday,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$CategoriesTableTableOrderingComposer get categoryId {
     final $$CategoriesTableTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -9758,6 +11058,9 @@ class $$TransactionsTableTableAnnotationComposer
 
   GeneratedColumn<String> get note =>
       $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<String> get payday =>
+      $composableBuilder(column: $table.payday, builder: (column) => column);
 
   $$CategoriesTableTableAnnotationComposer get categoryId {
     final $$CategoriesTableTableAnnotationComposer composer = $composerBuilder(
@@ -9878,6 +11181,7 @@ class $$TransactionsTableTableTableManager
                 Value<String> occurredOn = const Value.absent(),
                 Value<String?> note = const Value.absent(),
                 Value<String?> accountId = const Value.absent(),
+                Value<String?> payday = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TransactionsTableCompanion(
                 id: id,
@@ -9891,6 +11195,7 @@ class $$TransactionsTableTableTableManager
                 occurredOn: occurredOn,
                 note: note,
                 accountId: accountId,
+                payday: payday,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -9906,6 +11211,7 @@ class $$TransactionsTableTableTableManager
                 required String occurredOn,
                 Value<String?> note = const Value.absent(),
                 Value<String?> accountId = const Value.absent(),
+                Value<String?> payday = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TransactionsTableCompanion.insert(
                 id: id,
@@ -9919,6 +11225,7 @@ class $$TransactionsTableTableTableManager
                 occurredOn: occurredOn,
                 note: note,
                 accountId: accountId,
+                payday: payday,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -10484,12 +11791,402 @@ typedef $$TransfersTableTableProcessedTableManager =
       TransferRow,
       PrefetchHooks Function({bool fromAccountId, bool toAccountId})
     >;
+typedef $$PaydayAnswersTableTableCreateCompanionBuilder =
+    PaydayAnswersTableCompanion Function({
+      required String id,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<DateTime?> deletedAt,
+      required String incomeSourceId,
+      required String payday,
+      Value<String?> hiddenOn,
+      Value<bool> skipped,
+      Value<int> rowid,
+    });
+typedef $$PaydayAnswersTableTableUpdateCompanionBuilder =
+    PaydayAnswersTableCompanion Function({
+      Value<String> id,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<String> incomeSourceId,
+      Value<String> payday,
+      Value<String?> hiddenOn,
+      Value<bool> skipped,
+      Value<int> rowid,
+    });
+
+final class $$PaydayAnswersTableTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $PaydayAnswersTableTable,
+          PaydayAnswerRow
+        > {
+  $$PaydayAnswersTableTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $IncomeSourcesTableTable _incomeSourceIdTable(_$AppDatabase db) => db
+      .incomeSourcesTable
+      .createAlias('payday_answers__income_source_id__income_sources__id');
+
+  $$IncomeSourcesTableTableProcessedTableManager get incomeSourceId {
+    final $_column = $_itemColumn<String>('income_source_id')!;
+
+    final manager = $$IncomeSourcesTableTableTableManager(
+      $_db,
+      $_db.incomeSourcesTable,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_incomeSourceIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PaydayAnswersTableTableFilterComposer
+    extends Composer<_$AppDatabase, $PaydayAnswersTableTable> {
+  $$PaydayAnswersTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payday => $composableBuilder(
+    column: $table.payday,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get hiddenOn => $composableBuilder(
+    column: $table.hiddenOn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get skipped => $composableBuilder(
+    column: $table.skipped,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$IncomeSourcesTableTableFilterComposer get incomeSourceId {
+    final $$IncomeSourcesTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.incomeSourceId,
+      referencedTable: $db.incomeSourcesTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$IncomeSourcesTableTableFilterComposer(
+            $db: $db,
+            $table: $db.incomeSourcesTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PaydayAnswersTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $PaydayAnswersTableTable> {
+  $$PaydayAnswersTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payday => $composableBuilder(
+    column: $table.payday,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get hiddenOn => $composableBuilder(
+    column: $table.hiddenOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get skipped => $composableBuilder(
+    column: $table.skipped,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$IncomeSourcesTableTableOrderingComposer get incomeSourceId {
+    final $$IncomeSourcesTableTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.incomeSourceId,
+      referencedTable: $db.incomeSourcesTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$IncomeSourcesTableTableOrderingComposer(
+            $db: $db,
+            $table: $db.incomeSourcesTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PaydayAnswersTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PaydayAnswersTableTable> {
+  $$PaydayAnswersTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get payday =>
+      $composableBuilder(column: $table.payday, builder: (column) => column);
+
+  GeneratedColumn<String> get hiddenOn =>
+      $composableBuilder(column: $table.hiddenOn, builder: (column) => column);
+
+  GeneratedColumn<bool> get skipped =>
+      $composableBuilder(column: $table.skipped, builder: (column) => column);
+
+  $$IncomeSourcesTableTableAnnotationComposer get incomeSourceId {
+    final $$IncomeSourcesTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.incomeSourceId,
+          referencedTable: $db.incomeSourcesTable,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$IncomeSourcesTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.incomeSourcesTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$PaydayAnswersTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PaydayAnswersTableTable,
+          PaydayAnswerRow,
+          $$PaydayAnswersTableTableFilterComposer,
+          $$PaydayAnswersTableTableOrderingComposer,
+          $$PaydayAnswersTableTableAnnotationComposer,
+          $$PaydayAnswersTableTableCreateCompanionBuilder,
+          $$PaydayAnswersTableTableUpdateCompanionBuilder,
+          (PaydayAnswerRow, $$PaydayAnswersTableTableReferences),
+          PaydayAnswerRow,
+          PrefetchHooks Function({bool incomeSourceId})
+        > {
+  $$PaydayAnswersTableTableTableManager(
+    _$AppDatabase db,
+    $PaydayAnswersTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PaydayAnswersTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PaydayAnswersTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PaydayAnswersTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String> incomeSourceId = const Value.absent(),
+                Value<String> payday = const Value.absent(),
+                Value<String?> hiddenOn = const Value.absent(),
+                Value<bool> skipped = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PaydayAnswersTableCompanion(
+                id: id,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                incomeSourceId: incomeSourceId,
+                payday: payday,
+                hiddenOn: hiddenOn,
+                skipped: skipped,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                required String incomeSourceId,
+                required String payday,
+                Value<String?> hiddenOn = const Value.absent(),
+                Value<bool> skipped = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PaydayAnswersTableCompanion.insert(
+                id: id,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                incomeSourceId: incomeSourceId,
+                payday: payday,
+                hiddenOn: hiddenOn,
+                skipped: skipped,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PaydayAnswersTableTable, PaydayAnswerRow>(table),
+                  $$PaydayAnswersTableTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({incomeSourceId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (incomeSourceId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.incomeSourceId,
+                        referencedTable: $$PaydayAnswersTableTableReferences
+                            ._incomeSourceIdTable(db),
+                        referencedColumn: $$PaydayAnswersTableTableReferences
+                            ._incomeSourceIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PaydayAnswersTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PaydayAnswersTableTable,
+      PaydayAnswerRow,
+      $$PaydayAnswersTableTableFilterComposer,
+      $$PaydayAnswersTableTableOrderingComposer,
+      $$PaydayAnswersTableTableAnnotationComposer,
+      $$PaydayAnswersTableTableCreateCompanionBuilder,
+      $$PaydayAnswersTableTableUpdateCompanionBuilder,
+      (PaydayAnswerRow, $$PaydayAnswersTableTableReferences),
+      PaydayAnswerRow,
+      PrefetchHooks Function({bool incomeSourceId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
   $AppDatabaseManager(this._db);
   $$AppSettingsTableTableTableManager get appSettingsTable =>
       $$AppSettingsTableTableTableManager(_db, _db.appSettingsTable);
+  $$AccountsTableTableTableManager get accountsTable =>
+      $$AccountsTableTableTableManager(_db, _db.accountsTable);
   $$IncomeSourcesTableTableTableManager get incomeSourcesTable =>
       $$IncomeSourcesTableTableTableManager(_db, _db.incomeSourcesTable);
   $$PeriodIncomeTableTableTableManager get periodIncomeTable =>
@@ -10500,8 +12197,6 @@ class $AppDatabaseManager {
       $$PeriodBudgetsTableTableTableManager(_db, _db.periodBudgetsTable);
   $$AllocationsTableTableTableManager get allocationsTable =>
       $$AllocationsTableTableTableManager(_db, _db.allocationsTable);
-  $$AccountsTableTableTableManager get accountsTable =>
-      $$AccountsTableTableTableManager(_db, _db.accountsTable);
   $$AccountCorrectionsTableTableTableManager get accountCorrectionsTable =>
       $$AccountCorrectionsTableTableTableManager(
         _db,
@@ -10511,4 +12206,6 @@ class $AppDatabaseManager {
       $$TransactionsTableTableTableManager(_db, _db.transactionsTable);
   $$TransfersTableTableTableManager get transfersTable =>
       $$TransfersTableTableTableManager(_db, _db.transfersTable);
+  $$PaydayAnswersTableTableTableManager get paydayAnswersTable =>
+      $$PaydayAnswersTableTableTableManager(_db, _db.paydayAnswersTable);
 }

@@ -15,11 +15,14 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$IncomeSource {
 
- String get id; String get name; PayModel get payModel;/// Amount per period for [PayModel.fixed], daily rate for
-/// [PayModel.perDay].
+ String get id; String get name; PayModel get payModel;/// Amount per payday for [PayModel.fixed] (paid `paydays.timesPaid` times
+/// a period), daily rate for [PayModel.perDay].
  Money get amount; bool get archived;/// The first period (`YYYY-MM`) the source earns in.
  String get startsInPeriod;/// The last period it earns in. Set when archived, null while active.
- String? get endsInPeriod;
+ String? get endsInPeriod; Paydays get paydays;/// Where the pay goes when it is received. Null means not chosen.
+ String? get accountId;/// The first day the app may ask about: when the paydays were set or
+/// changed, or the source was restored. Null without paydays.
+ DateTime? get paydaysFrom;
 /// Create a copy of IncomeSource
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -31,20 +34,20 @@ $IncomeSourceCopyWith<IncomeSource> get copyWith => _$IncomeSourceCopyWithImpl<I
 @override
 bool operator ==(Object other) {
   final _this = this as IncomeSource;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is IncomeSource&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.payModel, _this.payModel) || other.payModel == _this.payModel)&&(identical(other.amount, _this.amount) || other.amount == _this.amount)&&(identical(other.archived, _this.archived) || other.archived == _this.archived)&&(identical(other.startsInPeriod, _this.startsInPeriod) || other.startsInPeriod == _this.startsInPeriod)&&(identical(other.endsInPeriod, _this.endsInPeriod) || other.endsInPeriod == _this.endsInPeriod));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is IncomeSource&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.payModel, _this.payModel) || other.payModel == _this.payModel)&&(identical(other.amount, _this.amount) || other.amount == _this.amount)&&(identical(other.archived, _this.archived) || other.archived == _this.archived)&&(identical(other.startsInPeriod, _this.startsInPeriod) || other.startsInPeriod == _this.startsInPeriod)&&(identical(other.endsInPeriod, _this.endsInPeriod) || other.endsInPeriod == _this.endsInPeriod)&&(identical(other.paydays, _this.paydays) || other.paydays == _this.paydays)&&(identical(other.accountId, _this.accountId) || other.accountId == _this.accountId)&&(identical(other.paydaysFrom, _this.paydaysFrom) || other.paydaysFrom == _this.paydaysFrom));
 }
 
 
 @override
 int get hashCode {
   final _this = this as IncomeSource;
-  return Object.hash(runtimeType,_this.id,_this.name,_this.payModel,_this.amount,_this.archived,_this.startsInPeriod,_this.endsInPeriod);
+  return Object.hash(runtimeType,_this.id,_this.name,_this.payModel,_this.amount,_this.archived,_this.startsInPeriod,_this.endsInPeriod,_this.paydays,_this.accountId,_this.paydaysFrom);
 }
 
 @override
 String toString() {
   final _this = this as IncomeSource;
-  return 'IncomeSource(id: ${_this.id}, name: ${_this.name}, payModel: ${_this.payModel}, amount: ${_this.amount}, archived: ${_this.archived}, startsInPeriod: ${_this.startsInPeriod}, endsInPeriod: ${_this.endsInPeriod})';
+  return 'IncomeSource(id: ${_this.id}, name: ${_this.name}, payModel: ${_this.payModel}, amount: ${_this.amount}, archived: ${_this.archived}, startsInPeriod: ${_this.startsInPeriod}, endsInPeriod: ${_this.endsInPeriod}, paydays: ${_this.paydays}, accountId: ${_this.accountId}, paydaysFrom: ${_this.paydaysFrom})';
 }
 
 
@@ -55,7 +58,7 @@ abstract mixin class $IncomeSourceCopyWith<$Res>  {
   factory $IncomeSourceCopyWith(IncomeSource value, $Res Function(IncomeSource) _then) = _$IncomeSourceCopyWithImpl;
 @useResult
 $Res call({
- String id, String name, PayModel payModel, Money amount, bool archived, String startsInPeriod, String? endsInPeriod
+ String id, String name, PayModel payModel, Money amount, bool archived, String startsInPeriod, String? endsInPeriod, Paydays paydays, String? accountId, DateTime? paydaysFrom
 });
 
 
@@ -72,7 +75,7 @@ class _$IncomeSourceCopyWithImpl<$Res>
 
 /// Create a copy of IncomeSource
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? payModel = null,Object? amount = null,Object? archived = null,Object? startsInPeriod = null,Object? endsInPeriod = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? payModel = null,Object? amount = null,Object? archived = null,Object? startsInPeriod = null,Object? endsInPeriod = freezed,Object? paydays = null,Object? accountId = freezed,Object? paydaysFrom = freezed,}) {
   return _then(IncomeSource(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -81,7 +84,10 @@ as PayModel,amount: null == amount ? _self.amount : amount // ignore: cast_nulla
 as Money,archived: null == archived ? _self.archived : archived // ignore: cast_nullable_to_non_nullable
 as bool,startsInPeriod: null == startsInPeriod ? _self.startsInPeriod : startsInPeriod // ignore: cast_nullable_to_non_nullable
 as String,endsInPeriod: freezed == endsInPeriod ? _self.endsInPeriod : endsInPeriod // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,paydays: null == paydays ? _self.paydays : paydays // ignore: cast_nullable_to_non_nullable
+as Paydays,accountId: freezed == accountId ? _self.accountId : accountId // ignore: cast_nullable_to_non_nullable
+as String?,paydaysFrom: freezed == paydaysFrom ? _self.paydaysFrom : paydaysFrom // ignore: cast_nullable_to_non_nullable
+as DateTime?,
   ));
 }
 
@@ -166,10 +172,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  PayModel payModel,  Money amount,  bool archived,  String startsInPeriod,  String? endsInPeriod)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  PayModel payModel,  Money amount,  bool archived,  String startsInPeriod,  String? endsInPeriod,  Paydays paydays,  String? accountId,  DateTime? paydaysFrom)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _IncomeSource() when $default != null:
-return $default(_that.id,_that.name,_that.payModel,_that.amount,_that.archived,_that.startsInPeriod,_that.endsInPeriod);case _:
+return $default(_that.id,_that.name,_that.payModel,_that.amount,_that.archived,_that.startsInPeriod,_that.endsInPeriod,_that.paydays,_that.accountId,_that.paydaysFrom);case _:
   return orElse();
 
 }
@@ -187,10 +193,10 @@ return $default(_that.id,_that.name,_that.payModel,_that.amount,_that.archived,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  PayModel payModel,  Money amount,  bool archived,  String startsInPeriod,  String? endsInPeriod)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  PayModel payModel,  Money amount,  bool archived,  String startsInPeriod,  String? endsInPeriod,  Paydays paydays,  String? accountId,  DateTime? paydaysFrom)  $default,) {final _that = this;
 switch (_that) {
 case _IncomeSource():
-return $default(_that.id,_that.name,_that.payModel,_that.amount,_that.archived,_that.startsInPeriod,_that.endsInPeriod);case _:
+return $default(_that.id,_that.name,_that.payModel,_that.amount,_that.archived,_that.startsInPeriod,_that.endsInPeriod,_that.paydays,_that.accountId,_that.paydaysFrom);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -207,10 +213,10 @@ return $default(_that.id,_that.name,_that.payModel,_that.amount,_that.archived,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  PayModel payModel,  Money amount,  bool archived,  String startsInPeriod,  String? endsInPeriod)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  PayModel payModel,  Money amount,  bool archived,  String startsInPeriod,  String? endsInPeriod,  Paydays paydays,  String? accountId,  DateTime? paydaysFrom)?  $default,) {final _that = this;
 switch (_that) {
 case _IncomeSource() when $default != null:
-return $default(_that.id,_that.name,_that.payModel,_that.amount,_that.archived,_that.startsInPeriod,_that.endsInPeriod);case _:
+return $default(_that.id,_that.name,_that.payModel,_that.amount,_that.archived,_that.startsInPeriod,_that.endsInPeriod,_that.paydays,_that.accountId,_that.paydaysFrom);case _:
   return null;
 
 }
@@ -222,20 +228,26 @@ return $default(_that.id,_that.name,_that.payModel,_that.amount,_that.archived,_
 
 
 class _IncomeSource extends IncomeSource {
-  const _IncomeSource({required this.id, required this.name, required this.payModel, required this.amount, required this.archived, required this.startsInPeriod, this.endsInPeriod}): super._();
+  const _IncomeSource({required this.id, required this.name, required this.payModel, required this.amount, required this.archived, required this.startsInPeriod, this.endsInPeriod, this.paydays = Paydays.none, this.accountId, this.paydaysFrom}): super._();
   
 
 @override final  String id;
 @override final  String name;
 @override final  PayModel payModel;
-/// Amount per period for [PayModel.fixed], daily rate for
-/// [PayModel.perDay].
+/// Amount per payday for [PayModel.fixed] (paid `paydays.timesPaid` times
+/// a period), daily rate for [PayModel.perDay].
 @override final  Money amount;
 @override final  bool archived;
 /// The first period (`YYYY-MM`) the source earns in.
 @override final  String startsInPeriod;
 /// The last period it earns in. Set when archived, null while active.
 @override final  String? endsInPeriod;
+@override@JsonKey() final  Paydays paydays;
+/// Where the pay goes when it is received. Null means not chosen.
+@override final  String? accountId;
+/// The first day the app may ask about: when the paydays were set or
+/// changed, or the source was restored. Null without paydays.
+@override final  DateTime? paydaysFrom;
 
 /// Create a copy of IncomeSource
 /// with the given fields replaced by the non-null parameter values.
@@ -247,18 +259,18 @@ _$IncomeSourceCopyWith<_IncomeSource> get copyWith => __$IncomeSourceCopyWithImp
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _IncomeSource&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.payModel, payModel) || other.payModel == payModel)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.archived, archived) || other.archived == archived)&&(identical(other.startsInPeriod, startsInPeriod) || other.startsInPeriod == startsInPeriod)&&(identical(other.endsInPeriod, endsInPeriod) || other.endsInPeriod == endsInPeriod));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _IncomeSource&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.payModel, payModel) || other.payModel == payModel)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.archived, archived) || other.archived == archived)&&(identical(other.startsInPeriod, startsInPeriod) || other.startsInPeriod == startsInPeriod)&&(identical(other.endsInPeriod, endsInPeriod) || other.endsInPeriod == endsInPeriod)&&(identical(other.paydays, paydays) || other.paydays == paydays)&&(identical(other.accountId, accountId) || other.accountId == accountId)&&(identical(other.paydaysFrom, paydaysFrom) || other.paydaysFrom == paydaysFrom));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,name,payModel,amount,archived,startsInPeriod,endsInPeriod);
+    return Object.hash(runtimeType,id,name,payModel,amount,archived,startsInPeriod,endsInPeriod,paydays,accountId,paydaysFrom);
 }
 
 @override
 String toString() {
-    return 'IncomeSource(id: $id, name: $name, payModel: $payModel, amount: $amount, archived: $archived, startsInPeriod: $startsInPeriod, endsInPeriod: $endsInPeriod)';
+    return 'IncomeSource(id: $id, name: $name, payModel: $payModel, amount: $amount, archived: $archived, startsInPeriod: $startsInPeriod, endsInPeriod: $endsInPeriod, paydays: $paydays, accountId: $accountId, paydaysFrom: $paydaysFrom)';
 }
 
 
@@ -269,7 +281,7 @@ abstract mixin class _$IncomeSourceCopyWith<$Res> implements $IncomeSourceCopyWi
   factory _$IncomeSourceCopyWith(_IncomeSource value, $Res Function(_IncomeSource) _then) = __$IncomeSourceCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String name, PayModel payModel, Money amount, bool archived, String startsInPeriod, String? endsInPeriod
+ String id, String name, PayModel payModel, Money amount, bool archived, String startsInPeriod, String? endsInPeriod, Paydays paydays, String? accountId, DateTime? paydaysFrom
 });
 
 
@@ -286,7 +298,7 @@ class __$IncomeSourceCopyWithImpl<$Res>
 
 /// Create a copy of IncomeSource
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? payModel = null,Object? amount = null,Object? archived = null,Object? startsInPeriod = null,Object? endsInPeriod = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? payModel = null,Object? amount = null,Object? archived = null,Object? startsInPeriod = null,Object? endsInPeriod = freezed,Object? paydays = null,Object? accountId = freezed,Object? paydaysFrom = freezed,}) {
   return _then(_IncomeSource(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -295,7 +307,10 @@ as PayModel,amount: null == amount ? _self.amount : amount // ignore: cast_nulla
 as Money,archived: null == archived ? _self.archived : archived // ignore: cast_nullable_to_non_nullable
 as bool,startsInPeriod: null == startsInPeriod ? _self.startsInPeriod : startsInPeriod // ignore: cast_nullable_to_non_nullable
 as String,endsInPeriod: freezed == endsInPeriod ? _self.endsInPeriod : endsInPeriod // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,paydays: null == paydays ? _self.paydays : paydays // ignore: cast_nullable_to_non_nullable
+as Paydays,accountId: freezed == accountId ? _self.accountId : accountId // ignore: cast_nullable_to_non_nullable
+as String?,paydaysFrom: freezed == paydaysFrom ? _self.paydaysFrom : paydaysFrom // ignore: cast_nullable_to_non_nullable
+as DateTime?,
   ));
 }
 

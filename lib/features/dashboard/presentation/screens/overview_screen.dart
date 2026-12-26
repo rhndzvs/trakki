@@ -7,6 +7,7 @@ import '../../../../shared/widgets/display/app_icons.dart';
 import '../../../../shared/widgets/feedback/empty_state.dart';
 import '../../../../shared/widgets/navigation/app_scaffold.dart';
 import '../../../accounts/presentation/screens/accounts_screen.dart';
+import '../../../income/presentation/widgets/payday_card.dart';
 import '../providers/dashboard_providers.dart';
 import '../widgets/balance_card.dart';
 import '../widgets/getting_started_card.dart';
@@ -15,8 +16,9 @@ import '../widgets/recent_card.dart';
 import '../widgets/where_it_went_card.dart';
 
 /// The Home tab: a greeting (PRD 6.13), first steps until they are done
-/// (PRD 6.11), the balance of all accounts (PRD 6.12), where this period's
-/// money went, and its latest transactions (PRD 6.8).
+/// (PRD 6.11), paydays to confirm (PRD 6.18), the balance of all accounts
+/// (PRD 6.12), where this period's money went, and its latest transactions
+/// (PRD 6.8).
 class OverviewScreen extends ConsumerWidget {
   const OverviewScreen({super.key});
 
@@ -83,6 +85,7 @@ class _OverviewList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final waiting = view.paydays.schedule.waiting();
     return ListView(
       // Room for the Add button, so it never covers the last card.
       padding: EdgeInsets.only(
@@ -94,8 +97,13 @@ class _OverviewList extends StatelessWidget {
         // the card is what the screen shows instead of an empty state.
         if (!view.gettingStarted.allDone)
           GettingStartedCard(steps: view.gettingStarted),
-        if (view.summary.hasAnyData || view.hasAccounts) ...[
+        if (waiting.isNotEmpty) ...[
           if (!view.gettingStarted.allDone)
+            const SizedBox(height: AppSpacing.sectionGap),
+          PaydayCards(waiting: waiting, view: view.paydays),
+        ],
+        if (view.summary.hasAnyData || view.hasAccounts) ...[
+          if (!view.gettingStarted.allDone || waiting.isNotEmpty)
             const SizedBox(height: AppSpacing.sectionGap),
           BalanceCard(
             balance: view.balance,
@@ -113,7 +121,11 @@ class _OverviewList extends StatelessWidget {
           ],
           if (view.recent.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.sectionGap),
-            RecentCard(recent: view.recent, formatter: view.formatter),
+            RecentCard(
+              recent: view.recent,
+              formatter: view.formatter,
+              sourceNameOf: view.paydays.sourceNameOf,
+            ),
           ],
         ],
       ],

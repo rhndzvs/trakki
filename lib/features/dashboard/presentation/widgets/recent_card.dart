@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/money/money_formatter.dart';
+import '../../../../domain/models/transaction.dart';
 import '../../../../shared/widgets/cards/app_card.dart';
 import '../../../../shared/widgets/display/section_header.dart';
 import '../../../../shared/widgets/display/transaction_tile.dart';
@@ -15,7 +16,15 @@ import '../providers/dashboard_providers.dart';
 /// The latest transactions of today's period (PRD 6.8). A row opens the
 /// edit sheet, and "See all" opens Activity.
 class RecentCard extends ConsumerWidget {
-  const RecentCard({required this.recent, required this.formatter, super.key});
+  const RecentCard({
+    required this.recent,
+    required this.formatter,
+    required this.sourceNameOf,
+    super.key,
+  });
+
+  /// The income source of received pay, null for anything else.
+  final String? Function(Transaction) sourceNameOf;
 
   /// Not empty. Shown in this order.
   final List<RecentTransaction> recent;
@@ -45,6 +54,7 @@ class RecentCard extends ConsumerWidget {
           TransactionTile(
             transaction: transaction,
             category: category,
+            sourceName: sourceNameOf(transaction),
             formatter: formatter,
             onTap: () => TransactionSheet.open(context, existing: transaction),
           ),

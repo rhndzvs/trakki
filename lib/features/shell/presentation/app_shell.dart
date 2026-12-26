@@ -9,6 +9,7 @@ import '../../../shared/widgets/display/app_icon.dart';
 import '../../../shared/widgets/display/app_icons.dart';
 import '../../../shared/widgets/navigation/app_scaffold.dart';
 import '../../accounts/presentation/providers/account_providers.dart';
+import '../../income/presentation/providers/payday_providers.dart';
 import '../../transactions/presentation/providers/transaction_providers.dart';
 import '../../transactions/presentation/widgets/transaction_sheet.dart';
 import 'app_tab.dart';
@@ -28,8 +29,8 @@ class AppShell extends ConsumerWidget {
     // rebuilds do not run it again.
     ref.watch(currentPeriodReadyProvider);
 
-    // Keeps the categories and accounts loaded on every tab, so the
-    // transaction sheet opens complete. Until both arrive (a moment after
+    // Keeps the categories, accounts, and paydays loaded on every tab, so
+    // the transaction sheet opens complete. Until all arrive (a moment after
     // app start) the Add button does nothing. If loading fails it works,
     // and the sheet shows the error.
     final hasCategories = ref.watch(
@@ -38,7 +39,10 @@ class AppShell extends ConsumerWidget {
     final hasAccounts = ref.watch(
       accountsViewProvider.select((a) => a.hasValue || a.hasError),
     );
-    final canAdd = hasCategories && hasAccounts;
+    final hasPaydays = ref.watch(
+      paydayViewProvider.select((p) => p.hasValue || p.hasError),
+    );
+    final canAdd = hasCategories && hasAccounts && hasPaydays;
 
     final current = AppTab.forLocation(location);
     // Only on the tab itself, not on a screen opened from it (Settings,

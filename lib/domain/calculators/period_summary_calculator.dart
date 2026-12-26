@@ -86,6 +86,7 @@ abstract final class PeriodSummaryCalculator {
       totalIncome: income,
       incomeLines: incomeLines,
       oneOffIncome: IncomeCalculator.oneOffIncome(period, transactions),
+      receivedIncome: IncomeCalculator.receivedIncome(period, transactions),
       totalAllocated: allocatedTotal,
       unallocated: left,
       isOverAllocated: isOver,

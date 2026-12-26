@@ -4,6 +4,7 @@ import '../../core/money/currencies.dart';
 import '../../core/utils/date_only.dart';
 import '../models/allocation.dart';
 import '../models/app_settings.dart';
+import '../models/paydays.dart';
 import '../validators/account_validator.dart';
 import '../validators/category_validator.dart';
 import '../validators/income_validator.dart';
@@ -221,6 +222,9 @@ abstract final class BackupParser {
     final transfers = [
       for (final r in rows[BackupTables.transfers]!) _transfer(r),
     ];
+    final answers = [
+      for (final r in rows[BackupTables.paydayAnswers]!) _paydayAnswer(r),
+    ];
 
     if (settingsRows.isEmpty) {
       throw const _Invalid(BackupProblem.settingsMissing, 'app_settings');
@@ -239,6 +243,7 @@ abstract final class BackupParser {
     _uniqueIds(BackupTables.accountCorrections, corrections);
     _uniqueIds(BackupTables.transactions, transactions);
     _uniqueIds(BackupTables.transfers, transfers);
+    _uniqueIds(BackupTables.paydayAnswers, answers);
 
     _uniqueKeys(
       BackupTables.periodIncome,
@@ -249,6 +254,22 @@ abstract final class BackupParser {
       BackupTables.allocations,
       allocations.map((r) => '${r.periodKey}|${r.categoryId}'),
     );
+    // One payday can never be received twice.
+    _uniqueKeys(BackupTables.transactions, [
+      for (final r in transactions)
+        if (r.payday != null) '${r.payday}|${r.incomeSourceId}',
+    ]);
+    _uniqueKeys(
+      BackupTables.paydayAnswers,
+      answers.map((r) => '${r.payday}|${r.incomeSourceId}'),
+    );
+
+    for (final (i, r) in sources.indexed) {
+      _reference(accountIds, r.accountId, 'income_sources[$i]');
+    }
+    for (final (i, r) in answers.indexed) {
+      _reference(sourceIds, r.incomeSourceId, 'payday_answers[$i]');
+    }
 
     for (final (i, r) in periodIncome.indexed) {
       _reference(sourceIds, r.incomeSourceId, 'period_income[$i]');
@@ -295,6 +316,7 @@ abstract final class BackupParser {
       accountCorrections: corrections,
       transactions: transactions,
       transfers: transfers,
+      paydayAnswers: answers,
     );
   }
 
@@ -387,6 +409,18 @@ abstract final class BackupParser {
     if (ends != null && ends.compareTo(starts) < 0) {
       r.fail('ends_in_period', 'before starts_in_period');
     }
+    final paydays = Paydays.fromDays(
+      r.optInt('payday_first'),
+      r.optInt('payday_second'),
+    );
+    final paydayError = IncomeValidator.paydays(paydays);
+    if (paydayError != null) {
+      r.fail('payday_first', paydayError.name);
+    }
+    final paydaysFrom = r.optDate('paydays_from');
+    if (paydays.isSet && paydaysFrom == null) {
+      r.fail('paydays_from', 'needed with a payday');
+    }
     return BackupIncomeSource(
       id: r.id(),
       createdAt: r.timestamp('created_at'),
@@ -399,17 +433,38 @@ abstract final class BackupParser {
       archived: r.boolean('archived'),
       startsInPeriod: starts,
       endsInPeriod: ends,
+      paydayFirst: paydays.first,
+      paydaySecond: paydays.second,
+      accountId: r.optStr('account_id'),
+      paydaysFrom: paydaysFrom,
     );
   }
 
-  static BackupPeriodIncome _periodIncome(_Row r) => BackupPeriodIncome(
+  static BackupPeriodIncome _periodIncome(_Row r) {
+    final paydays = r.optInt('paydays');
+    if (paydays != null && (paydays < 1 || paydays > 2)) {
+      r.fail('paydays', 'must be 1 or 2');
+    }
+    return BackupPeriodIncome(
+      id: r.id(),
+      createdAt: r.timestamp('created_at'),
+      updatedAt: r.timestamp('updated_at'),
+      periodKey: r.periodKey('period_key'),
+      incomeSourceId: r.str('income_source_id'),
+      amountMinor: r.nonNegative('amount_minor'),
+      units: r.units('units'),
+      paydays: paydays,
+    );
+  }
+
+  static BackupPaydayAnswer _paydayAnswer(_Row r) => BackupPaydayAnswer(
     id: r.id(),
     createdAt: r.timestamp('created_at'),
     updatedAt: r.timestamp('updated_at'),
-    periodKey: r.periodKey('period_key'),
     incomeSourceId: r.str('income_source_id'),
-    amountMinor: r.nonNegative('amount_minor'),
-    units: r.units('units'),
+    payday: r.date('payday'),
+    hiddenOn: r.optDate('hidden_on'),
+    skipped: r.boolean('skipped'),
   );
 
   static BackupCategory _category(_Row r) => BackupCategory(
@@ -517,6 +572,14 @@ abstract final class BackupParser {
     if (type == BackupValues.income && categoryId != null) {
       r.fail('category_id', 'income has no category');
     }
+    final incomeSourceId = r.optStr('income_source_id');
+    if (type == BackupValues.expense && incomeSourceId != null) {
+      r.fail('income_source_id', 'an expense has no income source');
+    }
+    final payday = r.optDate('payday');
+    if (payday != null && incomeSourceId == null) {
+      r.fail('payday', 'only pay from a source has a payday');
+    }
     final occurredOn = r.date('occurred_on');
     final note = r.optStr('note');
     if (note != null &&
@@ -531,7 +594,8 @@ abstract final class BackupParser {
       amountMinor: amount,
       occurredOn: occurredOn,
       categoryId: categoryId,
-      incomeSourceId: r.optStr('income_source_id'),
+      incomeSourceId: incomeSourceId,
+      payday: payday,
       accountId: r.optStr('account_id'),
       note: note,
     );
@@ -605,6 +669,8 @@ class _Row {
     }
     return value;
   }
+
+  String? optDate(String key) => map[key] == null ? null : date(key);
 
   String periodKey(String key) {
     final value = str(key);

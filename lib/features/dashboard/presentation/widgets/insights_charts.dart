@@ -67,7 +67,7 @@ class InsightsCharts extends StatelessWidget {
   }
 
   Widget _income(AppPalette colors, List<String> labels) {
-    const title = 'Income per period';
+    const title = 'Planned income per period';
     final values = summary.incomeSeries;
     return ChartCard(
       title: title,
@@ -77,7 +77,11 @@ class InsightsCharts extends StatelessWidget {
         formatter: formatter,
         semanticLabel: '$title: ${_pairs(labels, values)}',
         series: [
-          ChartSeries(name: 'Income', color: colors.accent, values: values),
+          ChartSeries(
+            name: 'Planned income',
+            color: colors.accent,
+            values: values,
+          ),
         ],
       ),
     );

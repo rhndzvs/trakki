@@ -1,0 +1,62 @@
+2026-07 income Money(0) oneOff Money(0) allocated Money(100000) left Money(-100000) over Money(100000) tx 1
+  Commute Money(100000) target null actual Money(54000) remaining Money(46000) CategoryStatus.ok
+  Savings Money(0) target Money(0) actual Money(0) remaining Money(0) CategoryStatus.onTarget
+  Wants Money(0) target null actual Money(0) remaining Money(0) CategoryStatus.ok
+  Family Support Money(0) target null actual Money(0) remaining Money(0) CategoryStatus.ok
+  Rides Money(0) target null actual Money(0) remaining Money(0) CategoryStatus.ok
+  Tolls Money(0) target null actual Money(0) remaining Money(0) CategoryStatus.ok
+2026-08 income Money(0) oneOff Money(0) allocated Money(0) left Money(0) over Money(0) tx 1
+  Commute Money(0) target null actual Money(0) remaining Money(0) CategoryStatus.ok
+  Savings Money(0) target Money(0) actual Money(0) remaining Money(0) CategoryStatus.onTarget
+  Wants Money(0) target null actual Money(0) remaining Money(0) CategoryStatus.ok
+  Family Support Money(0) target null actual Money(0) remaining Money(0) CategoryStatus.ok
+  Laundry Money(0) target null actual Money(5000) remaining Money(-5000) CategoryStatus.over
+  Rides Money(0) target null actual Money(0) remaining Money(0) CategoryStatus.ok
+  Tolls Money(0) target null actual Money(0) remaining Money(0) CategoryStatus.ok
+2026-09 income Money(550001) oneOff Money(0) allocated Money(616000) left Money(-65999) over Money(66000) tx 1
+  source Tutoring Money(300000)
+  source Allowance Money(250001)
+  Commute Money(176000) target null actual Money(0) remaining Money(176000) CategoryStatus.ok
+  Savings Money(165000) target Money(165000) actual Money(0) remaining Money(165000) CategoryStatus.behindTarget
+  Wants Money(110000) target null actual Money(0) remaining Money(110000) CategoryStatus.ok
+  Family Support Money(165000) target null actual Money(50000) remaining Money(115000) CategoryStatus.ok
+  Rides Money(0) target null actual Money(0) remaining Money(0) CategoryStatus.ok
+  Tolls Money(0) target null actual Money(0) remaining Money(0) CategoryStatus.ok
+2026-10 income Money(585000) oneOff Money(25000) allocated Money(669000) left Money(-84000) over Money(84000) tx 4
+  source Tutoring Money(300000)
+  source Allowance Money(260000)
+  Commute Money(176000) target null actual Money(119700) remaining Money(56300) CategoryStatus.ok
+  Savings Money(175500) target Money(175500) actual Money(0) remaining Money(175500) CategoryStatus.behindTarget
+  Wants Money(117000) target null actual Money(30000) remaining Money(87000) CategoryStatus.ok
+  Family Support Money(175500) target null actual Money(0) remaining Money(175500) CategoryStatus.ok
+  Laundry Money(15000) target null actual Money(20000) remaining Money(-5000) CategoryStatus.over
+  Rides Money(10000) target null actual Money(0) remaining Money(10000) CategoryStatus.ok
+  Tolls Money(0) target null actual Money(0) remaining Money(0) CategoryStatus.ok
+2026-11 income Money(2170001) oneOff Money(220000) allocated Money(1927000) left Money(243001) over Money(0) tx 8
+  source Tutoring Money(300000)
+  source Internship Money(1400000)
+  source Allowance Money(250001)
+  Commute Money(176000) target null actual Money(200000) remaining Money(-24000) CategoryStatus.over
+  Savings Money(651000) target Money(894001) actual Money(400000) remaining Money(494001) CategoryStatus.inProgress
+  Wants Money(434000) target null actual Money(85000) remaining Money(349000) CategoryStatus.ok
+  Family Support Money(651000) target null actual Money(0) remaining Money(651000) CategoryStatus.ok
+  Snacks Money(0) target null actual Money(12000) remaining Money(-12000) CategoryStatus.over
+  Rides Money(10000) target null actual Money(7750) remaining Money(2250) CategoryStatus.ok
+  Tolls Money(5000) target null actual Money(0) remaining Money(5000) CategoryStatus.ok
+overview Instance of 'AllTimeRange' income Money(3305002) spent Money(583450) saved Money(400000) periods 5
+  Commute Money(373700) / Money(628000)
+  Savings Money(400000) / Money(1234501)
+  Wants Money(115000) / Money(661000)
+  Family Support Money(50000) / Money(991500)
+  Rides Money(7750) / Money(20000)
+  Tolls Money(0) / Money(5000)
+  Snacks Money(12000) / Money(0)
+  Laundry Money(25000) / Money(15000)
+overview Instance of 'ThisPeriodRange' income Money(2170001) spent Money(304750) saved Money(400000) periods 1
+  Commute Money(200000) / Money(176000)
+  Savings Money(400000) / Money(894001)
+  Wants Money(85000) / Money(434000)
+  Family Support Money(0) / Money(651000)
+  Rides Money(7750) / Money(10000)
+  Tolls Money(0) / Money(5000)
+  Snacks Money(12000) / Money(0)

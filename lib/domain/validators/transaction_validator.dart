@@ -28,6 +28,16 @@ enum TransactionValidationError {
   /// No transaction is dated after today: future periods are never set up.
   futureDate,
   noteTooLong,
+
+  /// The source does not pay on that day, or it has paydays and none was
+  /// chosen.
+  notAPayday,
+
+  /// The payday's pay was already received. It can never count twice.
+  alreadyReceived,
+
+  /// Received pay stays income: as an expense it would lose its payday.
+  payIsIncome,
 }
 
 /// Thrown by repositories and use cases when a transaction breaks a rule.

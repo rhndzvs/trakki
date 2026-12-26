@@ -12,7 +12,7 @@ import '../../support/fake_backup_file_service.dart';
 import '../test_harness.dart';
 
 /// What the migration tests share. Each one starts from a database file that
-/// the app of that schema version wrote (`test/fixtures/v1` to `v5`). Never
+/// the app of that schema version wrote (`test/fixtures/v1` to `v6`). Never
 /// regenerate those files: they stand for the data on users' phones.
 
 typedef Rows = Map<String, List<Map<String, Object?>>>;
@@ -75,6 +75,44 @@ const Map<String, int> _addedIn = {
   BackupTables.accounts: 4,
   BackupTables.accountCorrections: 4,
   BackupTables.transfers: 5,
+  BackupTables.paydayAnswers: 7,
+};
+
+/// The columns schema 7 added, all empty on old rows.
+const Map<String, List<String>> _paydayColumns = {
+  BackupTables.incomeSources: [
+    'payday_first',
+    'payday_second',
+    'account_id',
+    'paydays_from',
+  ],
+  BackupTables.periodIncome: ['paydays'],
+  BackupTables.transactions: ['payday'],
+};
+
+/// Rows from before schema 7 as the app should hold them now: no paydays, no
+/// answers, and no income linked to a source.
+Rows withPaydays(Rows rows) => {
+  ...rows,
+  BackupTables.paydayAnswers: [],
+  for (final MapEntry(key: table, value: columns) in _paydayColumns.entries)
+    table: [
+      for (final row in rows[table]!)
+        {
+          ...row,
+          for (final column in columns) column: null,
+          if (table == BackupTables.transactions) 'income_source_id': null,
+        },
+    ],
+};
+
+/// The same for the tables of a backup file.
+JsonMap withPaydaysJson(JsonMap tables) => {
+  ...tables,
+  ...withPaydays({
+    for (final table in _paydayColumns.keys)
+      table: (tables[table]! as List).cast<JsonMap>(),
+  }),
 };
 
 /// Rows from before schema 4 as the app should hold them now: no accounts,
@@ -160,19 +198,20 @@ List<Map<String, Object?>> _asSpending(List<Map<String, Object?>> rows) => [
 /// Rows from before schema 6 as the app should hold them now: the old kind
 /// is Spending, and each cost is one more expense. Everything else, the old
 /// rates and quantities included, is as it was.
-Rows withCostsAsExpenses(Rows rows, [List<OldCost> costs = commuteCost]) => {
-  ...rows,
-  'categories': _asSpending(rows['categories']!),
-  'transactions': [
-    ...rows['transactions']!,
-    for (final e in _expensesFor(
-      rows['categories']!,
-      rows['allocations']!,
-      costs,
-    ))
-      {...e, 'deleted_at': null},
-  ]..sort((a, b) => (a['id']! as String).compareTo(b['id']! as String)),
-};
+Rows withCostsAsExpenses(Rows rows, [List<OldCost> costs = commuteCost]) =>
+    withPaydays({
+      ...rows,
+      'categories': _asSpending(rows['categories']!),
+      'transactions': [
+        ...rows['transactions']!,
+        for (final e in _expensesFor(
+          rows['categories']!,
+          rows['allocations']!,
+          costs,
+        ))
+          {...e, 'deleted_at': null},
+      ]..sort((a, b) => (a['id']! as String).compareTo(b['id']! as String)),
+    });
 
 /// The same for the tables of a backup file, which also lose the rate and
 /// quantity fields.
@@ -183,7 +222,7 @@ JsonMap withCostsAsExpensesJson(
   final categories = (tables['categories']! as List).cast<JsonMap>();
   final allocations = (tables['allocations']! as List).cast<JsonMap>();
   String order(JsonMap row) => '${row['created_at']} ${row['id']}';
-  return {
+  return withPaydaysJson({
     ...tables,
     'categories': [
       for (final row in _asSpending(categories))
@@ -201,7 +240,7 @@ JsonMap withCostsAsExpensesJson(
       ...(tables['transactions']! as List).cast<JsonMap>(),
       ..._expensesFor(categories, allocations, costs),
     ]..sort((a, b) => order(a).compareTo(order(b))),
-  };
+  });
 }
 
 /// [numbers] with only the transaction counts of [added]'s periods raised:

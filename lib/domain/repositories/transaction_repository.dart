@@ -22,6 +22,9 @@ abstract interface class TransactionRepository {
   /// (not by its date).
   Stream<List<Transaction>> watchWithAccount();
 
+  /// Every live received pay (`Transaction.isPay`), newest first.
+  Stream<List<Transaction>> watchPay();
+
   Future<Transaction?> getById(String id);
 
   Future<Transaction> add({
@@ -30,6 +33,7 @@ abstract interface class TransactionRepository {
     required DateTime occurredOn,
     String? categoryId,
     String? incomeSourceId,
+    DateTime? payday,
     String? accountId,
     String? note,
   });

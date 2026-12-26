@@ -247,7 +247,8 @@ void main() {
       expect(find.text('Old coffee'), findsNothing);
 
       await goTo(tester, 'Home');
-      expect(find.text('₱15,000.00'), findsWidgets);
+      // The received pay in the backup.
+      expect(find.text('₱1,000.00'), findsWidgets);
     });
   });
 
@@ -301,7 +302,7 @@ void main() {
     await goTo(tester, 'Home');
     expect(find.textContaining(', Ana!'), findsOneWidget);
     expect(find.textContaining('Ben'), findsNothing);
-    expect(find.text('₱15,000.00'), findsWidgets);
+    expect(find.text('₱1,000.00'), findsWidgets);
     expect(find.textContaining(r'$'), findsNothing);
 
     // Every row in the database is the backup's own: nothing from setup is

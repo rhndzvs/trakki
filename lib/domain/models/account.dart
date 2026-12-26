@@ -31,10 +31,15 @@ class Account {
     required this.iconKey,
     required this.openingAmount,
     this.archived = false,
+    this.addedOn,
   });
 
   final String id;
   final String name;
+
+  /// The phone's calendar day it was added. [openingAmount] is what it held
+  /// then.
+  final DateTime? addedOn;
 
   /// One of [AccountIconKeys].
   final String iconKey;

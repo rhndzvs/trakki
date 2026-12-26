@@ -9,8 +9,10 @@ import '../../../../domain/models/account.dart';
 import '../../../../domain/models/budget_period.dart';
 import '../../../../domain/models/category.dart';
 import '../../../../domain/models/category_order.dart';
+import '../../../../domain/models/income_source.dart';
 import '../../../../domain/models/transaction.dart';
 import '../../../accounts/presentation/providers/account_providers.dart';
+import '../../../income/presentation/providers/payday_providers.dart';
 import '../../../shell/presentation/providers/period_providers.dart';
 
 /// Every category, archived ones included, so old transactions can still
@@ -43,6 +45,7 @@ class TransactionFormData {
     required this.categories,
     required this.accounts,
     required this.lastUsedAccountId,
+    required this.paySources,
     required this.today,
     required this.earliest,
   });
@@ -57,6 +60,9 @@ class TransactionFormData {
 
   /// What a new transaction starts with. Null with no active account.
   final String? lastUsedAccountId;
+
+  /// The sources income can be pay from (`PaydaySchedule.payable`).
+  final List<IncomeSource> paySources;
 
   /// The latest date allowed: no transactions in the future.
   final DateTime today;
@@ -109,7 +115,13 @@ final transactionFormProvider =
       final settings = ref.watch(settingsStreamProvider);
       final categories = ref.watch(allCategoriesProvider);
       final accounts = ref.watch(accountsViewProvider);
-      final inputs = <AsyncValue<Object?>>[settings, categories, accounts];
+      final paydays = ref.watch(paydayViewProvider);
+      final inputs = <AsyncValue<Object?>>[
+        settings,
+        categories,
+        accounts,
+        paydays,
+      ];
       for (final input in inputs) {
         if (input.hasError) {
           return AsyncError(
@@ -134,6 +146,7 @@ final transactionFormProvider =
             for (final b in accounts.requireValue.balances.all) b.account,
           ],
           lastUsedAccountId: accounts.requireValue.lastUsedId,
+          paySources: paydays.requireValue.schedule.payable,
           today: today,
           earliest: earliest,
         ),
@@ -169,8 +182,12 @@ class ActivityView {
     required this.filterCategories,
     required this.categories,
     required this.accounts,
+    required this.paydays,
     required this.formatter,
   });
+
+  /// Names the source of each received pay.
+  final PaydayView paydays;
 
   final BudgetPeriod period;
 
@@ -227,8 +244,10 @@ final activityViewProvider = Provider.autoDispose<AsyncValue<ActivityView>>((
   final categories = ref.watch(allCategoriesProvider);
   final transactions = ref.watch(_periodTransactionsProvider(period));
   final accounts = ref.watch(accountsViewProvider);
+  final paydays = ref.watch(paydayViewProvider);
   final filter = ref.watch(activityFilterProvider);
   final inputs = <AsyncValue<Object?>>[
+    paydays,
     settings,
     categories,
     transactions,
@@ -265,6 +284,7 @@ final activityViewProvider = Provider.autoDispose<AsyncValue<ActivityView>>((
       ),
       categories: all,
       accounts: [for (final b in accounts.requireValue.balances.all) b.account],
+      paydays: paydays.requireValue,
       formatter: MoneyFormatter(
         symbol: Currencies.byCode(settings.requireValue.currencyCode).symbol,
       ),

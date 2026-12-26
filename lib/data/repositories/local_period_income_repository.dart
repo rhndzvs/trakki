@@ -4,11 +4,15 @@ import 'package:uuid/uuid.dart';
 import '../../core/money/money.dart';
 import '../../core/utils/clock.dart';
 import '../../domain/models/budget_period.dart';
+import '../../domain/models/income_source.dart';
 import '../../domain/models/period_income.dart';
 import '../../domain/repositories/period_income_repository.dart';
 import '../../domain/validators/input_validators.dart';
 import '../database/app_database.dart';
 import 'row_mappers.dart';
+
+/// An entry's amount and its `paydays` column.
+typedef _Pay = ({int amountMinor, int? paydays});
 
 class LocalPeriodIncomeRepository implements PeriodIncomeRepository {
   LocalPeriodIncomeRepository(
@@ -62,6 +66,18 @@ class LocalPeriodIncomeRepository implements PeriodIncomeRepository {
           .map((rows) => rows.map((r) => r.toDomain()).toList());
 
   @override
+  Stream<List<PeriodIncome>> watchAll() =>
+      (_db.select(_table)
+            ..where((t) => t.deletedAt.isNull())
+            ..orderBy([
+              (t) => OrderingTerm.asc(t.periodKey),
+              (t) => OrderingTerm.asc(t.createdAt),
+              (t) => OrderingTerm.asc(t.id),
+            ]))
+          .watch()
+          .map((rows) => rows.map((r) => r.toDomain()).toList());
+
+  @override
   Stream<String?> watchEarliestKey() =>
       (_db.select(_table)
             ..where((t) => t.deletedAt.isNull())
@@ -70,12 +86,11 @@ class LocalPeriodIncomeRepository implements PeriodIncomeRepository {
           .watchSingleOrNull()
           .map((row) => row?.periodKey);
 
-  /// The amount a new entry starts with: the source's latest earlier period
-  /// (`YYYY-MM` keys sort as text), otherwise the source's current amount.
-  Future<int> _defaultAmountMinor(
-    String periodKey,
-    String incomeSourceId,
-  ) async {
+  /// The pay a new entry starts with: the source's latest earlier period
+  /// (`YYYY-MM` keys sort as text), otherwise the source's current pay. Both
+  /// parts come from the same place, or an old monthly amount could be paid
+  /// twice. `PaydaySchedule` uses the same rule for a missing entry.
+  Future<_Pay> _defaultPay(String periodKey, String incomeSourceId) async {
     final previous =
         await (_db.select(_table)
               ..where(
@@ -92,10 +107,21 @@ class LocalPeriodIncomeRepository implements PeriodIncomeRepository {
               ..limit(1))
             .getSingleOrNull();
     if (previous != null) {
-      return previous.amountMinor;
+      return (amountMinor: previous.amountMinor, paydays: previous.paydays);
     }
-    return (await _source(incomeSourceId)).amountMinor;
+    final source = (await _source(incomeSourceId)).toDomain();
+    return (
+      amountMinor: source.amount.minor,
+      paydays: source.payModel == PayModel.fixed
+          ? _paydaysColumn(source.paydays.timesPaid)
+          : null,
+    );
   }
+
+  /// Once is saved as null, like every row from before paydays, so rows that
+  /// mean the same are the same.
+  static int? _paydaysColumn(int timesPaid) =>
+      timesPaid == 1 ? null : timesPaid;
 
   Future<IncomeSourceRow> _source(String incomeSourceId) async {
     final source =
@@ -120,7 +146,7 @@ class LocalPeriodIncomeRepository implements PeriodIncomeRepository {
   Future<PeriodIncomeRow> _insert({
     required String periodKey,
     required String incomeSourceId,
-    required int amountMinor,
+    required _Pay pay,
     int? units,
   }) {
     final now = _clock().toUtc();
@@ -133,7 +159,8 @@ class LocalPeriodIncomeRepository implements PeriodIncomeRepository {
             updatedAt: now,
             periodKey: periodKey,
             incomeSourceId: incomeSourceId,
-            amountMinor: amountMinor,
+            amountMinor: pay.amountMinor,
+            paydays: Value(pay.paydays),
             units: Value(units),
           ),
         );
@@ -174,7 +201,7 @@ class LocalPeriodIncomeRepository implements PeriodIncomeRepository {
           final row = await _insert(
             periodKey: periodKey,
             incomeSourceId: source.id,
-            amountMinor: await _defaultAmountMinor(periodKey, source.id),
+            pay: await _defaultPay(periodKey, source.id),
           );
           created.add(row.toDomain());
         }
@@ -201,7 +228,7 @@ class LocalPeriodIncomeRepository implements PeriodIncomeRepository {
       final row = await _insert(
         periodKey: key,
         incomeSourceId: incomeSourceId,
-        amountMinor: await _defaultAmountMinor(key, incomeSourceId),
+        pay: await _defaultPay(key, incomeSourceId),
       );
       created.add(row.toDomain());
     }
@@ -231,7 +258,46 @@ class LocalPeriodIncomeRepository implements PeriodIncomeRepository {
       final row = await _insert(
         periodKey: periodKey,
         incomeSourceId: incomeSourceId,
-        amountMinor: amount.minor,
+        pay: (
+          amountMinor: amount.minor,
+          paydays: (await _defaultPay(periodKey, incomeSourceId)).paydays,
+        ),
+      );
+      return row.toDomain();
+    });
+  }
+
+  @override
+  Future<PeriodIncome> setFixedPay(
+    String periodKey,
+    String incomeSourceId, {
+    required Money amount,
+    required int timesPaid,
+  }) {
+    InputValidators.ensure(InputValidators.nonNegativeAmount(amount));
+    final pay = (amountMinor: amount.minor, paydays: _paydaysColumn(timesPaid));
+    return _db.transaction(() async {
+      final existing = await _liveEntry(
+        periodKey,
+        incomeSourceId,
+      ).getSingleOrNull();
+      if (existing != null) {
+        await _update(
+          existing.id,
+          PeriodIncomeTableCompanion(
+            amountMinor: Value(pay.amountMinor),
+            paydays: Value(pay.paydays),
+          ),
+        );
+        return existing
+            .copyWith(amountMinor: pay.amountMinor, paydays: Value(pay.paydays))
+            .toDomain();
+      }
+      await _ensureCovers(periodKey, incomeSourceId);
+      final row = await _insert(
+        periodKey: periodKey,
+        incomeSourceId: incomeSourceId,
+        pay: pay,
       );
       return row.toDomain();
     });
@@ -260,7 +326,7 @@ class LocalPeriodIncomeRepository implements PeriodIncomeRepository {
       final row = await _insert(
         periodKey: periodKey,
         incomeSourceId: incomeSourceId,
-        amountMinor: await _defaultAmountMinor(periodKey, incomeSourceId),
+        pay: await _defaultPay(periodKey, incomeSourceId),
         units: units,
       );
       return row.toDomain();
@@ -300,8 +366,8 @@ class LocalPeriodIncomeRepository implements PeriodIncomeRepository {
       }
       final untouched =
           row.units == null &&
-          row.amountMinor ==
-              await _defaultAmountMinor(row.periodKey, row.incomeSourceId);
+          (amountMinor: row.amountMinor, paydays: row.paydays) ==
+              await _defaultPay(row.periodKey, row.incomeSourceId);
       if (!untouched) {
         kept.add(row.toDomain());
         continue;

@@ -18,7 +18,7 @@ class IncomeLine {
   /// entry for the period.
   final PeriodIncome? entry;
 
-  /// What the source earns this period (see `IncomeCalculator`).
+  /// What the source is expected to pay this period (`IncomeCalculator`).
   final Money income;
 }
 
@@ -74,17 +74,23 @@ class PeriodSummary {
     required this.lines,
     this.incomeLines = const [],
     this.oneOffIncome = Money.zero,
+    this.receivedIncome = Money.zero,
   });
 
-  /// Source income plus [oneOffIncome].
+  /// What the plan uses: the sources' expected income plus [oneOffIncome].
   final Money totalIncome;
+
+  /// What really came in: received pay plus [oneOffIncome]. Only for Home.
+  /// Never add it to [totalIncome], which already expects the same pay.
+  final Money receivedIncome;
 
   /// One per source that has an entry for the period, archived or not. A
   /// source has entries only from its first to its last period. In the
   /// order the sources were given.
   final List<IncomeLine> incomeLines;
 
-  /// Income transactions in the period. Already part of [totalIncome].
+  /// Income transactions in the period that are not received pay. Already
+  /// part of [totalIncome].
   final Money oneOffIncome;
 
   final Money totalAllocated;

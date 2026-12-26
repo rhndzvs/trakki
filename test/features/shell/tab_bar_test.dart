@@ -12,7 +12,9 @@ import 'package:trakki/app/theme/app_theme.dart';
 import 'package:trakki/core/money/money_formatter.dart';
 import 'package:trakki/data/providers.dart';
 import 'package:trakki/domain/calculators/account_balances.dart';
+import 'package:trakki/domain/calculators/payday_schedule.dart';
 import 'package:trakki/features/accounts/presentation/providers/account_providers.dart';
+import 'package:trakki/features/income/presentation/providers/payday_providers.dart';
 import 'package:trakki/features/shell/presentation/app_shell.dart';
 import 'package:trakki/features/shell/presentation/app_tab.dart';
 import 'package:trakki/features/transactions/presentation/providers/transaction_providers.dart';
@@ -64,6 +66,23 @@ void main() {
                 balances: AccountBalances([]),
                 lastUsedId: null,
                 formatter: MoneyFormatter(),
+              ),
+            ),
+          ),
+          paydayViewProvider.overrideWithValue(
+            AsyncData(
+              PaydayView(
+                schedule: PaydaySchedule(
+                  sources: const [],
+                  entries: const [],
+                  pay: const [],
+                  answers: const [],
+                  startDay: 1,
+                  today: DateTime.utc(2026, 11, 20),
+                ),
+                accounts: const [],
+                corrections: const [],
+                formatter: const MoneyFormatter(),
               ),
             ),
           ),

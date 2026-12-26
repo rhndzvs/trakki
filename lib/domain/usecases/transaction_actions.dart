@@ -101,13 +101,19 @@ class TransactionActions {
         );
       });
 
-  /// Changes type, amount, category, account, date, and note. Throws
-  /// [StateError] when there is no live transaction with [id].
+  /// Changes type, amount, category, account, date, and note. Received pay
+  /// keeps its source and payday, and must stay income. Throws [StateError]
+  /// when there is no live transaction with [id].
   Future<void> edit(String id, TransactionDraft draft) =>
       _transactions.run(() async {
         final existing = await _repository.getById(id);
         if (existing == null) {
           throw StateError('No transaction with id $id');
+        }
+        if (existing.isPay && draft.type != TransactionType.income) {
+          throw const TransactionValidationException(
+            TransactionValidationError.payIsIncome,
+          );
         }
         await _ensureValid(
           draft,
@@ -120,10 +126,6 @@ class TransactionActions {
             amount: draft.amount,
             occurredOn: DateOnly.of(draft.occurredOn),
             categoryId: draft.categoryId,
-            // An income source only belongs to income.
-            incomeSourceId: draft.type == TransactionType.income
-                ? existing.incomeSourceId
-                : null,
             accountId: draft.accountId,
             note: draft.cleanNote,
           ),

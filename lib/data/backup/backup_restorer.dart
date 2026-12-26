@@ -28,15 +28,16 @@ class BackupRestorer implements BackupWriter {
   Future<void> replaceAll(BackupDocument d) => _db.transaction(() async {
     // Children first, so no foreign key ever points at a deleted row.
     for (final table in <TableInfo<Table, Object?>>[
+      _db.paydayAnswersTable,
       _db.transfersTable,
       _db.transactionsTable,
       _db.accountCorrectionsTable,
-      _db.accountsTable,
       _db.allocationsTable,
       _db.periodIncomeTable,
       _db.periodBudgetsTable,
       _db.categoriesTable,
       _db.incomeSourcesTable,
+      _db.accountsTable,
       _db.appSettingsTable,
     ]) {
       await _db.delete(table).go();
@@ -58,6 +59,18 @@ class BackupRestorer implements BackupWriter {
         themeMode: Value(s.themeMode),
       ),
     ]);
+    await _insert(_db.accountsTable, BackupTables.accounts, [
+      for (final r in d.accounts)
+        AccountsTableCompanion.insert(
+          id: r.id,
+          createdAt: r.createdAt,
+          updatedAt: r.updatedAt,
+          name: r.name,
+          iconKey: r.iconKey,
+          openingAmountMinor: r.openingAmountMinor,
+          archived: Value(r.archived),
+        ),
+    ]);
     await _insert(_db.incomeSourcesTable, BackupTables.incomeSources, [
       for (final r in d.incomeSources)
         IncomeSourcesTableCompanion.insert(
@@ -70,6 +83,10 @@ class BackupRestorer implements BackupWriter {
           archived: Value(r.archived),
           startsInPeriod: r.startsInPeriod,
           endsInPeriod: Value(r.endsInPeriod),
+          paydayFirst: Value(r.paydayFirst),
+          paydaySecond: Value(r.paydaySecond),
+          accountId: Value(r.accountId),
+          paydaysFrom: Value(r.paydaysFrom),
         ),
     ]);
     await _insert(_db.periodIncomeTable, BackupTables.periodIncome, [
@@ -82,6 +99,7 @@ class BackupRestorer implements BackupWriter {
           incomeSourceId: r.incomeSourceId,
           amountMinor: r.amountMinor,
           units: Value(r.units),
+          paydays: Value(r.paydays),
         ),
     ]);
     await _insert(_db.categoriesTable, BackupTables.categories, [
@@ -120,18 +138,6 @@ class BackupRestorer implements BackupWriter {
           value: r.value,
         ),
     ]);
-    await _insert(_db.accountsTable, BackupTables.accounts, [
-      for (final r in d.accounts)
-        AccountsTableCompanion.insert(
-          id: r.id,
-          createdAt: r.createdAt,
-          updatedAt: r.updatedAt,
-          name: r.name,
-          iconKey: r.iconKey,
-          openingAmountMinor: r.openingAmountMinor,
-          archived: Value(r.archived),
-        ),
-    ]);
     await _insert(
       _db.accountCorrectionsTable,
       BackupTables.accountCorrections,
@@ -157,6 +163,7 @@ class BackupRestorer implements BackupWriter {
           amountMinor: r.amountMinor,
           categoryId: Value(r.categoryId),
           incomeSourceId: Value(r.incomeSourceId),
+          payday: Value(r.payday),
           accountId: Value(r.accountId),
           occurredOn: r.occurredOn,
           note: Value(r.note),
@@ -172,6 +179,18 @@ class BackupRestorer implements BackupWriter {
           toAccountId: r.toAccountId,
           amountMinor: r.amountMinor,
           occurredOn: r.occurredOn,
+        ),
+    ]);
+    await _insert(_db.paydayAnswersTable, BackupTables.paydayAnswers, [
+      for (final r in d.paydayAnswers)
+        PaydayAnswersTableCompanion.insert(
+          id: r.id,
+          createdAt: r.createdAt,
+          updatedAt: r.updatedAt,
+          incomeSourceId: r.incomeSourceId,
+          payday: r.payday,
+          hiddenOn: Value(r.hiddenOn),
+          skipped: Value(r.skipped),
         ),
     ]);
   });

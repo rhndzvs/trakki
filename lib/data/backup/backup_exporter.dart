@@ -64,6 +64,10 @@ class BackupExporter implements BackupReader {
             archived: r.archived,
             startsInPeriod: r.startsInPeriod,
             endsInPeriod: r.endsInPeriod,
+            paydayFirst: r.paydayFirst,
+            paydaySecond: r.paydaySecond,
+            accountId: r.accountId,
+            paydaysFrom: r.paydaysFrom,
           ),
       ],
       periodIncome: [
@@ -76,6 +80,7 @@ class BackupExporter implements BackupReader {
             incomeSourceId: r.incomeSourceId,
             amountMinor: r.amountMinor,
             units: r.units,
+            paydays: r.paydays,
           ),
       ],
       categories: [
@@ -148,6 +153,7 @@ class BackupExporter implements BackupReader {
             occurredOn: r.occurredOn,
             categoryId: r.categoryId,
             incomeSourceId: r.incomeSourceId,
+            payday: r.payday,
             accountId: r.accountId,
             note: r.note,
           ),
@@ -162,6 +168,18 @@ class BackupExporter implements BackupReader {
             toAccountId: r.toAccountId,
             amountMinor: r.amountMinor,
             occurredOn: r.occurredOn,
+          ),
+      ],
+      paydayAnswers: [
+        for (final r in await _live(_db.paydayAnswersTable))
+          BackupPaydayAnswer(
+            id: r.id,
+            createdAt: r.createdAt,
+            updatedAt: r.updatedAt,
+            incomeSourceId: r.incomeSourceId,
+            payday: r.payday,
+            hiddenOn: r.hiddenOn,
+            skipped: r.skipped,
           ),
       ],
     );

@@ -39,6 +39,7 @@ class ExportTransactionsCsv {
       document.transfers,
       document.categories,
       document.accounts,
+      document.incomeSources,
     );
     final outcome = await _files.share(
       fileName: BackupFileNames.transactionsCsv(_clock),

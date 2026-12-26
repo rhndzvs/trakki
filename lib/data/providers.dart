@@ -11,6 +11,7 @@ import '../domain/repositories/account_repository.dart';
 import '../domain/repositories/allocation_repository.dart';
 import '../domain/repositories/category_repository.dart';
 import '../domain/repositories/income_source_repository.dart';
+import '../domain/repositories/payday_answer_repository.dart';
 import '../domain/repositories/period_budget_repository.dart';
 import '../domain/repositories/period_income_repository.dart';
 import '../domain/repositories/settings_repository.dart';
@@ -25,6 +26,7 @@ import '../domain/usecases/create_backup.dart';
 import '../domain/usecases/export_transactions_csv.dart';
 import '../domain/usecases/finish_onboarding.dart';
 import '../domain/usecases/income_actions.dart';
+import '../domain/usecases/payday_actions.dart';
 import '../domain/usecases/prepare_period.dart';
 import '../domain/usecases/restore_backup.dart';
 import '../domain/usecases/save_allocation.dart';
@@ -39,6 +41,7 @@ import 'repositories/local_account_repository.dart';
 import 'repositories/local_allocation_repository.dart';
 import 'repositories/local_category_repository.dart';
 import 'repositories/local_income_source_repository.dart';
+import 'repositories/local_payday_answer_repository.dart';
 import 'repositories/local_period_budget_repository.dart';
 import 'repositories/local_period_income_repository.dart';
 import 'repositories/local_settings_repository.dart';
@@ -110,6 +113,14 @@ final incomeSourceRepositoryProvider = Provider<IncomeSourceRepository>(
 
 final periodIncomeRepositoryProvider = Provider<PeriodIncomeRepository>(
   (ref) => LocalPeriodIncomeRepository(
+    ref.watch(appDatabaseProvider),
+    clock: ref.watch(clockProvider),
+    uuid: ref.watch(uuidProvider),
+  ),
+);
+
+final paydayAnswerRepositoryProvider = Provider<PaydayAnswerRepository>(
+  (ref) => LocalPaydayAnswerRepository(
     ref.watch(appDatabaseProvider),
     clock: ref.watch(clockProvider),
     uuid: ref.watch(uuidProvider),
@@ -209,6 +220,20 @@ final incomeActionsProvider = Provider<IncomeActions>(
     transactions: ref.watch(transactionRunnerProvider),
     sources: ref.watch(incomeSourceRepositoryProvider),
     periodIncome: ref.watch(periodIncomeRepositoryProvider),
+    accounts: ref.watch(accountRepositoryProvider),
+    settings: ref.watch(settingsRepositoryProvider),
+    clock: ref.watch(clockProvider),
+  ),
+);
+
+final paydayActionsProvider = Provider<PaydayActions>(
+  (ref) => PaydayActions(
+    transactions: ref.watch(transactionRunnerProvider),
+    logged: ref.watch(transactionRepositoryProvider),
+    sources: ref.watch(incomeSourceRepositoryProvider),
+    periodIncome: ref.watch(periodIncomeRepositoryProvider),
+    answers: ref.watch(paydayAnswerRepositoryProvider),
+    accounts: ref.watch(accountRepositoryProvider),
     settings: ref.watch(settingsRepositoryProvider),
     clock: ref.watch(clockProvider),
   ),
@@ -225,8 +250,7 @@ final changeStartDayProvider = Provider<ChangeStartDay>(
 );
 
 final saveAllocationProvider = Provider<SaveAllocation>(
-  (ref) =>
-      SaveAllocation(allocations: ref.watch(allocationRepositoryProvider)),
+  (ref) => SaveAllocation(allocations: ref.watch(allocationRepositoryProvider)),
 );
 
 /// The settings, live. The router decides between onboarding and the shell

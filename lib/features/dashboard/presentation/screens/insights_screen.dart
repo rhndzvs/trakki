@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/utils/date_formatter.dart';
-import '../../../../domain/calculators/dashboard_range.dart';
 import '../../../../shared/widgets/display/app_icons.dart';
 import '../../../../shared/widgets/feedback/empty_state.dart';
 import '../../../../shared/widgets/navigation/app_scaffold.dart';
@@ -79,12 +78,7 @@ class _InsightsList extends StatelessWidget {
             message: InsightsScreen.emptyRangeMessage,
           )
         else ...[
-          KpiGrid(
-            summary: summary,
-            formatter: view.formatter,
-            // The Balance card on Home already shows this period's income.
-            showIncome: view.range is! ThisPeriodRange,
-          ),
+          KpiGrid(summary: summary, formatter: view.formatter),
           const SizedBox(height: AppSpacing.sectionGap),
           InsightsCharts(summary: summary, formatter: view.formatter),
         ],

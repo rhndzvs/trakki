@@ -236,6 +236,24 @@ void main() {
       expect(last([old, cash, gcash], ['Old']), 'Cash');
     });
 
+    test('received pay does not count', () {
+      final pay = income(
+        700000,
+        on,
+        accountId: 'GCash',
+      ).copyWith(incomeSourceId: 'Job');
+      expect(
+        LastUsedAccount.idFrom(
+          accounts: [gcash, cash],
+          logged: [
+            pay,
+            expense('Wants', 100, on, accountId: 'Cash'),
+          ],
+        ),
+        'Cash',
+      );
+    });
+
     test('is null with no active account', () {
       expect(last([], []), isNull);
       expect(last([account('Old', 0, archived: true)], ['Old']), isNull);

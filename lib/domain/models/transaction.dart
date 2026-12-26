@@ -22,8 +22,12 @@ abstract class Transaction with _$Transaction {
     /// Required for expenses, null for income.
     String? categoryId,
 
-    /// Optional, income only.
+    /// Set only on received pay (see [isPay]).
     String? incomeSourceId,
+
+    /// The payday this received pay settles. Null for pay from a source
+    /// with no set date, and for everything else.
+    DateTime? payday,
 
     /// The account an expense is paid from or income goes to. Null means it
     /// moves no account. Always null for savings deposits.
@@ -33,4 +37,11 @@ abstract class Transaction with _$Transaction {
     /// When it was saved. Orders the entries of one day in Activity.
     DateTime? loggedAt,
   }) = _Transaction;
+
+  const Transaction._();
+
+  /// Pay received from an income source. Budget and Insights already count
+  /// what the source is expected to pay, so this must never be added to it
+  /// (`IncomeCalculator`).
+  bool get isPay => type == TransactionType.income && incomeSourceId != null;
 }

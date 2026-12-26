@@ -40,7 +40,9 @@ Primary persona: an intern who gets paid per day worked, supports family, commut
 
 | Term | Meaning |
 |---|---|
-| Income source | Where money comes from. Has a pay model (fixed or per day). |
+| Income source | Where money comes from. Has a pay model (fixed or per day), paydays, and an account it goes to. |
+| Expected pay | What an income source should pay in a period. The budget is planned with it. |
+| Received pay | Pay the user confirmed has arrived (6.18). The only pay that moves an account. |
 | Budget period | One budget cycle, a calendar month by default. The user can choose which day of the month a period starts on. |
 | Category | A bucket for the money. Has a kind (see 6.3). |
 | Allocation | How much of a period's income is assigned to a category. Either a percentage or a fixed amount. |
@@ -81,7 +83,7 @@ The user can add more than one income source. Each has a pay model:
 
 | Pay model | Monthly income formula | Inputs |
 |---|---|---|
-| Fixed | The fixed amount | Amount per period |
+| Fixed | The fixed amount × number of paydays (1 or 2) | Amount per payday |
 | Per day | Daily rate × number of workdays | Daily rate, and workdays entered for each period |
 
 Rules:
@@ -89,12 +91,15 @@ Rules:
 - The daily rate is a default on the source. The number of workdays is an editable field for every period, because it changes month to month.
 - Monthly income is calculated automatically and shown as a read-only field.
 - One-off income (a gift, a freelance gig) is logged as an income transaction and counts toward that period's total income.
-- A period's total income is the sum of all source income plus one-off income transactions in that period.
+- A period's total income is the sum of all source income plus one-off income transactions in that period. This is the **expected** income: it counts from the start of the period, and received pay is never added to it (6.18).
+- **Payday:** no set date, one day of the month, or two, such as the 15th and 30th. Days are 1 to 31, and a day past the end of a month means its last day. With two, the first must be the 27th or earlier, or both could fall on the last day of February. A source with no set date pays once a month. Sources from before paydays, and the one made in setup, have no set date.
+- **Goes to:** the account the pay goes to, or none.
+- Changing a fixed source between one and two paydays asks for the new amount, starting from the same monthly total. It counts from the current month; past months keep theirs.
 - **A period with no income** (no source entry and no one-off income) says so on Budget. The current period has a button that opens Income sources. A past period has no button, because a new source starts in the current period by default and would not fill the past one. It says to add income dated in that period instead.
 - **First and last period.** Each source counts only from the month it started in until the month it was archived. Adding a source today never adds income to earlier months. When adding a source, the user picks the month it started in: today's period or up to 24 periods back, never later. Picking an earlier month gives each month from then on its own entry: a fixed source counts its amount in each, and a per-day source adds nothing until workdays are entered for that month.
 - **Archiving** keeps the income of the current and past months, and the source is not added to new months.
 - **Restoring** makes the source count again from the current month on. The months between archiving and restoring stay empty, because the app cannot know what was earned then. Income from that time can be logged as a one-off income transaction.
-- Sources are managed in Settings: add, rename, archive, and restore. The name is at most 30 characters, and the amount must be more than zero. The pay model cannot change after a source is created. A month's amount (fixed amount or daily rate) is changed on the Budget tab for that month only. There is no permanent delete in v1.
+- Sources are managed in Settings: add, edit (name, paydays, and account), archive, and restore. The name is at most 30 characters, and the amount must be more than zero. The pay model cannot change after a source is created. A month's amount (fixed amount or daily rate) is changed on the Budget tab for that month only. There is no permanent delete in v1.
 
 Not in v1: hourly pay, tiered pay, per-day rate overrides, and a daily work log. These come later (Section 9).
 
@@ -122,7 +127,7 @@ Rules:
 
 ### 6.4 Budget allocation
 
-Each period has its own allocation for each category.
+Each period has its own allocation for each category. "Income" here is the expected income (6.2), so the plan does not wait for a payday, and receiving a different amount does not change it.
 
 - Each allocation is either a **percentage of the period's total income** or a **fixed amount**.
 - The app shows the resulting peso amount next to every percentage, and updates it live.
@@ -173,14 +178,15 @@ With a daily rate of ₱700, 20 workdays, and ₱1,760 of commute logged:
 - Rules: the amount is more than zero. The date is today or earlier, never in the future. The note is at most 200 characters. An expense needs a category, and income has none.
 - An expense can use any active category. Archived categories are not offered for new transactions; a transaction that already has one keeps it when edited.
 - **Account:** "Paid from" for an expense, "Goes to" for income. The choices are the active accounts, then "None".
-  - A new transaction starts on the last account used: the one on the newest logged transaction whose account is still active, otherwise the oldest active account.
+  - A new transaction starts on the last account used: the one on the newest logged transaction whose account is still active, otherwise the oldest active account. Received pay does not count, or every payday would switch it.
   - "None" moves no account. It is for money the typed amounts already include, such as an old expense: any transaction with an account moves it, whatever its date.
   - Editing keeps the transaction's own account, also one archived since, or None.
   - A savings deposit has no account, and the field is hidden for it: the money stays in the balance (6.12).
   - With no active account the field is not shown, unless the edited transaction already has one.
+- **Where income is from:** with an income source, new income asks "Where is it from?" Nothing is chosen at first, and it cannot be saved until something is. A source makes it received pay (6.18). "Something else" makes it one-off income.
 - Add from the Add button on Home, Budget, and Activity (Insights and Settings have none).
 - List grouped by day for the viewed period (the same period as the Budget tab), filterable by All, Income, Transfers (only when the period has one, 6.17), or one category at a time. The filter resets when the period changes. With nothing logged, it says how to add something. A past period says to pick a date in that period.
-- Edit and delete. Editing can change any field, including type. Deleting asks for confirmation first, and is a soft delete (see ARCHITECTURE.md).
+- Edit and delete. Editing can change any field, including type (received pay keeps its type, source, and payday). Deleting asks for confirmation first, and is a soft delete (see ARCHITECTURE.md).
 - Category totals are always calculated from transactions. Users never type a category total directly.
 - A deposit into savings is logged as an expense-type transaction in the Savings category.
 - A row shows its amount with a sign: income "+₱1,000.00" in the success color, a savings deposit "+₱500.00" in the normal text color, and every other expense "-₱250.00". A deposit is a plus because saving does not lower the balance (6.12). Archived savings categories count too. This is only how the row looks: the deposit is still an expense-type transaction everywhere else, the CSV included.
@@ -200,19 +206,19 @@ Warnings always use an icon and text, not only color.
 
 The four tabs are Home, Budget, Activity, and Insights. **Home** shows how the current period is going. **Insights** shows spending over time.
 
-**Home** is always about the current period, except Balance, which is all the money in the user's accounts and carries over. From top to bottom: the greeting instead of a title (6.13), getting started (6.11), Balance (6.12), "Where it went": one card with a row per category (for the With family template this gives Needs, Family Support, Wants, Savings), each with its icon, name, total, and a bar in its color, and "Recent": the 3 latest transactions.
+**Home** is always about the current period, except Balance, which is all the money in the user's accounts and carries over. From top to bottom: the greeting instead of a title (6.13), getting started (6.11), paydays to confirm (6.18), Balance (6.12), "Where it went": one card with a row per category (for the With family template this gives Needs, Family Support, Wants, Savings), each with its icon, name, total, and a bar in its color, and "Recent": the 3 latest transactions.
 
 **Insights** starts with this week's spending (6.15). Below it, totals and charts work for any date range. Presets: This period, Last 3 periods, Last 6 periods, All time, Custom.
 
 Figures for the selected range:
 
-- Income
+- Planned income
 - Spent
 - Saved
 
 Charts:
 
-1. Income per period (bar)
+1. Planned income per period (bar)
 2. Spending by category per period (stacked bar)
 3. Savings progress, cumulative (line)
 4. Budget versus actual per category (grouped bar)
@@ -221,9 +227,9 @@ Everything updates immediately when any transaction, income, or allocation chang
 
 Rules:
 
-- Spent and Saved are always shown, side by side, with Saved in the success color. Income is on its own row above them, with its amount the same size. The one big number on Home is Balance (6.12).
+- Spent and Saved are always shown, side by side, with Saved in the success color. Planned income is on its own row above them, with its amount the same size. The one big number on Home is Balance (6.12).
 - Accounts change nothing on Insights or Budget: a transaction counts the same with any account or none.
-- With the This period preset, Income is not shown, because the Balance card on Home already has it. Every other preset shows it, even when its range covers only the current period.
+- Planned income is the expected income (6.2), the same figure as on Budget, so it can be compared with the budgets and savings targets here. It shows for every range. Home's Income is a different number: money received (6.12).
 - Spent counts Spending categories only. Saved counts Savings categories. Savings is never counted as spending, in the figures or in the spending chart.
 - A bar in "Where it went" is the category's share of all the category totals in the current period, savings included. With nothing spent or saved, every bar is empty. With no categories, the card is not shown.
 - "Recent" lists the 3 latest transactions dated in the current period, in Activity's order: newest day first, then the last one added. Each shows its category icon, its note (or the category name), category, date, and signed amount (6.6). Tapping one opens it for editing (6.6). "See all" opens Activity on the current period, and Back returns to Home. Transfers (6.17) are left out, because they are neither spent nor earned. With no transactions in the period, the card is not shown.
@@ -256,11 +262,12 @@ Opened by the profile circle on Home (6.13). It is not a tab. Back returns to Ho
 - The profile name (6.13) is part of the backup. A backup made before the app had names restores in full and leaves no name. A name of up to 30 characters, from before the 15-character limit, still restores.
 - The Appearance choice (6.9) is part of the backup, and restoring brings it back at once. A backup made before the app had it restores as System.
 - Accounts, their corrections (6.16), and transfers (6.17) are part of the backup. A backup made before the app had accounts restores with none, and its transactions have no account. One made before transfers restores with none of those.
+- Paydays, received pay, and the "Not yet" and "Skip" answers (6.18) are part of the backup. One made before paydays restores with no set dates, and all its income stays one-off.
 - A backup that still has rate × quantity categories restores with them as Spending categories and their costs as expenses, exactly as the update does (6.3).
 - An income source name over 30 characters, which setup once allowed, is shortened to 30 when it is restored. No other value is ever changed to fit: a category name or note that is too long still counts as damaged.
 - A file that is not a Trakki backup, is damaged, is over 20 MB, or comes from a newer app version is refused with a plain message, and nothing changes.
 - After a restore, every tab shows the restored data, and Budget, Activity, and Home go back to today's period.
-- **Export transactions (CSV)** makes a spreadsheet file of every transaction and transfer (Date, Type, Category, Amount, Note, Account, To account), oldest first, and opens the share sheet. Account is blank when there is none, and an archived account keeps its name. A transfer has the type "transfer", no category or note, the From account in Account, and the other one in To account, which is blank for everything else. Every amount is positive, so a sum must first be filtered by Type. Corrections are not in it. With no transactions and no transfers it says "No transactions to export yet." A CSV cannot be restored.
+- **Export transactions (CSV)** makes a spreadsheet file of every transaction and transfer (Date, Type, Category, Amount, Note, Account, To account, Income source), oldest first, and opens the share sheet. Account is blank when there is none, and an archived account keeps its name. A transfer has the type "transfer", no category or note, the From account in Account, and the other one in To account, which is blank for everything else. Every amount is positive, so a sum must first be filtered by Type. Income source is filled only for received pay. Expected pay and corrections are not in it, so its income rows add up to what really arrived. With no transactions and no transfers it says "No transactions to export yet." A CSV cannot be restored.
 - All of this works offline and needs no permissions.
 - Not included: encryption, automatic or scheduled backups, a "last backed up" date, cloud upload, importing a CSV, merging two backups, and other file formats.
 
@@ -287,9 +294,9 @@ Home shows a card with the balance of all accounts (6.16), over the current peri
 
 - **Balance** is the total of all active accounts. It carries over from month to month and never starts over.
 - **Income** and **Expenses** are always about the current period. The range on Insights never changes them.
-  - Income is the period's total income (6.2).
+  - Income is the money **received** in the period: every income transaction dated in it, which is received pay (6.18) plus one-off income. It is not the expected income Budget plans with.
   - Expenses means the same as Spent (6.8): Spending categories.
-- Balance is **not** Income minus Expenses. Pay from income sources, and transactions with no account, count in those two but move no account (6.16).
+- Balance is **not** Income minus Expenses. Transactions with no account count in those two but move no account (6.16).
 - Savings deposits are not expenses and have no account, so money saved stays in the balance.
 - A negative balance has a minus sign and a warning icon ("⚠ -₱320.00"), never color alone. A balance of zero has no warning.
 - **The change** is in a small pill under the amount: "▲ ₱1,200.00 this period", or "▼" when the balance went down. It adds up what moved the active accounts with a date in the current period: transactions and corrections. A transfer (6.17), or adding, archiving, or restoring an account, is not a change, because that money was not earned or spent. At zero the pill is hidden.
@@ -351,14 +358,14 @@ Where the user keeps money, such as Cash, GCash, or a bank. The user types the a
 
 - The screen shows the total, then each active account with its icon, name, and amount, oldest first. The total is the same number as Balance (6.12).
 - **What an account holds** = the amount typed when it was added, plus corrections, plus income that goes to it, minus expenses paid from it, plus transfers in, minus transfers out (6.17). It is worked out every time and never stored. Nothing else moves an account:
-  - **Pay from income sources** does not, because it has no payday yet. When paid, the user corrects the account's amount. Logging the pay as income as well would count it twice in Income.
+  - **Expected pay** does not. Pay moves an account only once the user confirms it arrived (6.18).
   - **Transactions with no account** do not. That includes every transaction from before the app had accounts, and the expenses made from old per-unit costs (6.3).
 - **Add:** a name (1 to 30 characters), an amount of zero or more, and an icon.
 - **Edit:** rename it, change its icon, or correct its amount. A correction saves the difference, dated today. It is not income or an expense: it changes the Balance and its pill, and nothing on Budget, Activity, or Insights. An amount left alone saves no correction.
 - An account can go below zero when more is paid or transferred from it than it holds. It then shows a minus sign and a warning icon. A typed amount is never below zero, so credit cards are not covered.
 - **Archive:** asks first, and says how much leaves the Balance. The account leaves the list, the total, and the choices for new transactions. Its transactions and transfers keep it. **Restore** brings it back with its amount. There is no permanent delete.
 - With no accounts: "No accounts yet" / "Add one to see your Balance."
-- Not built yet: confirming a payday (stage 3) and a setup step for accounts (stage 4).
+- Not built yet: a setup step for accounts (stage 4).
 
 ### 6.17 Transfers
 
@@ -372,6 +379,51 @@ Money moved from one account to another, such as GCash to BPI. Added with the Tr
 - **On Activity** it is in the list of its day as "GCash to BPI", with no plus or minus, and never in Spent, Saved, or Income. It shows under All and under Transfers, a filter that is there only when the period has one. Tapping it edits or deletes it; deleting asks first and is a soft delete.
 - **Archived accounts** are not offered for a new transfer. A saved one keeps its archived account and can still be edited or deleted. When only one side is archived, that changes the Balance, because the archived side is not in it, so the sheet says "BPI is archived, so changing this changes your Balance."
 - **Renaming** an account shows its new name on every transfer, old ones too.
+
+### 6.18 Paydays
+
+On and after a payday (6.2), Home asks whether the pay arrived. Money reaches an account only when the user says so.
+
+**One salary never counts twice.** Expected and received pay are two separate figures, and no total adds them together:
+
+| | Expected pay | Received pay |
+|---|---|---|
+| Counts in | Budget, Insights | Home's Income, accounts and Balance, Activity, CSV |
+| Never counts in | Home's Income, accounts, Activity, CSV | Budget, Insights |
+
+One-off income, such as a gift, is in both columns, once in each. Example: ₱7,000 on the 15th and 30th into GCash, which holds ₱500.
+
+| Day | What happens | Budget and Insights income | Home's Income | GCash |
+|---|---|---|---|---|
+| Dec 1 | The month starts | 14,000 | 0 | 500 |
+| Dec 5 | A gift of 1,000 into GCash | 15,000 | 1,000 | 1,500 |
+| Dec 15 | 6,800 arrived and is confirmed | 15,000 | 7,800 | 8,300 |
+| Dec 20 | The pay is deleted: the card returns | 15,000 | 1,000 | 1,500 |
+| Dec 20 | Confirmed again, 6,800 | 15,000 | 7,800 | 8,300 |
+| Dec 30 | 7,000 confirmed | 15,000 | 14,800 | 15,300 |
+
+**The card on Home**
+
+- One per payday to confirm, above the Balance: the source's name, the payday, the expected amount, and the account. The two oldest show, then "Show 3 more". There is no "confirm all".
+- "Received" saves it at once, dated the payday. Tapping the card opens a sheet to change the amount, account, date, or note first.
+- "Received" opens that sheet when something has to be decided: there is no amount yet, the source has no account or an archived one, or the account may already include the pay.
+- "Not yet" hides it until the next day, also after a restart.
+- Every missed payday keeps its own card, also one in a past month. "Skip this payday" in the sheet stops asking about it. The budget does not change.
+- It never asks about a payday from before the source was added, its paydays were set or changed, or it was restored. So nothing is asked about paydays from before the update.
+- It never asks for more pay than a month has paydays. Received on the 15th and then moved to the 20th, a source is not asked about again that month.
+- An expected amount of zero has no card.
+
+**Does the account already include it?** If the account was added or corrected on or after the day the pay arrived, the user may have typed the amount with the pay in it. The sheet then asks "Does GCash's amount already include this pay?" "Yes" saves the pay with no account, so the Balance stays the same. Nothing is chosen at first.
+
+**Early pay, and sources with no set date.** The Add button, Income, then the source (6.6). With paydays set it asks which one: any still to be confirmed, any other one not received in this or the last month, or the next one. That payday never asks again. Early pay counts on Home in the period it arrived in, and on Budget in the period of its payday. A source with no set date can be received any number of times.
+
+**Another amount than expected.** Budget keeps the expected amount, and the sheet says so. To plan with the real one, the user changes that month's amount on Budget. A bonus is best logged as one-off income.
+
+**Per-day sources.** The amount is the daily rate × the month's workdays. Two paydays split the workdays, and the first gets the extra one: 21 days at ₱700 is ₱7,700, then ₱7,000. With no workdays entered, the card says so instead of an amount.
+
+**Undo and edit.** Received pay is on Activity and in "Recent" under its source's name. Its sheet changes the amount, account, date, and note, never the type, source, or payday. Deleting asks first, says how much leaves the account, and the card comes back at once.
+
+**Archiving a source** stops its cards and keeps its received pay. The question says when a payday is still unconfirmed. The Add button offers the source until the end of the next month, for a late last pay. Restoring asks again from that day on.
 
 ## 7. Formatting rules
 
@@ -396,7 +448,7 @@ Money moved from one account to another, such as GCash to BPI. Added with the Tr
 
 | Milestone | Contents |
 |---|---|
-| **MVP (v1.0)** | Guest mode, onboarding with templates, income sources (fixed and per day), spending and savings categories, monthly allocation with validation, transactions, accounts and transfers (stages 1 and 2 of 4, see 6.16 and 6.17), category tracking with warnings, dashboard with 4 charts and date range, settings, backup and restore with a file, CSV export of transactions, light and dark themes with a System, Light, or Dark choice in Settings |
+| **MVP (v1.0)** | Guest mode, onboarding with templates, income sources (fixed and per day), spending and savings categories, monthly allocation with validation, transactions, accounts, transfers, and paydays (stages 1 to 3 of 4, see 6.16 to 6.18), category tracking with warnings, dashboard with 4 charts and date range, settings, backup and restore with a file, CSV export of transactions, light and dark themes with a System, Light, or Dark choice in Settings |
 | **v1.1** | Recurring transactions, per-period notes |
 | **v1.2** | Optional sign-in, cloud backup and sync, guest-to-account migration |
 | **v2** | iOS, hourly and tiered pay, daily work log with per-day rate override, reminders, spending insights |
@@ -423,6 +475,7 @@ Money moved from one account to another, such as GCash to BPI. Added with the Tr
 9. All money values display in the selected currency format with two decimals.
 10. Every screen has an empty state, and all calculation logic has passing unit tests.
 11. Balance on Home equals the total on the Accounts screen, carries over into a new month, and is moved only by typed amounts, corrections, and transactions with an account. A transfer between two active accounts never changes it.
+12. Confirming, editing, or undoing pay never changes the income on Budget or Insights, and Home's Income always equals the income transactions of the period. One payday can be received only once.
 
 ## 12. Open questions
 

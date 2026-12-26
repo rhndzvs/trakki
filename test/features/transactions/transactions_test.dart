@@ -87,6 +87,7 @@ void main() {
     await h.type(tester, 'Amount', amount);
     if (income) {
       await h.tapText(tester, 'Income');
+      await h.tapText(tester, 'Something else');
     }
     if (category != null) {
       await tapChip(tester, chip(category));
@@ -570,6 +571,7 @@ void main() {
       await h.settle(tester);
       await h.type(tester, 'Amount', '70');
       await h.tapText(tester, 'Income');
+      await h.tapText(tester, 'Something else');
       expect(find.text('Goes to'), findsOneWidget);
       await tapChip(tester, chip('None'));
       await h.settle(tester);

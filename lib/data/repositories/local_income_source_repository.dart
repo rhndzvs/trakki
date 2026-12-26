@@ -3,8 +3,10 @@ import 'package:uuid/uuid.dart';
 
 import '../../core/money/money.dart';
 import '../../core/utils/clock.dart';
+import '../../core/utils/date_only.dart';
 import '../../domain/models/budget_period.dart';
 import '../../domain/models/income_source.dart';
+import '../../domain/models/paydays.dart';
 import '../../domain/repositories/income_source_repository.dart';
 import '../../domain/validators/input_validators.dart';
 import '../database/app_database.dart';
@@ -61,6 +63,9 @@ class LocalIncomeSourceRepository implements IncomeSourceRepository {
     required PayModel payModel,
     required Money amount,
     required String startsInPeriod,
+    Paydays paydays = Paydays.none,
+    String? accountId,
+    DateTime? paydaysFrom,
   }) async {
     InputValidators.ensure(InputValidators.name(name));
     InputValidators.ensure(InputValidators.nonNegativeAmount(amount));
@@ -78,6 +83,12 @@ class LocalIncomeSourceRepository implements IncomeSourceRepository {
             payModel: payModelToDb[payModel]!,
             amountMinor: amount.minor,
             startsInPeriod: startsInPeriod,
+            paydayFirst: Value(paydays.first),
+            paydaySecond: Value(paydays.second),
+            accountId: Value(accountId),
+            paydaysFrom: Value(
+              paydaysFrom == null ? null : DateOnly.toIso(paydaysFrom),
+            ),
           ),
         );
     return row.toDomain();
@@ -88,6 +99,24 @@ class LocalIncomeSourceRepository implements IncomeSourceRepository {
     InputValidators.ensure(InputValidators.name(name));
     return _write(id, IncomeSourcesTableCompanion(name: Value(name.trim())));
   }
+
+  @override
+  Future<void> setPaydays(
+    String id, {
+    required Paydays paydays,
+    required String? accountId,
+    required DateTime? paydaysFrom,
+  }) => _write(
+    id,
+    IncomeSourcesTableCompanion(
+      paydayFirst: Value(paydays.first),
+      paydaySecond: Value(paydays.second),
+      accountId: Value(accountId),
+      paydaysFrom: Value(
+        paydaysFrom == null ? null : DateOnly.toIso(paydaysFrom),
+      ),
+    ),
+  );
 
   @override
   Future<void> changeAmount(String id, Money amount) {
