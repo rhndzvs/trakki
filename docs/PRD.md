@@ -44,7 +44,9 @@ Primary persona: an intern who gets paid per day worked, supports family, commut
 | Budget period | One budget cycle, a calendar month by default. The user can choose which day of the month a period starts on. |
 | Category | A bucket for the money. Has a kind (see 6.3). |
 | Allocation | How much of a period's income is assigned to a category. Either a percentage or a fixed amount. |
-| Transaction | A single logged income or expense with date, amount, category, and optional note. |
+| Transaction | A single logged income or expense with date, amount, category, account, and optional note. |
+| Account | A place the user keeps money, such as Cash, GCash, or a bank (6.16). Never connected to a bank, and nothing to do with signing in (section 10). |
+| Balance | The total of all accounts (6.12). |
 | Unallocated | Income not yet assigned to any category. |
 | Template | A starter set of categories and allocations chosen at onboarding. |
 
@@ -163,9 +165,15 @@ With a daily rate of ₱700, 20 workdays, and 8 onsite days:
 
 ### 6.6 Transactions
 
-- Fields: type (income or expense), amount, category (for expenses), date, optional note.
+- Fields: type (income or expense), amount, category (for expenses), account, date, optional note.
 - Rules: the amount is more than zero. The date is today or earlier, never in the future. The note is at most 200 characters. An expense needs a category, and income has none.
 - An expense can use any active Spending or Savings category. Rate × quantity categories are not offered, because their actual comes from the quantity, not from transactions. Archived categories are not offered for new transactions; a transaction that already has one keeps it when edited.
+- **Account:** "Paid from" for an expense, "Goes to" for income. The choices are the active accounts, then "None".
+  - A new transaction starts on the last account used: the one on the newest logged transaction whose account is still active, otherwise the oldest active account.
+  - "None" moves no account. It is for money the typed amounts already include, such as an old expense: any transaction with an account moves it, whatever its date.
+  - Editing keeps the transaction's own account, also one archived since, or None.
+  - A savings deposit has no account, and the field is hidden for it: the money stays in the balance (6.12).
+  - With no active account the field is not shown, unless the edited transaction already has one.
 - Add from the Add button on Home, Budget, and Activity (Insights and Settings have none).
 - List grouped by day for the viewed period (the same period as the Budget tab), filterable by All, Income, or one category at a time. The filter resets when the period changes. With nothing logged, it says how to add something. A past period says to pick a date in that period.
 - Edit and delete. Editing can change any field, including type. Deleting asks for confirmation first, and is a soft delete (see ARCHITECTURE.md).
@@ -189,7 +197,7 @@ Warnings always use an icon and text, not only color.
 
 The four tabs are Home, Budget, Activity, and Insights. **Home** shows how the current period is going. **Insights** shows spending over time.
 
-**Home** is always about the current period. From top to bottom: the greeting instead of a title (6.13), getting started (6.11), Balance (6.12), "Where it went": one card with a row per category (for the With family template this gives Needs, Family Support, Wants, Savings), each with its icon, name, total, and a bar in its color, and "Recent": the 3 latest transactions.
+**Home** is always about the current period, except Balance, which is all the money in the user's accounts and carries over. From top to bottom: the greeting instead of a title (6.13), getting started (6.11), Balance (6.12), "Where it went": one card with a row per category (for the With family template this gives Needs, Family Support, Wants, Savings), each with its icon, name, total, and a bar in its color, and "Recent": the 3 latest transactions.
 
 **Insights** starts with this week's spending (6.15). Below it, totals and charts work for any date range. Presets: This period, Last 3 periods, Last 6 periods, All time, Custom.
 
@@ -211,6 +219,7 @@ Everything updates immediately when any transaction, income, or allocation chang
 Rules:
 
 - Spent and Saved are always shown, side by side, with Saved in the success color. Income is on its own row above them, with its amount the same size. The one big number on Home is Balance (6.12).
+- Accounts change nothing on Insights or Budget: a transaction counts the same with any account or none.
 - With the This period preset, Income is not shown, because the Balance card on Home already has it. Every other preset shows it, even when its range covers only the current period.
 - Spent counts Spending and Rate × quantity categories only. Saved counts Savings categories. Savings is never counted as spending, in the figures or in the spending chart.
 - A bar in "Where it went" is the category's share of all the category totals in the current period, savings included. With nothing spent or saved, every bar is empty. With no categories, the card is not shown.
@@ -219,7 +228,7 @@ Rules:
 - **Range limits.** A range never ends after today's period and never starts before the first active period, so "Last 6 periods" with data in only two periods shows two periods. Inactive periods inside a range stay on the charts as zeros, so time is not skipped. A custom range picks a From and a To month, from 24 periods back up to today's period, with From not after To.
 - An archived category appears only if it has an allocation or transactions in the current period (Home) or in a period of the range (Insights), after the active categories. Home marks it "Archived".
 - The chosen range is Insights' own: it does not change Home, or the period shown on Budget and Activity, and it stays when switching tabs.
-- If no period has any data yet, Home shows the getting-started card (6.11) instead of zeros, and Insights says "Nothing to show yet".
+- If no period has any data yet, Home shows the getting-started card (6.11) instead of zeros, plus Balance once there is an account, and Insights says "Nothing to show yet".
 - When the app comes back to the foreground on a new day, today, the week, and the current period follow.
 
 ### 6.9 Settings
@@ -238,15 +247,16 @@ Opened by the profile circle on Home (6.13). It is not a tab. Back returns to Ho
 
 - **Back up data** makes one file with everything in the app and opens the phone's share sheet, so the user can save it to their own cloud storage, Files, or send it to themselves. The file name has the date, for example `trakki-backup-2026-11-20.json`.
 - The file is **not encrypted**. The app says so next to the backup and restore buttons: "This file is not encrypted. Keep it somewhere private, like your own cloud storage."
-- **Restore from backup** lets the user pick a backup file. Before anything changes, a preview shows when the backup was made and how many transactions, categories, and income sources it has, with the warning "Restoring replaces everything on this phone. This cannot be undone. Back up first if you want to keep what is here." The user can back up the current data first from the same sheet, then choose "Replace all data".
+- **Restore from backup** lets the user pick a backup file. Before anything changes, a preview shows when the backup was made and how many transactions, categories, income sources, and accounts it has, with the warning "Restoring replaces everything on this phone. This cannot be undone. Back up first if you want to keep what is here." The user can back up the current data first from the same sheet, then choose "Replace all data".
 - A restore **replaces all data**; it never merges. It is all or nothing: if anything fails, the phone keeps exactly what it had. Deleted transactions are not in a backup, so they do not come back.
 - Restoring is only in Settings. On a new phone, the user finishes setup first (6.1), then restores. The backup replaces everything entered in setup: name, currency, start day, categories, and income.
 - The profile name (6.13) is part of the backup. A backup made before the app had names restores in full and leaves no name. A name of up to 30 characters, from before the 15-character limit, still restores.
 - The Appearance choice (6.9) is part of the backup, and restoring brings it back at once. A backup made before the app had it restores as System.
+- Accounts and their corrections (6.16) are part of the backup. A backup made before the app had accounts restores with none, and its transactions have no account.
 - An income source name over 30 characters, which setup once allowed, is shortened to 30 when it is restored. No other value is ever changed to fit: a category name, unit label, or note that is too long still counts as damaged.
 - A file that is not a Trakki backup, is damaged, is over 20 MB, or comes from a newer app version is refused with a plain message, and nothing changes.
 - After a restore, every tab shows the restored data, and Budget, Activity, and Home go back to today's period.
-- **Export transactions (CSV)** makes a spreadsheet file of every transaction (Date, Type, Category, Amount, Note), oldest first, and opens the share sheet. With no transactions it says "No transactions to export yet." A CSV cannot be restored.
+- **Export transactions (CSV)** makes a spreadsheet file of every transaction (Date, Type, Category, Amount, Note, Account), oldest first, and opens the share sheet. Account is blank when there is none, and an archived account keeps its name. Corrections are not in it, because they are not transactions. With no transactions it says "No transactions to export yet." A CSV cannot be restored.
 - All of this works offline and needs no permissions.
 - Not included: encryption, automatic or scheduled backups, a "last backed up" date, cloud upload, importing a CSV, merging two backups, and other file formats.
 
@@ -263,34 +273,31 @@ Home shows a card with three first steps until all three are done. Each step say
 - The steps are worked out from the saved data every time. Nothing about them is stored, so after a restore they follow the restored data.
 - Every period counts, so a new month never brings the card back. Archiving never does either. Deleting can: without its only expense, the last step is to do again.
 - A percent counts even while there is no income yet.
-- With no data at all, the card is all Home shows under the greeting. With some data, it sits above Balance. With all three done, it is gone.
+- With no data at all, the card is all Home shows under the greeting, plus Balance once there is an account. Adding accounts is not a step yet. With some data, it sits above Balance. With all three done, it is gone.
 - Going back from a screen a step opened returns to Home.
 - Already done after onboarding: "Add your income" unless the user chose "I'll add it later", and "Plan your budget" with 50/30/20 and With family.
 
 ### 6.12 Balance
 
-Home shows a card with the current period's balance, income, and expenses. It sits below the getting-started card, when that shows, and above "Where it went".
+Home shows a card with the balance of all accounts (6.16), over the current period's income and expenses. It sits below the getting-started card, when that shows, and above "Where it went".
 
-- It is always about the current period. The range on Insights never changes it.
-- **Balance** = Income minus Expenses. The three always add up.
-- **Income** is the period's total income (6.2).
-- **Expenses** means the same as Spent (6.8): Spending and Rate × quantity categories, so commute counts. Savings deposits are not expenses, so money saved stays in the balance.
+- **Balance** is the total of all active accounts. It carries over from month to month and never starts over.
+- **Income** and **Expenses** are always about the current period. The range on Insights never changes them.
+  - Income is the period's total income (6.2).
+  - Expenses means the same as Spent (6.8): Spending and Rate × quantity categories, so commute counts.
+- Balance is **not** Income minus Expenses. Pay from income sources and commute costs count in those two but move no account (6.16).
+- Savings deposits are not expenses and have no account, so money saved stays in the balance.
 - A negative balance has a minus sign and a warning icon ("⚠ -₱320.00"), never color alone. A balance of zero has no warning.
-- **The change** is in a small pill under the amount: "▲ ₱1,200.00 vs November" when the balance is higher than it was after the same number of days of the previous period, "▼ ₱1,200.00 vs November" when it is lower.
-  - It names the previous period's month when periods start on day 1. Otherwise it says "vs last period".
-  - When the previous period is too short to have that day, its last day is used (March 30 is compared with February 28).
-  - Transactions count up to that day. **Amounts with no date count in full in both periods, from the first day:** pay from income sources, and rate × quantity costs such as commute. The balance itself counts them the same way.
-  - It is hidden when nothing changed, when the previous period had no income and no transactions by that day, and when a per-day source has no workdays entered in the current or the previous period, because its pay is not known yet. Entering 0 workdays counts as entered.
-  - With a negative balance the pill says "Over by ₱320.00" instead, whatever the previous period was.
-- It has no other explanatory text. With no income it shows the real numbers:
+- **The change** is in a small pill under the amount: "▲ ₱1,200.00 this period", or "▼" when the balance went down. It adds up what moved the active accounts with a date in the current period: transactions and corrections. Adding, archiving, or restoring an account is not a change, because that money was not earned or spent. At zero the pill is hidden.
+- Tapping the card opens the Accounts screen (6.16). There is no edit button on it, and no other explanatory text.
 
 | Situation | Shows |
 |---|---|
-| No period has any data | No card, only getting started (6.11) |
-| No income and no transactions in the current period | ₱0.00 for all three, no warning. The change still shows when the two periods can be compared |
-| Expenses but no income | Income ₱0.00, and a negative balance with the warning icon and "Over by" |
+| No period has any data, and no account | No card, only getting started (6.11) |
+| No active account | "Add your accounts" in place of the amount, with no pill and no warning. Income and Expenses still show |
+| An account, but no income or transactions | The balance, and ₱0.00 for Income and Expenses |
 
-- The active-period rule (6.8) applies: onsite days entered before the period has any income or transaction do not count yet, as in the rest of Home and on Insights. Budget already shows their cost.
+- The active-period rule (6.8) applies to Income and Expenses: onsite days entered before the period has any income or transaction do not count yet, as in the rest of Home and on Insights. Budget already shows their cost.
 
 ### 6.13 Greeting and profile
 
@@ -307,7 +314,7 @@ Home greets the user in place of a screen title. The tab is still called Home.
 - A profile circle to the right of them shows the first letter of the name, or a person icon without one. The notification bell (6.14) is beside it, at the far right.
 - Tapping the circle opens Settings (6.9). Its first row opens the Profile screen, where the name can be added, changed, or removed. Saving, removing, and Back all return to Settings, and Back saves nothing. The Home tab stays highlighted on Settings and every screen opened from it, and none of them has an Add button.
 - The name is optional, trimmed, and at most 15 characters when typed. Onboarding asks for it too (6.1). An older name of up to 30 characters keeps working until the user changes it.
-- It is only a name on this phone: no photo and no account.
+- It is only a name on this phone: no photo and no sign-in.
 
 ### 6.14 Notifications
 
@@ -337,13 +344,29 @@ The first card on Insights: what was spent on each day of the calendar week arou
 - Rate × quantity costs, such as commute, have no dates, so they are left out. The week's total can therefore be lower than Spent (6.8) for the same days. The card does not say so.
 - It is always the current week. The range presets never change it, and it can cross two budget periods.
 
+### 6.16 Accounts
+
+Where the user keeps money, such as Cash, GCash, or a bank. The user types the amounts; nothing is connected to a bank. Opened by the Balance card on Home. It is not a tab: Home stays highlighted, and there is no Add button.
+
+- The screen shows the total, then each active account with its icon, name, and amount, oldest first. The total is the same number as Balance (6.12).
+- **What an account holds** = the amount typed when it was added, plus corrections, plus income that goes to it, minus expenses paid from it. It is worked out every time and never stored. Nothing else moves an account:
+  - **Pay from income sources** does not, because it has no payday yet. When paid, the user corrects the account's amount. Logging the pay as income as well would count it twice in Income.
+  - **Rate × quantity costs**, such as commute, do not, because they have no date. The user corrects the amount.
+  - **Transactions with no account** do not. That includes every transaction from before the app had accounts.
+- **Add:** a name (1 to 30 characters), an amount of zero or more, and an icon.
+- **Edit:** rename it, change its icon, or correct its amount. A correction saves the difference, dated today. It is not income or an expense: it changes the Balance and its pill, and nothing on Budget, Activity, or Insights. An amount left alone saves no correction.
+- An account can go below zero when more is paid from it than it holds. It then shows a minus sign and a warning icon. A typed amount is never below zero, so credit cards are not covered.
+- **Archive:** asks first, and says how much leaves the Balance. The account leaves the list, the total, and the choices for new transactions. Its transactions keep it. **Restore** brings it back with its amount. There is no permanent delete.
+- With no accounts: "No accounts yet" / "Add one to see your Balance."
+- Not built yet: transfers between accounts (stage 2), confirming a payday (stage 3), and a setup step for accounts (stage 4).
+
 ## 7. Formatting rules
 
 - All money is shown with the currency symbol and two decimals, for example `₱1,760.00`. Thousands separators on. A symbol that ends in a letter is followed by a space: `AED 1,760.00`, `RM 1,760.00`. An amount that does not fit gets smaller; it is never cut off.
 - The currencies, in this order: PHP ₱, USD $, EUR €, GBP £, SGD S$, AUD A$, CAD C$, HKD HK$, NZD NZ$, AED, SAR, QAR, CHF (the code is the symbol for these four), MYR RM, CNY ¥. All use two decimals. No two share a symbol.
 - An amount field always shows the currency symbol, also while empty. Thousands commas appear while typing, and two decimals when the user leaves the field: `12345` becomes `12,345.00`.
 - Percentages are shown as whole or one-decimal numbers, for example `30%`.
-- Dates use one consistent format across the app, for example `Nov 3, 2026`. Shorter forms are only for a period (`Nov 3 - Dec 2, 2026`), chart months (`Nov`), and this week (`Dec 20 - 26`, `Sun`). Full names are only for today's date on Home (`Saturday, December 26`) and the month the balance is compared with (`November`).
+- Dates use one consistent format across the app, for example `Nov 3, 2026`. Shorter forms are only for a period (`Nov 3 - Dec 2, 2026`), chart months (`Nov`), and this week (`Dec 20 - 26`, `Sun`). Full names are only for today's date on Home (`Saturday, December 26`).
 - Editable fields and calculated fields must look different (see DESIGN.md).
 
 ## 8. Non-functional requirements
@@ -360,13 +383,14 @@ The first card on Insights: what was spent on each day of the calendar week arou
 
 | Milestone | Contents |
 |---|---|
-| **MVP (v1.0)** | Guest mode, onboarding with templates, income sources (fixed and per day), categories with three kinds, monthly allocation with validation, transactions, category tracking with warnings, dashboard with 4 charts and date range, settings, backup and restore with a file, CSV export of transactions, light and dark themes with a System, Light, or Dark choice in Settings |
+| **MVP (v1.0)** | Guest mode, onboarding with templates, income sources (fixed and per day), categories with three kinds, monthly allocation with validation, transactions, accounts (stage 1 of 4, see 6.16), category tracking with warnings, dashboard with 4 charts and date range, settings, backup and restore with a file, CSV export of transactions, light and dark themes with a System, Light, or Dark choice in Settings |
 | **v1.1** | Recurring transactions, per-period notes |
 | **v1.2** | Optional sign-in, cloud backup and sync, guest-to-account migration |
 | **v2** | iOS, hourly and tiered pay, daily work log with per-day rate override, reminders, spending insights |
 
-## 10. Optional accounts (planned, not in v1.0)
+## 10. Optional sign-in (planned, not in v1.0)
 
+- This is about a user account for signing in, not the money accounts in 6.16.
 - Guest remains the default forever. Signing in is optional.
 - Signing in adds cloud backup and sync across devices.
 - When a guest signs in, their local data is uploaded to their account. Nothing is lost.
@@ -385,6 +409,7 @@ The first card on Insights: what was spent on each day of the calendar week arou
 8. Killing and reopening the app keeps all data.
 9. All money values display in the selected currency format with two decimals.
 10. Every screen has an empty state, and all calculation logic has passing unit tests.
+11. Balance on Home equals the total on the Accounts screen, carries over into a new month, and is moved only by typed amounts, corrections, and transactions with an account.
 
 ## 12. Open questions
 

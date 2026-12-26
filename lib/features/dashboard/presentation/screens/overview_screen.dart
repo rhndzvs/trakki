@@ -1,10 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../shared/widgets/display/app_icons.dart';
 import '../../../../shared/widgets/feedback/empty_state.dart';
 import '../../../../shared/widgets/navigation/app_scaffold.dart';
+import '../../../accounts/presentation/screens/accounts_screen.dart';
 import '../providers/dashboard_providers.dart';
 import '../widgets/balance_card.dart';
 import '../widgets/getting_started_card.dart';
@@ -13,8 +15,8 @@ import '../widgets/recent_card.dart';
 import '../widgets/where_it_went_card.dart';
 
 /// The Home tab: a greeting (PRD 6.13), first steps until they are done
-/// (PRD 6.11), this period's balance (PRD 6.12), where its money went, and
-/// its latest transactions (PRD 6.8).
+/// (PRD 6.11), the balance of all accounts (PRD 6.12), where this period's
+/// money went, and its latest transactions (PRD 6.8).
 class OverviewScreen extends ConsumerWidget {
   const OverviewScreen({super.key});
 
@@ -92,14 +94,16 @@ class _OverviewList extends StatelessWidget {
         // the card is what the screen shows instead of an empty state.
         if (!view.gettingStarted.allDone)
           GettingStartedCard(steps: view.gettingStarted),
-        if (view.summary.hasAnyData) ...[
+        if (view.summary.hasAnyData || view.hasAccounts) ...[
           if (!view.gettingStarted.allDone)
             const SizedBox(height: AppSpacing.sectionGap),
           BalanceCard(
             balance: view.balance,
-            change: view.balanceChange,
             formatter: view.formatter,
+            onTap: () => context.push(AccountsScreen.path),
           ),
+        ],
+        if (view.summary.hasAnyData) ...[
           if (view.currentTotals.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.sectionGap),
             WhereItWentCard(

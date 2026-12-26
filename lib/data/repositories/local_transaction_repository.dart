@@ -76,6 +76,17 @@ class LocalTransactionRepository implements TransactionRepository {
           .map((row) => row?.toDomain().occurredOn);
 
   @override
+  Stream<List<domain.Transaction>> watchWithAccount() =>
+      (_db.select(_table)
+            ..where((t) => t.deletedAt.isNull() & t.accountId.isNotNull())
+            ..orderBy([
+              (t) => OrderingTerm.desc(t.createdAt),
+              (t) => OrderingTerm.desc(t.id),
+            ]))
+          .watch()
+          .map((rows) => rows.map((r) => r.toDomain()).toList());
+
+  @override
   Future<domain.Transaction?> getById(String id) async {
     final row = await (_db.select(
       _table,
@@ -90,6 +101,7 @@ class LocalTransactionRepository implements TransactionRepository {
     required DateTime occurredOn,
     String? categoryId,
     String? incomeSourceId,
+    String? accountId,
     String? note,
   }) async {
     TransactionValidator.ensureValid(
@@ -110,6 +122,7 @@ class LocalTransactionRepository implements TransactionRepository {
             occurredOn: DateOnly.toIso(occurredOn),
             categoryId: Value(categoryId),
             incomeSourceId: Value(incomeSourceId),
+            accountId: Value(accountId),
             note: Value(note),
           ),
         );
@@ -131,6 +144,7 @@ class LocalTransactionRepository implements TransactionRepository {
         occurredOn: Value(DateOnly.toIso(transaction.occurredOn)),
         categoryId: Value(transaction.categoryId),
         incomeSourceId: Value(transaction.incomeSourceId),
+        accountId: Value(transaction.accountId),
         note: Value(transaction.note),
       ),
     );

@@ -1,4 +1,5 @@
 import 'package:trakki/core/money/money.dart';
+import 'package:trakki/domain/models/account.dart';
 import 'package:trakki/domain/models/allocation.dart';
 import 'package:trakki/domain/models/budget_period.dart';
 import 'package:trakki/domain/models/category.dart';
@@ -103,17 +104,41 @@ PeriodBudget budget({
 
 var _txCount = 0;
 
-Transaction expense(String categoryId, int minor, DateTime on) => Transaction(
+Transaction expense(
+  String categoryId,
+  int minor,
+  DateTime on, {
+  String? accountId,
+}) => Transaction(
   id: 't${_txCount++}',
   type: TransactionType.expense,
   amount: Money(minor),
   occurredOn: on,
   categoryId: categoryId,
+  accountId: accountId,
 );
 
-Transaction income(int minor, DateTime on) => Transaction(
+Transaction income(int minor, DateTime on, {String? accountId}) => Transaction(
   id: 't${_txCount++}',
   type: TransactionType.income,
   amount: Money(minor),
   occurredOn: on,
+  accountId: accountId,
 );
+
+Account account(String id, int openingMinor, {bool archived = false}) =>
+    Account(
+      id: id,
+      name: id,
+      iconKey: AccountIconKeys.wallet,
+      openingAmount: Money(openingMinor),
+      archived: archived,
+    );
+
+AccountCorrection correction(String accountId, int minor, DateTime on) =>
+    AccountCorrection(
+      id: 'c${_txCount++}',
+      accountId: accountId,
+      amount: Money(minor),
+      occurredOn: on,
+    );

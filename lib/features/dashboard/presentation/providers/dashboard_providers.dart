@@ -4,7 +4,6 @@ import '../../../../core/money/currencies.dart';
 import '../../../../core/money/money_formatter.dart';
 import '../../../../data/providers.dart';
 import '../../../../domain/calculators/balance.dart';
-import '../../../../domain/calculators/balance_change.dart';
 import '../../../../domain/calculators/budget_alerts.dart';
 import '../../../../domain/calculators/dashboard_aggregator.dart';
 import '../../../../domain/calculators/dashboard_range.dart';
@@ -18,6 +17,7 @@ import '../../../../domain/models/income_source.dart';
 import '../../../../domain/models/period_budget.dart';
 import '../../../../domain/models/period_income.dart';
 import '../../../../domain/models/transaction.dart';
+import '../../../accounts/presentation/providers/account_providers.dart';
 import '../../../shell/presentation/providers/period_providers.dart';
 
 /// Today's period key, or null while the settings load.
@@ -76,7 +76,7 @@ class DashboardView {
     required this.currentTotals,
     required this.week,
     required this.balance,
-    required this.balanceChange,
+    required this.hasAccounts,
     required this.recent,
     required this.alerts,
     required this.gettingStarted,
@@ -87,23 +87,23 @@ class DashboardView {
 
   final DashboardSummary summary;
 
-  /// Home's "Where it went". For [currentPeriod] only, like [balance].
+  /// Home's "Where it went". For [currentPeriod] only.
   final List<CategoryTotal> currentTotals;
 
   /// The calendar week around today.
   final WeekSpending week;
 
-  /// For [currentPeriod] only, whatever [range] is.
+  /// The total of all accounts, with the income, expenses, and change of
+  /// [currentPeriod], whatever [range] is.
   final Balance balance;
 
-  /// [balance] against the period before, after as many days. Null when
-  /// there is nothing to compare with, or no change.
-  final BalanceChange? balanceChange;
+  /// Whether there is any account, archived ones included.
+  final bool hasAccounts;
 
   /// Home's "Recent": the latest of [currentPeriod], newest first.
   final List<RecentTransaction> recent;
 
-  /// The Notifications list. For [currentPeriod] only, like [balance].
+  /// The Notifications list. For [currentPeriod] only.
   final BudgetAlerts alerts;
 
   /// From every period, whatever [range] is.
@@ -230,7 +230,9 @@ final dashboardSummaryProvider =
       final periodIncome = ref.watch(_periodIncomeProvider(window));
       final periodBudgets = ref.watch(_periodBudgetsProvider(window));
       final transactions = ref.watch(_transactionsProvider(window));
+      final accounts = ref.watch(accountsViewProvider);
       final inputs = <AsyncValue<Object?>>[
+        accounts,
         categories,
         sources,
         allAllocations,
@@ -293,19 +295,8 @@ final dashboardSummaryProvider =
             today: today,
           ),
           // The window ends at today's period, so the last result is its.
-          balance: Balance.from(results.last),
-          // The window starts at the earliest data, so when it leaves out
-          // the period before, that period has none.
-          balanceChange: BalanceChange.from(
-            current: results.last,
-            today: today,
-            categories: categories.requireValue,
-            sources: sources.requireValue,
-            allocations: allocations.requireValue,
-            periodIncomes: periodIncome.requireValue,
-            periodBudgets: periodBudgets.requireValue,
-            transactions: transactions.requireValue,
-          ),
+          balance: Balance.from(results.last, accounts.requireValue.balances),
+          hasAccounts: accounts.requireValue.balances.all.isNotEmpty,
           // The repository gives newest first, the order Activity shows.
           recent: [
             for (final t

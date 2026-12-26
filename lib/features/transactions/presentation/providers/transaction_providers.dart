@@ -6,10 +6,12 @@ import '../../../../core/utils/date_only.dart';
 import '../../../../data/providers.dart';
 import '../../../../domain/calculators/activity_calculator.dart';
 import '../../../../domain/calculators/period_categories.dart';
+import '../../../../domain/models/account.dart';
 import '../../../../domain/models/budget_period.dart';
 import '../../../../domain/models/category.dart';
 import '../../../../domain/models/category_order.dart';
 import '../../../../domain/models/transaction.dart';
+import '../../../accounts/presentation/providers/account_providers.dart';
 import '../../../shell/presentation/providers/period_providers.dart';
 
 /// Every category, archived ones included, so old transactions can still
@@ -36,12 +38,14 @@ List<Category> loggableCategories(List<Category> all) => _sorted(
   all.where((c) => !c.archived && c.kind != CategoryKind.rateQuantity),
 );
 
-/// What the add and edit sheet needs: the money format, every category,
-/// and today's date limits.
+/// What the add and edit sheet needs: the money format, every category and
+/// account, and today's date limits.
 class TransactionFormData {
   const TransactionFormData({
     required this.formatter,
     required this.categories,
+    required this.accounts,
+    required this.lastUsedAccountId,
     required this.today,
     required this.earliest,
   });
@@ -50,6 +54,12 @@ class TransactionFormData {
 
   /// All categories, archived included, in sort order.
   final List<Category> categories;
+
+  /// All accounts, archived included, oldest first.
+  final List<Account> accounts;
+
+  /// What a new transaction starts with. Null with no active account.
+  final String? lastUsedAccountId;
 
   /// The latest date allowed: no transactions in the future.
   final DateTime today;
@@ -79,13 +89,31 @@ class TransactionFormData {
     }
     return _sorted([...usable, kept]);
   }
+
+  Account? accountById(String? id) {
+    for (final a in accounts) {
+      if (a.id == id) {
+        return a;
+      }
+    }
+    return null;
+  }
+
+  /// The accounts to offer: active ones, plus [keep] (the account an edited
+  /// transaction already has) even if archived since.
+  List<Account> accountChoices({String? keep}) => [
+    for (final a in accounts)
+      if (!a.archived || a.id == keep) a,
+  ];
 }
 
 final transactionFormProvider =
     Provider.autoDispose<AsyncValue<TransactionFormData>>((ref) {
       final settings = ref.watch(settingsStreamProvider);
       final categories = ref.watch(allCategoriesProvider);
-      for (final input in <AsyncValue<Object?>>[settings, categories]) {
+      final accounts = ref.watch(accountsViewProvider);
+      final inputs = <AsyncValue<Object?>>[settings, categories, accounts];
+      for (final input in inputs) {
         if (input.hasError) {
           return AsyncError(
             input.error!,
@@ -93,7 +121,7 @@ final transactionFormProvider =
           );
         }
       }
-      if (!settings.hasValue || !categories.hasValue) {
+      if (inputs.any((input) => !input.hasValue)) {
         return const AsyncLoading();
       }
       final today = DateOnly.today(ref.watch(clockProvider));
@@ -111,6 +139,10 @@ final transactionFormProvider =
                 .symbol,
           ),
           categories: _sorted(categories.requireValue),
+          accounts: [
+            for (final b in accounts.requireValue.balances.all) b.account,
+          ],
+          lastUsedAccountId: accounts.requireValue.lastUsedId,
           today: today,
           earliest: earliest.start,
         ),

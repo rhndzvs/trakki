@@ -2,11 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_palette.dart';
 import '../../../app/theme/app_spacing.dart';
-import '../../../domain/models/category_style_keys.dart';
 import '../display/app_icon.dart';
 import '../display/app_icons.dart';
 
-/// Picks one category icon from the fixed registry (DESIGN.md section 7).
+/// Picks one icon from a fixed registry (DESIGN.md section 7): the category
+/// icons, unless given others.
 /// Each choice is 48 dp. The selected one fills with `primaryContainer` and
 /// gets a small check, so the choice never depends on color alone. Reports
 /// the icon key, which is what the database stores.
@@ -15,10 +15,14 @@ class IconPicker extends StatelessWidget {
     required this.selected,
     required this.onChanged,
     super.key,
+    this.icons = AppIcons.categoryByKey,
   });
 
   final String selected;
   final ValueChanged<String> onChanged;
+
+  /// Every choice by its saved key, in the order shown.
+  final Map<String, IconData> icons;
 
   /// "gameController" → "Game controller", for screen readers.
   static String nameOf(String key) {
@@ -35,9 +39,10 @@ class IconPicker extends StatelessWidget {
       spacing: AppSpacing.sm,
       runSpacing: AppSpacing.sm,
       children: [
-        for (final key in CategoryIconKeys.all)
+        for (final MapEntry(:key, value: icon) in icons.entries)
           _IconChoice(
             iconKey: key,
+            icon: icon,
             selected: key == selected,
             onTap: () => onChanged(key),
           ),
@@ -49,11 +54,13 @@ class IconPicker extends StatelessWidget {
 class _IconChoice extends StatelessWidget {
   const _IconChoice({
     required this.iconKey,
+    required this.icon,
     required this.selected,
     required this.onTap,
   });
 
   final String iconKey;
+  final IconData icon;
   final bool selected;
   final VoidCallback onTap;
 
@@ -79,7 +86,7 @@ class _IconChoice extends StatelessWidget {
               alignment: Alignment.center,
               children: [
                 AppIcon(
-                  AppIcons.forCategoryKey(iconKey),
+                  icon,
                   color: selected
                       ? colors.onPrimaryContainer
                       : colors.textPrimary,

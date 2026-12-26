@@ -1,4 +1,5 @@
 import '../../core/money/money.dart';
+import '../models/account.dart';
 import '../models/category.dart';
 import '../models/transaction.dart';
 
@@ -17,6 +18,16 @@ enum TransactionValidationError {
   /// Archived categories cannot be chosen. A transaction that already uses
   /// one keeps it when edited.
   archivedCategory,
+
+  /// The account no longer exists.
+  accountNotFound,
+
+  /// Archived accounts cannot be chosen. A transaction that already uses one
+  /// keeps it when edited.
+  archivedAccount,
+
+  /// A savings deposit stays in the user's Balance, so no account pays it.
+  savingsHasAccount,
 
   /// No transaction is dated after today: future periods are never set up.
   futureDate,
@@ -48,12 +59,18 @@ abstract final class TransactionValidator {
   /// - [note]: at most [maxNoteLength] characters.
   /// - [keepCategoryId]: when editing, the category the transaction already
   ///   has. It may stay even if it has been archived since.
+  /// - [accountId]: optional on any transaction but a savings deposit.
+  ///   [account] is that account, looked up by the caller.
+  /// - [keepAccountId]: like [keepCategoryId], for the account.
   static TransactionValidationError? check({
     required TransactionType type,
     required Money amount,
     required String? categoryId,
     Category? category,
     bool checkCategory = false,
+    String? accountId,
+    Account? account,
+    String? keepAccountId,
     DateTime? occurredOn,
     DateTime? today,
     String? note,
@@ -81,6 +98,17 @@ abstract final class TransactionValidator {
       }
       if (category.archived && category.id != keepCategoryId) {
         return TransactionValidationError.archivedCategory;
+      }
+      if (category.kind == CategoryKind.savings && accountId != null) {
+        return TransactionValidationError.savingsHasAccount;
+      }
+    }
+    if (accountId != null) {
+      if (account == null || account.id != accountId) {
+        return TransactionValidationError.accountNotFound;
+      }
+      if (account.archived && accountId != keepAccountId) {
+        return TransactionValidationError.archivedAccount;
       }
     }
     if (occurredOn != null && today != null && occurredOn.isAfter(today)) {

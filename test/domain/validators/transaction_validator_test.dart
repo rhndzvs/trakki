@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trakki/core/money/money.dart';
+import 'package:trakki/domain/models/account.dart';
 import 'package:trakki/domain/models/category.dart';
 import 'package:trakki/domain/models/transaction.dart';
 import 'package:trakki/domain/validators/transaction_validator.dart';
@@ -90,6 +91,45 @@ void main() {
         );
     expect(incomeOn(today), isNull);
     expect(incomeOn(day(2026, 12, 1)), TransactionValidationError.futureDate);
+  });
+
+  group('account', () {
+    final savings = category('savings', kind: CategoryKind.savings);
+    TransactionValidationError? checkWith(
+      Account? found, {
+      String? id = 'Cash',
+      Category? inCategory,
+      String? keep,
+    }) => TransactionValidator.check(
+      type: TransactionType.expense,
+      amount: const Money(100),
+      categoryId: (inCategory ?? wants).id,
+      category: inCategory ?? wants,
+      checkCategory: true,
+      accountId: id,
+      account: found,
+      keepAccountId: keep,
+    );
+
+    test('is optional, and an active one is valid', () {
+      expect(checkWith(null, id: null), isNull);
+      expect(checkWith(account('Cash', 0)), isNull);
+    });
+
+    test('must exist and be active, unless the transaction has it', () {
+      final old = account('Cash', 0, archived: true);
+      expect(checkWith(null), TransactionValidationError.accountNotFound);
+      expect(checkWith(old), TransactionValidationError.archivedAccount);
+      expect(checkWith(old, keep: 'Cash'), isNull);
+    });
+
+    test('is never on a savings deposit', () {
+      expect(
+        checkWith(account('Cash', 0), inCategory: savings),
+        TransactionValidationError.savingsHasAccount,
+      );
+      expect(checkWith(null, id: null, inCategory: savings), isNull);
+    });
   });
 
   test('the basic rules still come first', () {

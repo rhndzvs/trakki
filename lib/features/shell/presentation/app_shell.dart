@@ -8,6 +8,7 @@ import '../../../data/providers.dart';
 import '../../../shared/widgets/display/app_icon.dart';
 import '../../../shared/widgets/display/app_icons.dart';
 import '../../../shared/widgets/navigation/app_scaffold.dart';
+import '../../accounts/presentation/providers/account_providers.dart';
 import '../../transactions/presentation/providers/transaction_providers.dart';
 import '../../transactions/presentation/widgets/transaction_sheet.dart';
 import 'app_tab.dart';
@@ -27,13 +28,17 @@ class AppShell extends ConsumerWidget {
     // rebuilds do not run it again.
     ref.watch(currentPeriodReadyProvider);
 
-    // Keeps the categories loaded on every tab, so the transaction sheet
-    // opens complete. Until the first list arrives (a moment after app
-    // start) the Add button does nothing. If loading fails it works, and
-    // the sheet shows the error.
-    final canAdd = ref.watch(
+    // Keeps the categories and accounts loaded on every tab, so the
+    // transaction sheet opens complete. Until both arrive (a moment after
+    // app start) the Add button does nothing. If loading fails it works,
+    // and the sheet shows the error.
+    final hasCategories = ref.watch(
       allCategoriesProvider.select((c) => c.hasValue || c.hasError),
     );
+    final hasAccounts = ref.watch(
+      accountsViewProvider.select((a) => a.hasValue || a.hasError),
+    );
+    final canAdd = hasCategories && hasAccounts;
 
     final current = AppTab.forLocation(location);
     // Only on the tab itself, not on a screen opened from it (Settings,

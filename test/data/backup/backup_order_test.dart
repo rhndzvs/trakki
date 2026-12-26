@@ -44,6 +44,7 @@ String _tiedFile(Random random) {
   final sources = ids();
   final categories = ids();
   final transactions = ids();
+  final accounts = ids();
   List<JsonMap> shuffled(List<JsonMap> rows) => rows..shuffle(random);
 
   return jsonEncode({
@@ -132,6 +133,27 @@ String _tiedFile(Random random) {
             'income_source_id': null,
             'occurred_on': '2026-11-05',
             'note': 'Same',
+            // Savings deposits have no account.
+            'account_id': i.isEven ? null : accounts[i],
+          },
+      ]),
+      'accounts': shuffled([
+        for (final id in accounts)
+          {
+            ..._base(id),
+            'name': 'Same',
+            'icon_key': 'wallet',
+            'opening_amount_minor': 1000,
+            'archived': false,
+          },
+      ]),
+      'account_corrections': shuffled([
+        for (final id in accounts)
+          {
+            ..._base(_uuid(random)),
+            'account_id': id,
+            'amount_minor': 1,
+            'occurred_on': '2026-11-05',
           },
       ]),
     },
@@ -216,7 +238,18 @@ class _Db {
       'bonusSavingsCategory': [
         BudgetCalculator.bonusSavingsCategory(categories)!.id,
       ],
-      'csv': [TransactionsCsv.build(doc.transactions, doc.categories)],
+      'accounts.watchAll': idsOf(
+        await read(accountRepositoryProvider).watchAll().first,
+      ),
+      'accounts.watchCorrections': idsOf(
+        await read(accountRepositoryProvider).watchCorrections().first,
+      ),
+      'transactions.watchWithAccount': idsOf(
+        await read(transactionRepositoryProvider).watchWithAccount().first,
+      ),
+      'csv': [
+        TransactionsCsv.build(doc.transactions, doc.categories, doc.accounts),
+      ],
       'export': [jsonEncode(doc.toJson()['tables'])],
     };
   }
@@ -261,6 +294,8 @@ void main() {
           'allocations.watchForPeriod',
           'periodIncome.watchForPeriod',
           'PeriodCategories.forPeriod',
+          'accounts.watchAll',
+          'accounts.watchCorrections',
         ]) {
           expect(
             before[name],

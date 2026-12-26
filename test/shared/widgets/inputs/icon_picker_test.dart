@@ -25,6 +25,21 @@ void main() {
     expect(picked, ['heart']);
   });
 
+  testWidgets('offers other icons when given', (tester) async {
+    final picked = <String>[];
+    await pumpInApp(
+      tester,
+      IconPicker(
+        icons: AppIcons.accountByKey,
+        selected: 'wallet',
+        onChanged: picked.add,
+      ),
+    );
+    expect(find.byIcon(AppIcons.bus), findsNothing);
+    await tester.tap(find.byIcon(AppIcons.bank));
+    expect(picked, ['bank']);
+  });
+
   testWidgets('each choice is a 48 dp target with a readable name', (
     tester,
   ) async {

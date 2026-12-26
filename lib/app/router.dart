@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/providers.dart';
+import '../features/accounts/presentation/screens/accounts_screen.dart';
 import '../features/budget/presentation/screens/budget_screen.dart';
 import '../features/dashboard/presentation/screens/insights_screen.dart';
 import '../features/dashboard/presentation/screens/notifications_screen.dart';
@@ -116,6 +117,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                 _tabPage(state, const OverviewScreen()),
             routes: [
               // Under Home, so its tab stays highlighted.
+              GoRoute(
+                path: 'accounts',
+                pageBuilder: (context, state) =>
+                    _page(state, const AccountsScreen()),
+              ),
               GoRoute(
                 path: 'notifications',
                 pageBuilder: (context, state) =>

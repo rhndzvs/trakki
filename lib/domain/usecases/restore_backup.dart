@@ -14,6 +14,7 @@ class BackupPreview {
     required this.transactions,
     required this.categories,
     required this.incomeSources,
+    required this.accounts,
     required this.allocations,
     required this.periodIncome,
     required this.periodBudgets,
@@ -25,6 +26,7 @@ class BackupPreview {
     transactions: d.transactions.length,
     categories: d.categories.length,
     incomeSources: d.incomeSources.length,
+    accounts: d.accounts.length,
     allocations: d.allocations.length,
     periodIncome: d.periodIncome.length,
     periodBudgets: d.periodBudgets.length,
@@ -36,6 +38,7 @@ class BackupPreview {
   final int transactions;
   final int categories;
   final int incomeSources;
+  final int accounts;
   final int allocations;
   final int periodIncome;
   final int periodBudgets;

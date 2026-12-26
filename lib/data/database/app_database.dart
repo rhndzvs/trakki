@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
+import 'tables/account_corrections_table.dart';
+import 'tables/accounts_table.dart';
 import 'tables/allocations_table.dart';
 import 'tables/app_settings_table.dart';
 import 'tables/categories_table.dart';
@@ -19,6 +21,8 @@ part 'app_database.g.dart';
     CategoriesTable,
     PeriodBudgetsTable,
     AllocationsTable,
+    AccountsTable,
+    AccountCorrectionsTable,
     TransactionsTable,
   ],
 )
@@ -31,7 +35,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Also written into backups, and used to refuse a backup made by a
   /// newer schema.
-  static const int currentSchemaVersion = 3;
+  static const int currentSchemaVersion = 4;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -54,6 +58,13 @@ class AppDatabase extends _$AppDatabase {
         }
         if (from < 3) {
           await m.addColumn(appSettingsTable, appSettingsTable.themeMode);
+        }
+        if (from < 4) {
+          await m.createTable(accountsTable);
+          await m.createTable(accountCorrectionsTable);
+          // Null for every old transaction, so none of them moves an
+          // account.
+          await m.addColumn(transactionsTable, transactionsTable.accountId);
         }
         await customStatement('PRAGMA user_version = $to');
       });

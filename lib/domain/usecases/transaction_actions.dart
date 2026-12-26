@@ -1,8 +1,10 @@
 import '../../core/money/money.dart';
 import '../../core/utils/clock.dart';
 import '../../core/utils/date_only.dart';
+import '../models/account.dart';
 import '../models/category.dart';
 import '../models/transaction.dart';
+import '../repositories/account_repository.dart';
 import '../repositories/category_repository.dart';
 import '../repositories/transaction_repository.dart';
 import '../repositories/transaction_runner.dart';
@@ -15,6 +17,7 @@ class TransactionDraft {
     required this.amount,
     required this.occurredOn,
     this.categoryId,
+    this.accountId,
     this.note,
   });
 
@@ -26,6 +29,10 @@ class TransactionDraft {
 
   /// Required for expenses, null for income.
   final String? categoryId;
+
+  /// Paid from (expense) or goes to (income). Null moves no account. Must be
+  /// null for a savings deposit.
+  final String? accountId;
   final String? note;
 
   /// The note as saved: trimmed, and null when blank.
@@ -37,36 +44,44 @@ class TransactionDraft {
 
 /// Adds, edits, and deletes transactions with every rule checked
 /// (ARCHITECTURE.md section 11): a valid category for expenses (not
-/// rate × quantity, not archived), no date after today, and a short note.
+/// rate × quantity, not archived), a valid account when there is one, no
+/// date after today, and a short note.
 ///
-/// Each action is one transaction, so the category check and the write
-/// can never see different data.
+/// Each action is one transaction, so the checks and the write can never see
+/// different data.
 class TransactionActions {
   TransactionActions({
     required this._transactions,
     required this._repository,
     required this._categories,
+    required this._accounts,
     required this._clock,
   });
 
   final TransactionRunner _transactions;
   final TransactionRepository _repository;
   final CategoryRepository _categories;
+  final AccountRepository _accounts;
   final Clock _clock;
 
   /// The rule [draft] breaks, or null when it can be saved. [keepCategoryId]
-  /// is the category an edited transaction already has.
+  /// and [keepAccountId] are what an edited transaction already has.
   static TransactionValidationError? check(
     TransactionDraft draft, {
     required Category? category,
+    required Account? account,
     required DateTime today,
     String? keepCategoryId,
+    String? keepAccountId,
   }) => TransactionValidator.check(
     type: draft.type,
     amount: draft.amount,
     categoryId: draft.categoryId,
     category: category,
     checkCategory: true,
+    accountId: draft.accountId,
+    account: account,
+    keepAccountId: keepAccountId,
     occurredOn: draft.occurredOn,
     today: today,
     note: draft.note,
@@ -81,19 +96,24 @@ class TransactionActions {
           amount: draft.amount,
           occurredOn: DateOnly.of(draft.occurredOn),
           categoryId: draft.categoryId,
+          accountId: draft.accountId,
           note: draft.cleanNote,
         );
       });
 
-  /// Changes type, amount, category, date, and note. Throws [StateError]
-  /// when there is no live transaction with [id].
+  /// Changes type, amount, category, account, date, and note. Throws
+  /// [StateError] when there is no live transaction with [id].
   Future<void> edit(String id, TransactionDraft draft) =>
       _transactions.run(() async {
         final existing = await _repository.getById(id);
         if (existing == null) {
           throw StateError('No transaction with id $id');
         }
-        await _ensureValid(draft, keepCategoryId: existing.categoryId);
+        await _ensureValid(
+          draft,
+          keepCategoryId: existing.categoryId,
+          keepAccountId: existing.accountId,
+        );
         await _repository.update(
           existing.copyWith(
             type: draft.type,
@@ -104,6 +124,7 @@ class TransactionActions {
             incomeSourceId: draft.type == TransactionType.income
                 ? existing.incomeSourceId
                 : null,
+            accountId: draft.accountId,
             note: draft.cleanNote,
           ),
         );
@@ -115,16 +136,19 @@ class TransactionActions {
   Future<void> _ensureValid(
     TransactionDraft draft, {
     String? keepCategoryId,
+    String? keepAccountId,
   }) async {
     final categoryId = draft.categoryId;
-    final category = categoryId == null
-        ? null
-        : await _categories.getById(categoryId);
+    final accountId = draft.accountId;
     final error = check(
       draft,
-      category: category,
+      category: categoryId == null
+          ? null
+          : await _categories.getById(categoryId),
+      account: accountId == null ? null : await _accounts.getById(accountId),
       today: DateOnly.today(_clock),
       keepCategoryId: keepCategoryId,
+      keepAccountId: keepAccountId,
     );
     if (error != null) {
       throw TransactionValidationException(error);

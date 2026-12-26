@@ -78,6 +78,12 @@ void main() {
   /// button.
   final sheets = <String, (String, List<String>, String, bool)>{
     'add transaction': ('Home', [], 'Add expense', true),
+    'account': (
+      'Home',
+      ['Add your accounts', 'Add account'],
+      'Add account',
+      false,
+    ),
     'custom range': ('Insights', ['Custom'], 'Custom range', false),
     'allocation': ('Budget', ['Wants'], 'Wants', true),
     'edit transaction': ('Activity', ['Coffee'], 'Edit expense', true),

@@ -5,10 +5,13 @@ import 'package:trakki/app/theme/app_theme.dart';
 import 'package:trakki/core/money/money.dart';
 import 'package:trakki/data/database/app_database.dart';
 import 'package:trakki/data/providers.dart';
+import 'package:trakki/domain/models/account.dart';
 import 'package:trakki/domain/models/income_source.dart';
+import 'package:trakki/domain/models/transaction.dart';
 import 'package:trakki/domain/templates/starter_template.dart';
 import 'package:trakki/domain/usecases/finish_onboarding.dart';
 import 'package:trakki/domain/usecases/income_actions.dart';
+import 'package:trakki/domain/usecases/transaction_actions.dart';
 import 'package:trakki/features/budget/presentation/screens/budget_screen.dart';
 import 'package:trakki/shared/widgets/display/category_tile.dart';
 import 'package:trakki/shared/widgets/inputs/app_text_field.dart';
@@ -107,6 +110,46 @@ class BudgetHarness {
         .singleWhere((c) => c.name == name)
         .id,
   );
+
+  /// Adds an account the way the Accounts screen does. Returns its id.
+  Future<String> addAccount(WidgetTester tester, String name, int minor) => run(
+    tester,
+    () async =>
+        (await data
+                .read(accountActionsProvider)
+                .add(
+                  name: name,
+                  iconKey: AccountIconKeys.wallet,
+                  amount: Money(minor),
+                ))
+            .id,
+  );
+
+  /// Logs an expense, on Nov 10 unless [on] is given, and settles.
+  Future<void> logExpense(
+    WidgetTester tester,
+    String categoryName,
+    int minor, {
+    String? accountId,
+    DateTime? on,
+  }) async {
+    final id = await categoryId(tester, categoryName);
+    await run(
+      tester,
+      () => data
+          .read(transactionActionsProvider)
+          .add(
+            TransactionDraft(
+              type: TransactionType.expense,
+              amount: Money(minor),
+              occurredOn: on ?? DateTime.utc(2026, 11, 10),
+              categoryId: id,
+              accountId: accountId,
+            ),
+          ),
+    );
+    await settle(tester);
+  }
 
   Future<List<AllocationRow>> allocations(WidgetTester tester, String key) =>
       run(

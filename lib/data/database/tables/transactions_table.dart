@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import 'accounts_table.dart';
 import 'base_columns.dart';
 import 'categories_table.dart';
 import 'income_sources_table.dart';
@@ -32,6 +33,12 @@ class TransactionsTable extends Table with BaseColumns {
   TextColumn get occurredOn => text().withLength(min: 10, max: 10)();
 
   TextColumn get note => text().nullable()();
+
+  /// The account an expense is paid from or income goes to. Null means no
+  /// account, as for everything logged before accounts existed. Always null
+  /// for savings deposits. Added in schema 4, so it stays the last column.
+  TextColumn get accountId =>
+      text().nullable().references(AccountsTable, #id)();
 
   @override
   List<String> get customConstraints => ['CHECK (amount_minor > 0)'];

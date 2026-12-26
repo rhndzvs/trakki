@@ -17,6 +17,8 @@ abstract final class TransactionsCsv {
     'Category',
     'Amount',
     'Note',
+    // Last, so the columns of spreadsheets already in use never move.
+    'Account',
   ];
 
   /// A spreadsheet runs a cell that starts with one of these as a formula,
@@ -26,12 +28,15 @@ abstract final class TransactionsCsv {
 
   /// All [transactions], oldest first (by date, then by when they were
   /// logged, then by id so the order is total and never depends on the
-  /// input order). [categories] gives the names; archived ones keep theirs.
+  /// input order). [categories] and [accounts] give the names; archived ones
+  /// keep theirs.
   static String build(
     List<BackupTransaction> transactions,
     List<BackupCategory> categories,
+    List<BackupAccount> accounts,
   ) {
     final names = {for (final c in categories) c.id: c.name};
+    final accountNames = {for (final a in accounts) a.id: a.name};
     final sorted = [...transactions]
       ..sort((a, b) {
         final byDate = a.occurredOn.compareTo(b.occurredOn);
@@ -57,6 +62,7 @@ abstract final class TransactionsCsv {
             _quote(_guard(category)),
             _quote(MoneyFormatter.plain(Money(t.amountMinor))),
             _quote(_guard(t.note ?? '')),
+            _quote(_guard(accountNames[t.accountId] ?? '')),
           ].join(','),
         )
         ..write(lineEnd);

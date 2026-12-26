@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:trakki/core/money/money.dart';
 import 'package:trakki/data/database/app_database.dart';
 import 'package:trakki/data/drift_transaction_runner.dart';
+import 'package:trakki/data/repositories/local_account_repository.dart';
 import 'package:trakki/data/repositories/local_category_repository.dart';
 import 'package:trakki/data/repositories/local_transaction_repository.dart';
 import 'package:trakki/domain/models/category.dart';
@@ -14,7 +15,9 @@ import '../test_harness.dart';
 
 void main() {
   late AppDatabase db;
+  late FakeClock clock;
   late LocalCategoryRepository categories;
+  late LocalAccountRepository accounts;
   late LocalTransactionRepository repository;
   late TransactionActions actions;
   late String wantsId;
@@ -25,8 +28,13 @@ void main() {
 
   setUp(() async {
     db = openTestDatabase();
-    final clock = FakeClock();
+    clock = FakeClock();
     categories = LocalCategoryRepository(
+      db,
+      clock: clock.call,
+      uuid: const Uuid(),
+    );
+    accounts = LocalAccountRepository(
       db,
       clock: clock.call,
       uuid: const Uuid(),
@@ -40,6 +48,7 @@ void main() {
       transactions: DriftTransactionRunner(db),
       repository: repository,
       categories: categories,
+      accounts: accounts,
       clock: clock.call,
     );
     wantsId = (await categories.add(
@@ -73,14 +82,78 @@ void main() {
           .where((r) => r.deletedAt == null)
           .toList();
 
-  TransactionDraft wants(int minor, {DateTime? on, String? note}) =>
-      TransactionDraft(
-        type: TransactionType.expense,
-        amount: Money(minor),
-        occurredOn: on ?? today,
-        categoryId: wantsId,
-        note: note,
+  TransactionDraft wants(
+    int minor, {
+    DateTime? on,
+    String? note,
+    String? accountId,
+  }) => TransactionDraft(
+    type: TransactionType.expense,
+    amount: Money(minor),
+    occurredOn: on ?? today,
+    categoryId: wantsId,
+    note: note,
+    accountId: accountId,
+  );
+
+  Future<String> addAccount(String name) async => (await accounts.add(
+    name: name,
+    iconKey: 'wallet',
+    openingAmount: Money.zero,
+  )).id;
+
+  test('saves the account, and an edit can change or remove it', () async {
+    final cash = await addAccount('Cash');
+    final gcash = await addAccount('GCash');
+    final added = await actions.add(wants(100, accountId: cash));
+    expect(added.accountId, cash);
+
+    await actions.edit(added.id, wants(100, accountId: gcash));
+    expect((await repository.getById(added.id))!.accountId, gcash);
+    await actions.edit(added.id, wants(100));
+    expect((await repository.getById(added.id))!.accountId, isNull);
+  });
+
+  test(
+    'refuses an archived or missing account, but an edit keeps its own',
+    () async {
+      final cash = await addAccount('Cash');
+      final added = await actions.add(wants(100, accountId: cash));
+      await accounts.setArchived(cash, archived: true);
+
+      await expectLater(
+        actions.add(wants(100, accountId: cash)),
+        throwsRule(TransactionValidationError.archivedAccount),
       );
+      await expectLater(
+        actions.add(wants(100, accountId: 'gone')),
+        throwsRule(TransactionValidationError.accountNotFound),
+      );
+      await actions.edit(added.id, wants(200, accountId: cash));
+      expect((await liveRows()).single.amountMinor, 200);
+    },
+  );
+
+  test(
+    'watchWithAccount gives live ones only, the last logged first',
+    () async {
+      final cash = await addAccount('Cash');
+      await actions.add(wants(1));
+      final old = await actions.add(wants(2, accountId: cash));
+      clock.advance();
+      // Logged later, though its date is earlier.
+      await actions.add(
+        wants(3, accountId: cash, on: DateTime.utc(2026, 10, 1)),
+      );
+      Future<List<int>> amounts() async => [
+        for (final t in await repository.watchWithAccount().first)
+          t.amount.minor,
+      ];
+      expect(await amounts(), [3, 2]);
+      await actions.delete(old.id);
+      expect(await amounts(), [3]);
+    },
+  );
 
   test('adds an expense with a trimmed note', () async {
     final added = await actions.add(wants(25000, note: '  Lunch  '));

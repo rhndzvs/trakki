@@ -20,11 +20,12 @@ void main() {
 
   setUp(() => file = copyOfFixture(2));
 
-  Rows upgraded(Rows rows) => withSettings(rows, {'theme_mode': 'system'});
+  Rows upgraded(Rows rows) =>
+      withoutAccounts(withSettings(rows, {'theme_mode': 'system'}));
 
   test('the saved file really is schema 2 with data in every table', () async {
     final rows = await readFile(file, version: 2);
-    for (final table in BackupTables.all) {
+    for (final table in tablesOf(2)) {
       expect(rows[table], isNotEmpty, reason: table);
     }
     final settings = rows['app_settings']!.single;
@@ -88,6 +89,7 @@ void main() {
 
   test('an app older than the file refuses it and changes nothing', () async {
     const newerVersion = current + 1;
+    await session(file, (db, _) => db.customSelect('SELECT 1').get());
     final newer = NativeDatabase(file);
     await newer.ensureOpen(const AsIs(newerVersion));
     await newer.close();
@@ -123,7 +125,7 @@ void main() {
       final restored = await c.read(backupReaderProvider).readAll();
       expect(restored.schemaVersion, current);
       expect(restored.toJson()['tables'], {
-        ...v2,
+        ...withoutAccountsJson(v2),
         'app_settings': [
           {...settings, 'theme_mode': 'system'},
         ],

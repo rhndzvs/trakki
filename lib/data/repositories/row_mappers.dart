@@ -1,5 +1,6 @@
 import '../../core/money/money.dart';
 import '../../core/utils/date_only.dart';
+import '../../domain/models/account.dart';
 import '../../domain/models/allocation.dart';
 import '../../domain/models/app_settings.dart';
 import '../../domain/models/app_theme_mode.dart';
@@ -69,7 +70,27 @@ extension TransactionRowMapper on TransactionRow {
     occurredOn: DateOnly.parseIso(occurredOn),
     categoryId: categoryId,
     incomeSourceId: incomeSourceId,
+    accountId: accountId,
     note: note,
+  );
+}
+
+extension AccountRowMapper on AccountRow {
+  Account toDomain() => Account(
+    id: id,
+    name: name,
+    iconKey: iconKey,
+    openingAmount: Money(openingAmountMinor),
+    archived: archived,
+  );
+}
+
+extension AccountCorrectionRowMapper on AccountCorrectionRow {
+  AccountCorrection toDomain() => AccountCorrection(
+    id: id,
+    accountId: accountId,
+    amount: Money(amountMinor),
+    occurredOn: DateOnly.parseIso(occurredOn),
   );
 }
 

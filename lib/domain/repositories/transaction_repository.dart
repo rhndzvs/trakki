@@ -18,6 +18,10 @@ abstract interface class TransactionRepository {
   /// The day of the earliest live transaction, or null when there is none.
   Stream<DateTime?> watchEarliestDate();
 
+  /// Every live transaction that names an account, the last logged first
+  /// (not by its date).
+  Stream<List<Transaction>> watchWithAccount();
+
   Future<Transaction?> getById(String id);
 
   Future<Transaction> add({
@@ -26,6 +30,7 @@ abstract interface class TransactionRepository {
     required DateTime occurredOn,
     String? categoryId,
     String? incomeSourceId,
+    String? accountId,
     String? note,
   });
 

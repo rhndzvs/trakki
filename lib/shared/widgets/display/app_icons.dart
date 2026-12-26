@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../domain/models/account.dart';
 import '../../../domain/models/category_style_keys.dart';
 
 /// Every Phosphor icon the app uses (DESIGN.md section 7).
@@ -370,4 +371,43 @@ abstract final class AppIcons {
 
   /// Falls back to [dotsThree] so a stale or unknown key never crashes.
   static IconData forCategoryKey(String key) => categoryByKey[key] ?? dotsThree;
+
+  // Accounts (PRD 6.16).
+  static const IconData money = IconData(
+    0xe588,
+    fontFamily: _regular,
+    fontPackage: _package,
+    matchTextDirection: true,
+  );
+  static const IconData bank = IconData(
+    0xe0b4,
+    fontFamily: _regular,
+    fontPackage: _package,
+    matchTextDirection: true,
+  );
+  static const IconData deviceMobile = IconData(
+    0xe1e0,
+    fontFamily: _regular,
+    fontPackage: _package,
+    matchTextDirection: true,
+  );
+  static const IconData creditCard = IconData(
+    0xe1d2,
+    fontFamily: _regular,
+    fontPackage: _package,
+    matchTextDirection: true,
+  );
+
+  /// Icons for the saved account icon keys ([AccountIconKeys]).
+  static const Map<String, IconData> accountByKey = {
+    AccountIconKeys.wallet: wallet,
+    AccountIconKeys.money: money,
+    AccountIconKeys.bank: bank,
+    AccountIconKeys.deviceMobile: deviceMobile,
+    AccountIconKeys.creditCard: creditCard,
+    AccountIconKeys.piggyBank: piggyBank,
+  };
+
+  /// The icon for a saved account key. Unknown keys show a wallet.
+  static IconData forAccountKey(String key) => accountByKey[key] ?? wallet;
 }

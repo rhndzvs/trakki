@@ -29,7 +29,10 @@ void main() {
 
   test('a week names the second month only when it differs', () {
     expect(
-      DateFormatter.week(DateTime.utc(2026, 12, 20), DateTime.utc(2026, 12, 26)),
+      DateFormatter.week(
+        DateTime.utc(2026, 12, 20),
+        DateTime.utc(2026, 12, 26),
+      ),
       'Dec 20 - 26',
     );
     expect(
@@ -48,10 +51,9 @@ void main() {
     );
   });
 
-  test('today and a month are written in full', () {
+  test('today is written in full', () {
     final date = DateTime.utc(2026, 12, 26);
     expect(DateFormatter.today(date), 'Saturday, December 26');
-    expect(DateFormatter.monthName(date), 'December');
   });
 
   test('ordinal for every day a budget month can start on', () {

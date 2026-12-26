@@ -20,12 +20,13 @@ void main() {
   setUp(() => file = copyOfFixture(1));
 
   /// [rows] as the current schema should hold them.
-  Rows upgraded(Rows rows, {String? name}) =>
-      withSettings(rows, {'profile_name': name, 'theme_mode': 'system'});
+  Rows upgraded(Rows rows, {String? name}) => withoutAccounts(
+    withSettings(rows, {'profile_name': name, 'theme_mode': 'system'}),
+  );
 
   test('the saved file really is schema 1 with data in every table', () async {
     final rows = await readFile(file, version: 1);
-    for (final table in BackupTables.all) {
+    for (final table in tablesOf(1)) {
       expect(rows[table], isNotEmpty, reason: table);
     }
     expect(rows['app_settings']!.single, isNot(contains('profile_name')));
@@ -116,7 +117,7 @@ void main() {
     final restored = await c.read(backupReaderProvider).readAll();
     expect(restored.schemaVersion, current);
     expect(restored.toJson()['tables'], {
-      ...v1,
+      ...withoutAccountsJson(v1),
       'app_settings': [
         {...settings, 'profile_name': null, 'theme_mode': 'system'},
       ],

@@ -12,7 +12,7 @@ import '../../support/fake_backup_file_service.dart';
 import '../test_harness.dart';
 
 /// What the migration tests share. Each one starts from a database file that
-/// the app of that schema version wrote (`test/fixtures/v1`, `v2`). Never
+/// the app of that schema version wrote (`test/fixtures/v1`, `v2`, `v3`). Never
 /// regenerate those files: they stand for the data on users' phones.
 
 typedef Rows = Map<String, List<Map<String, Object?>>>;
@@ -64,6 +64,52 @@ String fixtureText(int version, String name) =>
         .readAsStringSync()
         .replaceAll('\r\n', '\n');
 
+/// The tables a database of schema [version] has.
+List<String> tablesOf(int version) => [
+  for (final table in BackupTables.all)
+    if (version >= 4 || !_accountTables.contains(table)) table,
+];
+
+const List<String> _accountTables = [
+  BackupTables.accounts,
+  BackupTables.accountCorrections,
+];
+
+/// Rows from before schema 4 as schema 4 should hold them: no accounts, and
+/// no transaction in one.
+Rows withoutAccounts(Rows rows) => {
+  ...rows,
+  for (final table in _accountTables) table: [],
+  'transactions': [
+    for (final row in rows['transactions']!) {...row, 'account_id': null},
+  ],
+};
+
+/// The same for the tables of a backup file.
+JsonMap withoutAccountsJson(JsonMap tables) => {
+  ...tables,
+  for (final table in _accountTables) table: <Object?>[],
+  'transactions': [
+    for (final row in tables['transactions']! as List)
+      {...row as JsonMap, 'account_id': null},
+  ],
+};
+
+/// The tables that are really in the file.
+Future<Set<Object?>> tableNames(File file, {required int version}) async {
+  final executor = NativeDatabase(file);
+  await executor.ensureOpen(AsIs(version));
+  try {
+    final found = await executor.runSelect(
+      "SELECT name FROM sqlite_master WHERE type = 'table'",
+      [],
+    );
+    return {for (final t in found) t['name']};
+  } finally {
+    await executor.close();
+  }
+}
+
 /// Every column of every row, deleted ones too, straight from the file.
 Future<Rows> readFile(File file, {required int version}) async {
   final executor = NativeDatabase(file);
@@ -72,7 +118,7 @@ Future<Rows> readFile(File file, {required int version}) async {
     final found = await executor.runSelect('PRAGMA user_version', []);
     expect(found.single['user_version'], version);
     return {
-      for (final table in BackupTables.all)
+      for (final table in tablesOf(version))
         table: await executor.runSelect('SELECT * FROM $table ORDER BY id', []),
     };
   } finally {

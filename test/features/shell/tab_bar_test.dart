@@ -9,7 +9,10 @@ import 'package:trakki/app/theme/app_colors.dart';
 import 'package:trakki/app/theme/app_spacing.dart';
 import 'package:trakki/app/theme/app_text_styles.dart';
 import 'package:trakki/app/theme/app_theme.dart';
+import 'package:trakki/core/money/money_formatter.dart';
 import 'package:trakki/data/providers.dart';
+import 'package:trakki/domain/calculators/account_balances.dart';
+import 'package:trakki/features/accounts/presentation/providers/account_providers.dart';
 import 'package:trakki/features/shell/presentation/app_shell.dart';
 import 'package:trakki/features/shell/presentation/app_tab.dart';
 import 'package:trakki/features/transactions/presentation/providers/transaction_providers.dart';
@@ -55,6 +58,15 @@ void main() {
           // The bar needs no data, so no database is opened.
           currentPeriodReadyProvider.overrideWith((ref) async => '2026-11'),
           allCategoriesProvider.overrideWith((ref) => Stream.value(const [])),
+          accountsViewProvider.overrideWithValue(
+            const AsyncData(
+              AccountsView(
+                balances: AccountBalances([]),
+                lastUsedId: null,
+                formatter: MoneyFormatter(),
+              ),
+            ),
+          ),
         ],
         child: MaterialApp(
           theme: AppTheme.light,

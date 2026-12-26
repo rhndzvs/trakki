@@ -1,9 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trakki/core/money/money.dart';
+import 'package:trakki/domain/calculators/account_balances.dart';
 import 'package:trakki/domain/calculators/balance.dart';
 import 'package:trakki/domain/calculators/dashboard_aggregator.dart';
 import 'package:trakki/domain/calculators/dashboard_range.dart';
 import 'package:trakki/domain/calculators/period_summary_batch.dart';
+import 'package:trakki/domain/models/account.dart';
 import 'package:trakki/domain/models/allocation.dart';
 import 'package:trakki/domain/models/category.dart';
 import 'package:trakki/domain/models/transaction.dart';
@@ -41,109 +43,130 @@ PeriodResult resultOf({
   transactions: transactions,
 ).single;
 
-Transaction spend(String id, int minor) =>
-    expense(id, minor, day(2026, 11, 10));
+Balance balanceOf(
+  PeriodResult result, {
+  List<Account> accounts = const [],
+  List<Transaction> transactions = const [],
+}) => Balance.from(
+  result,
+  AccountBalances.from(
+    accounts: accounts,
+    corrections: const [],
+    transactions: transactions,
+    period: nov,
+  ),
+);
 
-/// Checks the three amounts, that they add up, and that expenses equal
-/// Home's Total spent for the same period.
-void expectBalance(
+Transaction spend(String id, int minor, {String? accountId}) =>
+    expense(id, minor, day(2026, 11, 10), accountId: accountId);
+
+/// Checks income and expenses, and that they equal Insights' figures for
+/// the same period.
+void expectFlow(
   PeriodResult result, {
   required int income,
   required int expenses,
-  required int balance,
 }) {
-  final b = Balance.from(result);
+  final b = balanceOf(result);
   expect(b.income, Money(income));
   expect(b.expenses, Money(expenses));
-  expect(b.amount, Money(balance));
-  expect(b.income - b.expenses, b.amount);
 
-  final home = DashboardAggregator.summarize(
+  final insights = DashboardAggregator.summarize(
     results: [result],
     range: const ThisPeriodRange(),
     currentKey: nov.key,
   );
-  expect(b.income, home.totalIncome);
-  expect(b.expenses, home.totalSpent);
+  expect(b.income, insights.totalIncome);
+  expect(b.expenses, insights.totalSpent);
 }
 
 void main() {
-  test('PRD 6.5 reference case: income minus commute', () {
-    expectBalance(
-      resultOf(),
-      income: 1400000,
-      expenses: 176000, // 8 × ₱220
-      balance: 1224000,
-    );
-  });
+  group('income and expenses of the period', () {
+    test('PRD 6.5 reference case: commute is an expense', () {
+      expectFlow(resultOf(), income: 1400000, expenses: 176000);
+    });
 
-  test('spending lowers it; money saved stays in it', () {
-    expectBalance(
-      resultOf(transactions: [spend('Wants', 35000), spend('Savings', 420000)]),
-      income: 1400000,
-      expenses: 211000,
-      balance: 1189000,
-    );
-  });
+    test('money saved is not an expense', () {
+      expectFlow(
+        resultOf(
+          transactions: [spend('Wants', 35000), spend('Savings', 420000)],
+        ),
+        income: 1400000,
+        expenses: 211000,
+      );
+    });
 
-  test('one-off income counts', () {
-    expectBalance(
-      resultOf(transactions: [income(100000, day(2026, 11, 5))]),
-      income: 1500000,
-      expenses: 176000,
-      balance: 1324000,
-    );
-  });
+    test('one-off income counts', () {
+      expectFlow(
+        resultOf(transactions: [income(100000, day(2026, 11, 5))]),
+        income: 1500000,
+        expenses: 176000,
+      );
+    });
 
-  test('spending in an archived category counts', () {
-    final old = category('Old', sortOrder: 4, archived: true);
-    expectBalance(
-      resultOf(
-        categories: [...intern, old],
-        transactions: [spend('Old', 10000)],
-      ),
-      income: 1400000,
-      expenses: 186000,
-      balance: 1214000,
-    );
-  });
+    test('spending in an archived category counts', () {
+      final old = category('Old', sortOrder: 4, archived: true);
+      expectFlow(
+        resultOf(
+          categories: [...intern, old],
+          transactions: [spend('Old', 10000)],
+        ),
+        income: 1400000,
+        expenses: 186000,
+      );
+    });
 
-  test('spending exactly the income is zero, not below it', () {
-    final result = resultOf(transactions: [spend('Wants', 1224000)]);
-    expectBalance(result, income: 1400000, expenses: 1400000, balance: 0);
-    expect(Balance.from(result).isBelowZero, isFalse);
-  });
-
-  test('one centavo more is below zero', () {
-    final result = resultOf(transactions: [spend('Wants', 1224001)]);
-    expectBalance(result, income: 1400000, expenses: 1400001, balance: -1);
-    expect(Balance.from(result).isBelowZero, isTrue);
-  });
-
-  group('no income', () {
-    test('with an expense: below zero, commute included', () {
-      expectBalance(
+    test('no income: an expense brings commute with it', () {
+      expectFlow(
         resultOf(units: null, transactions: [spend('Wants', 35000)]),
         income: 0,
         expenses: 211000,
-        balance: -211000,
       );
     });
 
-    test('only onsite days: all zero, like the rest of Home', () {
+    test('only onsite days: zero, like the rest of Home', () {
       final result = resultOf(units: null);
       expect(result.summary.totalSpent, const Money(176000));
-      expectBalance(result, income: 0, expenses: 0, balance: 0);
-      expect(Balance.from(result).isBelowZero, isFalse);
+      expectFlow(result, income: 0, expenses: 0);
+    });
+  });
+
+  group('the total', () {
+    test('is unknown without an active account, never zero', () {
+      expect(balanceOf(resultOf()).total, isNull);
+      expect(balanceOf(resultOf()).isBelowZero, isFalse);
+      final archived = balanceOf(
+        resultOf(),
+        accounts: [account('Old', 5000, archived: true)],
+      );
+      expect(archived.total, isNull);
+      expect(archived.change, Money.zero);
     });
 
-    test('nothing at all: all zero', () {
-      expectBalance(
-        resultOf(categories: [], allocations: [], units: null),
-        income: 0,
-        expenses: 0,
-        balance: 0,
-      );
+    test('is what the accounts hold, whatever income and commute are', () {
+      final b = balanceOf(resultOf(), accounts: [account('Cash', 50000)]);
+      expect(b.total, const Money(50000));
+      expect(b.change, Money.zero);
+      expect(b.income, const Money(1400000));
+      expect(b.expenses, const Money(176000));
+    });
+
+    test('exactly zero is not below zero; one centavo less is', () {
+      final cash = [account('Cash', 10000)];
+      Balance after(int minor) {
+        final t = [spend('Wants', minor, accountId: 'Cash')];
+        return balanceOf(
+          resultOf(transactions: t),
+          accounts: cash,
+          transactions: t,
+        );
+      }
+
+      expect(after(10000).total, Money.zero);
+      expect(after(10000).isBelowZero, isFalse);
+      expect(after(10001).total, const Money(-1));
+      expect(after(10001).isBelowZero, isTrue);
+      expect(after(10001).change, const Money(-10001));
     });
   });
 }

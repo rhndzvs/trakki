@@ -68,6 +68,21 @@ JsonMap allocationRow({String id = 'al-1', String categoryId = 'cat-1'}) => {
   'unit_rate_minor': null,
 };
 
+JsonMap accountRow({String id = 'ac-1'}) => {
+  ..._base(id),
+  'name': 'GCash',
+  'icon_key': 'deviceMobile',
+  'opening_amount_minor': 500000,
+  'archived': false,
+};
+
+JsonMap correctionRow({String id = 'co-1'}) => {
+  ..._base(id),
+  'account_id': 'ac-1',
+  'amount_minor': -1500,
+  'occurred_on': '2026-11-07',
+};
+
 JsonMap expenseRow({String id = 'tx-1', String? categoryId = 'cat-1'}) => {
   ..._base(id),
   'type': 'expense',
@@ -76,6 +91,7 @@ JsonMap expenseRow({String id = 'tx-1', String? categoryId = 'cat-1'}) => {
   'income_source_id': null,
   'occurred_on': '2026-11-05',
   'note': 'Lunch',
+  'account_id': 'ac-1',
 };
 
 JsonMap incomeRow({String id = 'tx-2'}) => {
@@ -86,12 +102,13 @@ JsonMap incomeRow({String id = 'tx-2'}) => {
   'income_source_id': 'src-1',
   'occurred_on': '2026-11-06',
   'note': null,
+  'account_id': null,
 };
 
 JsonMap _file(Map<String, List<JsonMap>> tables) => {
   'format': 'trakki-backup',
   'formatVersion': 1,
-  'schemaVersion': 3,
+  'schemaVersion': 4,
   'appVersion': '1.0.0+1',
   'exportedAt': '2026-11-20T12:00:00.000Z',
   'tables': tables,
@@ -105,6 +122,8 @@ JsonMap minimalFile() => _file({
   'categories': [],
   'period_budgets': [],
   'allocations': [],
+  'accounts': [],
+  'account_corrections': [],
   'transactions': [],
 });
 
@@ -116,6 +135,8 @@ JsonMap fullFile() => _file({
   'categories': [categoryRow()],
   'period_budgets': [budgetRow()],
   'allocations': [allocationRow()],
+  'accounts': [accountRow()],
+  'account_corrections': [correctionRow()],
   'transactions': [expenseRow(), incomeRow()],
 });
 

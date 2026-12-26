@@ -21,8 +21,8 @@ class AppCard extends StatelessWidget {
     this.selected = false,
     this.prominent = false,
   }) : assert(
-         !prominent || (onTap == null && !selected),
-         'A prominent card has no pressed or selected look.',
+         !prominent || !selected,
+         'A prominent card has no selected look.',
        );
 
   final Widget child;
@@ -76,6 +76,8 @@ class AppCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: onTap == null
           ? content
+          : prominent
+          ? _pressableOver(context, content)
           : Semantics(
               button: true,
               label: semanticLabel,
@@ -91,6 +93,37 @@ class AppCard extends StatelessWidget {
                 ),
               ),
             ),
+    );
+  }
+
+  /// [content] as one button with the pressed overlay above it, because a
+  /// gradient would hide an overlay below. Screen readers hear the card as
+  /// a button and can still read each part of it.
+  Widget _pressableOver(BuildContext context, Widget content) {
+    final overlay = context.colors.pressedOverlayOnPrimary;
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      button: true,
+      label: semanticLabel,
+      onTap: onTap,
+      child: Stack(
+        children: [
+          content,
+          Positioned.fill(
+            child: ExcludeSemantics(
+              child: Material(
+                type: MaterialType.transparency,
+                child: InkWell(
+                  onTap: onTap,
+                  splashColor: overlay,
+                  highlightColor: overlay,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

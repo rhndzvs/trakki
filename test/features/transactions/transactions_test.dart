@@ -516,6 +516,126 @@ void main() {
     await h.close(tester);
   });
 
+  group('accounts', () {
+    /// The picked chip among the accounts, or null without an account field.
+    String? pickedAccount(WidgetTester tester) {
+      final picked = [
+        for (final c in tester.widgetList<AppChoiceChip>(
+          find.byType(AppChoiceChip),
+        ))
+          if (c.selected && ['Cash', 'GCash', 'None'].contains(c.label))
+            c.label,
+      ];
+      return picked.isEmpty ? null : picked.single;
+    }
+
+    Future<List<String?>> savedAccounts(WidgetTester tester) => h.run(
+      tester,
+      () async => [
+        for (final r in await h.db.select(h.db.transactionsTable).get())
+          r.accountId,
+      ],
+    );
+
+    testWidgets('with no account there is no account field', (tester) async {
+      await launch(tester);
+      await tester.tap(find.byTooltip('Add transaction'));
+      await h.settle(tester);
+      expect(find.text('Paid from'), findsNothing);
+      await h.tapText(tester, 'Income');
+      expect(find.text('Goes to'), findsNothing);
+    });
+
+    testWidgets('starts on the last account used, and "None" saves without '
+        'one', (tester) async {
+      await launch(tester);
+      final cash = await h.addAccount(tester, 'Cash', 100000);
+      await h.settle(tester);
+      final gcash = await h.addAccount(tester, 'GCash', 100000);
+      await h.settle(tester);
+      await h.logExpense(tester, 'Wants', 100, accountId: gcash);
+
+      await tester.tap(find.byTooltip('Add transaction'));
+      await h.settle(tester);
+      expect(find.text('Paid from'), findsOneWidget);
+      expect(pickedAccount(tester), 'GCash');
+      await h.type(tester, 'Amount', '50');
+      await tapChip(tester, chip('Wants'));
+      await h.settle(tester);
+      await tapChip(tester, chip('Cash'));
+      await h.settle(tester);
+      await tester.tap(button('Save'));
+      await h.settle(tester);
+      expect(await savedAccounts(tester), unorderedEquals([gcash, cash]));
+
+      // Income starts there too, under its own label.
+      await tester.tap(find.byTooltip('Add transaction'));
+      await h.settle(tester);
+      await h.type(tester, 'Amount', '70');
+      await h.tapText(tester, 'Income');
+      expect(find.text('Goes to'), findsOneWidget);
+      await tapChip(tester, chip('None'));
+      await h.settle(tester);
+      await tester.tap(button('Save'));
+      await h.settle(tester);
+      expect(await savedAccounts(tester), unorderedEquals([gcash, cash, null]));
+    });
+
+    testWidgets('a savings deposit has no account field and saves none', (
+      tester,
+    ) async {
+      await launch(tester);
+      await h.addAccount(tester, 'Cash', 100000);
+      await h.settle(tester);
+      await tester.tap(find.byTooltip('Add transaction'));
+      await h.settle(tester);
+      await h.type(tester, 'Amount', '50');
+      expect(pickedAccount(tester), 'Cash');
+      await tapChip(tester, chip('Savings'));
+      await h.settle(tester);
+      expect(find.text('Paid from'), findsNothing);
+
+      // Another category brings the field back with its choice.
+      await tapChip(tester, chip('Wants'));
+      await h.settle(tester);
+      expect(pickedAccount(tester), 'Cash');
+      await tapChip(tester, chip('Savings'));
+      await h.settle(tester);
+      await tester.tap(button('Save'));
+      await h.settle(tester);
+      expect(await savedAccounts(tester), [null]);
+    });
+
+    testWidgets('editing keeps an archived account, or none', (tester) async {
+      await launch(tester);
+      final cash = await h.addAccount(tester, 'Cash', 100000);
+      await h.settle(tester);
+      await h.addAccount(tester, 'GCash', 0);
+      await h.settle(tester);
+      await h.logExpense(tester, 'Wants', 11100, accountId: cash);
+      await h.logExpense(tester, 'Wants', 22200);
+      await h.run(
+        tester,
+        () => h.data.read(accountActionsProvider).archive(cash),
+      );
+      await h.settle(tester);
+      await goTo(tester, 'Activity');
+
+      await h.tapText(tester, '-₱222.00');
+      expect(pickedAccount(tester), 'None');
+      expect(chip('Cash'), findsNothing);
+      await tester.binding.handlePopRoute();
+      await h.settle(tester);
+
+      await h.tapText(tester, '-₱111.00');
+      expect(pickedAccount(tester), 'Cash');
+      await h.type(tester, 'Amount', '112');
+      await tester.tap(button('Save'));
+      await h.settle(tester);
+      expect(await savedAccounts(tester), unorderedEquals([cash, null]));
+    });
+  });
+
   testWidgets('typing in the edit sheet is never overwritten', (tester) async {
     h.useTallPhone(tester);
     await h.onboard(tester);

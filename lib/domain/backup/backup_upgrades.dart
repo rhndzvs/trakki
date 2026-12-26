@@ -21,6 +21,7 @@ abstract final class BackupUpgrades {
   static const Map<int, BackupUpgradeStep> schemaSteps = {
     1: _schema1To2,
     2: _schema2To3,
+    3: _schema3To4,
   };
 
   /// Schema 2 added `app_settings.profile_name`. Older files have no name.
@@ -32,24 +33,55 @@ abstract final class BackupUpgrades {
   static JsonMap _schema2To3(JsonMap raw) =>
       _withSetting(raw, 3, 'theme_mode', 'system');
 
+  /// Schema 4 added accounts. Older files have none, and their transactions
+  /// move no account.
+  static JsonMap _schema3To4(JsonMap raw) {
+    final upgraded = _withColumn(
+      raw,
+      4,
+      BackupTables.transactions,
+      'account_id',
+      null,
+    );
+    final tables = upgraded['tables'];
+    return {
+      ...upgraded,
+      if (tables is JsonMap)
+        'tables': {
+          ...tables,
+          BackupTables.accounts: const <Object?>[],
+          BackupTables.accountCorrections: const <Object?>[],
+        },
+    };
+  }
+
   /// [raw] as schema [version], with [column] added to the settings row.
-  /// Anything malformed is passed on as it is, for the parser to refuse.
   static JsonMap _withSetting(
     JsonMap raw,
     int version,
     String column,
     Object? value,
+  ) => _withColumn(raw, version, BackupTables.settings, column, value);
+
+  /// [raw] as schema [version], with [column] added to every row of [table].
+  /// Anything malformed is passed on as it is, for the parser to refuse.
+  static JsonMap _withColumn(
+    JsonMap raw,
+    int version,
+    String table,
+    String column,
+    Object? value,
   ) {
     final tables = raw['tables'];
-    final settings = tables is JsonMap ? tables[BackupTables.settings] : null;
+    final rows = tables is JsonMap ? tables[table] : null;
     return {
       ...raw,
       'schemaVersion': version,
-      if (tables is JsonMap && settings is List<Object?>)
+      if (tables is JsonMap && rows is List<Object?>)
         'tables': {
           ...tables,
-          BackupTables.settings: [
-            for (final row in settings)
+          table: [
+            for (final row in rows)
               row is JsonMap ? {...row, column: value} : row,
           ],
         },

@@ -29,6 +29,8 @@ class BackupRestorer implements BackupWriter {
     // Children first, so no foreign key ever points at a deleted row.
     for (final table in <TableInfo<Table, Object?>>[
       _db.transactionsTable,
+      _db.accountCorrectionsTable,
+      _db.accountsTable,
       _db.allocationsTable,
       _db.periodIncomeTable,
       _db.periodBudgetsTable,
@@ -121,6 +123,33 @@ class BackupRestorer implements BackupWriter {
           unitRateMinor: Value(r.unitRateMinor),
         ),
     ]);
+    await _insert(_db.accountsTable, BackupTables.accounts, [
+      for (final r in d.accounts)
+        AccountsTableCompanion.insert(
+          id: r.id,
+          createdAt: r.createdAt,
+          updatedAt: r.updatedAt,
+          name: r.name,
+          iconKey: r.iconKey,
+          openingAmountMinor: r.openingAmountMinor,
+          archived: Value(r.archived),
+        ),
+    ]);
+    await _insert(
+      _db.accountCorrectionsTable,
+      BackupTables.accountCorrections,
+      [
+        for (final r in d.accountCorrections)
+          AccountCorrectionsTableCompanion.insert(
+            id: r.id,
+            createdAt: r.createdAt,
+            updatedAt: r.updatedAt,
+            accountId: r.accountId,
+            amountMinor: r.amountMinor,
+            occurredOn: r.occurredOn,
+          ),
+      ],
+    );
     await _insert(_db.transactionsTable, BackupTables.transactions, [
       for (final r in d.transactions)
         TransactionsTableCompanion.insert(
@@ -131,6 +160,7 @@ class BackupRestorer implements BackupWriter {
           amountMinor: r.amountMinor,
           categoryId: Value(r.categoryId),
           incomeSourceId: Value(r.incomeSourceId),
+          accountId: Value(r.accountId),
           occurredOn: r.occurredOn,
           note: Value(r.note),
         ),

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:trakki/domain/models/account.dart';
 import 'package:trakki/domain/models/category_style_keys.dart';
 import 'package:trakki/shared/widgets/display/app_icons.dart';
 
@@ -10,6 +11,12 @@ void main() {
       expect(AppIcons.categoryByKey, contains(key), reason: key);
     }
     expect(AppIcons.categoryByKey, hasLength(CategoryIconKeys.all.length));
+  });
+
+  test('every account icon key has an icon, and an unknown one a wallet', () {
+    expect(AppIcons.accountByKey.keys, AccountIconKeys.all);
+    expect(AppIcons.forAccountKey('nope'), AppIcons.wallet);
+    expect(AppIcons.forAccountKey(AccountIconKeys.bank), AppIcons.bank);
   });
 
   test('an unknown key falls back instead of crashing', () {

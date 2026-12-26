@@ -12,8 +12,6 @@ import 'package:trakki/app/theme/app_text_styles.dart';
 import 'package:trakki/core/money/money.dart';
 import 'package:trakki/core/money/money_formatter.dart';
 import 'package:trakki/domain/calculators/balance.dart';
-import 'package:trakki/domain/calculators/balance_change.dart';
-import 'package:trakki/domain/models/budget_period.dart';
 import 'package:trakki/features/dashboard/presentation/widgets/balance_card.dart';
 
 import '../../shared/widgets/widget_harness.dart';
@@ -33,35 +31,52 @@ void main() {
     await loader.load();
   });
 
-  final change = BalanceChange(
-    amount: const Money(120000),
-    previous: BudgetPeriod.fromKey('2026-11', 1),
-  );
-  final cases = [
+  const change = Money(120000);
+  const cases = [
     (
       'ordinary',
-      const Balance(income: Money(1400000), expenses: Money(176000)),
-      change,
+      Balance(
+        total: Money(1224000),
+        change: change,
+        income: Money(1400000),
+        expenses: Money(176000),
+      ),
     ),
     (
       'no pill',
-      const Balance(income: Money(1400000), expenses: Money(176000)),
-      null,
+      Balance(
+        total: Money(1224000),
+        income: Money(1400000),
+        expenses: Money(176000),
+      ),
     ),
+    ('no accounts', Balance(income: Money(1400000), expenses: Money(176000))),
     (
       'long',
-      const Balance(income: Money(98765432), expenses: Money(12345678)),
-      change,
+      Balance(
+        total: Money(86419754),
+        change: change,
+        income: Money(98765432),
+        expenses: Money(12345678),
+      ),
     ),
     (
       'long, below zero',
-      const Balance(income: Money(98765432), expenses: Money(188888887)),
-      null,
+      Balance(
+        total: Money(-90123455),
+        change: Money(-90123455),
+        income: Money(98765432),
+        expenses: Money(188888887),
+      ),
     ),
     (
       'very long',
-      const Balance(income: Money(98765432100), expenses: Money(5)),
-      change,
+      Balance(
+        total: Money(98765432095),
+        change: change,
+        income: Money(98765432100),
+        expenses: Money(5),
+      ),
     ),
   ];
 
@@ -82,7 +97,10 @@ void main() {
     shine.paint(canvas, size);
     final picture = recorder.endRecording();
     final pixels = await tester.runAsync(() async {
-      final image = await picture.toImage(size.width.ceil(), size.height.ceil());
+      final image = await picture.toImage(
+        size.width.ceil(),
+        size.height.ceil(),
+      );
       final data = await image.toByteData();
       image.dispose();
       return data!;
@@ -93,7 +111,7 @@ void main() {
 
   for (final phone in [320.0, 360.0, 412.0]) {
     for (final scale in [1.0, 2.0]) {
-      for (final (name, balance, change) in cases) {
+      for (final (name, balance) in cases) {
         testWidgets('$name amounts at ${scale}x text on a $phone dp phone', (
           tester,
         ) async {
@@ -109,8 +127,8 @@ void main() {
               width: phone - AppSpacing.screenPadding * 2,
               child: BalanceCard(
                 balance: balance,
-                change: change,
                 formatter: const MoneyFormatter(),
+                onTap: () {},
               ),
             ),
           );
@@ -158,10 +176,7 @@ void main() {
           }
           // 6 texts, 2 icons, and the warning icon when below zero.
           expect(content, hasLength(balance.isBelowZero ? 9 : 8));
-          expect(
-            inPill,
-            hasLength(balance.isBelowZero || change != null ? 1 : 0),
-          );
+          expect(inPill, hasLength(balance.change.isZero ? 0 : 1));
 
           final size = card.size;
           final pixels = await drawBackground(tester, shine, size);

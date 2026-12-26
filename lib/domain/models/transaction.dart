@@ -24,6 +24,10 @@ abstract class Transaction with _$Transaction {
 
     /// Optional, income only.
     String? incomeSourceId,
+
+    /// The account an expense is paid from or income goes to. Null means it
+    /// moves no account. Always null for savings deposits.
+    String? accountId,
     String? note,
   }) = _Transaction;
 }

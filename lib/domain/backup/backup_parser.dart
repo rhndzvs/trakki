@@ -4,6 +4,7 @@ import '../../core/money/currencies.dart';
 import '../../core/utils/date_only.dart';
 import '../models/allocation.dart';
 import '../models/app_settings.dart';
+import '../validators/account_validator.dart';
 import '../validators/category_validator.dart';
 import '../validators/income_validator.dart';
 import '../validators/input_validators.dart';
@@ -29,7 +30,7 @@ enum BackupProblem {
   /// An older version with no upgrade step, or a version below 1.
   unknownVersion,
 
-  /// One of the seven tables is not in the file.
+  /// A table is not in the file.
   missingTable,
 
   /// A field is missing or has the wrong type.
@@ -203,6 +204,12 @@ abstract final class BackupParser {
     final allocations = [
       for (final r in rows[BackupTables.allocations]!) _allocation(r),
     ];
+    final accounts = [
+      for (final r in rows[BackupTables.accounts]!) _account(r),
+    ];
+    final corrections = [
+      for (final r in rows[BackupTables.accountCorrections]!) _correction(r),
+    ];
     final transactions = [
       for (final r in rows[BackupTables.transactions]!) _transaction(r),
     ];
@@ -220,6 +227,8 @@ abstract final class BackupParser {
     _uniqueIds(BackupTables.periodIncome, periodIncome);
     _uniqueIds(BackupTables.periodBudgets, budgets);
     _uniqueIds(BackupTables.allocations, allocations);
+    final accountIds = _uniqueIds(BackupTables.accounts, accounts);
+    _uniqueIds(BackupTables.accountCorrections, corrections);
     _uniqueIds(BackupTables.transactions, transactions);
 
     _uniqueKeys(
@@ -238,9 +247,23 @@ abstract final class BackupParser {
     for (final (i, r) in allocations.indexed) {
       _reference(categoryIds, r.categoryId, 'allocations[$i]');
     }
+    for (final (i, r) in corrections.indexed) {
+      _reference(accountIds, r.accountId, 'account_corrections[$i]');
+    }
+    final savingsIds = {
+      for (final c in categories)
+        if (c.kind == BackupValues.savings) c.id,
+    };
     for (final (i, r) in transactions.indexed) {
       _reference(categoryIds, r.categoryId, 'transactions[$i]');
       _reference(sourceIds, r.incomeSourceId, 'transactions[$i]');
+      _reference(accountIds, r.accountId, 'transactions[$i]');
+      if (r.accountId != null && savingsIds.contains(r.categoryId)) {
+        throw _Invalid(
+          BackupProblem.badValue,
+          'transactions[$i].account_id: a savings deposit has no account',
+        );
+      }
     }
 
     return BackupDocument(
@@ -254,6 +277,8 @@ abstract final class BackupParser {
       categories: categories,
       periodBudgets: budgets,
       allocations: allocations,
+      accounts: accounts,
+      accountCorrections: corrections,
       transactions: transactions,
     );
   }
@@ -435,6 +460,32 @@ abstract final class BackupParser {
     );
   }
 
+  static BackupAccount _account(_Row r) => BackupAccount(
+    id: r.id(),
+    createdAt: r.timestamp('created_at'),
+    updatedAt: r.timestamp('updated_at'),
+    name: r.name('name', maxLength: AccountValidator.maxNameLength),
+    // Unknown keys are kept, like a category's.
+    iconKey: r.str('icon_key'),
+    openingAmountMinor: r.nonNegative('opening_amount_minor'),
+    archived: r.boolean('archived'),
+  );
+
+  static BackupAccountCorrection _correction(_Row r) {
+    final amount = r.integer('amount_minor');
+    if (amount == 0) {
+      r.fail('amount_minor', 'must not be zero');
+    }
+    return BackupAccountCorrection(
+      id: r.id(),
+      createdAt: r.timestamp('created_at'),
+      updatedAt: r.timestamp('updated_at'),
+      accountId: r.str('account_id'),
+      amountMinor: amount,
+      occurredOn: r.date('occurred_on'),
+    );
+  }
+
   static BackupTransaction _transaction(_Row r) {
     final type = r.oneOf('type', BackupValues.transactionTypes);
     final amount = r.integer('amount_minor');
@@ -448,12 +499,7 @@ abstract final class BackupParser {
     if (type == BackupValues.income && categoryId != null) {
       r.fail('category_id', 'income has no category');
     }
-    final occurredOn = r.str('occurred_on');
-    try {
-      DateOnly.parseIso(occurredOn);
-    } on FormatException {
-      r.fail('occurred_on', 'not a YYYY-MM-DD date');
-    }
+    final occurredOn = r.date('occurred_on');
     final note = r.optStr('note');
     if (note != null &&
         note.trim().length > TransactionValidator.maxNoteLength) {
@@ -468,6 +514,7 @@ abstract final class BackupParser {
       occurredOn: occurredOn,
       categoryId: categoryId,
       incomeSourceId: r.optStr('income_source_id'),
+      accountId: r.optStr('account_id'),
       note: note,
     );
   }
@@ -528,6 +575,17 @@ class _Row {
       fail(key, 'not an ISO-8601 UTC time');
     }
     return parsed;
+  }
+
+  /// A `YYYY-MM-DD` day, as text.
+  String date(String key) {
+    final value = str(key);
+    try {
+      DateOnly.parseIso(value);
+    } on FormatException {
+      fail(key, 'not a YYYY-MM-DD date');
+    }
+    return value;
   }
 
   String periodKey(String key) {

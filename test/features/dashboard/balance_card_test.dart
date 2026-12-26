@@ -10,8 +10,8 @@ import 'package:trakki/app/theme/app_text_styles.dart';
 import 'package:trakki/core/money/money.dart';
 import 'package:trakki/data/providers.dart';
 import 'package:trakki/domain/models/income_source.dart';
-import 'package:trakki/domain/models/transaction.dart';
 import 'package:trakki/domain/usecases/finish_onboarding.dart';
+import 'package:trakki/features/accounts/presentation/screens/accounts_screen.dart';
 import 'package:trakki/features/dashboard/presentation/widgets/balance_card.dart';
 import 'package:trakki/features/dashboard/presentation/widgets/getting_started_card.dart';
 import 'package:trakki/features/dashboard/presentation/widgets/where_it_went_card.dart';
@@ -66,42 +66,11 @@ void main() {
     await h.settle(tester);
   }
 
-  Future<void> spend(
-    WidgetTester tester,
-    String categoryName,
-    int minor, {
-    DateTime? on,
-  }) async {
-    final id = await h.categoryId(tester, categoryName);
-    await h.run(
-      tester,
-      () => h.data
-          .read(transactionRepositoryProvider)
-          .add(
-            type: TransactionType.expense,
-            amount: Money(minor),
-            occurredOn: on ?? DateTime.utc(2026, 11, 10),
-            categoryId: id,
-          ),
-    );
-    await h.settle(tester);
-  }
-
-  Future<void> setOnsiteDays(WidgetTester tester, int days) async {
-    final commute = await h.categoryId(tester, 'Commute');
-    await h.run(
-      tester,
-      () => h.data
-          .read(allocationRepositoryProvider)
-          .setUnits('2026-11', commute, days),
-    );
-    await h.settle(tester);
-  }
-
   Finder inCard(Finder f) =>
       find.descendant(of: find.byType(BalanceCard), matching: f);
 
-  /// The card's amounts in order: balance, income, expenses.
+  /// The card's amounts in order: balance, income, expenses. No balance
+  /// without an account.
   void expectAmounts(WidgetTester tester, List<String> amounts) {
     final shown = tester
         .widgetList<MoneyText>(inCard(find.byType(MoneyText)))
@@ -109,38 +78,58 @@ void main() {
     expect(shown, amounts);
   }
 
-  testWidgets('shows balance, income, and expenses, and updates in place', (
-    tester,
-  ) async {
+  testWidgets('shows the accounts over income and expenses, and updates in '
+      'place', (tester) async {
     h.useTallPhone(tester);
     await h.onboard(tester, income: _salary);
-    await setOnsiteDays(tester, 8);
+    final cash = await h.addAccount(tester, 'Cash', 500000);
+    await h.addAccount(tester, 'GCash', 100050);
     await launch(tester);
 
     expect(inCard(find.text('Balance')), findsOneWidget);
-    expect(inCard(find.text('Nov 3 - Dec 2, 2026')), findsNothing);
     expect(inCard(find.text('Income')), findsOneWidget);
     expect(inCard(find.byIcon(AppIcons.trendUp)), findsOneWidget);
     expect(inCard(find.text('Expenses')), findsOneWidget);
     expect(inCard(find.byIcon(AppIcons.trendDown)), findsOneWidget);
     expect(inCard(find.byIcon(AppIcons.warningOctagon)), findsNothing);
-    // October has no data.
+    // Adding accounts is not a change.
     expect(find.byType(BalancePill), findsNothing);
-    // PRD 6.5, commute included.
-    expectAmounts(tester, ['₱12,240.00', '₱14,000.00', '₱1,760.00']);
+    expectAmounts(tester, ['₱6,000.50', '₱14,000.00', '₱0.00']);
 
-    await spend(tester, 'Wants', 35000);
-    expectAmounts(tester, ['₱11,890.00', '₱14,000.00', '₱2,110.00']);
+    await h.logExpense(tester, 'Wants', 35000, accountId: cash);
+    expectAmounts(tester, ['₱5,650.50', '₱14,000.00', '₱350.00']);
+
+    // With no account it only counts as an expense.
+    await h.logExpense(tester, 'Wants', 10000);
+    expectAmounts(tester, ['₱5,650.50', '₱14,000.00', '₱450.00']);
 
     // Money saved stays in the balance.
-    await spend(tester, 'Savings', 100000);
-    expectAmounts(tester, ['₱11,890.00', '₱14,000.00', '₱2,110.00']);
+    await h.logExpense(tester, 'Savings', 100000);
+    expectAmounts(tester, ['₱5,650.50', '₱14,000.00', '₱450.00']);
+  });
+
+  testWidgets('onsite days count as an expense but move no account', (
+    tester,
+  ) async {
+    h.useTallPhone(tester);
+    await h.onboard(tester, income: _salary);
+    await h.addAccount(tester, 'Cash', 500000);
+    final commute = await h.categoryId(tester, 'Commute');
+    await h.run(
+      tester,
+      () => h.data
+          .read(allocationRepositoryProvider)
+          .setUnits('2026-11', commute, 8),
+    );
+    await launch(tester);
+    expectAmounts(tester, ['₱5,000.00', '₱14,000.00', '₱1,760.00']);
   });
 
   testWidgets('sits between getting started and "Where it went", and is the '
       'only big number', (tester) async {
     h.useTallPhone(tester);
     await h.onboard(tester, income: _salary);
+    await h.addAccount(tester, 'Cash', 500000);
     await launch(tester);
 
     double top(Type t) => tester.getTopLeft(find.byType(t)).dy;
@@ -150,130 +139,149 @@ void main() {
     final big = tester
         .widgetList<MoneyText>(find.byType(MoneyText))
         .where((m) => m.style == AppTextStyles.display);
-    expect(big.single.money, const Money(1400000));
+    expect(big.single.money, const Money(500000));
   });
 
   testWidgets('below zero: a minus and an icon', (tester) async {
     final semantics = tester.ensureSemantics();
     h.useTallPhone(tester);
     await h.onboard(tester, income: _salary);
-    await spend(tester, 'Wants', 1432000);
+    final cash = await h.addAccount(tester, 'Cash', 100000);
+    await h.logExpense(tester, 'Wants', 132000, accountId: cash);
     await launch(tester);
 
-    expectAmounts(tester, ['-₱320.00', '₱14,000.00', '₱14,320.00']);
+    expectAmounts(tester, ['-₱320.00', '₱14,000.00', '₱1,320.00']);
     expect(inCard(find.byIcon(AppIcons.warningOctagon)), findsOneWidget);
-    expect(inCard(find.text('Over by ₱320.00')), findsOneWidget);
+    expect(inCard(find.text('▼ ₱1,320.00 this period')), findsOneWidget);
     expect(
       tester.getSemantics(inCard(find.text('-₱320.00'))),
       isSemantics(label: '${BalanceCard.belowZeroLabel}\n-₱320.00'),
     );
     expect(
       tester.getSemantics(inCard(find.text('Expenses'))),
-      isSemantics(label: 'Expenses\n₱14,320.00'),
+      isSemantics(label: 'Expenses\n₱1,320.00'),
     );
     semantics.dispose();
   });
 
-  testWidgets('the pill compares with the same day of the period before', (
-    tester,
-  ) async {
+  testWidgets('the balance carries over from earlier periods; the pill counts '
+      'only this one', (tester) async {
     final semantics = tester.ensureSemantics();
     h.useTallPhone(tester);
-    await h.onboard(tester, income: null);
-    await h.addIncome(tester, startsInPeriod: '2026-10', income: _salary);
-    // Today is day 18, and so was Oct 20. Oct 21 is too late to count.
-    await spend(tester, 'Wants', 120000, on: DateTime.utc(2026, 10, 20));
-    await spend(tester, 'Wants', 500000, on: DateTime.utc(2026, 10, 21));
+    await h.onboard(tester, income: _salary);
+    final cash = await h.addAccount(tester, 'Cash', 1000000);
+    // The day before the period starts.
+    await h.logExpense(
+      tester,
+      'Wants',
+      300000,
+      accountId: cash,
+      on: DateTime.utc(2026, 11, 2),
+    );
     await launch(tester);
-    expect(inCard(find.text('▲ ₱1,200.00 vs last period')), findsOneWidget);
+    expectAmounts(tester, ['₱7,000.00', '₱14,000.00', '₱0.00']);
+    expect(find.byType(BalancePill), findsNothing);
+
+    await h.logExpense(
+      tester,
+      'Wants',
+      80000,
+      accountId: cash,
+      on: DateTime.utc(2026, 11, 3),
+    );
+    expect(inCard(find.text('▼ ₱800.00 this period')), findsOneWidget);
     expect(
       tester.getSemantics(find.byType(BalancePill)),
-      isSemantics(label: 'Up ₱1,200.00 vs last period'),
+      isSemantics(label: 'Down ₱800.00 this period'),
     );
 
-    await spend(tester, 'Wants', 200000);
-    expect(inCard(find.text('▼ ₱800.00 vs last period')), findsOneWidget);
+    // A correction changes the balance and the pill, not the expenses.
+    await h.run(
+      tester,
+      () => h.data
+          .read(accountActionsProvider)
+          .edit(
+            cash,
+            name: 'Cash',
+            iconKey: 'wallet',
+            newAmount: const Money(820000),
+          ),
+    );
+    await h.settle(tester);
+    expectAmounts(tester, ['₱8,200.00', '₱14,000.00', '₱800.00']);
+    expect(inCard(find.text('▲ ₱1,200.00 this period')), findsOneWidget);
     expect(
       tester.getSemantics(find.byType(BalancePill)),
-      isSemantics(label: 'Down ₱800.00 vs last period'),
+      isSemantics(label: 'Up ₱1,200.00 this period'),
     );
     semantics.dispose();
   });
 
-  testWidgets('no change in the pill while workdays are missing, but "Over '
-      'by" still shows', (tester) async {
-    h.useTallPhone(tester);
-    await h.onboard(tester, income: null);
-    // Paid per day since October.
-    await h.addIncome(tester, startsInPeriod: '2026-10');
-    final source = await h.run(
-      tester,
-      () async => (await h.db.select(h.db.incomeSourcesTable).get()).single,
-    );
-    Future<void> setWorkdays(String periodKey, int days) async {
-      await h.run(
-        tester,
-        () => h.data
-            .read(periodIncomeRepositoryProvider)
-            .setUnits(periodKey, source.id, days),
-      );
-      await h.settle(tester);
-    }
-
-    await setWorkdays('2026-10', 20);
-    await launch(tester);
-    expectAmounts(tester, ['₱0.00', '₱0.00', '₱0.00']);
-    expect(find.byType(BalancePill), findsNothing);
-
-    await spend(tester, 'Wants', 32000);
-    expect(inCard(find.text('Over by ₱320.00')), findsOneWidget);
-
-    await setWorkdays('2026-11', 18);
-    // 18 × ₱700 less ₱320, against 20 × ₱700.
-    expect(inCard(find.text('▼ ₱1,720.00 vs last period')), findsOneWidget);
-  });
-
-  testWidgets('the pill names the month when periods start on day 1', (
-    tester,
-  ) async {
-    h.useTallPhone(tester);
-    await h.onboard(tester, income: null);
-    await h.addIncome(tester, startsInPeriod: '2026-10', income: _salary);
-    await h.run(
-      tester,
-      () => h.data.read(settingsRepositoryProvider).update(periodStartDay: 1),
-    );
-    await spend(tester, 'Wants', 120000, on: DateTime.utc(2026, 10, 20));
-    await launch(tester);
-    expect(inCard(find.text('▲ ₱1,200.00 vs October')), findsOneWidget);
-  });
-
-  group('no income', () {
+  group('no accounts', () {
     testWidgets('no data at all: no card', (tester) async {
       await h.onboard(tester, income: null);
       await launch(tester);
       expect(find.byType(BalanceCard), findsNothing);
     });
 
-    testWidgets('nothing in this period: zeros, no warning', (tester) async {
+    testWidgets('no data but an account: the card shows', (tester) async {
       h.useTallPhone(tester);
-      await h.onboard(tester);
-      await spend(tester, 'Wants', 10000, on: DateTime.utc(2026, 10, 10));
-      // Onsite days alone do not count on Home (PRD 6.8).
-      await setOnsiteDays(tester, 8);
+      await h.onboard(tester, income: null);
+      await h.addAccount(tester, 'Cash', 0);
       await launch(tester);
       expectAmounts(tester, ['₱0.00', '₱0.00', '₱0.00']);
-      expect(inCard(find.byIcon(AppIcons.warningOctagon)), findsNothing);
+      expect(find.byType(WhereItWentCard), findsNothing);
     });
 
-    testWidgets('an expense only: below zero', (tester) async {
+    testWidgets('asks for accounts in place of an amount, with no pill or '
+        'warning', (tester) async {
       h.useTallPhone(tester);
-      await h.onboard(tester);
-      await spend(tester, 'Wants', 35000);
+      await h.onboard(tester, income: null);
+      await h.logExpense(tester, 'Wants', 35000);
       await launch(tester);
-      expectAmounts(tester, ['-₱350.00', '₱0.00', '₱350.00']);
-      expect(inCard(find.byIcon(AppIcons.warningOctagon)), findsOneWidget);
+      expect(inCard(find.text(BalanceCard.noAccounts)), findsOneWidget);
+      expectAmounts(tester, ['₱0.00', '₱350.00']);
+      expect(find.byType(BalancePill), findsNothing);
+      expect(inCard(find.byIcon(AppIcons.warningOctagon)), findsNothing);
     });
+  });
+
+  testWidgets('the whole card opens the accounts, and Back returns', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    h.useTallPhone(tester);
+    await h.onboard(tester, income: _salary);
+    await launch(tester);
+    expect(
+      tester.getSemantics(find.bySemanticsLabel(BalanceCard.openLabel)),
+      isSemantics(
+        label: BalanceCard.openLabel,
+        isButton: true,
+        hasTapAction: true,
+      ),
+    );
+
+    final card = tester.getRect(find.byType(BalanceCard));
+    for (final spot in [
+      card.center,
+      card.topLeft + const Offset(24, 24),
+      card.bottomRight - const Offset(24, 24),
+    ]) {
+      await tester.tapAt(spot);
+      await h.settle(tester);
+      expect(find.byType(AccountsScreen), findsOneWidget);
+      // Home stays highlighted, and there is no Add button.
+      expect(
+        tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+        0,
+      );
+      expect(find.byTooltip('Add transaction'), findsNothing);
+      await tester.binding.handlePopRoute();
+      await h.settle(tester);
+      expect(find.byType(BalanceCard), findsOneWidget);
+    }
+    semantics.dispose();
   });
 
   // What is behind them is checked in balance_card_contrast_test.dart.
@@ -281,7 +289,8 @@ void main() {
       'pill', (tester) async {
     h.useTallPhone(tester);
     await h.onboard(tester, income: _salary);
-    await spend(tester, 'Wants', 1432000);
+    final cash = await h.addAccount(tester, 'Cash', 0);
+    await h.logExpense(tester, 'Wants', 32000, accountId: cash);
     await launch(tester);
 
     // Icons are drawn as text, so this covers them too.
@@ -291,7 +300,7 @@ void main() {
       final label = text.text.toPlainText();
       expect(
         text.text.style!.color,
-        label.startsWith('Over by') ? AppColors.primary : AppColors.onPrimary,
+        label.startsWith('▼') ? AppColors.primary : AppColors.onPrimary,
         reason: label,
       );
     }
@@ -313,7 +322,8 @@ void main() {
     final divider = tester.getRect(
       inCard(
         find.byWidgetPredicate(
-          (w) => w is ColoredBox && w.color == AppPalette.light.dividerOnPrimary,
+          (w) =>
+              w is ColoredBox && w.color == AppPalette.light.dividerOnPrimary,
         ),
       ),
     );
@@ -352,11 +362,13 @@ void main() {
 
       await h.onboard(tester, income: _sixFigures);
       await launch(tester);
+      // "Add your accounts" has to fit too.
       expectWhole();
 
-      await spend(tester, 'Wants', 99999999);
-      await spend(tester, 'Family Support', 88888888);
-      expectAmounts(tester, ['-₱901,234.55', '₱987,654.32', '₱1,888,888.87']);
+      final cash = await h.addAccount(tester, 'Cash', 9876543);
+      await h.settle(tester);
+      await h.logExpense(tester, 'Wants', 99999999, accountId: cash);
+      expectAmounts(tester, ['-₱901,234.56', '₱987,654.32', '₱999,999.99']);
       expectWhole();
     });
   }

@@ -33,6 +33,8 @@ abstract final class BackupTables {
   static const String categories = 'categories';
   static const String periodBudgets = 'period_budgets';
   static const String allocations = 'allocations';
+  static const String accounts = 'accounts';
+  static const String accountCorrections = 'account_corrections';
   static const String transactions = 'transactions';
 
   /// Parents before children: the order rows are inserted in.
@@ -43,6 +45,8 @@ abstract final class BackupTables {
     categories,
     periodBudgets,
     allocations,
+    accounts,
+    accountCorrections,
     transactions,
   ];
 }
@@ -59,6 +63,7 @@ abstract final class BackupValues {
   static const Set<String> transactionTypes = {'income', 'expense'};
   static const Set<String> themeModes = {'system', 'light', 'dark'};
 
+  static const String savings = 'savings';
   static const String percent = 'percent';
   static const String income = 'income';
   static const String expense = 'expense';
@@ -269,6 +274,57 @@ class BackupAllocation extends BackupRow {
   };
 }
 
+class BackupAccount extends BackupRow {
+  const BackupAccount({
+    required super.id,
+    required super.createdAt,
+    required super.updatedAt,
+    required this.name,
+    required this.iconKey,
+    required this.openingAmountMinor,
+    required this.archived,
+  });
+
+  final String name;
+  final String iconKey;
+  final int openingAmountMinor;
+  final bool archived;
+
+  @override
+  JsonMap get _columns => {
+    'name': name,
+    'icon_key': iconKey,
+    'opening_amount_minor': openingAmountMinor,
+    'archived': archived,
+  };
+}
+
+class BackupAccountCorrection extends BackupRow {
+  const BackupAccountCorrection({
+    required super.id,
+    required super.createdAt,
+    required super.updatedAt,
+    required this.accountId,
+    required this.amountMinor,
+    required this.occurredOn,
+  });
+
+  final String accountId;
+
+  /// Up or down, never zero.
+  final int amountMinor;
+
+  /// `YYYY-MM-DD`.
+  final String occurredOn;
+
+  @override
+  JsonMap get _columns => {
+    'account_id': accountId,
+    'amount_minor': amountMinor,
+    'occurred_on': occurredOn,
+  };
+}
+
 class BackupTransaction extends BackupRow {
   const BackupTransaction({
     required super.id,
@@ -279,6 +335,7 @@ class BackupTransaction extends BackupRow {
     required this.occurredOn,
     this.categoryId,
     this.incomeSourceId,
+    this.accountId,
     this.note,
   });
 
@@ -290,6 +347,7 @@ class BackupTransaction extends BackupRow {
   final String occurredOn;
   final String? categoryId;
   final String? incomeSourceId;
+  final String? accountId;
   final String? note;
 
   @override
@@ -300,10 +358,11 @@ class BackupTransaction extends BackupRow {
     'income_source_id': incomeSourceId,
     'occurred_on': occurredOn,
     'note': note,
+    'account_id': accountId,
   };
 }
 
-/// A whole backup: header plus the live rows of all seven tables.
+/// A whole backup: header plus the live rows of every table.
 class BackupDocument {
   const BackupDocument({
     required this.formatVersion,
@@ -316,6 +375,8 @@ class BackupDocument {
     required this.categories,
     required this.periodBudgets,
     required this.allocations,
+    required this.accounts,
+    required this.accountCorrections,
     required this.transactions,
   });
 
@@ -335,6 +396,8 @@ class BackupDocument {
   final List<BackupCategory> categories;
   final List<BackupPeriodBudget> periodBudgets;
   final List<BackupAllocation> allocations;
+  final List<BackupAccount> accounts;
+  final List<BackupAccountCorrection> accountCorrections;
   final List<BackupTransaction> transactions;
 
   JsonMap toJson() => {
@@ -350,6 +413,10 @@ class BackupDocument {
       BackupTables.categories: [for (final r in categories) r.toJson()],
       BackupTables.periodBudgets: [for (final r in periodBudgets) r.toJson()],
       BackupTables.allocations: [for (final r in allocations) r.toJson()],
+      BackupTables.accounts: [for (final r in accounts) r.toJson()],
+      BackupTables.accountCorrections: [
+        for (final r in accountCorrections) r.toJson(),
+      ],
       BackupTables.transactions: [for (final r in transactions) r.toJson()],
     },
   };

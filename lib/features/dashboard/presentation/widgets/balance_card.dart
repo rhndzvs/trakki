@@ -9,35 +9,37 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_text_styles.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/money/money_formatter.dart';
-import '../../../../core/utils/date_formatter.dart';
 import '../../../../domain/calculators/balance.dart';
-import '../../../../domain/calculators/balance_change.dart';
 import '../../../../shared/widgets/cards/app_card.dart';
 import '../../../../shared/widgets/display/app_icon.dart';
 import '../../../../shared/widgets/display/app_icons.dart';
 import '../../../../shared/widgets/display/money_text.dart';
 
-/// Today's period's balance, how it changed since the period before, and
-/// its income and expenses (PRD 6.12). It never follows the range on
-/// Insights.
+/// The money in all accounts, how much it changed this period, and this
+/// period's income and expenses (PRD 6.12). It never follows the range on
+/// Insights. The whole card opens the accounts.
 ///
 /// Text and icons right on the gradient are full-strength `onPrimary`:
 /// status colors and faded text are too hard to read there.
 class BalanceCard extends StatefulWidget {
   const BalanceCard({
     required this.balance,
-    required this.change,
     required this.formatter,
+    required this.onTap,
     super.key,
   });
 
   final Balance balance;
-
-  /// Null when the two periods cannot be compared, or nothing changed.
-  final BalanceChange? change;
   final MoneyFormatter formatter;
+  final VoidCallback onTap;
 
   static const String title = 'Balance';
+
+  /// In place of the amount while there is no active account.
+  static const String noAccounts = 'Add your accounts';
+
+  /// What screen readers hear for the whole card.
+  static const String openLabel = 'Accounts';
   static const String incomeLabel = 'Income';
   static const String expensesLabel = 'Expenses';
 
@@ -65,9 +67,11 @@ class _BalanceCardState extends State<BalanceCard> {
 
   @override
   Widget build(BuildContext context) {
-    final BalanceCard(:balance, :change, :formatter) = widget;
+    final BalanceCard(:balance, :formatter) = widget;
     return AppCard(
       prominent: true,
+      onTap: widget.onTap,
+      semanticLabel: BalanceCard.openLabel,
       padding: EdgeInsets.zero,
       child: CustomPaint(
         painter: _shine,
@@ -96,7 +100,7 @@ class _BalanceCardState extends State<BalanceCard> {
                 balance: balance,
                 formatter: formatter,
               ),
-              if (balance.isBelowZero || change != null) ...[
+              if (!balance.change.isZero) ...[
                 const SizedBox(height: AppSpacing.sm),
                 Align(
                   alignment: AlignmentDirectional.centerStart,
@@ -104,8 +108,7 @@ class _BalanceCardState extends State<BalanceCard> {
                   child: Semantics(
                     container: true,
                     child: BalancePill(
-                      balance: balance,
-                      change: change,
+                      change: balance.change,
                       formatter: formatter,
                     ),
                   ),
@@ -212,39 +215,19 @@ class BalanceShinePainter extends CustomPainter {
   bool shouldRepaint(BalanceShinePainter oldDelegate) => false;
 }
 
-/// Under the amount: by how much the balance is below zero, or else its
-/// change since the period before. White in both themes, like the text on
-/// the card, so its own text is `primary` in both.
+/// Under the amount: how much the balance changed this period. White in both
+/// themes, like the text on the card, so its own text is `primary` in both.
 class BalancePill extends StatelessWidget {
-  const BalancePill({
-    required this.balance,
-    required this.change,
-    required this.formatter,
-    super.key,
-  });
+  const BalancePill({required this.change, required this.formatter, super.key});
 
-  final Balance balance;
-  final BalanceChange? change;
+  /// Not zero.
+  final Money change;
   final MoneyFormatter formatter;
 
   @override
   Widget build(BuildContext context) {
-    final String text;
-    String? spoken;
-    if (balance.isBelowZero) {
-      text = 'Over by ${formatter.format(-balance.amount)}';
-    } else {
-      final change = this.change!;
-      final amount = change.amount;
-      final than = change.previous.startDay == 1
-          ? DateFormatter.monthName(change.previous.start)
-          : 'last period';
-      final rest = '${formatter.format(change.isUp ? amount : -amount)} '
-          'vs $than';
-      text = '${change.isUp ? '▲' : '▼'} $rest';
-      // Not every screen reader says the triangles, or says them clearly.
-      spoken = '${change.isUp ? 'Up' : 'Down'} $rest';
-    }
+    final isUp = change.isPositive;
+    final rest = '${formatter.format(isUp ? change : -change)} this period';
     return Container(
       constraints: const BoxConstraints(minHeight: AppSpacing.xl),
       padding: const EdgeInsets.symmetric(
@@ -257,8 +240,9 @@ class BalancePill extends StatelessWidget {
       ),
       child: _ShrinkToFit(
         child: Text(
-          text,
-          semanticsLabel: spoken,
+          '${isUp ? '▲' : '▼'} $rest',
+          // Not every screen reader says the triangles, or says them clearly.
+          semanticsLabel: '${isUp ? 'Up' : 'Down'} $rest',
           style: context.textStyles.label.copyWith(
             color: context.colors.primary,
           ),
@@ -297,12 +281,21 @@ class _Headline extends StatelessWidget {
             ),
             const SizedBox(width: AppSpacing.sm),
           ],
-          MoneyText(
-            balance.amount,
-            formatter: formatter,
-            style: context.textStyles.display,
-            color: context.colors.onPrimary,
-          ),
+          if (balance.total case final total?)
+            MoneyText(
+              total,
+              formatter: formatter,
+              style: context.textStyles.display,
+              color: context.colors.onPrimary,
+            )
+          else
+            Text(
+              BalanceCard.noAccounts,
+              style: context.textStyles.headline.copyWith(
+                color: context.colors.onPrimary,
+              ),
+              maxLines: 1,
+            ),
         ],
       ),
     ),

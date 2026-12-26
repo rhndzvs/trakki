@@ -7,6 +7,7 @@ import '../domain/backup/backup_file_service.dart';
 import '../domain/backup/backup_store.dart';
 import '../domain/models/app_settings.dart';
 import '../domain/models/budget_period.dart';
+import '../domain/repositories/account_repository.dart';
 import '../domain/repositories/allocation_repository.dart';
 import '../domain/repositories/category_repository.dart';
 import '../domain/repositories/income_source_repository.dart';
@@ -16,6 +17,7 @@ import '../domain/repositories/settings_repository.dart';
 import '../domain/repositories/transaction_repository.dart';
 import '../domain/repositories/transaction_runner.dart';
 import '../domain/templates/template_applier.dart';
+import '../domain/usecases/account_actions.dart';
 import '../domain/usecases/category_actions.dart';
 import '../domain/usecases/change_start_day.dart';
 import '../domain/usecases/create_backup.dart';
@@ -31,6 +33,7 @@ import 'backup/backup_restorer.dart';
 import 'backup/platform_backup_file_service.dart';
 import 'database/app_database.dart';
 import 'drift_transaction_runner.dart';
+import 'repositories/local_account_repository.dart';
 import 'repositories/local_allocation_repository.dart';
 import 'repositories/local_category_repository.dart';
 import 'repositories/local_income_source_repository.dart';
@@ -72,6 +75,14 @@ final categoryRepositoryProvider = Provider<CategoryRepository>(
 
 final transactionRepositoryProvider = Provider<TransactionRepository>(
   (ref) => LocalTransactionRepository(
+    ref.watch(appDatabaseProvider),
+    clock: ref.watch(clockProvider),
+    uuid: ref.watch(uuidProvider),
+  ),
+);
+
+final accountRepositoryProvider = Provider<AccountRepository>(
+  (ref) => LocalAccountRepository(
     ref.watch(appDatabaseProvider),
     clock: ref.watch(clockProvider),
     uuid: ref.watch(uuidProvider),
@@ -151,6 +162,16 @@ final transactionActionsProvider = Provider<TransactionActions>(
     transactions: ref.watch(transactionRunnerProvider),
     repository: ref.watch(transactionRepositoryProvider),
     categories: ref.watch(categoryRepositoryProvider),
+    accounts: ref.watch(accountRepositoryProvider),
+    clock: ref.watch(clockProvider),
+  ),
+);
+
+final accountActionsProvider = Provider<AccountActions>(
+  (ref) => AccountActions(
+    transactions: ref.watch(transactionRunnerProvider),
+    accounts: ref.watch(accountRepositoryProvider),
+    logged: ref.watch(transactionRepositoryProvider),
     clock: ref.watch(clockProvider),
   ),
 );

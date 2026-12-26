@@ -28,6 +28,16 @@ void _refusedAfter(void Function(JsonMap file) change, BackupProblem problem) {
   _refused(file, problem);
 }
 
+/// [file] as an app from before accounts would have saved it.
+JsonMap _withoutAccounts(JsonMap file) {
+  rowsIn(file, 'accounts').clear();
+  rowsIn(file, 'account_corrections').clear();
+  for (final row in rowsIn(file, 'transactions')) {
+    row['account_id'] = null;
+  }
+  return file;
+}
+
 void main() {
   group('valid files', () {
     test('a minimal file (settings only) parses', () {
@@ -208,9 +218,9 @@ void main() {
 
       final doc = (_parse(encode(file)) as BackupValid).document;
 
-      expect(doc.schemaVersion, 3);
+      expect(doc.schemaVersion, 4);
       expect(doc.settings.profileName, isNull);
-      final expected = fullFile();
+      final expected = _withoutAccounts(fullFile());
       rowsIn(expected, 'app_settings').first
         ..['profile_name'] = null
         ..['theme_mode'] = 'system';
@@ -223,10 +233,25 @@ void main() {
 
       final doc = (_parse(encode(file)) as BackupValid).document;
 
-      expect(doc.schemaVersion, 3);
-      final expected = fullFile();
+      expect(doc.schemaVersion, 4);
+      final expected = _withoutAccounts(fullFile());
       rowsIn(expected, 'app_settings').first['theme_mode'] = 'system';
       expect(doc.toJson(), expected);
+    });
+
+    test('a schema 3 file gets no accounts, and loses nothing', () {
+      final file = fullFile()..['schemaVersion'] = 3;
+      (file['tables']! as JsonMap)
+        ..remove('accounts')
+        ..remove('account_corrections');
+      for (final row in rowsIn(file, 'transactions')) {
+        row.remove('account_id');
+      }
+
+      final doc = (_parse(encode(file)) as BackupValid).document;
+
+      expect(doc.schemaVersion, 4);
+      expect(doc.toJson(), _withoutAccounts(fullFile()));
     });
 
     test('a broken schema 1 file is still refused, not a crash', () {
@@ -377,6 +402,41 @@ void main() {
           ..['value'] = -1,
         BackupProblem.badValue,
       );
+    });
+
+    test('accounts and corrections the app could not have saved', () {
+      for (final (table, column, value, problem) in [
+        ('accounts', 'name', ' ', BackupProblem.badValue),
+        ('accounts', 'name', 'x' * 31, BackupProblem.badValue),
+        ('accounts', 'opening_amount_minor', -1, BackupProblem.badValue),
+        ('account_corrections', 'amount_minor', 0, BackupProblem.badValue),
+        (
+          'account_corrections',
+          'occurred_on',
+          '2026-13-01',
+          BackupProblem.badValue,
+        ),
+        (
+          'account_corrections',
+          'account_id',
+          'gone',
+          BackupProblem.missingReference,
+        ),
+        ('transactions', 'account_id', 'gone', BackupProblem.missingReference),
+      ]) {
+        _refusedAfter((f) => rowsIn(f, table).first[column] = value, problem);
+      }
+    });
+
+    test('a savings deposit in an account', () {
+      _refusedAfter(
+        (f) => rowsIn(f, 'categories').first['kind'] = 'savings',
+        BackupProblem.badValue,
+      );
+      final without = fullFile();
+      rowsIn(without, 'categories').first['kind'] = 'savings';
+      rowsIn(without, 'transactions').first['account_id'] = null;
+      expect(_parse(encode(without)), isA<BackupValid>());
     });
 
     test('percent allocations are 0 to 10000 basis points', () {

@@ -206,7 +206,7 @@ Rules:
 - No `BoxShadow` anywhere (a test checks it). Set `elevation: 0` and `surfaceTintColor: transparent` in the theme.
 - Never put a Level 1 card inside another Level 1 card. Go to Level 2 instead.
 - Nothing deeper than Level 2, with one exception: Home's Balance card (`AppCard`'s `prominent`), because it holds the screen's main figure.
-- Pressed state: overlay `accent` at 8% on top of the current surface. A selected chip, which is `primary` itself, uses `onPrimary` at 8% (`pressedOverlayOnPrimary`).
+- Pressed state: overlay `accent` at 8% on top of the current surface. A selected chip, which is `primary` itself, uses `onPrimary` at 8% (`pressedOverlayOnPrimary`). So does the Balance card, with the overlay drawn above the gradient, which would hide one below.
 
 **Borders.** Only these five, all drawn without changing any size:
 - Level 1 cards: 1 dp `outline`. `AppCard` adds it. Selected cards (pink fill), Level 2 cards, and the Balance card have none.
@@ -263,6 +263,8 @@ Rules:
 
 Starter registry (add more as needed): `wallet`, `piggyBank`, `bus`, `car`, `forkKnife`, `shoppingBag`, `heart`, `house`, `gift`, `gameController`, `firstAid`, `graduationCap`, `phone`, `coffee`, `airplane`, `dotsThree`. The keys live in `lib/domain/models/category_style_keys.dart` (`CategoryIconKeys`, pure Dart). `AppIcons.forCategoryKey` maps a key to its icon and falls back to `dotsThree` for unknown keys.
 
+Accounts have their own six icons: `wallet`, `money`, `bank`, `deviceMobile`, `creditCard`, `piggyBank` (`AccountIconKeys` in `lib/domain/models/account.dart`). `AppIcons.forAccountKey` falls back to `wallet`. They are always `accent`: accounts have no color of their own.
+
 `user` is the person icon in the profile circle, and `bell` is the notification button on Home. They are not category icons, so they are not in the registry.
 
 **The logo** is a soft pink pig with a dark plum outline, peeking over the word "Trakki" in `primary`. The pictures are finished files: do not redraw, recolor, or edit them.
@@ -278,7 +280,7 @@ Every reusable component lives in `lib/shared/widgets/`. This is the full list. 
 | Component | Purpose | Notes |
 |---|---|---|
 | `AppScaffold` | Page frame with consistent padding and app bar (built) | Background `surface0`. Optional `title` (headline style), FAB, and bottom navigation. Body always clears the status bar and system navigation bar. Side padding `lg`; pass `padding: EdgeInsets.zero` for frames that hold other screens. With a FAB, passes `addButtonClearance` down to the screens in its body; read it with `AppScaffold.contentBottomPadding(context)` (0 without a FAB, see section 4) |
-| `AppCard` | Level 1 container (built) | Radius `radiusMd`, padding `lg`, 1 dp `outline` border, no shadow. `level: AppSurfaceLevel.two` for a card nested inside another. Optional `onTap` with pressed overlay. `selected: true` fills it with `primaryContainer`. `prominent: true` gives it the gradient, for Home's Balance card only (section 5); it cannot be tapped or selected. Only the plain Level 1 card has the border |
+| `AppCard` | Level 1 container (built) | Radius `radiusMd`, padding `lg`, 1 dp `outline` border, no shadow. `level: AppSurfaceLevel.two` for a card nested inside another. Optional `onTap` with pressed overlay. `selected: true` fills it with `primaryContainer`. `prominent: true` gives it the gradient, for Home's Balance card only (section 5); it can be tapped but not selected. A tappable `prominent` card is announced as one button whose parts can still be read one by one. Only the plain Level 1 card has the border |
 | `ChoiceTile` | One option in a pick-one list (built) | Built on `AppCard`. Title, optional description and icon; both texts wrap and are never cut off. Selected: `primaryContainer` fill plus a filled check icon (never color alone), announced as selected. `leading` replaces the icon with another widget, and `descriptionSemanticsLabel` with other words for screen readers. `footer` adds a widget under the description, such as the split bar on the starting plans |
 | `CurrencyTile` | One currency in a pick-one list (built) | A `ChoiceTile` with the emoji flag (`headline`) on the left, the name, then "PHP · ₱" ("AED" alone when the symbol is the code). Announced as the name and code only. The phone's own emoji font draws the flag, so it looks a little different on each brand. Used by onboarding and the Currency sheet |
 | `KpiCard` | One headline number with a label (built) | Built on `AppCard`. Label (`bodySmall`, `textSecondary`, two lines, then ellipsis) over the amount through `MoneyText` (`headline`). Optional `valueColor` (`success` for Saved). One size only: Home's one big number is Balance. No trend in v1 |
@@ -299,10 +301,10 @@ Every reusable component lives in `lib/shared/widgets/`. This is the full list. 
 | `AppSwitchTile` | On/off setting with a label (built) | Label, optional helper text, Material 3 `Switch` (colors from the theme). The whole row toggles it, 48 dp minimum. Null `onChanged` disables it |
 | `DateField` | Date picker field (built) | Looks like an editable field (same fill, pencil icon) and shows the date as `DateFormatter.day` ("Nov 3, 2026"). Tapping opens the platform date picker (`surface1`, like other dialogs), limited by optional `firstDate` and `lastDate`. Reports a calendar day (`DateOnly`). Cannot be typed in, so it always shows `value`, even when a tap gives it focus |
 | `CalculatedField` | Read-only calculated value (built) | See section 6. Shows `Money` through `MoneyText`, `surface2` box, calculator icon, read-only semantics, optional helper text. `CalculatedField.text` shows a read-only value that is not money (such as a category's kind) in the same style |
-| `IconPicker` | Pick a category icon (built) | Grid of the 16 registry icons (section 7), each a 48 dp square. Selected: `primaryContainer` fill plus a filled check (never color alone). Each is announced by name ("Game controller") and selected state |
+| `IconPicker` | Pick a category or account icon (built) | Grid of the 16 category icons, or of the icons given in `icons` (accounts, section 7), each a 48 dp square. Selected: `primaryContainer` fill plus a filled check (never color alone). Each is announced by name ("Game controller") and selected state |
 | `ColorPicker` | Pick a category color (built) | The 8 category colors (section 2.5) as 48 dp circles. Selected: a `textPrimary` check on a `surface0` disc, readable on every swatch. Each is announced by name and selected state |
 | `MoneyText` | Formats and displays `Money` (built) | The only way to show money. Takes a text style token, optional color and formatter. Tabular figures, single line. An amount that does not fit shrinks, never cut off: six figures stay at 12 or more on a 320 dp phone with every currency, also at 2x text (a test checks it). `signed: true` puts "+" before positive amounts (negative ones always show "-"), so direction is in the text, not only the color |
-| `CategoryIcon` | A category's round icon (built) | Icon (`inline`) in its category color on a `surface2` circle (`xxl`). Takes the saved icon and color keys; unknown keys fall back. `CategoryIcon.custom` for a non-category icon (income). Used by `CategoryTile`, `TransactionTile`, and Home's "Where it went" |
+| `CategoryIcon` | A category's round icon (built) | Icon (`inline`) in its category color on a `surface2` circle (`xxl`). Takes the saved icon and color keys; unknown keys fall back. `CategoryIcon.custom` for a non-category icon (income, accounts). Used by `CategoryTile`, `TransactionTile`, Home's "Where it went", and the Accounts screen |
 | `ProfileAvatar` | The profile circle (built) | 40 dp (`circleButton`) `surface2` circle in a 48 dp touch target, with the name's first letter as a capital (`title`, `textPrimary`), or the `user` icon without a name. Large text shrinks to stay inside. Pressed overlay, announced as the button "Profile and settings". Opens Settings |
 | `SectionHeader` | Section title with optional action (built) | `title` style, marked as a heading for screen readers. The action is a text `AppButton` |
 | `CategoryTile` | Icon, name, allocated, actual, progress (built) | Used on budget screen and dashboard. Takes a `CategoryLine` and a formatter, does no math. Category icon in its category color on a `surface2` circle, name (2 lines), `StatusChip` with the section 11 text, `AppProgressBar`, then Allocated (Target for savings), Spent / Saved / Actual, and Left (To go for savings, never below zero). No allocation and nothing spent shows "Not set". An archived category also shows a neutral "Archived" `StatusChip` (no icon, no status color). Optional `onTap` |
@@ -331,14 +333,14 @@ Bottom navigation with four tabs, plus one add button.
 
 | Tab | Icon | Content |
 |---|---|---|
-| Home | `house` | Getting-started steps, Balance, "Where it went", and "Recent", for the current period |
+| Home | `house` | Getting-started steps, Balance (all accounts), then "Where it went" and "Recent" for the current period |
 | Budget | `wallet` | Income, allocations, and category tracking for the selected period |
 | Activity | `receipt` | Transaction list |
 | Insights | `chartBar` | This week's spending by day, then figures and charts for a range of periods |
 
 Settings is not a tab. The profile circle on Home opens it, and Back returns to Home. Home stays highlighted on Settings and on every screen under it, also when Budget opened that screen.
 
-- A floating **Add** button, a 56 dp (`addButtonSize`) `primary` circle with an `onPrimary` `plus`, opens the add-transaction bottom sheet. It shows on Home, Budget, and Activity themselves, not on Insights, and not on a screen opened from a tab (Settings, Profile, Notifications).
+- A floating **Add** button, a 56 dp (`addButtonSize`) `primary` circle with an `onPrimary` `plus`, opens the add-transaction bottom sheet. It shows on Home, Budget, and Activity themselves, not on Insights, and not on a screen opened from a tab (Settings, Profile, Notifications, Accounts).
 - While any sheet is open, its scrim covers the Add button and the tab bar, so neither can be tapped. Back, a tap on the scrim, or a swipe down closes only the sheet.
 - Use Material 3 `NavigationBar`, themed with `surface1`. There is no pill behind the active tab (the indicator is transparent): its icon is filled, and its icon and label are `accent`. The others are `textSecondary`. Its Material elevation stays 0, and a 1 dp `outline` line is painted over its top edge, so its height does not change (section 5).
 - The bar is `tabBarHeight` (64) tall instead of Material's default 80, set once in the theme. Labels always show. Flutter stops growing tab labels at 1.3x text size, so the tallest content is about 57 dp (32 for the transparent indicator around the icon, 4 gap, 21 label) and fits at every text size. If labels should ever grow past 1.3x, the bar must grow too: a 2x label needs at least 68 dp.
@@ -417,19 +419,19 @@ Settings is not a tab. The profile circle on Home opens it, and Back returns to 
 - In the background everything pauses, and it continues on return. Reduce motion: she stands still, with no confetti. Screen readers get only the headline and the button.
 - The layout ignores the keyboard, which may still be closing from step 5, so nothing moves.
 
-**Home** (`OverviewScreen` in the code). A greeting, the profile circle, and the bell in place of a title. Then the getting-started card, until its steps are done. Then the Balance card, with the only big number on the screen, then "Where it went", then "Recent". Everything is for the current period.
+**Home** (`OverviewScreen` in the code). A greeting, the profile circle, and the bell in place of a title. Then the getting-started card, until its steps are done. Then the Balance card, with the only big number on the screen, then "Where it went", then "Recent". Everything is for the current period, except the balance itself, which carries over.
 
 What is built:
 - Header (`HomeHeader`, rules in PRD 6.13): on the left today's date in `bodySmall`, `textSecondary` ("Saturday, December 26"), over the greeting with the name in `headline` ("Good evening, Ana!"), announced as a heading. When the greeting does not fit on one row at 20 sp, it takes the largest size that does, down to 17 sp (`AppTextStyles.greetingMinSize`); if 17 is still too wide, it wraps at 17. The phone's text size setting applies on top. `sectionGap` below it. On the right, after an `md` gap, a `ProfileAvatar` and then the notification bell (PRD 6.14): a `circled` `AppIconButton` with `bell`, a dot while there are notifications, announced as "Notifications, 2 warnings" ("Notifications" with none). It is not an app bar, which has one line of fixed height: the greeting may wrap between words, and the header scrolls with the page. When the longest word of the date, or of the greeting at 17 sp, does not fit beside the buttons (large text, a very long name), both move below the buttons at full width, so nothing is cut off. Only a name wider than the whole screen breaks inside a word. It also shows above the loading and error states.
 - Getting-started card (`GettingStartedCard`, an `AppCard`, rules in PRD 6.11): the heading "Getting started", "1 of 3 done" under it, then three `AppListTile`s: "Add your income", "Plan your budget", "Log your first expense". A done step has `checkCircle` in `success` and "Done", and cannot be tapped. A step left has `circle` in `textSecondary`, "To do", and `caretRight`, and the whole row opens it. Each row is one announcement ("Add your income, To do"). Titles wrap at large text. It loads with the rest of the screen, so it never flashes.
-- Balance card (`BalanceCard`, a `prominent` `AppCard`, rules in PRD 6.12), `sectionGap` above and below. Everything on it but the pill is `onPrimary`, and it is not tappable:
-  - The heading "Balance" (`title`), then the balance in `display`. Below zero it reads "-₱320.00" after a `warningOctagon` icon, announced as "Below zero".
-  - `BalancePill`: a white (`onPrimary`), `radiusFull` pill, at least 24 dp tall, with `label` text in `primary`: "▲ ₱1,200.00 vs November", "▼ ₱1,200.00 vs last period", or "Over by ₱320.00" below zero. The change is left out when the periods cannot be compared (PRD 6.12) or nothing changed; "Over by" always shows below zero. The triangles are announced as "Up" and "Down". It shrinks to fit.
+- Balance card (`BalanceCard`, a `prominent` `AppCard`, rules in PRD 6.12), `sectionGap` above and below. Everything on it but the pill is `onPrimary`. The whole card is one button, announced as "Accounts", that opens the Accounts screen. It has no edit button or arrow:
+  - The heading "Balance" (`title`), then the balance in `display`. Below zero it reads "-₱320.00" after a `warningOctagon` icon, announced as "Below zero". With no active account, "Add your accounts" (`headline`) takes its place, with no icon and no pill.
+  - `BalancePill`: a white (`onPrimary`), `radiusFull` pill, at least 24 dp tall, with `label` text in `primary`: "▲ ₱1,200.00 this period" or "▼ ₱1,200.00 this period". It is left out when nothing changed. The triangles are announced as "Up" and "Down". It shrinks to fit.
   - Under it, side by side: "Income" with `trendUp` and "Expenses" with `trendDown` (`inline` icon, `bodySmall` label), each over its amount (`title`), with a 1 dp `dividerOnPrimary` line between them. When either does not fit in half the card (large text), they stack, without the line. Each is one announcement ("Expenses, ₱1,760.00").
   - Amounts shrink to fit the card instead of being cut off. No explanatory text: with no income it shows ₱0.00.
 - "Where it went" (`WhereItWentCard`, a `ChartCard`): one row per category in `sortOrder`, archived ones last. Each has its `CategoryIcon`, the name (`bodyStrong`, two lines, then ellipsis), and the amount on the right (never more than half the row), over an `AppProgressBar` in the category color. An archived one has the neutral "Archived" `StatusChip` under its name. The bar is the category's share of all the category totals, savings included (`CategoryTotal.shareBasisPoints`). Each row is one announcement: name, amount, and percent. With no categories, the card is left out.
 - "Recent" (`RecentCard`, an `AppCard`, rules in PRD 6.8): a `SectionHeader` with the action "See all", then up to 3 `TransactionTile`s, as on Activity. A row opens the edit sheet. "See all" opens Activity on the current period, on top of Home, so Back returns. With no transactions in the period, the card is left out.
-- No period with data at all: only the greeting and the getting-started card, which is this screen's empty state. Loading and error states ("We couldn't load this screen. Your data is still on this phone." with "Try again").
+- No period with data at all: only the greeting and the getting-started card, which is this screen's empty state, plus the Balance card once there is an account. Loading and error states ("We couldn't load this screen. Your data is still on this phone." with "Try again").
 - The list ends with the Add button clearance; the Add button opens the transaction sheet.
 
 **Insights** (`InsightsScreen`, `/insights`). Title "Insights", no Add button. The week, then the range chips, the figures, and the chart cards stacked vertically.
@@ -461,6 +463,18 @@ What is built:
 - The plan over income comes first: a `warningOctagon` icon in `danger` beside Budget's banner text, "Your budget is ₱X over your income. Lower an allocation to fix it." (`bodySmall`).
 - A category: its `CategoryIcon`, name (2 lines), and the same `StatusChip` as on Budget ("92% used", "Over by ₱320.00"). An archived one also has the neutral "Archived" chip.
 - Empty: `EmptyState` with `bell` and only "Nothing needs your attention." Loading and error states ("We couldn't load your notifications. Your data is still on this phone." with "Try again").
+
+**Accounts** (`AccountsScreen`, `/overview/accounts`, inside the tab shell so the tab bar stays, with Home highlighted; back button in the app bar, no Add button). Opened by Home's Balance card. Rules in PRD 6.16.
+- Title "Accounts", then an `AppCard` with "Total" (`bodySmall`, `textSecondary`) over the total in `display`, a tonal "Add account" button, and the active accounts, oldest first. Each is an `AppCard` with an `AppListTile`: its icon in `accent` (`CategoryIcon.custom`), the name, and on the right its amount (never more than half the row). Tapping one opens the edit sheet.
+- An amount below zero, the total included, has a minus sign after a `warningOctagon` icon (`AccountAmount`).
+- Archived accounts sit in a collapsed "Archived" section ("2 archived"), shown only when there are any, with no amounts, because they are not in the total. Each has a "Restore" text button ("<name> restored").
+- No accounts: "No accounts yet" / "Add one to see your Balance.", with "Add account". With only archived ones, the same text takes the place of the total. Loading and error states ("We couldn't load your accounts. Your data is still on this phone." with "Try again").
+
+**Account sheet** (`AppSheetBody`, Save pinned in the footer).
+- Title "Add account" or "Edit account". "Name" (up to 30 characters), an `AmountField` "Amount", then "Icon" (`IconPicker` with the six account icons, `wallet` first).
+- Editing shows the amount now in the field, with the note "Changing the amount is not income or an expense." under it. For an account below zero, a `CalculatedField` "Amount now" shows it and the field is an empty "New amount", because a typed amount is never below zero. An amount left alone is not saved.
+- Save stays disabled until every field is valid. Errors: "Enter a name.", "Keep the name to 30 characters or fewer.", "Enter an amount of 0 or more.". Snackbars "Account added" or "Saved changes"; a failed save shows a banner and changes nothing.
+- Edit mode adds a text button Archive. It asks inside the sheet ("Archive GCash? Its ₱350.00 leaves your Balance. Restoring brings it back.", without the money part at zero, with Keep it / Archive), then closes with "Archived".
 
 **Budget.** `MonthSwitcher` on top. A card with income sources (editable workdays, calculated income). A card with allocations (percent or fixed, calculated amount beside each). An "Unallocated" row, visible whenever the period has income or an allocated amount (exact rule below), with an "Add to savings" toggle. A list of `CategoryTile`s with progress. Over-allocation shows a `WarningBanner` at the top.
 
@@ -494,8 +508,9 @@ What is built so far:
 
 **Add transaction sheet.** Opened by the Add button on Home, Budget, and Activity, by "Log your first expense" on Home, or by tapping a transaction (edit mode).
 - It opens at its full height with its final title: no spinner first, and no jump.
-- Order: a large `AmountField` ("Amount"), then `AppSegmentedControl` Expense / Income, then the category as `AppChoiceChip`s with each category's icon (expenses only), then `DateField` "Date" (default today, no later than today, as early as the oldest period that can be opened), then "Note (optional)" (up to 200 characters, three lines).
+- Order: a large `AmountField` ("Amount"), then `AppSegmentedControl` Expense / Income, then the category as `AppChoiceChip`s with each category's icon (expenses only), then the account as `AppChoiceChip`s with each account's icon, labelled "Paid from" for an expense and "Goes to" for income, then `DateField` "Date" (default today, no later than today, as early as the oldest period that can be opened), then "Note (optional)" (up to 200 characters, three lines).
 - Category choices: active categories in `sortOrder`, without rate × quantity ones. When editing, the transaction's own category stays offered even if it was archived since. With nothing to choose: `EmptyState` "No categories to spend from yet. Add one in Settings." Income still works.
+- Account choices (rules in PRD 6.6): active accounts, oldest first, then "None". A new transaction starts on the last account used. When editing, the transaction's own account stays offered even if it was archived since. The field is hidden for a savings deposit, and when there is no account to choose.
 - Title: "Add expense", "Add income", or "Add to savings" when a Savings category is picked. In edit mode: "Edit expense", "Edit income", "Edit savings deposit".
 - Save is pinned at the bottom (`AppSheetBody` footer) and stays disabled until the transaction is valid. Field errors: "Enter an amount greater than 0.", "Choose a category.", "Pick today or an earlier day.", "Keep the note to 200 characters or fewer.". Saving closes the sheet with the snackbar "Added" or "Saved changes". If it fails, a banner says nothing was changed.
 - Edit mode adds a text button Delete. It asks inside the sheet ("Delete this transaction? This can't be undone." with Keep it / Delete), then removes it (a soft delete), closes, and shows "Deleted".
@@ -514,7 +529,7 @@ What is built so far:
 - Loading and error states.
 
 **Restore sheet** (`features/backup/presentation/widgets/restore_preview_sheet.dart`, `AppSheetBody`, buttons pinned in the footer). Opened from Settings only.
-- Title "Restore backup", then "Made on Nov 20, 2026" (`DateFormatter.day`, local day), then `CalculatedField.text`s "Transactions", "Categories", and "Income sources" with the counts in the file.
+- Title "Restore backup", then "Made on Nov 20, 2026" (`DateFormatter.day`, local day), then `CalculatedField.text`s "Transactions", "Categories", "Income sources", and "Accounts" with the counts in the file.
 - A danger `WarningBanner`: "Restoring replaces everything on this phone. This cannot be undone. Back up first if you want to keep what is here."
 - The "not encrypted" line, and a tonal "Back up current data first" button above the primary "Replace all data". Backing up first keeps the sheet open and confirms inside it with a `checkCircle` (`success`) and "Backup file ready", not a snackbar, which would be hidden behind the sheet. Opening the sheet hides any snackbar for the same reason.
 - "Replace all data" shows its loading state, and both buttons are disabled while anything is working. On success the sheet closes, the snackbar says "Backup restored", and Budget, Activity, and Home go back to today's period. On failure a danger banner in the sheet says "We couldn't restore that backup, so nothing was changed. Please try again."
@@ -597,7 +612,7 @@ As built (`lib/shared/widgets/charts/`):
 
 - Short and friendly. Talk to the user as "you".
 - No jargon ("allocation" is fine inside budget screens, but explain it once during onboarding).
-- Empty states say what to do next. Example: "Nothing logged yet" / "Tap + to add an expense or income." The title says what is missing and the line says what to do, never the same thing twice. Do not say "your first one" on a screen that shows one period: it is wrong in every later month. There are two exceptions. Notifications: empty is good news there and nothing has to be done, so it is one short line. Home's Balance card: with no income it shows only its numbers, with no message.
+- Empty states say what to do next. Example: "Nothing logged yet" / "Tap + to add an expense or income." The title says what is missing and the line says what to do, never the same thing twice. Do not say "your first one" on a screen that shows one period: it is wrong in every later month. There are two exceptions. Notifications: empty is good news there and nothing has to be done, so it is one short line. Home's Balance card: with no account it says only "Add your accounts", in place of the amount.
 - Piggy puns are allowed in empty states and onboarding only, not in errors or warnings.
 
 ## 15. Accessibility checklist

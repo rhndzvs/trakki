@@ -5,6 +5,7 @@ import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/money/money.dart';
 import '../../../../data/providers.dart';
+import '../../../../domain/models/account.dart';
 import '../../../../domain/models/category.dart';
 import '../../../../domain/models/transaction.dart';
 import '../../../../domain/usecases/transaction_actions.dart';
@@ -48,6 +49,12 @@ class TransactionSheet extends ConsumerStatefulWidget {
     }
   }
 
+  static const String paidFromLabel = 'Paid from';
+  static const String goesToLabel = 'Goes to';
+
+  /// The last account choice: the transaction moves no account.
+  static const String noAccountLabel = 'None';
+
   static const String noCategoriesMessage =
       'No categories to spend from yet. Add one in Settings.';
 
@@ -60,6 +67,10 @@ class TransactionSheet extends ConsumerStatefulWidget {
     TransactionValidationError.categoryNotFound ||
     TransactionValidationError.rateQuantityCategory ||
     TransactionValidationError.archivedCategory => 'Choose another category.',
+    TransactionValidationError.accountNotFound ||
+    TransactionValidationError.archivedAccount => 'Choose another account.',
+    TransactionValidationError.savingsHasAccount =>
+      'Savings has no account.',
     TransactionValidationError.futureDate => 'Pick today or an earlier day.',
     TransactionValidationError.noteTooLong =>
       'Keep the note to ${TransactionValidator.maxNoteLength} '
@@ -75,6 +86,10 @@ class _TransactionSheetState extends ConsumerState<TransactionSheet> {
   late Money? _amount = widget.existing?.amount;
   late String? _categoryId = widget.existing?.categoryId;
 
+  /// The account the user tapped, with a null id for "None". Null until they
+  /// tap one.
+  ({String? id})? _pickedAccount;
+
   /// Null means today.
   late DateTime? _date = widget.existing?.occurredOn;
   late String _note = widget.existing?.note ?? '';
@@ -86,6 +101,24 @@ class _TransactionSheetState extends ConsumerState<TransactionSheet> {
   bool get _editing => widget.existing != null;
   bool get _isIncome => _type == TransactionType.income;
 
+  /// A savings deposit stays in the user's Balance, so it has no account.
+  bool _isSavings(TransactionFormData data) =>
+      !_isIncome &&
+      data.categoryById(_categoryId)?.kind == CategoryKind.savings;
+
+  /// What the user picked, else the edited transaction's own account (or
+  /// none), else the last one used.
+  String? _accountId(TransactionFormData data) {
+    if (_isSavings(data)) {
+      return null;
+    }
+    final picked = _pickedAccount;
+    if (picked != null) {
+      return picked.id;
+    }
+    return _editing ? widget.existing!.accountId : data.lastUsedAccountId;
+  }
+
   TransactionDraft? _draft(TransactionFormData data) {
     final amount = _amount;
     if (amount == null) {
@@ -96,6 +129,7 @@ class _TransactionSheetState extends ConsumerState<TransactionSheet> {
       amount: amount,
       occurredOn: _date ?? data.today,
       categoryId: _isIncome ? null : _categoryId,
+      accountId: _accountId(data),
       note: _note,
     );
   }
@@ -108,8 +142,10 @@ class _TransactionSheetState extends ConsumerState<TransactionSheet> {
     return TransactionActions.check(
       draft,
       category: data.categoryById(draft.categoryId),
+      account: data.accountById(draft.accountId),
       today: data.today,
       keepCategoryId: widget.existing?.categoryId,
+      keepAccountId: widget.existing?.accountId,
     );
   }
 
@@ -118,8 +154,7 @@ class _TransactionSheetState extends ConsumerState<TransactionSheet> {
     if (_isIncome) {
       return '$verb income';
     }
-    final kind = data.categoryById(_categoryId)?.kind;
-    if (kind == CategoryKind.savings) {
+    if (_isSavings(data)) {
       return _editing ? 'Edit savings deposit' : 'Add to savings';
     }
     return '$verb expense';
@@ -188,6 +223,7 @@ class _TransactionSheetState extends ConsumerState<TransactionSheet> {
   }
 
   Widget _form(TransactionFormData data, TransactionValidationError? error) {
+    final accounts = data.accountChoices(keep: widget.existing?.accountId);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -219,6 +255,17 @@ class _TransactionSheetState extends ConsumerState<TransactionSheet> {
             choices: data.choices(keep: widget.existing?.categoryId),
             selectedId: _categoryId,
             onSelected: (id) => setState(() => _categoryId = id),
+          ),
+        ],
+        if (accounts.isNotEmpty && !_isSavings(data)) ...[
+          const SizedBox(height: AppSpacing.lg),
+          _AccountPicker(
+            label: _isIncome
+                ? TransactionSheet.goesToLabel
+                : TransactionSheet.paidFromLabel,
+            choices: accounts,
+            selectedId: _accountId(data),
+            onSelected: (id) => setState(() => _pickedAccount = (id: id)),
           ),
         ],
         const SizedBox(height: AppSpacing.lg),
@@ -320,6 +367,50 @@ class _TransactionSheetState extends ConsumerState<TransactionSheet> {
       ],
     );
   }
+}
+
+/// The account chips, with "None" last.
+class _AccountPicker extends StatelessWidget {
+  const _AccountPicker({
+    required this.label,
+    required this.choices,
+    required this.selectedId,
+    required this.onSelected,
+  });
+
+  final String label;
+  final List<Account> choices;
+  final String? selectedId;
+  final ValueChanged<String?> onSelected;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text(label, style: context.textStyles.label),
+      const SizedBox(height: AppSpacing.xs),
+      Wrap(
+        spacing: AppSpacing.sm,
+        runSpacing: AppSpacing.sm,
+        children: [
+          for (final account in choices)
+            AppChoiceChip(
+              label: account.name,
+              selected: account.id == selectedId,
+              icon: AppIcons.forAccountKey(account.iconKey),
+              iconColor: context.colors.accent,
+              onSelected: () => onSelected(account.id),
+            ),
+          AppChoiceChip(
+            label: TransactionSheet.noAccountLabel,
+            selected: selectedId == null,
+            onSelected: () => onSelected(null),
+          ),
+        ],
+      ),
+    ],
+  );
 }
 
 /// The category chips for an expense, or a message when there are none.

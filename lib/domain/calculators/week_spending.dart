@@ -46,8 +46,7 @@ class WeekSpending {
       if (t.type == TransactionType.expense &&
           spendingIds.contains(t.categoryId) &&
           !t.occurredOn.isAfter(today)) {
-        byDate[t.occurredOn] =
-            (byDate[t.occurredOn] ?? Money.zero) + t.amount;
+        byDate[t.occurredOn] = (byDate[t.occurredOn] ?? Money.zero) + t.amount;
       }
     }
 

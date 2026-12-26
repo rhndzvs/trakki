@@ -118,6 +118,29 @@ class BackupExporter implements BackupReader {
             unitRateMinor: r.unitRateMinor,
           ),
       ],
+      accounts: [
+        for (final r in await _live(_db.accountsTable))
+          BackupAccount(
+            id: r.id,
+            createdAt: r.createdAt,
+            updatedAt: r.updatedAt,
+            name: r.name,
+            iconKey: r.iconKey,
+            openingAmountMinor: r.openingAmountMinor,
+            archived: r.archived,
+          ),
+      ],
+      accountCorrections: [
+        for (final r in await _live(_db.accountCorrectionsTable))
+          BackupAccountCorrection(
+            id: r.id,
+            createdAt: r.createdAt,
+            updatedAt: r.updatedAt,
+            accountId: r.accountId,
+            amountMinor: r.amountMinor,
+            occurredOn: r.occurredOn,
+          ),
+      ],
       transactions: [
         for (final r in await _live(_db.transactionsTable))
           BackupTransaction(
@@ -129,6 +152,7 @@ class BackupExporter implements BackupReader {
             occurredOn: r.occurredOn,
             categoryId: r.categoryId,
             incomeSourceId: r.incomeSourceId,
+            accountId: r.accountId,
             note: r.note,
           ),
       ],

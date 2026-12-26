@@ -142,6 +142,8 @@ class _RestorePreviewSheetState extends ConsumerState<RestorePreviewSheet> {
             label: 'Income sources',
             text: '${preview.incomeSources}',
           ),
+          const SizedBox(height: AppSpacing.md),
+          CalculatedField.text(label: 'Accounts', text: '${preview.accounts}'),
           const SizedBox(height: AppSpacing.lg),
           const WarningBanner(message: BackupMessages.replaceWarning),
           const SizedBox(height: AppSpacing.md),
