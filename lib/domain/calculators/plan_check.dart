@@ -44,8 +44,7 @@ class PlanCheck {
 /// A change is allowed when the resulting plan is not over-allocated. If
 /// the plan is already over (for example because income dropped), a change
 /// that makes the excess smaller is also allowed, so the user can fix it
-/// step by step. A change that changes nothing is always allowed, so
-/// saving only a quantity (onsite days) is never blocked.
+/// step by step. Saving the value it already has is always allowed.
 abstract final class PlanChecker {
   static PlanCheck check({
     required String periodKey,
@@ -66,7 +65,6 @@ abstract final class PlanChecker {
       categoryId: categoryId,
       mode: mode,
       value: value,
-      units: current?.units,
     );
     final after = [
       for (final a in allocations)

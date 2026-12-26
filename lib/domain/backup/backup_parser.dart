@@ -90,16 +90,18 @@ abstract final class BackupParser {
   static final RegExp _periodKey = RegExp(r'^\d{4}-(0[1-9]|1[0-2])$');
 
   /// [currentSchemaVersion] is the app's database schema version. The step
-  /// maps default to [BackupUpgrades]; tests pass their own.
+  /// maps default to [BackupUpgrades]; tests pass their own. [today] is the
+  /// phone's day (`DateOnly.today`), for the steps that date something.
   static BackupParseResult parse(
     String text, {
     required int currentSchemaVersion,
+    required DateTime today,
     Map<int, BackupUpgradeStep> schemaSteps = BackupUpgrades.schemaSteps,
     Map<int, BackupUpgradeStep> formatSteps = BackupUpgrades.formatSteps,
   }) {
     try {
       return BackupValid(
-        _parse(text, currentSchemaVersion, schemaSteps, formatSteps),
+        _parse(text, currentSchemaVersion, today, schemaSteps, formatSteps),
       );
     } on _Invalid catch (e) {
       return BackupInvalid(e.problem, e.detail);
@@ -125,6 +127,7 @@ abstract final class BackupParser {
   static BackupDocument _parse(
     String text,
     int currentSchemaVersion,
+    DateTime today,
     Map<int, BackupUpgradeStep> schemaSteps,
     Map<int, BackupUpgradeStep> formatSteps,
   ) {
@@ -149,12 +152,14 @@ abstract final class BackupParser {
       raw,
       field: 'formatVersion',
       current: BackupFormat.formatVersion,
+      today: today,
       steps: formatSteps,
     );
     raw = _upgrade(
       raw,
       field: 'schemaVersion',
       current: currentSchemaVersion,
+      today: today,
       steps: schemaSteps,
     );
 
@@ -299,6 +304,7 @@ abstract final class BackupParser {
     JsonMap raw, {
     required String field,
     required int current,
+    required DateTime today,
     required Map<int, BackupUpgradeStep> steps,
   }) {
     final version = raw[field];
@@ -317,7 +323,7 @@ abstract final class BackupParser {
       if (step == null) {
         throw _Invalid(BackupProblem.unknownVersion, '$field $v: no step');
       }
-      upgraded = step(upgraded);
+      upgraded = step(upgraded, today);
     }
     return upgraded;
   }
@@ -406,32 +412,19 @@ abstract final class BackupParser {
     units: r.units('units'),
   );
 
-  static BackupCategory _category(_Row r) {
-    final label = r.optStr('unit_label');
-    if (label != null &&
-        label.trim().length > CategoryValidator.maxUnitLabelLength) {
-      r.fail('unit_label', 'too long');
-    }
-    final rate = r.optInt('unit_rate_minor');
-    if (rate != null && rate < 0) {
-      r.fail('unit_rate_minor', 'negative');
-    }
-    return BackupCategory(
-      id: r.id(),
-      createdAt: r.timestamp('created_at'),
-      updatedAt: r.timestamp('updated_at'),
-      name: r.name('name', maxLength: CategoryValidator.maxNameLength),
-      kind: r.oneOf('kind', BackupValues.categoryKinds),
-      // Unknown icon and color keys are kept: screens fall back to a
-      // default, and a newer app may have added keys this one lacks.
-      iconKey: r.str('icon_key'),
-      colorKey: r.str('color_key'),
-      sortOrder: r.integer('sort_order'),
-      archived: r.boolean('archived'),
-      unitRateMinor: rate,
-      unitLabel: label,
-    );
-  }
+  static BackupCategory _category(_Row r) => BackupCategory(
+    id: r.id(),
+    createdAt: r.timestamp('created_at'),
+    updatedAt: r.timestamp('updated_at'),
+    name: r.name('name', maxLength: CategoryValidator.maxNameLength),
+    kind: r.oneOf('kind', BackupValues.categoryKinds),
+    // Unknown icon and color keys are kept: screens fall back to a
+    // default, and a newer app may have added keys this one lacks.
+    iconKey: r.str('icon_key'),
+    colorKey: r.str('color_key'),
+    sortOrder: r.integer('sort_order'),
+    archived: r.boolean('archived'),
+  );
 
   static BackupPeriodBudget _periodBudget(_Row r) => BackupPeriodBudget(
     id: r.id(),
@@ -453,10 +446,6 @@ abstract final class BackupParser {
     if (error != null) {
       r.fail('value', error.name);
     }
-    final rate = r.optInt('unit_rate_minor');
-    if (rate != null && rate < 0) {
-      r.fail('unit_rate_minor', 'negative');
-    }
     return BackupAllocation(
       id: r.id(),
       createdAt: r.timestamp('created_at'),
@@ -465,8 +454,6 @@ abstract final class BackupParser {
       categoryId: r.str('category_id'),
       mode: mode,
       value: value,
-      units: r.units('units'),
-      unitRateMinor: rate,
     );
   }
 

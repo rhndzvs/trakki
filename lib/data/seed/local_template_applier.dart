@@ -28,16 +28,12 @@ class LocalTemplateApplier implements TemplateApplier {
             kind: item.kind,
             iconKey: item.iconKey,
             colorKey: item.colorKey,
-            unitRate: item.unitRate,
-            unitLabel: item.unitLabel,
           );
           await _allocations.set(
             periodKey: firstPeriodKey,
             categoryId: category.id,
             mode: item.allocationMode,
             value: item.allocationValue,
-            // The first period's price, for rate × quantity categories.
-            unitRate: item.unitRate,
           );
         }
       });

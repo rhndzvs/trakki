@@ -25,7 +25,7 @@ class GettingStarted {
 
     // A percent counts even while income is zero: with no income yet, a
     // percent is the only plan that is not over budget. A value of zero is
-    // not a plan (saving only a unit rate creates a fixed zero).
+    // not a plan.
     final categoryIds = {for (final c in categories) c.id};
     final planned = allocations.any(
       (a) => a.value > 0 && categoryIds.contains(a.categoryId),

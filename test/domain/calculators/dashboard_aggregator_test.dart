@@ -19,27 +19,17 @@ const startDay = 3;
 final DateTime today = day(2026, 11, 20);
 const currentKey = '2026-11';
 
-final commute = category(
-  'Commute',
-  kind: CategoryKind.rateQuantity,
-  unitRate: const Money(22000),
-);
+final commute = category('Commute');
 final savings = category('Savings', kind: CategoryKind.savings, sortOrder: 1);
 final wants = category('Wants', sortOrder: 2);
 final family = category('Family', sortOrder: 3);
 final intern = [commute, savings, wants, family];
 final job = perDaySource('Internship', 70000);
 
-/// The PRD 6.5 plan for [key]: commute fixed ₱1,760 with 8 onsite days at
-/// ₱220, savings 30%, wants 20%, family 30%.
+/// The PRD 6.5 plan for [key]: commute fixed ₱1,760, savings 30%, wants 20%,
+/// family 30%.
 List<Allocation> internPlan(String key) => [
-  fixed(
-    'Commute',
-    176000,
-    periodKey: key,
-    units: 8,
-    unitRate: const Money(22000),
-  ),
+  fixed('Commute', 176000, periodKey: key),
   percent('Savings', 3000, periodKey: key),
   percent('Wants', 2000, periodKey: key),
   percent('Family', 3000, periodKey: key),
@@ -90,13 +80,14 @@ void main() {
     final incomes = [workdays(currentKey)];
     final deposit = expense('Savings', 420000, day(2026, 11, 10));
     final lunch = expense('Wants', 50000, day(2026, 11, 12));
+    final rides = expense('Commute', 176000, day(2026, 11, 5));
 
     test('matches the period summary exactly', () {
       final results = build(
         [currentKey],
         allocations: allocations,
         incomes: incomes,
-        transactions: [deposit, lunch],
+        transactions: [deposit, lunch, rides],
       );
       final s = summarize(results);
       final direct = PeriodSummaryCalculator.calculate(
@@ -106,13 +97,13 @@ void main() {
           all: intern,
           periodKey: currentKey,
           allocations: allocations,
-          transactions: [deposit, lunch],
+          transactions: [deposit, lunch, rides],
         ),
         allocations: allocations,
         sources: [job],
         periodIncomes: incomes,
         periodBudget: null,
-        transactions: [deposit, lunch],
+        transactions: [deposit, lunch, rides],
       );
 
       expect(s.totalIncome, const Money(1400000));
@@ -123,11 +114,11 @@ void main() {
         expect(budgetOf(s, line.category.id), line.target ?? line.allocated);
       }
       expect(budgetOf(s, 'Commute'), const Money(176000));
-      expect(actualOf(s, 'Commute'), const Money(176000)); // 8 × ₱220
+      expect(actualOf(s, 'Commute'), const Money(176000));
       expect(budgetOf(s, 'Savings'), const Money(524000)); // with leftover
       expect(budgetOf(s, 'Wants'), const Money(280000));
       expect(budgetOf(s, 'Family'), const Money(420000));
-      // Savings is never spent; commute counts through rate × units.
+      // Savings is never spent.
       expect(s.totalSaved, const Money(420000));
       expect(s.totalSpent, const Money(176000 + 50000));
       expect(s.incomeSeries, [const Money(1400000)]);
@@ -305,13 +296,14 @@ void main() {
       for (final t in s.categoryTotals) t.category.id: t.shareBasisPoints,
     };
 
-    test('savings and commute count, in one period', () {
+    test('savings counts, in one period', () {
       final s = summarize(
         build(
           [currentKey],
-          allocations: internPlan(currentKey), // commute costs ₱1,760
+          allocations: internPlan(currentKey),
           incomes: [workdays(currentKey)],
           transactions: [
+            expense('Commute', 176000, day(2026, 11, 5)),
             expense('Savings', 88000, day(2026, 11, 10)),
             expense('Wants', 88000, day(2026, 11, 12)),
           ],

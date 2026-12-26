@@ -46,8 +46,6 @@ JsonMap categoryRow({
   'kind': kind,
   'icon_key': 'shoppingBag',
   'color_key': 'lilac',
-  'unit_rate_minor': null,
-  'unit_label': null,
   'sort_order': 0,
   'archived': false,
 };
@@ -64,8 +62,6 @@ JsonMap allocationRow({String id = 'al-1', String categoryId = 'cat-1'}) => {
   'category_id': categoryId,
   'mode': 'percent',
   'value': 2000,
-  'units': null,
-  'unit_rate_minor': null,
 };
 
 JsonMap accountRow({String id = 'ac-1'}) => {
@@ -116,7 +112,7 @@ JsonMap transferRow({String id = 'tr-1'}) => {
 JsonMap _file(Map<String, List<JsonMap>> tables) => {
   'format': 'trakki-backup',
   'formatVersion': 1,
-  'schemaVersion': 5,
+  'schemaVersion': 6,
   'appVersion': '1.0.0+1',
   'exportedAt': '2026-11-20T12:00:00.000Z',
   'tables': tables,

@@ -2102,7 +2102,7 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
   final DateTime? deletedAt;
   final String name;
 
-  /// `spending`, `savings`, or `rate_quantity`.
+  /// `spending` or `savings`.
   final String kind;
 
   /// Key into the icon registry. Never an icon code point.
@@ -2111,10 +2111,11 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
   /// Key into the category color palette.
   final String colorKey;
 
-  /// Only for `rate_quantity`, for example 22000 for 220.00. Centavos.
+  /// Unused since schema 6, like [unitLabel]: the default price per unit of
+  /// the old `rate_quantity` kind. Never read or write either one.
   final int? unitRateMinor;
 
-  /// For example "onsite day".
+  /// Unused since schema 6: the old unit name.
   final String? unitLabel;
   final int sortOrder;
   final bool archived;
@@ -3227,12 +3228,12 @@ class AllocationRow extends DataClass implements Insertable<AllocationRow> {
   /// Basis points if `percent`, centavos if `fixed`.
   final int value;
 
-  /// Quantity for `rate_quantity` categories, for example onsite days.
+  /// Unused since schema 6, like [unitRateMinor]: the quantity of the old
+  /// `rate_quantity` categories. Kept so the conversion to expenses can
+  /// still be checked. Never read or write either one.
   final int? units;
 
-  /// This period's price per unit, for `rate_quantity` categories only (for
-  /// example 22000 for ₱220 per onsite day). A snapshot: changing the
-  /// category's default rate never touches it, so past costs stay put.
+  /// Unused since schema 6: the old price per unit.
   final int? unitRateMinor;
   const AllocationRow({
     required this.id,

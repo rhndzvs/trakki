@@ -24,7 +24,8 @@ void main() {
 
   setUp(() => file = copyOfFixture(4));
 
-  Rows withoutTransfers(Rows rows) => {...rows, BackupTables.transfers: []};
+  Rows upgraded(Rows rows) =>
+      withCostsAsExpenses({...rows, BackupTables.transfers: []});
 
   Future<AccountBalances> balances(ProviderContainer c) async {
     final accounts = c.read(accountRepositoryProvider);
@@ -67,14 +68,14 @@ void main() {
       expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);
     });
 
-    expect(await readFile(file, version: current), withoutTransfers(before));
+    expect(await readFile(file, version: current), upgraded(before));
   });
 
   test('every number and every account is what the old app showed', () async {
     await session(file, (_, c) async {
       expect(
         await screenNumbers(c, migrationClock.call),
-        fixtureText(4, 'screen_numbers_v4.txt'),
+        withMoreTransactions(fixtureText(4, 'screen_numbers_v4.txt')),
       );
       final b = await balances(c);
       expect(amounts(b), held);
@@ -106,7 +107,7 @@ void main() {
       expect(b.change, change);
       expect(
         await screenNumbers(c, migrationClock.call),
-        fixtureText(4, 'screen_numbers_v4.txt'),
+        withMoreTransactions(fixtureText(4, 'screen_numbers_v4.txt')),
       );
     });
   });
@@ -127,7 +128,7 @@ void main() {
     expect(await readFile(file, version: 4), before);
 
     await session(file, (db, _) => db.customSelect('SELECT 1').get());
-    expect(await readFile(file, version: current), withoutTransfers(before));
+    expect(await readFile(file, version: current), upgraded(before));
   });
 
   test('an app older than the file refuses it and changes nothing', () async {
@@ -160,11 +161,14 @@ void main() {
     final v4 = (jsonDecode(text) as JsonMap)['tables']! as JsonMap;
     final restored = await c.read(backupReaderProvider).readAll();
     expect(restored.schemaVersion, current);
-    expect(restored.toJson()['tables'], {...v4, 'transfers': <Object?>[]});
+    expect(
+      restored.toJson()['tables'],
+      withCostsAsExpensesJson({...v4, 'transfers': <Object?>[]}),
+    );
     expect(amounts(await balances(c)), held);
     expect(
       await screenNumbers(c, migrationClock.call),
-      fixtureText(4, 'screen_numbers_v4.txt'),
+      withMoreTransactions(fixtureText(4, 'screen_numbers_v4.txt')),
     );
   });
 }

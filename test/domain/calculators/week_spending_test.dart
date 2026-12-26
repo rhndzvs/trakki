@@ -11,11 +11,6 @@ void main() {
     category('wants'),
     category('old', archived: true),
     category('savings', kind: CategoryKind.savings),
-    category(
-      'commute',
-      kind: CategoryKind.rateQuantity,
-      unitRate: const Money(22000),
-    ),
   ];
 
   WeekSpending week(List<Transaction> transactions, DateTime today) =>
@@ -35,12 +30,14 @@ void main() {
       expect(w.start, day(2026, 12, 20));
       expect(w.end, day(2026, 12, 26));
       expect(w.days, hasLength(7));
-      expect([
-        for (final d in w.days) d.isToday,
-      ], [for (var j = 0; j < 7; j++) j == i]);
-      expect([
-        for (final d in w.days) d.isFuture,
-      ], [for (var j = 0; j < 7; j++) j > i]);
+      expect(
+        [for (final d in w.days) d.isToday],
+        [for (var j = 0; j < 7; j++) j == i],
+      );
+      expect(
+        [for (final d in w.days) d.isFuture],
+        [for (var j = 0; j < 7; j++) j > i],
+      );
     }
   });
 
@@ -64,12 +61,11 @@ void main() {
     expect(w.total, const Money(1300));
   });
 
-  test('leaves out income, savings, and rate × quantity', () {
+  test('leaves out income and savings', () {
     final on = day(2026, 12, 22);
     final w = week([
       income(5000, on),
       expense('savings', 5000, on),
-      expense('commute', 5000, on),
       expense('unknown', 5000, on),
     ], day(2026, 12, 23));
     expect(w.total, Money.zero);

@@ -10,11 +10,6 @@ import '../calculators/test_fixtures.dart';
 void main() {
   final today = day(2026, 11, 20);
   final wants = category('wants');
-  final commute = category(
-    'commute',
-    kind: CategoryKind.rateQuantity,
-    unitRate: const Money(22000),
-  );
   final oldOne = category('old', archived: true);
 
   TransactionValidationError? expenseIn(
@@ -37,10 +32,6 @@ void main() {
 
   test('a normal expense is valid', () {
     expect(expenseIn(wants), isNull);
-  });
-
-  test('an expense cannot use a rate × quantity category', () {
-    expect(expenseIn(commute), TransactionValidationError.rateQuantityCategory);
   });
 
   test('archived categories cannot be chosen, but an edit may keep one', () {

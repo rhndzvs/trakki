@@ -125,7 +125,7 @@ void main() {
         'Family Support',
       ]);
       expect(cats.map((c) => c.kind), [
-        CategoryKind.rateQuantity,
+        CategoryKind.spending,
         CategoryKind.savings,
         CategoryKind.spending,
         CategoryKind.spending,
@@ -137,23 +137,14 @@ void main() {
         'shoppingBag',
         'heart',
       ]);
-
-      final commute = cats.first;
-      expect(commute.unitRate, const Money(22000));
-      expect(commute.unitLabel, 'onsite day');
-      expect(cats.skip(1).every((c) => c.unitRate == null), isTrue);
     });
 
     test('creates the allocations for the first period only', () async {
       final commute = await allocationFor('Commute', '2026-11');
       expect(commute.mode, AllocationMode.fixed);
       expect(commute.fixedAmount, const Money(176000));
-      expect(commute.units, isNull);
-      // The first period's own commute rate (₱220 per onsite day).
-      expect(commute.unitRate, const Money(22000));
 
       expect((await allocationFor('Savings', '2026-11')).basisPoints, 3000);
-      expect((await allocationFor('Savings', '2026-11')).unitRate, isNull);
       expect((await allocationFor('Wants', '2026-11')).basisPoints, 2000);
       expect(
         (await allocationFor('Family Support', '2026-11')).basisPoints,
@@ -191,8 +182,6 @@ void main() {
       final allocated = list.map(amountOf).fold(Money.zero, (a, b) => a + b);
       expect(allocated, const Money(1296000));
       expect(income - allocated, const Money(104000));
-      // Commute actual at 8 onsite days equals its allocation.
-      expect(const Money(22000).times(8), const Money(176000));
     });
   });
 

@@ -12,22 +12,24 @@ import 'package:trakki/domain/models/transaction.dart';
 
 import 'test_fixtures.dart';
 
-final commute = category('Commute', kind: CategoryKind.rateQuantity);
+final commute = category('Commute');
 final savings = category('Savings', kind: CategoryKind.savings, sortOrder: 1);
 final wants = category('Wants', sortOrder: 2);
 final family = category('Family', sortOrder: 3);
 final intern = [commute, savings, wants, family];
 
-/// The PRD 6.5 plan, with 8 onsite days at ₱220.
+/// The PRD 6.5 plan.
 final internPlan = [
-  fixed('Commute', 176000, units: 8, unitRate: const Money(22000)),
+  fixed('Commute', 176000),
   percent('Savings', 3000),
   percent('Wants', 2000),
   percent('Family', 3000),
 ];
 
-/// November through the same path as Home and Budget, with ₱700 × [units].
+/// November through the same path as Home and Budget, with ₱700 × [units] and
+/// [commuteCost] logged in Commute.
 PeriodResult resultOf({
+  int commuteCost = 176000,
   List<Category>? categories,
   List<Allocation>? allocations,
   List<Transaction> transactions = const [],
@@ -40,7 +42,10 @@ PeriodResult resultOf({
   allocations: allocations ?? internPlan,
   periodIncomes: [incomeRow('Job', amountMinor: 70000, units: units)],
   periodBudgets: const [],
-  transactions: transactions,
+  transactions: [
+    if (commuteCost > 0) spend('Commute', commuteCost),
+    ...transactions,
+  ],
 ).single;
 
 Balance balanceOf(
@@ -117,7 +122,7 @@ void main() {
       );
     });
 
-    test('no income: an expense brings commute with it', () {
+    test('no income: expenses still count', () {
       expectFlow(
         resultOf(units: null, transactions: [spend('Wants', 35000)]),
         income: 0,
@@ -125,10 +130,8 @@ void main() {
       );
     });
 
-    test('only onsite days: zero, like the rest of Home', () {
-      final result = resultOf(units: null);
-      expect(result.summary.totalSpent, const Money(176000));
-      expectFlow(result, income: 0, expenses: 0);
+    test('nothing logged and no income: zero', () {
+      expectFlow(resultOf(units: null, commuteCost: 0), income: 0, expenses: 0);
     });
   });
 

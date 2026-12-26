@@ -1,4 +1,3 @@
-import '../../core/money/money.dart';
 import '../models/allocation.dart';
 import '../models/category.dart';
 
@@ -11,18 +10,12 @@ class TemplateCategory {
     required this.colorKey,
     required this.allocationMode,
     required this.allocationValue,
-    this.unitRate,
-    this.unitLabel,
   });
 
   final String name;
   final CategoryKind kind;
   final String iconKey;
   final String colorKey;
-
-  /// Only for [CategoryKind.rateQuantity].
-  final Money? unitRate;
-  final String? unitLabel;
 
   final AllocationMode allocationMode;
 

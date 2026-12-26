@@ -31,22 +31,16 @@ abstract final class PeriodCategories {
     );
   }
 
-  /// Categories the Activity filter offers: active ones a transaction can
-  /// use (not rate × quantity), plus archived ones with a transaction in
-  /// [transactions]. An archived category with only an allocation would
-  /// give a filter that never matches, so it is left out.
+  /// Categories the Activity filter offers: every active one, plus archived
+  /// ones with a transaction in [transactions]. An archived category with
+  /// only an allocation would give a filter that never matches, so it is
+  /// left out.
   static List<Category> forActivityFilter({
     required List<Category> all,
     required List<Transaction> transactions,
   }) {
     final used = _usedIn(transactions);
-    return _sorted(
-      all.where(
-        (c) =>
-            c.kind != CategoryKind.rateQuantity &&
-            (!c.archived || used.contains(c.id)),
-      ),
-    );
+    return _sorted(all.where((c) => !c.archived || used.contains(c.id)));
   }
 
   static Set<String> _usedIn(List<Transaction> transactions) => {

@@ -11,10 +11,6 @@ enum TransactionValidationError {
   /// The expense's category no longer exists (or was deleted).
   categoryNotFound,
 
-  /// Rate × quantity categories get their actual from rate × quantity and
-  /// ignore transactions, so an expense there would never count.
-  rateQuantityCategory,
-
   /// Archived categories cannot be chosen. A transaction that already uses
   /// one keeps it when edited.
   archivedCategory,
@@ -92,9 +88,6 @@ abstract final class TransactionValidator {
     if (type == TransactionType.expense && checkCategory) {
       if (category == null || category.id != categoryId) {
         return TransactionValidationError.categoryNotFound;
-      }
-      if (category.kind == CategoryKind.rateQuantity) {
-        return TransactionValidationError.rateQuantityCategory;
       }
       if (category.archived && category.id != keepCategoryId) {
         return TransactionValidationError.archivedCategory;

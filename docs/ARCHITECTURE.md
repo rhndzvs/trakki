@@ -84,7 +84,8 @@ lib/
     constants/                # app_info.dart (AppInfo.version, kept equal to pubspec.yaml by a test, and versionLabel, the same number as Settings shows it)
   domain/
     backup/                   # backup format (backup_document.dart), parser and validator (backup_parser.dart),
-                              # upgrade steps (backup_upgrades.dart), transactions_csv.dart, file names, and the
+                              # upgrade steps (backup_upgrades.dart), unit_cost_conversion.dart (old rate × quantity
+                              # costs into expenses, see 7, Migrations), transactions_csv.dart, file names, and the
                               # BackupReader, BackupWriter, and BackupFileService interfaces (see 16)
     models/                   # Category, IncomeSource, Allocation, Transaction, BudgetPeriod...
     repositories/             # abstract interfaces
@@ -157,9 +158,9 @@ test/
   domain/backup/              # parser rules, CSV, file names; backup_fixtures.dart builds valid files to break
   shared/widgets/
   data/backup/                # round trip, replace, all or nothing, refusals, 5,000-row timing, package import guard
-  data/database/              # schema_test.dart, one migration test per version (migration_v1_to_v2_test.dart to migration_v4_to_v5_test.dart) on
+  data/database/              # schema_test.dart, one migration test per version (migration_v1_to_v2_test.dart to migration_v5_to_v6_test.dart) on
                               # migration_harness.dart; generated/ holds drift_dev's schema helpers (see 7, Migrations)
-  fixtures/v1/ to v4/         # a database, its backup, and its screen numbers, all written by the app of that schema version. Never regenerate them
+  fixtures/v1/ to v5/         # a database, its backup, and its screen numbers, all written by the app of that schema version. Never regenerate them
   features/
   support/                    # app_test_cleanup.dart: widget-test tear-downs (AGENTS.md, Testing);
                               # app_fonts.dart: loads the real app font, for tests that check what fits;
@@ -300,15 +301,15 @@ A start day change (`ChangeStartDay`, see 8) uses two more methods:
 | Column | Type | Notes |
 |---|---|---|
 | name | text | |
-| kind | text | `spending`, `savings`, `rate_quantity` |
+| kind | text | `spending` or `savings`. Schema 6 turned the old `rate_quantity` into `spending` |
 | icon_key | text | Key into the icon registry |
 | color_key | text | Key into the category palette |
-| unit_rate_minor | int, nullable | Only for `rate_quantity` (for example 22000 for ₱220). The **default** rate only: it is copied onto a new allocation that has no rate yet, and never read when calculating a cost |
-| unit_label | text, nullable | For example "onsite day" |
+| unit_rate_minor | int, nullable | **Unused** since schema 6. Keeps the old value; never read or written |
+| unit_label | text, nullable | **Unused** since schema 6, the same |
 | sort_order | int | |
 | archived | bool | |
 
-`kind` never changes after a category is created. `add` puts a new category at the end of the sort order, and so does `unarchive` (restore). `reorder(ids)` rewrites the order 0 to n−1 in one transaction. `setDefaults(id, unitRate, unitLabel)` changes a `rate_quantity` category's default rate and unit label (the rate must be 0 or more); like any default, it never touches the rate already stored on a period's allocation.
+`kind` never changes after a category is created. `add` puts a new category at the end of the sort order, and so does `unarchive` (restore). `reorder(ids)` rewrites the order 0 to n−1 in one transaction.
 
 **period_budgets**
 
@@ -325,20 +326,17 @@ A start day change (`ChangeStartDay`, see 8) uses two more methods:
 | category_id | text | FK |
 | mode | text | `percent` or `fixed` |
 | value | int | Basis points if `percent`, minor units if `fixed` |
-| units | int, nullable | Quantity for `rate_quantity` categories (for example onsite days) |
-| unit_rate_minor | int, nullable, CHECK `IS NULL OR >= 0` | This period's price per unit, for `rate_quantity` categories only (null for other kinds). A snapshot, like `period_income.amount_minor`: changing the category's default rate never touches it, so past periods keep their cost. An input the user can edit, not a stored total |
+| units | int, nullable | **Unused** since schema 6. Keeps the old quantity; never read or written |
+| unit_rate_minor | int, nullable, CHECK `IS NULL OR >= 0` | **Unused** since schema 6, the same |
+
+The unused columns here and in `categories` stay because dropping them means rebuilding both tables, and because the schema 6 conversion is one-way: the old values are the only way to check or repair it on a phone. New rows leave them null. They are in no model and no new backup, and a later version can drop them.
 
 Unique on `(period_key, category_id)` among live rows only: a partial unique index `WHERE deleted_at IS NULL`, so a soft-deleted row never blocks a new one. `period_budgets.period_key` and `period_income (period_key, income_source_id)` use the same kind of index.
 
 Plan copying uses two `AllocationRepository` methods:
 
 - `findNearestPeriodWithAllocations(periodKey)` returns the closest period key, counted in months, that has at least one live allocation on a live, non-archived category. The period itself counts (distance 0). On a tie the earlier period wins. It returns null when no period has one.
-- `copyAllocations(from, to)` copies live allocations on live, non-archived categories with new ids and empty `units`. Each copy keeps its source's `unit_rate_minor` (the category default if the source has none), so a new period starts from the last rate the user set. It does nothing if the target already has a live allocation.
-
-The commute rate is written by two more methods:
-
-- `set(..., unitRate)`: for a `rate_quantity` category it stores the given rate. Without one it keeps the row's existing rate, and a row with no rate yet takes the category's default. Other kinds always store null. A negative rate is refused.
-- `setUnitRate(periodKey, categoryId, rate)`: changes only that period's allocation. The rate must be 0 or more. If the period has no allocation for the category, it creates one as **fixed ₱0 with empty units** and that rate: the price is known but nothing is planned, so the plan stays the user's choice and the screen shows ₱0 allocated. The app always saves the allocation first (`SaveAllocation`), so this is only a safe default.
+- `copyAllocations(from, to)` copies live allocations on live, non-archived categories with new ids. It does nothing if the target already has a live allocation.
 
 **transactions**
 
@@ -397,9 +395,15 @@ Index `transactions(occurred_on)` and `transactions(category_id, occurred_on)`.
 - Schema version 2 adds the nullable column `app_settings.profile_name`. No existing row is rewritten.
 - Schema version 3 adds `app_settings.theme_mode` with the default `system`, so existing users keep following the phone.
 - Schema version 4 adds the tables `accounts` and `account_corrections`, both empty, and the nullable column `transactions.account_id`. Existing transactions keep null, so they never move an account.
-- Schema version 5 (current) adds the empty table `transfers`. No existing row is rewritten.
+- Schema version 5 adds the empty table `transfers`. No existing row is rewritten.
+- Schema version 6 (current) changes no table. It converts data, the first migration that does: every `rate_quantity` category becomes `spending`, and each cost becomes an expense (PRD 6.3).
+  - `UnitCostConversion.expenseFor` (`domain/backup/unit_cost_conversion.dart`, pure Dart) decides each expense. The migration and `BackupUpgrades.schemaSteps[5]` both use it, so an updated phone and a restored backup get the same rows.
+  - One expense per live allocation of a live category with `unit_rate_minor × units` above zero, using the allocation's own values, never the category's default. It takes the allocation's `id`, and its `updated_at` as both timestamps. No account and no income source.
+  - Dated the 28th of the key's month for a past period: that day is inside the period for every start day from 1 to 28, so a later start day change never moves it. For today's period, its first day. For a period that has not started, no expense.
+  - Categories and allocations keep every other column, `updated_at` included.
+  - "Today" comes from `AppDatabase`'s optional `clock` (default: the phone's).
 - **All steps and the new version number are saved in one transaction** (`onUpgrade` sets `PRAGMA user_version` itself, because Drift does it only afterwards). An update cut short leaves a complete old database that upgrades on the next start. An app older than the database refuses to open it and changes nothing.
-- `migration_v1_to_v2_test.dart` to `migration_v4_to_v5_test.dart` run the upgrade on `test/fixtures/v1/trakki_v1.sqlite` to `v4/trakki_v4.sqlite`, files the code of that schema version wrote. Each upgrades to the current version, and compares every column of every row before and after, and every Budget and Home number with what the old app showed. Make the next fixture before changing the schema, while the code still writes the old version.
+- `migration_v1_to_v2_test.dart` to `migration_v5_to_v6_test.dart` run the upgrade on `test/fixtures/v1/trakki_v1.sqlite` to `v5/trakki_v5.sqlite`, files the code of that schema version wrote. Each upgrades to the current version, and compares every column of every row before and after, and every Budget and Home number with what the old app showed. Make the next fixture before changing the schema, while the code still writes the old version.
 - Every schema change, from now on:
   1. bumps `schemaVersion` in `app_database.dart`;
   2. adds a migration step for it in `MigrationStrategy.onUpgrade`;
@@ -428,7 +432,7 @@ A period is a month-long window decided by `period_start_day` (S).
   3. `ensurePeriod` for today's new key;
   4. remove the untouched rows in later periods (`removeUnusedAfter`). They are made again, from the latest amount, when their period begins. Rows with user data stay.
   
-  Allocations and period budgets under later keys stay as they are: they are often the only plan, and `PreparePeriod` copies the nearest plan into today's period anyway. A quantity (such as onsite days) entered under a later key shows again when that period begins. When today's key stays the same or gets later, steps 2 and 4 change nothing.
+  Allocations and period budgets under later keys stay as they are: they are often the only plan, and `PreparePeriod` copies the nearest plan into today's period anyway. When today's key stays the same or gets later, steps 2 and 4 change nothing.
 - The latest period the app works with is the one containing today (`DateOnly.today(clock)`). Later periods are never shown or set up: no `period_income` rows and no copied allocations are written for them. A row written early would freeze today's rate and plan into that month. `PreparePeriod` checks this itself, so no caller can set up a future period.
 - Each income source covers only the periods from its first to its last (`starts_in_period`, `ends_in_period`, see 7). A new source can start in today's period or up to 24 periods earlier (`BudgetPeriod.maxPeriodsBack`, the same limit as browsing back), never later.
 
@@ -477,11 +481,7 @@ savingsTarget(savingsCategory) =
   # sort_order (ties: name, then id, as everywhere; see 7)
 
 actual(category, period):
-  spending / savings -> sum(expense transactions in category and period)
-  rate_quantity      -> allocation.unit_rate * allocation.units
-                        # no allocation, no rate, or no units -> 0
-                        # category.unit_rate is never read here; it is only the
-                        # default for new allocations, so past costs never change
+  sum(expense transactions in category and period)     # spending and savings
 
 remaining(category) = allocated(or target) - actual        # can be negative
 
@@ -490,7 +490,7 @@ progress(category) = actual.basisPointsOf(allocated or target)
   # null when allocated (or target) is zero
 
 status(category, period, today):          # integer math only, no double
-  spending, rate_quantity:
+  spending:
     allocated == 0            -> ok if actual == 0, else over
     actual > allocated        -> over
     actual == allocated       -> atLimit      # neutral, not a warning
@@ -507,7 +507,7 @@ status(category, period, today):          # integer math only, no double
 Which categories a period shows comes from `PeriodCategories` (`domain/calculators/period_categories.dart`), never from `watchActive()`:
 
 - `forPeriod(all, periodKey, allocations, transactions)` (Budget): every active category, plus each archived one that has an allocation or a transaction in the period. Allocations always count in the totals, so their lines must be shown too, and the leftover bonus stays on the same Savings category it went to before the archive.
-- `forActivityFilter(all, transactions)` (Activity chips): active categories that can have transactions (not rate × quantity), plus archived ones with a transaction in the period. An allocation alone would give a filter that never matches anything.
+- `forActivityFilter(all, transactions)` (Activity chips): every active category, plus archived ones with a transaction in the period. An allocation alone would give a filter that never matches anything.
 - Both sort by `sortOrder` (then name and id, `compareCategories`, see 7). Callers pass all categories (`watchAll()`).
 
 Edge cases the tests must cover:
@@ -539,18 +539,18 @@ As built (`domain/calculators/`):
 - `PeriodSummaryBatch.build(periods, today, categories, sources, allocations, periodIncomes, periodBudgets, transactions)` takes rows loaded for many periods at once, gives each period only its own rows, and runs exactly the Budget path for it: `PeriodCategories.forPeriod`, then `PeriodSummaryCalculator`. It returns one `PeriodResult(period, summary, transactionCount)` per period. A period is **active** when its total income is above zero or it has a transaction. There is no second calculation path: the aggregator does no income or allocation math.
 - `DashboardRange` (`dashboard_range.dart`) is `ThisPeriodRange`, `LastPeriodsRange(n)`, `AllTimeRange`, or `CustomRange(fromKey, toKey)`. `resolve(currentKey, firstActiveKey)` gives the keys: never after today's period, never before the first active period, every key in between kept. It is empty when nothing is active or the range ends before the first active period. `CustomRange.validate` refuses From after To, From more than 24 periods back, and To after today's period. `clamped` moves a saved range back into those bounds.
 - `DashboardAggregator.summarize(results, range, currentKey)` finds the first active period among all loaded results, resolves the range, and returns a `DashboardSummary`:
-  - totals over the active periods in range only: income (`totalIncome`), spent (`PeriodSummary.totalSpent`: actual of spending and rate × quantity lines), saved (actual of savings lines), and per category the actual, the budget (allocated, or the target for savings, leftover included), and `shareBasisPoints` (its actual as a share of every category's actual, savings included: whole basis points, rounded down, zero when they add up to zero);
+  - totals over the active periods in range only: income (`totalIncome`), spent (`PeriodSummary.totalSpent`: actual of spending lines), saved (actual of savings lines), and per category the actual, the budget (allocated, or the target for savings, leftover included), and `shareBasisPoints` (its actual as a share of every category's actual, savings included: whole basis points, rounded down, zero when they add up to zero);
   - categories: every category any period in range shows (so `PeriodCategories.forPeriod` decides about archived ones), active ones in `sortOrder`, then archived ones;
-  - series, one value per period in range, zero for inactive periods: income, spending per spending and rate × quantity category, and cumulative saved and cumulative target (the sum of the savings lines' targets).
+  - series, one value per period in range, zero for inactive periods: income, spending per spending category, and cumulative saved and cumulative target (the sum of the savings lines' targets).
 
-Edge cases the tests cover: the PRD 6.5 reference case equals its `PeriodSummary`; inactive periods ignored; the start clamped to the first active period; gaps as zeros; nothing after today; archived categories with and without data; savings never spent; commute through rate × units; cumulative series; no data at all; custom range validation and clamping.
+Edge cases the tests cover: the PRD 6.5 reference case equals its `PeriodSummary`; inactive periods ignored; the start clamped to the first active period; gaps as zeros; nothing after today; archived categories with and without data; savings never spent; cumulative series; no data at all; custom range validation and clamping.
 
 ### Getting-started steps
 
 `GettingStarted.from(sources, categories, allocations, transactions)` (`domain/calculators/getting_started.dart`) decides which of Home's three first steps are done (PRD 6.11). It takes live rows from **every** period, never only the current one, and archived sources and categories are passed too:
 
 - `addIncome`: any income source, or any income transaction.
-- `planBudget`: any allocation with `value > 0` on a category that is not deleted, in either mode and with or without income. A fixed zero (which `setUnitRate` can create) is not a plan.
+- `planBudget`: any allocation with `value > 0` on a category that is not deleted, in either mode and with or without income. A zero is not a plan.
 - `logExpense`: any expense transaction, savings deposits included.
 
 `hasActiveCategory` decides where "Plan your budget" goes. Nothing is stored.
@@ -570,7 +570,7 @@ change(account) = the corrections and transactions above, dated inside `period`
 total, change   = sums over the accounts that are not archived
 ```
 
-- A transaction with no account, or one that is not in the list, is ignored. Income sources and rate × quantity costs are never passed in: they have no date and no account.
+- A transaction with no account, or one that is not in the list, is ignored. Income sources are never passed in: they have no date and no account.
 - A transfer is never part of `change`. The two sides would cancel out anyway, except when one of them is archived, and then the pill would show money that was neither earned nor spent.
 - Amounts can be negative.
 - `TransferPreview.belowZero(balances, draft, existing)` (`transfer_preview.dart`) gives the accounts a transfer that is not saved yet would lower to below zero, for the sheet's warning. When editing, it first takes the saved transfer out of the amounts.
@@ -582,15 +582,15 @@ total, change   = sums over the accounts that are not archived
 - `change`: the accounts' change in the current period, for the pill.
 - `income`: the summary's `totalIncome`.
 - `expenses`: the summary's `totalSpent`, every line except savings. `DashboardAggregator` adds up the same getter for "Spent", so the two cannot differ.
-- `total` is not `income - expenses`: pay from sources and rate × quantity costs count in those two only.
-- A period that is not active counts zero for income and expenses, as everywhere on Home and Insights, even with onsite days entered.
+- `total` is not `income - expenses`: pay from sources and transactions with no account count in those two only.
+- A period that is not active has neither, so both are zero.
 
 ### This week
 
 `WeekSpending.from(transactions, categories, today)` (`domain/calculators/week_spending.dart`) builds the "This week" card on Insights (PRD 6.15): seven `WeekDay`s, Sunday first (date, amount, is today, is still to come), and their total.
 
-- It counts expenses whose category has the kind `spending`, archived ones included. Income, savings, and rate × quantity categories are left out, and so is anything dated after today.
-- It works on calendar days, not periods, so a week can cross two periods. It is the only spending total that does not come from `PeriodSummary`, and it leaves out rate × quantity costs, which have no dates. So it is not a part of "Spent" to be compared to the centavo.
+- It counts expenses whose category has the kind `spending`, archived ones included. Income and savings are left out, and so is anything dated after today.
+- It works on calendar days, not periods, so a week can cross two periods. It is the only spending total that does not come from `PeriodSummary`.
 
 ### Notifications
 
@@ -626,7 +626,7 @@ The wording is shared with Budget: `CategoryTile.statusLabel` and `SummaryCard.o
   - `periodSetupProvider(periodKey)` (auto-disposed family) runs the `PreparePeriod` use case once each time a period is selected. For a period later than today's it does nothing and writes nothing (it reads the start day from settings and today from the clock to decide). Otherwise, in one transaction it calls `ensurePeriod`, then, if the period has no plan, copies the nearest period's plan (`findNearestPeriodWithAllocations`, then `copyAllocations`). It returns `PreparedPeriod.copiedFrom`. `PeriodHeader` (`features/shell/presentation/widgets/`, the month switcher on both tabs) shows the "Plan copied" snackbar once for each result that has one. A period with a plan is never copied into again, so the message never repeats.
 - **Budget screen state** (`features/budget/presentation/providers/`):
   - `budgetSummaryProvider` waits for `periodSetupProvider`, and only then starts the period-income and allocation streams, so the screen never shows a "zero income" or "no plan" frame. Then it combines the category, allocation, source (`watchAll`), period income, period budget, and transaction streams and runs `PeriodSummaryCalculator`. Its inputs are keyed by period, so switching periods shows loading, never the previous period's numbers. `BudgetView` also carries the period's raw allocations (for checking a proposed change) and its `PeriodBudget` (the leftover switch).
-  - Saving an allocation goes through the `SaveAllocation` use case: the allocation and, for rate × quantity categories, its quantity are written in one transaction.
+  - Saving an allocation goes through the `SaveAllocation` use case.
 - **Activity screen state** (`features/transactions/presentation/providers/transaction_providers.dart`):
   - `activityViewProvider` waits for `periodSetupProvider` like Budget does, then combines the period's transactions (`watchInPeriod`), the period's transfers and the account names (from `accountsViewProvider`), all categories (`watchAll`, so archived ones still show their name), settings, and the filter, and runs `ActivityCalculator`.
   - `activityFilterProvider` (auto-disposed `Notifier`) holds All, Income, Transfers, or one category. It watches the viewed period's key, so it goes back to All when the period changes.
@@ -647,10 +647,10 @@ The wording is shared with Budget: `CategoryTile.statusLabel` and `SummaryCard.o
   - `/settings` is not a tab: Home's profile circle pushes it. `/settings/income` and `/settings/categories` are its children inside the `ShellRoute`, so the tab bar stays. `AppTab.forLocation` gives Home for all three, wherever they were opened from, and the Add button stays hidden.
   - Home's getting-started card also opens them, and Budget, with `context.push`, so Back returns to Home. Budget's empty states open the two Settings screens the same way, so Back returns to Budget. `AppShell` gets the location of the screen on top (`state.uri.path`), never the shell's `matchedLocation`, which stays on the tab the screen was pushed from: the highlighted tab and the Add button always follow the visible screen. Tapping a tab uses `context.go`, which drops any pushed screen.
   - `activeCategoryCountProvider` and `activeIncomeSourceCountProvider` (`providers/settings_providers.dart`) give the two counts on the Settings screen. They are not auto-disposed, so coming back to Settings shows the last counts at once. The lists on the sub-screens stay auto-disposed.
-  - `categoryListsProvider` splits `watchAll()` into active and archived lists, each in `sortOrder`. `settingsCurrencyProvider` gives the saved currency.
+  - `categoryListsProvider` splits `watchAll()` into active and archived lists, each in `sortOrder`.
   - `incomeSourceListsProvider` (`providers/income_source_providers.dart`) gives active and archived sources, oldest first, each with its first period and its income in today's period (`IncomeCalculator`, null when it has no row there). `incomeFormProvider` gives the add sheet today's period and the currency symbol.
   - **Income sources are written through the `IncomeActions` use case** (`domain/usecases/income_actions.dart`): `add`, `rename`, `archive`, and `restore` (rules in 7). Each runs in one `TransactionRunner` transaction and reads today's period from the start day and `DateOnly.today(clock)`. There is no way to change the pay model, and the amount for a month is changed only on the Budget tab, because each period keeps its own.
-  - **Categories are written through the `CategoryActions` use case** (`domain/usecases/category_actions.dart`): `add`, `edit` (name, icon, color, and the per-unit defaults; a different kind is refused), `archive`, `restore`, and `reorder` (the ids must be exactly the active categories, or nothing is written). Each checks `CategoryValidator` first and writes in one `TransactionRunner` transaction. The Categories screen shows a new order right away and goes back to the saved order if `reorder` fails.
+  - **Categories are written through the `CategoryActions` use case** (`domain/usecases/category_actions.dart`): `add`, `edit` (name, icon, and color; a different kind is refused), `archive`, `restore`, and `reorder` (the ids must be exactly the active categories, or nothing is written). Each checks `CategoryValidator` first and writes in one `TransactionRunner` transaction. The Categories screen shows a new order right away and goes back to the saved order if `reorder` fails.
   - Currency is written with `SettingsRepository.update`. Every screen builds its `MoneyFormatter` from the saved currency, so a change shows everywhere at once.
   - The Appearance choice (`appearance_section.dart`) is written the same way, with `update(themeMode:)`. The theme changes when the settings stream delivers it.
   - **The start day is written through the `ChangeStartDay` use case** (`domain/usecases/change_start_day.dart`, rules in 8), never with `SettingsRepository.update` alone. It keeps every `period_key`, moves source bounds that are after today's new period back to it, and removes untouched later income rows, all in one transaction. `selectedPeriodProvider` goes back to today's period.
@@ -659,12 +659,12 @@ The wording is shared with Budget: `CategoryTile.statusLabel` and `SummaryCard.o
 
 ## 11. Validation
 
-- Input validators live in `domain/` as pure functions (amount greater than zero, percent between 0 and 100, units between 0 and 31, name not empty).
+- Input validators live in `domain/` as pure functions (amount greater than zero, percent between 0 and 100, workdays between 0 and 31, name not empty).
 - Widgets show the error. They do not decide it.
 - Transactions are checked by `TransactionValidator.check` (`domain/validators/transaction_validator.dart`), in this order:
   1. the amount is more than zero;
   2. an expense has a category and income has none;
-  3. the category exists, is not rate × quantity (its actual comes from the quantity), and is not archived, unless it is the category the edited transaction already has;
+  3. the category exists and is not archived, unless it is the category the edited transaction already has;
   4. a savings deposit has no account; any other account exists and is not archived, unless it is the account the edited transaction already has;
   5. the date is not after today;
   6. the trimmed note is at most 200 characters (`maxNoteLength`).
@@ -673,7 +673,7 @@ The wording is shared with Budget: `CategoryTile.statusLabel` and `SummaryCard.o
 - Income sources are checked by `IncomeValidator` (`domain/validators/income_validator.dart`): the trimmed name is not empty and at most 30 characters; on create the amount is more than zero and the first period is not after today's period and not more than 24 periods before it. `IncomeActions.check` runs the same check in the sheet. Setup step 5 shows the same name limit, and `FinishOnboarding` checks the name again before it adds the source. Its income is null after "I'll add it later": then no source is added and nothing about income is checked. The repository keeps its own basic checks (name not empty, amount not negative, a `YYYY-MM` key) as a backstop.
 - Accounts are checked by `AccountValidator` (`domain/validators/account_validator.dart`): the trimmed name is not empty and at most 30 characters, the icon key is in its registry, and a typed amount is zero or more. The sheet runs the same checks.
 - Transfers are checked by `TransferValidator` (`domain/validators/transfer_validator.dart`), in this order: the amount is more than zero; both accounts are chosen; they differ; both exist and are not archived, unless the edited transfer already has that account; the date is not after today. Going below zero is not an error. `TransferActions.check` runs the same check in the sheet.
-- Categories are checked by `CategoryValidator.check` (`domain/validators/category_validator.dart`): the trimmed name is not empty and at most 30 characters; the icon and color keys are in their registries; a `rate_quantity` category has a default rate of 0 or more and a unit label that is not empty and at most 20 characters. `CategoryActions` also refuses a changed kind (`kindChanged`) and a reorder list that is not exactly the active ids (`orderMismatch`). `CategoryActions.check` runs the same check in the sheet, so Save is enabled exactly when the write would succeed.
+- Categories are checked by `CategoryValidator.check` (`domain/validators/category_validator.dart`): the trimmed name is not empty and at most 30 characters; the icon and color keys are in their registries. `CategoryActions` also refuses a changed kind (`kindChanged`) and a reorder list that is not exactly the active ids (`orderMismatch`). `CategoryActions.check` runs the same check in the sheet, so Save is enabled exactly when the write would succeed.
 - The profile name is checked by `ProfileValidator` (`domain/validators/profile_validator.dart`): trimmed, and blank means no name. A typed name has at most 15 characters (`maxNameLength`, for the Profile screen, onboarding, and `setProfileName`). The backup parser allows 30 (`maxStoredNameLength`), the limit before, so older names still restore. On the Profile screen a longer saved name counts as valid until it is changed.
 - Over-allocation is checked before saving by `PlanChecker` (`domain/calculators/plan_check.dart`), a pure function built on `BudgetCalculator`. It returns a `PlanCheck` with the new totals, `overAllocatedBy`, and `allowed`. A change is allowed when its value is valid and the plan is not over afterwards. On a plan that is already over, a change that lowers `overAllocatedBy` is also allowed. A change that leaves mode and value as they are is always allowed, so saving only a quantity is never blocked. The allocation sheet disables Save when `allowed` is false.
 
@@ -761,7 +761,7 @@ A backup is one file the user saves anywhere (Drive, Files, a chat with themselv
 ### The backup file
 
 - Plain JSON text, **not encrypted**. The UI says so next to every place that makes one.
-- Top level: `"format": "trakki-backup"`, `"formatVersion"` (1), `"schemaVersion"` (the database schema it came from, now 5), `"appVersion"` (`AppInfo.version`), `"exportedAt"` (UTC ISO-8601), and `"tables"`: one list per table (`app_settings`, `income_sources`, `period_income`, `categories`, `period_budgets`, `allocations`, `accounts`, `account_corrections`, `transactions`, `transfers`).
+- Top level: `"format": "trakki-backup"`, `"formatVersion"` (1), `"schemaVersion"` (the database schema it came from, now 6), `"appVersion"` (`AppInfo.version`), `"exportedAt"` (UTC ISO-8601), and `"tables"`: one list per table (`app_settings`, `income_sources`, `period_income`, `categories`, `period_budgets`, `allocations`, `accounts`, `account_corrections`, `transactions`, `transfers`).
 - Rows use the database column names (snake_case) and keep their `id`, `created_at`, and `updated_at`, so a restored phone has the same records as the old one (and sync can match them later).
 - **Live rows only.** Soft-deleted rows are left out and `deleted_at` is never written, so a deleted transaction does not come back.
 - **Inputs only, never totals.** Money is integer centavos and percentages are basis points; there are no `double`s. Nothing calculated (category totals, unallocated, dashboard numbers) is in the file: it is all calculated again after a restore.
@@ -775,19 +775,20 @@ A backup is one file the user saves anywhere (Drive, Files, a chat with themselv
 - a file over 20 MB (`BackupFormat.maxBytes`, counted in UTF-8 bytes, and also checked before reading); a leading BOM is allowed;
 - text that is not JSON, or JSON without the `trakki-backup` marker;
 - a newer `formatVersion` or `schemaVersion` than the app knows ("update the app"), or a version below 1;
-- a missing table; a missing field or one of the wrong type; an unknown enum value;
+- a missing table; a missing field or one of the wrong type; an unknown enum value (`rate_quantity` in a schema 6 file included);
+- in a schema 1 to 5 file, a negative rate, a quantity outside 0 to 31, or a unit label over 20 characters: `schemaSteps[5]` checks them, because those fields then leave the file;
 - duplicate ids in a table, and duplicates of a live unique key (one budget per period, one allocation per period and category, one income row per period and source), so an insert can never fail on an index;
 - a row that points at a missing category, income source, or account;
 - a correction of zero, a savings deposit with an account, a transfer of 0 or less, or one with the same account twice;
-- a negative amount where the database forbids one, a transaction amount of 0 or less, a percent above 100%, units outside 0 to 31, a bad `YYYY-MM` key or `YYYY-MM-DD` date, a bad timestamp, `ends_in_period` before `starts_in_period`, an expense without a category or an income with one;
+- a negative amount where the database forbids one, a transaction amount of 0 or less, a percent above 100%, workdays outside 0 to 31, a bad `YYYY-MM` key or `YYYY-MM-DD` date, a bad timestamp, `ends_in_period` before `starts_in_period`, an expense without a category or an income with one;
 - not exactly one settings row, an unknown currency, an unknown Appearance choice, a start day outside 1 to 28;
-- a category name, account name, unit label, note, or profile name that is too long. The profile name may have up to 30 characters here, more than the 15 a user can type now (see 11).
+- a category name, account name, note, or profile name that is too long. The profile name may have up to 30 characters here, more than the 15 a user can type now (see 11).
 
 **One value is changed instead of refused:** an income source name over 30 characters. Setup once saved names of any length, so `IncomeValidator.shortenName` cuts it to 30 and the rest of the file restores as it is. The cut is between code points and drops a trailing space. An empty income name is still refused. Do not give other fields this leniency.
 
 Unknown icon and color keys are accepted, because screens already fall back; otherwise a backup from a newer app with a new icon would fail here. `BackupMessages.forProblem` turns each problem into one plain sentence that ends "Nothing was changed."
 
-**Older files: upgrade steps.** `BackupUpgrades.schemaSteps` and `formatSteps` (`domain/backup/backup_upgrades.dart`) map a version `n` to a function that turns the raw JSON of version `n` into `n + 1`. The parser runs them from the file's version up to the current one before checking any row. `schemaSteps[1]` gives the settings row an empty `profile_name`, so a schema 1 backup restores in full, with no name. `schemaSteps[2]` gives it the `theme_mode` `system`. `schemaSteps[3]` adds the two empty account tables and gives every transaction a null `account_id`. `schemaSteps[4]` adds the empty `transfers` table. `formatSteps` is empty: the file's own layout is still version 1. A test fails when a version between 1 and the current one has no step, so **every future schema bump (7, Migrations) also adds a backup upgrade step**.
+**Older files: upgrade steps.** `BackupUpgrades.schemaSteps` and `formatSteps` (`domain/backup/backup_upgrades.dart`) map a version `n` to a function that turns the raw JSON of version `n` into `n + 1`. A step also gets today's date, from `RestoreBackup`'s clock. The parser runs them from the file's version up to the current one before checking any row. `schemaSteps[1]` gives the settings row an empty `profile_name`, so a schema 1 backup restores in full, with no name. `schemaSteps[2]` gives it the `theme_mode` `system`. `schemaSteps[3]` adds the two empty account tables and gives every transaction a null `account_id`. `schemaSteps[4]` adds the empty `transfers` table. `schemaSteps[5]` makes the same conversion as the migration to schema 6 (see 7) and removes the four rate and quantity fields. `formatSteps` is empty: the file's own layout is still version 1. A test fails when a version between 1 and the current one has no step, so **every future schema bump (7, Migrations) also adds a backup upgrade step**.
 
 ### Restoring
 

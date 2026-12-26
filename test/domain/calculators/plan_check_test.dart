@@ -8,7 +8,7 @@ import 'test_fixtures.dart';
 
 /// The Intern starter plan: ₱1,760 fixed plus 30% + 20% + 30% = 80%.
 List<Allocation> intern() => [
-  fixed('commute', 176000, units: 8),
+  fixed('commute', 176000),
   percent('savings', 3000),
   percent('wants', 2000),
   percent('family', 3000),

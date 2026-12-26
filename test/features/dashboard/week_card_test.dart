@@ -109,9 +109,7 @@ void main() {
       final rod = group.barRods.single;
       expect(
         rod.color,
-        group.x == 3
-            ? AppPalette.light.accent
-            : AppPalette.light.primarySoft,
+        group.x == 3 ? AppPalette.light.accent : AppPalette.light.primarySoft,
       );
       if (group.x > 3) expect(rod.toY, 0);
     }

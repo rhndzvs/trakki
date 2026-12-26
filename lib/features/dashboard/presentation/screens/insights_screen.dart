@@ -20,8 +20,7 @@ class InsightsScreen extends ConsumerWidget {
   const InsightsScreen({super.key});
 
   static const String emptyTitle = 'Nothing to show yet';
-  static const String emptyMessage =
-      'Log an expense or income to see it here.';
+  static const String emptyMessage = 'Log an expense or income to see it here.';
   static const String emptyRangeMessage = 'Nothing in this range.';
 
   @override

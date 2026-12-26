@@ -27,13 +27,11 @@ void main() {
       DashboardHarness.amountIn(tester, find.byType(WeekCard));
 
   /// The spoken summary of the week's bars.
-  Finder weekDay(String text) =>
-      find.bySemanticsLabel(RegExp('^Spending by day: .*${RegExp.escape(text)}'));
+  Finder weekDay(String text) => find.bySemanticsLabel(
+    RegExp('^Spending by day: .*${RegExp.escape(text)}'),
+  );
 
-  Future<void> launch(
-    WidgetTester tester, {
-    DateTime Function()? clock,
-  }) async {
+  Future<void> launch(WidgetTester tester, {DateTime Function()? clock}) async {
     if (clock == null) {
       await h.launch(tester);
     } else {
@@ -87,7 +85,7 @@ void main() {
   testWidgets('this week counts dated spending only, and no range changes it', (
     tester,
   ) async {
-    await h.internReference(tester); // ₱1,760 commute, which has no dates
+    await h.internReference(tester); // ₱1,760 commute on Nov 3
     await h.addExpense(tester, 'Wants', 10000, DateTime.utc(2026, 11, 14));
     await h.addExpense(tester, 'Wants', 25000, DateTime.utc(2026, 11, 16));
     await h.addExpense(tester, 'Savings', 90000, DateTime.utc(2026, 11, 17));
@@ -98,8 +96,9 @@ void main() {
     await h.tapText(tester, 'All time');
     expect(weekTotal(tester), '₱250.00');
 
-    await h.addExpense(tester, 'Wants', 5000, DateTime.utc(2026, 11, 20));
-    expect(weekTotal(tester), '₱300.00');
+    // A commute counts on its day, like any expense.
+    await h.addExpense(tester, 'Commute', 22000, DateTime.utc(2026, 11, 20));
+    expect(weekTotal(tester), '₱470.00');
   });
 
   testWidgets('a new transaction updates the figures in place', (tester) async {
@@ -192,7 +191,10 @@ void main() {
 
     await h.launch(tester, view: AsyncError(StateError('x'), StackTrace.empty));
     await h.goTo(tester, 'Insights');
-    expect(find.textContaining("We couldn't load this screen."), findsOneWidget);
+    expect(
+      find.textContaining("We couldn't load this screen."),
+      findsOneWidget,
+    );
     expect(find.widgetWithText(AppButton, 'Try again'), findsOneWidget);
   });
 

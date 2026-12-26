@@ -75,7 +75,7 @@ void main() {
   testWidgets('a deposit in an archived savings category is still a plus', (
     tester,
   ) async {
-    await h.internReference(tester);
+    await h.internReference(tester, commute: false);
     await h.addExpense(tester, 'Savings', 30000, DateTime.utc(2026, 11, 8));
     final savings = await h.categoryId(tester, 'Savings');
     await h.run(
@@ -87,7 +87,7 @@ void main() {
   });
 
   testWidgets('no card without transactions in this period', (tester) async {
-    await h.internReference(tester);
+    await h.internReference(tester, commute: false);
     await h.addExpense(tester, 'Wants', 10000, DateTime.utc(2026, 10, 10));
     await h.launch(tester);
     expect(find.byType(WhereItWentCard), findsOneWidget);
@@ -95,7 +95,7 @@ void main() {
   });
 
   testWidgets('a row opens the edit sheet', (tester) async {
-    await h.internReference(tester);
+    await h.internReference(tester, commute: false);
     await h.addExpense(tester, 'Wants', 10000, DateTime.utc(2026, 11, 5));
     await h.launch(tester);
     await tester.tap(inCard(find.byType(TransactionTile)));

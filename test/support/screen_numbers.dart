@@ -14,11 +14,15 @@ const List<String> seededKeys = ['2026-09', '2026-10', '2026-11'];
 ///
 /// `test/fixtures/v1/screen_numbers_v1.txt` was written by this format with
 /// the schema 1 app, so changing the format breaks the migration test.
-Future<String> screenNumbers(ProviderContainer c, Clock clock) async {
+Future<String> screenNumbers(
+  ProviderContainer c,
+  Clock clock, {
+  List<String> keys = seededKeys,
+}) async {
   final from = DateTime.utc(2026, 1, 1);
   final to = DateTime.utc(2026, 12, 31);
   final results = PeriodSummaryBatch.build(
-    periods: [for (final k in seededKeys) BudgetPeriod.fromKey(k, 3)],
+    periods: [for (final k in keys) BudgetPeriod.fromKey(k, 3)],
     today: DateOnly.today(clock),
     categories: await c.read(categoryRepositoryProvider).watchAll().first,
     sources: await c.read(incomeSourceRepositoryProvider).watchAll().first,

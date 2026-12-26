@@ -90,8 +90,6 @@ class BackupExporter implements BackupReader {
             colorKey: r.colorKey,
             sortOrder: r.sortOrder,
             archived: r.archived,
-            unitRateMinor: r.unitRateMinor,
-            unitLabel: r.unitLabel,
           ),
       ],
       periodBudgets: [
@@ -114,8 +112,6 @@ class BackupExporter implements BackupReader {
             categoryId: r.categoryId,
             mode: r.mode,
             value: r.value,
-            units: r.units,
-            unitRateMinor: r.unitRateMinor,
           ),
       ],
       accounts: [

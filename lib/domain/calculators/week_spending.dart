@@ -23,8 +23,7 @@ class WeekDay {
 /// Sunday to Saturday (PRD 6.15).
 ///
 /// Counts dated expenses in Spending categories only, archived ones
-/// included. Savings and income are not spending, and rate × quantity costs
-/// have no dates, so the total can be lower than "Spent" for the same days.
+/// included. Savings and income are not spending.
 class WeekSpending {
   const WeekSpending._({required this.days, required this.total});
 

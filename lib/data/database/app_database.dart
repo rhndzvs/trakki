@@ -1,6 +1,9 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
+import '../../core/utils/clock.dart';
+import '../../core/utils/date_only.dart';
+import '../../domain/backup/unit_cost_conversion.dart';
 import 'tables/account_corrections_table.dart';
 import 'tables/accounts_table.dart';
 import 'tables/allocations_table.dart';
@@ -30,14 +33,17 @@ part 'app_database.g.dart';
 )
 class AppDatabase extends _$AppDatabase {
   /// Takes any executor so tests can pass an in-memory database.
-  AppDatabase(super.executor);
+  /// The clock gives the migration to schema 6 today's date.
+  AppDatabase(super.executor, {this._clock = systemClock});
 
   /// The on-device database file.
   factory AppDatabase.open() => AppDatabase(driftDatabase(name: 'trakki'));
 
+  final Clock _clock;
+
   /// Also written into backups, and used to refuse a backup made by a
   /// newer schema.
-  static const int currentSchemaVersion = 5;
+  static const int currentSchemaVersion = 6;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -71,6 +77,9 @@ class AppDatabase extends _$AppDatabase {
         if (from < 5) {
           await m.createTable(transfersTable);
         }
+        if (from < 6) {
+          await _unitCostsToExpenses();
+        }
         await customStatement('PRAGMA user_version = $to');
       });
     },
@@ -78,4 +87,60 @@ class AppDatabase extends _$AppDatabase {
       await customStatement('PRAGMA foreign_keys = ON');
     },
   );
+
+  /// Schema 6: rate × quantity categories become Spending categories, and
+  /// each month's cost becomes one expense with no account (see
+  /// [UnitCostConversion]). Plain SQL, so later changes to the table classes
+  /// cannot change what this step does. The old rates and quantities stay in
+  /// their columns, unused.
+  Future<void> _unitCostsToExpenses() async {
+    final settings = await customSelect(
+      'SELECT period_start_day FROM app_settings '
+      'WHERE deleted_at IS NULL ORDER BY created_at, id LIMIT 1',
+    ).getSingleOrNull();
+    final startDay = settings?.read<int>('period_start_day') ?? 1;
+    final today = DateOnly.today(_clock);
+
+    final costs = await customSelect(
+      'SELECT a.id, a.updated_at, a.period_key, a.category_id, a.units, '
+      'a.unit_rate_minor, c.unit_label '
+      'FROM allocations a JOIN categories c ON c.id = a.category_id '
+      'WHERE c.kind = ? AND a.deleted_at IS NULL AND c.deleted_at IS NULL '
+      'ORDER BY a.period_key, a.id',
+      variables: [const Variable<String>(UnitCostConversion.oldKind)],
+    ).get();
+    for (final row in costs) {
+      final expense = UnitCostConversion.expenseFor(
+        periodKey: row.read<String>('period_key'),
+        units: row.readNullable<int>('units'),
+        rateMinor: row.readNullable<int>('unit_rate_minor'),
+        unitLabel: row.readNullable<String>('unit_label'),
+        startDay: startDay,
+        today: today,
+      );
+      if (expense == null) {
+        continue;
+      }
+      await customStatement(
+        'INSERT INTO transactions (id, created_at, updated_at, type, '
+        'amount_minor, category_id, occurred_on, note) '
+        "VALUES (?, ?, ?, 'expense', ?, ?, ?, ?)",
+        [
+          row.data['id'],
+          row.data['updated_at'],
+          row.data['updated_at'],
+          expense.amountMinor,
+          row.data['category_id'],
+          expense.occurredOn,
+          expense.note,
+        ],
+      );
+    }
+
+    // Deleted ones too, so the app never meets the old kind again.
+    await customStatement(
+      "UPDATE categories SET kind = 'spending' WHERE kind = ?",
+      [UnitCostConversion.oldKind],
+    );
+  }
 }

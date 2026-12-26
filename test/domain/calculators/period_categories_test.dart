@@ -7,11 +7,7 @@ import 'test_fixtures.dart';
 void main() {
   final wants = category('wants', sortOrder: 2);
   final savings = category('savings', kind: CategoryKind.savings);
-  final commute = category(
-    'commute',
-    kind: CategoryKind.rateQuantity,
-    sortOrder: 1,
-  );
+  final commute = category('commute', sortOrder: 1);
   final oldPlanned = category('oldPlanned', sortOrder: 3, archived: true);
   final oldSpent = category('oldSpent', sortOrder: 4, archived: true);
   final oldUnused = category('oldUnused', sortOrder: 5, archived: true);
@@ -65,12 +61,12 @@ void main() {
   });
 
   group('forActivityFilter', () {
-    test('no rate × quantity; archived only with transactions', () {
+    test('every active one; archived only with transactions', () {
       final shown = PeriodCategories.forActivityFilter(
         all: all,
         transactions: transactions,
       );
-      expect(ids(shown), ['savings', 'wants', 'oldSpent']);
+      expect(ids(shown), ['savings', 'commute', 'wants', 'oldSpent']);
     });
   });
 }

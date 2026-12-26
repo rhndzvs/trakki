@@ -62,7 +62,6 @@ class TransactionSheet extends ConsumerStatefulWidget {
     TransactionValidationError.expenseNeedsCategory => 'Choose a category.',
     TransactionValidationError.incomeHasCategory => 'Income has no category.',
     TransactionValidationError.categoryNotFound ||
-    TransactionValidationError.rateQuantityCategory ||
     TransactionValidationError.archivedCategory => 'Choose another category.',
     TransactionValidationError.accountNotFound ||
     TransactionValidationError.archivedAccount => 'Choose another account.',

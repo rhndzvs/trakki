@@ -1,6 +1,5 @@
 import '../../core/money/money.dart';
 import '../../core/utils/date_only.dart';
-import '../models/allocation.dart';
 import '../models/budget_period.dart';
 import '../models/category.dart';
 import '../models/transaction.dart';
@@ -30,22 +29,13 @@ enum CategoryStatus {
 
 /// Actual, remaining, progress, and status for one category (PRD.md 6.7).
 abstract final class CategoryStatusCalculator {
-  /// Spending and savings: expense transactions in the category and period.
-  /// Rate × quantity: the allocation's own rate × its units; transactions
-  /// are ignored. The category's rate is never read: it is only the default
-  /// for new allocations, so changing it cannot rewrite past periods.
-  /// No allocation, rate, or units means zero.
+  /// Expense transactions in the category and period, savings deposits
+  /// included.
   static Money actual({
     required Category category,
     required BudgetPeriod period,
-    required Allocation? allocation,
     required List<Transaction> transactions,
   }) {
-    if (category.kind == CategoryKind.rateQuantity) {
-      final rate = allocation?.unitRate;
-      final units = allocation?.units;
-      return rate == null || units == null ? Money.zero : rate.times(units);
-    }
     var total = Money.zero;
     for (final t in transactions) {
       if (t.type == TransactionType.expense &&
@@ -65,7 +55,7 @@ abstract final class CategoryStatusCalculator {
   static int? progressBasisPoints(Money actual, Money base) =>
       base.isZero ? null : actual.basisPointsOf(base);
 
-  /// For spending and rate × quantity categories. Integer math only.
+  /// For spending categories. Integer math only.
   static CategoryStatus spendingStatus(Money actual, Money allocated) {
     if (allocated.isZero) {
       return actual.isPositive ? CategoryStatus.over : CategoryStatus.ok;

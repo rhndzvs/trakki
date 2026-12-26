@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/money/currencies.dart';
 import '../../../../data/providers.dart';
 import '../../../../domain/models/category.dart';
 import '../../../../domain/models/category_order.dart';
@@ -53,11 +52,4 @@ final activeIncomeSourceCountProvider = StreamProvider<int>((ref) {
 String categoryKindLabel(CategoryKind kind) => switch (kind) {
   CategoryKind.spending => 'Spending',
   CategoryKind.savings => 'Savings',
-  CategoryKind.rateQuantity => 'Per-unit cost',
 };
-
-/// The currency saved in settings, for showing a money field's symbol.
-final settingsCurrencyProvider = Provider.autoDispose<Currency?>((ref) {
-  final code = ref.watch(settingsStreamProvider).value?.currencyCode;
-  return code == null ? null : Currencies.byCode(code);
-});

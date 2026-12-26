@@ -46,11 +46,7 @@ void main() {
     var taps = 0;
     await pumpInApp(
       tester,
-      AppChoiceChip(
-        label: 'Wants',
-        selected: false,
-        onSelected: () => taps++,
-      ),
+      AppChoiceChip(label: 'Wants', selected: false, onSelected: () => taps++),
     );
 
     // White with a line around it, so it shows on the grey screen.

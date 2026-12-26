@@ -119,11 +119,7 @@ class CategoryTile extends StatelessWidget {
             formatter: formatter,
           ),
           _AmountRow(
-            label: switch (category.kind) {
-              CategoryKind.spending => 'Spent',
-              CategoryKind.savings => 'Saved',
-              CategoryKind.rateQuantity => 'Actual',
-            },
+            label: _isSavings ? 'Saved' : 'Spent',
             amount: line.actual,
             formatter: formatter,
           ),

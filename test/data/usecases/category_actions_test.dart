@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:trakki/core/money/money.dart';
 import 'package:trakki/data/database/app_database.dart';
 import 'package:trakki/data/drift_transaction_runner.dart';
 import 'package:trakki/data/repositories/local_category_repository.dart';
@@ -40,11 +39,9 @@ void main() {
 
   const commute = CategoryDraft(
     name: ' Commute ',
-    kind: CategoryKind.rateQuantity,
+    kind: CategoryKind.spending,
     iconKey: 'bus',
     colorKey: 'sky',
-    unitRate: Money(22000),
-    unitLabel: ' onsite day ',
   );
 
   Matcher refused(CategoryValidationError error) => throwsA(
@@ -56,12 +53,10 @@ void main() {
   ];
 
   group('add', () {
-    test('trims, saves the defaults, and goes to the end', () async {
+    test('trims, and goes to the end', () async {
       await actions.add(spending('Wants'));
       final added = await actions.add(commute);
       expect(added.name, 'Commute');
-      expect(added.unitRate, const Money(22000));
-      expect(added.unitLabel, 'onsite day');
       expect(added.sortOrder, 1);
     });
 
@@ -74,71 +69,27 @@ void main() {
         actions.add(spending('a' * 31)),
         refused(CategoryValidationError.nameTooLong),
       );
-      await expectLater(
-        actions.add(
-          const CategoryDraft(
-            name: 'Commute',
-            kind: CategoryKind.rateQuantity,
-            iconKey: 'bus',
-            colorKey: 'sky',
-            unitRate: Money(-1),
-            unitLabel: 'day',
-          ),
-        ),
-        refused(CategoryValidationError.rateNegative),
-      );
-      await expectLater(
-        actions.add(
-          const CategoryDraft(
-            name: 'Commute',
-            kind: CategoryKind.rateQuantity,
-            iconKey: 'bus',
-            colorKey: 'sky',
-            unitRate: Money(100),
-          ),
-        ),
-        refused(CategoryValidationError.unitLabelEmpty),
-      );
       expect(await categories.watchAll().first, isEmpty);
-    });
-
-    test('other kinds never keep a rate or label', () async {
-      final added = await actions.add(
-        const CategoryDraft(
-          name: 'Wants',
-          kind: CategoryKind.spending,
-          iconKey: 'wallet',
-          colorKey: 'pink',
-          unitRate: Money(100),
-          unitLabel: 'day',
-        ),
-      );
-      expect(added.unitRate, isNull);
-      expect(added.unitLabel, isNull);
     });
   });
 
   group('edit', () {
-    test('changes name, icon, color, and the per-unit defaults', () async {
+    test('changes name, icon, and color', () async {
       final c = await actions.add(commute);
       await actions.edit(
         c.id,
         const CategoryDraft(
           name: 'Transport',
-          kind: CategoryKind.rateQuantity,
+          kind: CategoryKind.spending,
           iconKey: 'car',
           colorKey: 'teal',
-          unitRate: Money(25000),
-          unitLabel: 'trip',
         ),
       );
       final edited = (await categories.getById(c.id))!;
       expect(edited.name, 'Transport');
       expect(edited.iconKey, 'car');
       expect(edited.colorKey, 'teal');
-      expect(edited.unitRate, const Money(25000));
-      expect(edited.unitLabel, 'trip');
-      expect(edited.kind, CategoryKind.rateQuantity);
+      expect(edited.kind, CategoryKind.spending);
     });
 
     test('the kind cannot change, and nothing is written', () async {

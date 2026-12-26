@@ -20,8 +20,10 @@ void main() {
   setUp(() => file = copyOfFixture(1));
 
   /// [rows] as the current schema should hold them.
-  Rows upgraded(Rows rows, {String? name}) => withoutAccounts(
-    withSettings(rows, {'profile_name': name, 'theme_mode': 'system'}),
+  Rows upgraded(Rows rows, {String? name}) => withCostsAsExpenses(
+    withoutAccounts(
+      withSettings(rows, {'profile_name': name, 'theme_mode': 'system'}),
+    ),
   );
 
   test('the saved file really is schema 1 with data in every table', () async {
@@ -54,7 +56,10 @@ void main() {
       file,
       (_, c) => screenNumbers(c, migrationClock.call),
     );
-    expect(numbers, fixtureText(1, 'screen_numbers_v1.txt'));
+    expect(
+      numbers,
+      withMoreTransactions(fixtureText(1, 'screen_numbers_v1.txt')),
+    );
   });
 
   test('a name saved after the upgrade stays, next to the old data', () async {
@@ -117,14 +122,14 @@ void main() {
     final restored = await c.read(backupReaderProvider).readAll();
     expect(restored.schemaVersion, current);
     expect(restored.toJson()['tables'], {
-      ...withoutAccountsJson(v1),
+      ...withCostsAsExpensesJson(withoutAccountsJson(v1)),
       'app_settings': [
         {...settings, 'profile_name': null, 'theme_mode': 'system'},
       ],
     });
     expect(
       await screenNumbers(c, migrationClock.call),
-      fixtureText(1, 'screen_numbers_v1.txt'),
+      withMoreTransactions(fixtureText(1, 'screen_numbers_v1.txt')),
     );
   });
 

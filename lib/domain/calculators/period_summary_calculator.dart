@@ -138,7 +138,6 @@ abstract final class PeriodSummaryCalculator {
     final actual = CategoryStatusCalculator.actual(
       category: category,
       period: period,
-      allocation: allocation,
       transactions: transactions,
     );
 

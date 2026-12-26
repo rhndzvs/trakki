@@ -1,7 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
-import '../../core/money/money.dart';
-
 part 'category.freezed.dart';
 
 enum CategoryKind {
@@ -10,9 +8,6 @@ enum CategoryKind {
 
   /// Money set aside. Never warn for saving too much.
   savings,
-
-  /// Actual is a fixed rate times a quantity, for example commute days.
-  rateQuantity,
 }
 
 @freezed
@@ -25,11 +20,5 @@ abstract class Category with _$Category {
     required String colorKey,
     required int sortOrder,
     required bool archived,
-
-    /// Only for [CategoryKind.rateQuantity].
-    Money? unitRate,
-
-    /// For example "onsite day". Only for [CategoryKind.rateQuantity].
-    String? unitLabel,
   }) = _Category;
 }

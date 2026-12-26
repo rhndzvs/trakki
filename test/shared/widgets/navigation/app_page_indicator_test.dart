@@ -13,8 +13,8 @@ void main() {
       .map(
         (w) =>
             tester.getSize(find.byWidget(w)) -
-                const Offset(AppSpacing.xs * 2, 0)
-            as Size,
+                    const Offset(AppSpacing.xs * 2, 0)
+                as Size,
       )
       .toList();
 
@@ -44,9 +44,7 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('animates the width, unless reduce motion is on', (
-    tester,
-  ) async {
+  testWidgets('animates the width, unless reduce motion is on', (tester) async {
     await pumpInApp(tester, const AppPageIndicator(current: 0, count: 3));
     await pumpInApp(tester, const AppPageIndicator(current: 1, count: 3));
     await tester.pump(const Duration(milliseconds: 100));

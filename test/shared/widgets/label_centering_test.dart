@@ -230,8 +230,8 @@ Future<_Gaps> _measure(
       (w) => w is RichText && w.text.toPlainText() == label,
     ),
   );
-  final labelRect =
-      (paragraph.localToGlobal(Offset.zero) & paragraph.size).shift(-origin);
+  final labelRect = (paragraph.localToGlobal(Offset.zero) & paragraph.size)
+      .shift(-origin);
 
   final (pixels, width) = (await tester.runAsync(() async {
     final image = await boundary.toImage(pixelRatio: _pixelRatio);

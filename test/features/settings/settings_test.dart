@@ -54,16 +54,8 @@ class _FailingReorder implements CategoryRepository {
     required CategoryKind kind,
     required String iconKey,
     required String colorKey,
-    Money? unitRate,
-    String? unitLabel,
-  }) => _inner.add(
-    name: name,
-    kind: kind,
-    iconKey: iconKey,
-    colorKey: colorKey,
-    unitRate: unitRate,
-    unitLabel: unitLabel,
-  );
+  }) =>
+      _inner.add(name: name, kind: kind, iconKey: iconKey, colorKey: colorKey);
 
   @override
   Future<void> rename(String id, String name) => _inner.rename(id, name);
@@ -75,10 +67,6 @@ class _FailingReorder implements CategoryRepository {
   @override
   Future<void> changeIcon(String id, String iconKey) =>
       _inner.changeIcon(id, iconKey);
-
-  @override
-  Future<void> setDefaults(String id, {Money? unitRate, String? unitLabel}) =>
-      _inner.setDefaults(id, unitRate: unitRate, unitLabel: unitLabel);
 
   @override
   Future<void> reorder(List<String> idsInOrder) =>
@@ -362,7 +350,7 @@ void main() {
     await h.close(tester);
   });
 
-  testWidgets('a per-unit cost category brings its unit to the plan', (
+  testWidgets('a new category is Spending or Savings, with no cost per unit', (
     tester,
   ) async {
     await internWith20Days(tester);
@@ -370,32 +358,13 @@ void main() {
     await openCategories(tester);
 
     await h.tapText(tester, 'Add category');
-    await h.tapText(tester, 'Per-unit cost');
-    expect(find.text('Periods with a saved rate keep it.'), findsOneWidget);
-    await h.type(tester, 'Name', 'Parking');
-    expect(enabled(tester, 'Save'), isFalse); // no rate or unit yet
-    await h.type(tester, 'Default cost per unit', '50');
-    await h.type(tester, 'Unit name', 'visit');
-    expect(enabled(tester, 'Save'), isTrue);
-    await tapButton(tester, 'Save');
-
-    await goTo(tester, 'Budget');
-    expect(tileText('Parking', 'Not set'), findsOneWidget);
-    await h.tapText(tester, 'Parking');
-    expect(BudgetHarness.fieldText(tester, 'Cost per visit'), '50.00');
-    expect(find.text('Visits'), findsOneWidget);
-
-    // Close Parking's sheet (a tap on the scrim), or it covers the Add button.
-    await tester.tapAt(const Offset(20, 20));
-    await h.settle(tester);
-    expect(find.byType(BottomSheet), findsNothing);
-
-    // Per-unit categories are never offered for transactions.
-    await tester.tap(find.byTooltip('Add transaction'));
-    await h.settle(tester);
-    expect(find.text('Add expense'), findsOneWidget);
-    expect(find.widgetWithText(AppChoiceChip, 'Wants'), findsOneWidget);
-    expect(find.widgetWithText(AppChoiceChip, 'Parking'), findsNothing);
+    final kinds = tester.widget<AppSegmentedControl<CategoryKind>>(
+      find.byType(AppSegmentedControl<CategoryKind>),
+    );
+    expect(kinds.segments.map((o) => o.label), ['Spending', 'Savings']);
+    for (final gone in ['Default cost per unit', 'Unit name']) {
+      expect(find.text(gone), findsNothing);
+    }
     await h.close(tester);
   });
 
@@ -451,17 +420,6 @@ void main() {
     expect(enabled(tester, 'Save'), isFalse);
     await h.type(tester, 'Name', 'Parking');
     expect(enabled(tester, 'Save'), isTrue);
-
-    await h.tapText(tester, 'Per-unit cost');
-    await h.type(tester, 'Default cost per unit', '50');
-    await h.type(tester, 'Unit name', 'x');
-    await h.type(tester, 'Unit name', '');
-    expect(find.text('Enter a unit name.'), findsOneWidget);
-    expect(enabled(tester, 'Save'), isFalse);
-    // A minus sign can't be typed into a money field, so a negative
-    // default never reaches the form (the rule is unit tested).
-    await h.type(tester, 'Default cost per unit', '-5');
-    expect(BudgetHarness.fieldText(tester, 'Default cost per unit'), '50.00');
 
     final rows = await h.run(
       tester,
@@ -704,8 +662,8 @@ void main() {
       find.text(
         'Your months will start on day 5. Existing budgets stay, but '
         'transactions near the month edges may move to a different month. '
-        'Workdays and onsite days you entered for this month stay with the '
-        'old month, so this month starts empty.',
+        'Workdays you entered for this month stay with the old month, so '
+        'this month starts empty.',
       ),
       findsOneWidget,
     );

@@ -153,7 +153,7 @@ void main() {
       ]);
       expect(
         cats.singleWhere((c) => c.name == 'Commute').kind,
-        CategoryKind.rateQuantity,
+        CategoryKind.spending,
       );
 
       // Nov 20 with start day 3 is the period that starts Nov 3: key 2026-11.

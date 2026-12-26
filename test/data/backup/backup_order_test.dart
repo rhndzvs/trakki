@@ -283,6 +283,7 @@ void main() {
         final file = BackupParser.parse(
           _tiedFile(random),
           currentSchemaVersion: AppDatabase.currentSchemaVersion,
+          today: DateTime.utc(2026, 11, 20),
         );
         expect(file, isA<BackupValid>(), reason: 'seed $seed: $file');
 

@@ -210,6 +210,7 @@ void main() {
     final parsed = BackupParser.parse(
       encode(fullFile()),
       currentSchemaVersion: h.db.schemaVersion,
+      today: DateTime.utc(2026, 11, 20),
     ) as BackupValid;
     await h.run(
       tester,
@@ -247,9 +248,7 @@ void main() {
         expectHome(tester);
       });
 
-      testWidgets('$screen opened from Home belongs to Home', (
-        tester,
-      ) async {
+      testWidgets('$screen opened from Home belongs to Home', (tester) async {
         await h.onboard(tester, template: template, income: null);
         await launch(tester);
         await h.tapText(tester, step);

@@ -196,16 +196,11 @@ class _DayLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final style = day.isToday
         ? context.textStyles.bodyStrong
-        : context.textStyles.body.copyWith(
-            color: context.colors.textSecondary,
-          );
+        : context.textStyles.body.copyWith(color: context.colors.textSecondary);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        for (final text in [
-          DateFormatter.weekday(day.date),
-          '${day.date.day}',
-        ])
+        for (final text in [DateFormatter.weekday(day.date), '${day.date.day}'])
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(text, style: style, maxLines: 1),

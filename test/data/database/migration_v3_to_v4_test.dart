@@ -23,6 +23,8 @@ void main() {
 
   setUp(() => file = copyOfFixture(3));
 
+  Rows upgraded(Rows rows) => withCostsAsExpenses(withoutAccounts(rows));
+
   test('the saved file really is schema 3 with data in every table', () async {
     final rows = await readFile(file, version: 3);
     for (final table in tablesOf(3)) {
@@ -42,7 +44,7 @@ void main() {
     });
 
     final after = await readFile(file, version: current);
-    expect(after, withoutAccounts(before));
+    expect(after, upgraded(before));
     expect(after['transactions']!.map((t) => t['account_id']).toSet(), {null});
   });
 
@@ -51,7 +53,10 @@ void main() {
       file,
       (_, c) => screenNumbers(c, migrationClock.call),
     );
-    expect(numbers, fixtureText(3, 'screen_numbers_v3.txt'));
+    expect(
+      numbers,
+      withMoreTransactions(fixtureText(3, 'screen_numbers_v3.txt')),
+    );
   });
 
   test('an account added after the upgrade holds exactly the typed amount, '
@@ -84,7 +89,7 @@ void main() {
       // And accounts change no number that was there before.
       expect(
         await screenNumbers(c, migrationClock.call),
-        fixtureText(3, 'screen_numbers_v3.txt'),
+        withMoreTransactions(fixtureText(3, 'screen_numbers_v3.txt')),
       );
     });
   });
@@ -105,7 +110,7 @@ void main() {
     expect(await readFile(file, version: 3), before);
 
     await session(file, (db, _) => db.customSelect('SELECT 1').get());
-    expect(await readFile(file, version: current), withoutAccounts(before));
+    expect(await readFile(file, version: current), upgraded(before));
   });
 
   test('an app older than the file refuses it and changes nothing', () async {
@@ -146,10 +151,13 @@ void main() {
     final v3 = (jsonDecode(text) as JsonMap)['tables']! as JsonMap;
     final restored = await c.read(backupReaderProvider).readAll();
     expect(restored.schemaVersion, current);
-    expect(restored.toJson()['tables'], withoutAccountsJson(v3));
+    expect(
+      restored.toJson()['tables'],
+      withCostsAsExpensesJson(withoutAccountsJson(v3)),
+    );
     expect(
       await screenNumbers(c, migrationClock.call),
-      fixtureText(3, 'screen_numbers_v3.txt'),
+      withMoreTransactions(fixtureText(3, 'screen_numbers_v3.txt')),
     );
   });
 }

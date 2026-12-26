@@ -42,11 +42,10 @@ void main() {
       clock: clock.call,
       uuid: const Uuid(),
     );
-    final runner = DriftTransactionRunner(db);
     // Today is Nov 3, 2026 with start day 1, so 2026-11 is the current
     // period and 2026-12 is in the future.
     prepare = PreparePeriod(
-      transactions: runner,
+      transactions: DriftTransactionRunner(db),
       settings: LocalSettingsRepository(
         db,
         clock: clock.call,
@@ -60,18 +59,16 @@ void main() {
       allocations: allocations,
       clock: clock.call,
     );
-    save = SaveAllocation(transactions: runner, allocations: allocations);
+    save = SaveAllocation(allocations: allocations);
   });
 
   tearDown(() => db.close());
 
   Future<Category> commute() => categories.add(
     name: 'Commute',
-    kind: CategoryKind.rateQuantity,
+    kind: CategoryKind.spending,
     iconKey: 'bus',
     colorKey: 'sky',
-    unitRate: const Money(22000),
-    unitLabel: 'onsite day',
   );
 
   Future<List<AllocationRow>> rowsFor(String key) async =>
@@ -140,15 +137,12 @@ void main() {
         categoryId: c.id,
         mode: AllocationMode.fixed,
         value: 176000,
-        setUnits: true,
-        units: 8,
       );
 
       final first = await prepare('2026-11');
       expect(first.copiedFrom, '2026-12');
       final copied = (await rowsFor('2026-11')).single;
       expect(copied.value, 176000);
-      expect(copied.units, isNull);
       expect(
         (await db.select(db.periodIncomeTable).get()).single.periodKey,
         '2026-11',
@@ -185,56 +179,31 @@ void main() {
   });
 
   group('SaveAllocation', () {
-    test('creates the allocation and its quantity together', () async {
+    test('creates the allocation, then changes the same one', () async {
       final c = await commute();
-      await save(
-        periodKey: '2026-11',
-        categoryId: c.id,
-        mode: AllocationMode.fixed,
-        value: 176000,
-        setUnits: true,
-        units: 8,
-      );
-      final row = (await rowsFor('2026-11')).single;
-      expect(row.value, 176000);
-      expect(row.units, 8);
-    });
-
-    test('a bad quantity saves nothing, not even the allocation', () async {
-      final c = await commute();
-      await expectLater(
-        save(
+      for (final value in [176000, 200000]) {
+        await save(
           periodKey: '2026-11',
           categoryId: c.id,
           mode: AllocationMode.fixed,
-          value: 176000,
-          setUnits: true,
-          units: 40,
+          value: value,
+        );
+        expect((await rowsFor('2026-11')).single.value, value);
+      }
+    });
+
+    test('a bad value saves nothing', () async {
+      final c = await commute();
+      await expectLater(
+        () => save(
+          periodKey: '2026-11',
+          categoryId: c.id,
+          mode: AllocationMode.fixed,
+          value: -1,
         ),
         throwsA(anything),
       );
       expect(await rowsFor('2026-11'), isEmpty);
-    });
-
-    test('without setUnits the existing quantity is kept', () async {
-      final c = await commute();
-      await save(
-        periodKey: '2026-11',
-        categoryId: c.id,
-        mode: AllocationMode.fixed,
-        value: 176000,
-        setUnits: true,
-        units: 8,
-      );
-      await save(
-        periodKey: '2026-11',
-        categoryId: c.id,
-        mode: AllocationMode.fixed,
-        value: 200000,
-      );
-      final row = (await rowsFor('2026-11')).single;
-      expect(row.value, 200000);
-      expect(row.units, 8);
     });
   });
 }

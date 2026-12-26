@@ -70,7 +70,7 @@ void main() {
     test('zero is not a plan', () {
       final steps = check(
         categories: [category('wants'), category('commute')],
-        allocations: [percent('wants', 0), fixed('commute', 0, units: 8)],
+        allocations: [percent('wants', 0), fixed('commute', 0)],
       );
       expect(steps.done, isEmpty);
     });

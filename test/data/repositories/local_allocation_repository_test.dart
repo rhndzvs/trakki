@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trakki/core/money/money.dart';
 import 'package:trakki/data/database/app_database.dart';
@@ -30,11 +31,9 @@ void main() {
     );
     commuteId = (await categories.add(
       name: 'Commute',
-      kind: CategoryKind.rateQuantity,
+      kind: CategoryKind.spending,
       iconKey: 'bus',
       colorKey: 'sky',
-      unitRate: const Money(22000),
-      unitLabel: 'onsite day',
     )).id;
     savingsId = (await categories.add(
       name: 'Savings',
@@ -97,23 +96,25 @@ void main() {
       },
     );
 
-    test('keeps existing units when the value changes', () async {
-      await repo.set(
-        periodKey: '2026-11',
-        categoryId: commuteId,
-        mode: AllocationMode.fixed,
-        value: 176000,
-      );
-      await repo.setUnits('2026-11', commuteId, 8);
+    test('never touches the unused columns of an old row', () async {
+      final old = await percent(commuteId, 1000);
+      // As the migration to schema 6 leaves a former rate × quantity row.
+      await db
+          .update(db.allocationsTable)
+          .write(
+            const AllocationsTableCompanion(
+              units: Value(8),
+              unitRateMinor: Value(22000),
+            ),
+          );
 
-      final updated = await repo.set(
-        periodKey: '2026-11',
-        categoryId: commuteId,
-        mode: AllocationMode.fixed,
-        value: 200000,
-      );
+      await percent(commuteId, 1500);
 
-      expect(updated.units, 8);
+      final row = (await allRows()).single;
+      expect(row.id, old.id);
+      expect(row.value, 1500);
+      expect(row.units, 8);
+      expect(row.unitRateMinor, 22000);
     });
 
     test('periods are independent', () async {
@@ -158,24 +159,6 @@ void main() {
       expect(await allRows(), isEmpty);
     });
 
-    test('units must be 0 to 31', () async {
-      await repo.set(
-        periodKey: '2026-11',
-        categoryId: commuteId,
-        mode: AllocationMode.fixed,
-        value: 176000,
-      );
-      expect(
-        () => repo.setUnits('2026-11', commuteId, 32),
-        throwsInputValidation(ValidationError.unitsOutOfRange),
-      );
-      expect(
-        () => repo.setUnits('2026-11', commuteId, -1),
-        throwsInputValidation(ValidationError.unitsOutOfRange),
-      );
-      expect((await allRows()).single.units, isNull);
-    });
-
     test('an invalid update leaves the old value', () async {
       await percent(savingsId, 3000);
       await expectLater(
@@ -183,28 +166,6 @@ void main() {
         throwsA(isA<ValidationException>()),
       );
       expect((await allRows()).single.value, 3000);
-    });
-  });
-
-  group('setUnits', () {
-    test('sets units and stamps updated_at', () async {
-      await repo.set(
-        periodKey: '2026-11',
-        categoryId: commuteId,
-        mode: AllocationMode.fixed,
-        value: 176000,
-      );
-      clock.advance();
-
-      await repo.setUnits('2026-11', commuteId, 8);
-
-      final row = (await allRows()).single;
-      expect(row.units, 8);
-      expect(row.updatedAt, clock.now);
-    });
-
-    test('fails when there is no allocation', () async {
-      expect(() => repo.setUnits('2026-11', commuteId, 8), throwsStateError);
     });
   });
 
@@ -230,12 +191,19 @@ void main() {
         mode: AllocationMode.fixed,
         value: 176000,
       );
-      await repo.setUnits('2026-11', commuteId, 8);
+      await db
+          .update(db.allocationsTable)
+          .write(
+            const AllocationsTableCompanion(
+              units: Value(8),
+              unitRateMinor: Value(22000),
+            ),
+          );
       await percent(savingsId, 3000);
       await percent(wantsId, 2000);
     });
 
-    test('copies mode and value with new ids and empty units', () async {
+    test('copies mode and value with new ids, no old rate or units', () async {
       final source = await repo.watchForPeriod('2026-11').first;
 
       final copied = await repo.copyAllocations('2026-11', '2026-12');
@@ -248,8 +216,11 @@ void main() {
         expect(t.mode, s.mode);
         expect(t.value, s.value);
         expect(t.id, isNot(s.id));
-        expect(t.units, isNull);
       }
+      final copies = (await allRows()).where((r) => r.periodKey == '2026-12');
+      expect(copies.map((r) => (r.units, r.unitRateMinor)).toSet(), {
+        (null, null),
+      });
       expect(
         await repo.watchForPeriod('2026-11').first,
         unorderedEquals(source),

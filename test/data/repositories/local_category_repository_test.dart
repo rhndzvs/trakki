@@ -41,21 +41,23 @@ void main() {
     expect(list.map((x) => x.name), ['Commute', 'Savings', 'Wants']);
   });
 
-  test('stores rate and quantity details', () async {
-    final commute = await repo.add(
-      name: 'Commute',
-      kind: CategoryKind.rateQuantity,
-      iconKey: 'bus',
-      colorKey: 'sky',
-      unitRate: const Money(22000),
-      unitLabel: 'onsite day',
-    );
-
-    final read = await repo.getById(commute.id);
-    expect(read!.kind, CategoryKind.rateQuantity);
-    expect(read.unitRate, const Money(22000));
-    expect(read.unitLabel, 'onsite day');
-    expect((await row(commute.id)).kind, 'rate_quantity');
+  test('stores the kind, and leaves the unused columns empty', () async {
+    for (final (kind, text) in [
+      (CategoryKind.spending, 'spending'),
+      (CategoryKind.savings, 'savings'),
+    ]) {
+      final added = await repo.add(
+        name: text,
+        kind: kind,
+        iconKey: 'bus',
+        colorKey: 'sky',
+      );
+      expect((await repo.getById(added.id))!.kind, kind);
+      final saved = await row(added.id);
+      expect(saved.kind, text);
+      expect(saved.unitRateMinor, isNull);
+      expect(saved.unitLabel, isNull);
+    }
   });
 
   test('reorder sets the order', () async {

@@ -225,10 +225,8 @@ final changeStartDayProvider = Provider<ChangeStartDay>(
 );
 
 final saveAllocationProvider = Provider<SaveAllocation>(
-  (ref) => SaveAllocation(
-    transactions: ref.watch(transactionRunnerProvider),
-    allocations: ref.watch(allocationRepositoryProvider),
-  ),
+  (ref) =>
+      SaveAllocation(allocations: ref.watch(allocationRepositoryProvider)),
 );
 
 /// The settings, live. The router decides between onboarding and the shell

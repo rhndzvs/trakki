@@ -99,7 +99,7 @@ class _Env {
   ).add(name: name, iconKey: AccountIconKeys.wallet, amount: Money(amount));
 
   /// The Intern template with everything a backup must carry: a per-day
-  /// source with workdays, a custom commute rate, an archived source, an
+  /// source with workdays, a changed fixed budget, an archived source, an
   /// archived category with history, a one-off income, a period whose
   /// leftover is not added to savings, a corrected account, an archived
   /// account with a transfer into it, a deleted transfer, and a deleted
@@ -141,10 +141,7 @@ class _Env {
       periodKey: '2026-11',
       categoryId: commute.id,
       mode: AllocationMode.fixed,
-      value: 176000,
-      setUnits: true,
-      units: 8,
-      unitRate: const Money(25000),
+      value: 180000,
     );
     await read(periodBudgetRepositoryProvider)
         .setAddUnallocatedToSavings('2026-10', false);
@@ -237,12 +234,7 @@ void main() {
       expect(before.transfers.single.amountMinor, 1500);
       expect(before.transactions.where((t) => t.accountId != null), isNotEmpty);
       expect(before.transactions.where((t) => t.type == 'income'), isNotEmpty);
-      expect(
-        before.allocations.where(
-          (a) => a.unitRateMinor == 25000 && a.units == 8,
-        ),
-        hasLength(1),
-      );
+      expect(before.allocations.where((a) => a.value == 180000), hasLength(1));
       expect(before.periodIncome.where((p) => p.units == 20), hasLength(1));
 
       final target = _Env();
@@ -620,6 +612,7 @@ void main() {
     final parsed = BackupParser.parse(
       backup.text,
       currentSchemaVersion: AppDatabase.currentSchemaVersion,
+      today: DateTime.utc(2026, 11, 20),
     );
     expect(parsed, isA<BackupValid>());
     expect(

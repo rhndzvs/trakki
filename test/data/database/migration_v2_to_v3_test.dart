@@ -20,8 +20,9 @@ void main() {
 
   setUp(() => file = copyOfFixture(2));
 
-  Rows upgraded(Rows rows) =>
-      withoutAccounts(withSettings(rows, {'theme_mode': 'system'}));
+  Rows upgraded(Rows rows) => withCostsAsExpenses(
+    withoutAccounts(withSettings(rows, {'theme_mode': 'system'})),
+  );
 
   test('the saved file really is schema 2 with data in every table', () async {
     final rows = await readFile(file, version: 2);
@@ -52,7 +53,10 @@ void main() {
       file,
       (_, c) => screenNumbers(c, migrationClock.call),
     );
-    expect(numbers, fixtureText(2, 'screen_numbers_v2.txt'));
+    expect(
+      numbers,
+      withMoreTransactions(fixtureText(2, 'screen_numbers_v2.txt')),
+    );
   });
 
   test('a choice saved after the upgrade is there on the next start', () async {
@@ -125,14 +129,14 @@ void main() {
       final restored = await c.read(backupReaderProvider).readAll();
       expect(restored.schemaVersion, current);
       expect(restored.toJson()['tables'], {
-        ...withoutAccountsJson(v2),
+        ...withCostsAsExpensesJson(withoutAccountsJson(v2)),
         'app_settings': [
           {...settings, 'theme_mode': 'system'},
         ],
       });
       expect(
         await screenNumbers(c, migrationClock.call),
-        fixtureText(2, 'screen_numbers_v2.txt'),
+        withMoreTransactions(fixtureText(2, 'screen_numbers_v2.txt')),
       );
     },
   );

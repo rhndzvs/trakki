@@ -5,8 +5,8 @@ import 'period_summary_batch.dart';
 /// What Home's Balance card shows (PRD 6.12): the money in all accounts,
 /// carried across periods, over one period's income and expenses.
 ///
-/// The three do not add up, on purpose. Pay from income sources and per-unit
-/// costs are in no account, and neither is a transaction logged without one.
+/// The three do not add up, on purpose. Pay from income sources is in no
+/// account, and neither is a transaction logged without one.
 class Balance {
   const Balance({
     required this.income,
@@ -16,8 +16,8 @@ class Balance {
   });
 
   /// Income and expenses follow Home's active-period rule (PRD 6.8): a
-  /// period with no income and no transactions counts nothing, even with
-  /// onsite days entered, so [expenses] is always what Insights calls Spent.
+  /// period with no income and no transactions counts nothing, so [expenses]
+  /// is always what Insights calls Spent.
   factory Balance.from(PeriodResult result, AccountBalances accounts) {
     final hasAccounts = accounts.active.isNotEmpty;
     return Balance(
@@ -37,7 +37,7 @@ class Balance {
 
   final Money income;
 
-  /// Spending and rate × quantity categories. Never savings.
+  /// Spending categories. Never savings.
   final Money expenses;
 
   bool get isBelowZero => total?.isNegative ?? false;

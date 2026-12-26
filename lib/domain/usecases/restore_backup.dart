@@ -117,6 +117,7 @@ class RestoreBackup {
   RestorePick check(String text) => switch (BackupParser.parse(
     text,
     currentSchemaVersion: _currentSchemaVersion,
+    today: DateOnly.today(_clock),
   )) {
     BackupValid(:final document) => RestorePicked(document),
     BackupInvalid(:final problem, :final detail) => RestoreRefused(

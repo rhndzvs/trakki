@@ -10,7 +10,7 @@ Related docs: ARCHITECTURE.md, DESIGN.md, AGENTS.md
 
 Trakki is a personal finance tracker for people with a small, regular income such as an allowance, an internship stipend, a salary, or freelance money. The user sets a budget for each month, logs what they actually spend and save, and sees how they are doing against the plan.
 
-It started as an Internship Finance Tracker for a six-month internship. Trakki generalizes that idea: nothing is hardcoded to an internship, a date range, a peso amount, or a fixed set of categories. The original internship setup is not a starter template, but everything it needs (daily pay, per-unit costs such as commute) can be set up by hand.
+It started as an Internship Finance Tracker for a six-month internship. Trakki generalizes that idea: nothing is hardcoded to an internship, a date range, a peso amount, or a fixed set of categories. The original internship setup is not a starter template, but everything it needs (daily pay, a commute budget) can be set up by hand.
 
 ## 2. Goals
 
@@ -104,17 +104,20 @@ Each category has a name, an icon, a color, and a **kind**:
 
 | Kind | Behavior | Example |
 |---|---|---|
-| Spending | Money going out. Actual comes from transactions. Warn when actual goes over the allocation. | Wants, Family Support |
+| Spending | Money going out. Actual comes from transactions. Warn when actual goes over the allocation. | Wants, Commute, Family Support |
 | Savings | Money set aside. Actual comes from transactions. Warn only when the user is behind, never for saving "too much". | Savings |
-| Rate × quantity | Actual is the period's rate times a quantity the user enters for the period. No transactions needed. Warn when actual goes over the allocation. | Commute (₱220 × onsite days) |
 
 Rules:
 
-- Users can add, rename, recolor, change the icon of, reorder, archive, and restore categories in Settings. A name is at most 30 characters; a unit label (for example "onsite day") at most 20.
+- Users can add, rename, recolor, change the icon of, reorder, archive, and restore categories in Settings. A name is at most 30 characters.
 - A category's kind is chosen when it is created and cannot change, because it decides how its history is counted.
 - Archived categories keep their history. A period still shows an archived category on Budget (labelled "Archived") when it has an allocation or transactions in that period, so the lines always add up to the totals. Activity keeps a filter for it while it has transactions in the period. It is not offered for new transactions, not copied into new plans, and otherwise shown only on Home and Insights, by the rules in 6.8. Restoring puts it at the end of the list. There is no permanent delete in v1.
 - Categories are shared across periods, but each period has its own allocations.
-- A Rate × quantity category has a default rate, but each period keeps its own rate (for example ₱220 per onsite day). The user can change it in the category's budget sheet for one period. A new period starts from the last rate the user set. Changing the rate, or the default, never changes the cost of past periods.
+- **Per-unit costs from before.** The app once had a third kind, rate × quantity (Commute: ₱220 × onsite days), whose cost was never logged. The update, or restoring an older backup, changes it once:
+  - The category becomes Spending. Its name, icon, color, order, archived state, and budgets stay exactly as they were.
+  - Each month with a cost above zero gets one expense in that category, with a note such as "8 onsite days × 220.00" and no account, so no account or Balance moves. A past month's is dated the 28th of the month its period starts in, the current month's on the period's first day.
+  - A period that has not started gets no expense, because no expense can have a future date. Neither does a deleted category or budget.
+  - Every period's Spent and each category's actual stay the same on Budget. A month that had only such a cost, with no income and no transactions, was left out of Insights before and now counts there (6.8).
 - At least one Savings-kind category is recommended but not required.
 
 ### 6.4 Budget allocation
@@ -131,7 +134,7 @@ Each period has its own allocation for each category.
   - The copy happens the first time a period with no plan is opened.
   - Only the current period and past ones can be opened. Future months cannot be browsed and are never set up ahead of time (no plan copy, no income entries). Otherwise they would keep today's plan and rates even after the user changes them. A new month gets its plan and income when it becomes the current period.
   - It copies from the nearest period that has a plan, before or after. On a tie, the earlier period wins.
-  - Quantities (such as onsite days) start empty, and archived categories are skipped.
+  - Archived categories are skipped.
   - A short message says which period the plan came from.
   - If no period has a plan yet, categories show "Not set".
 
@@ -148,19 +151,19 @@ With family is for people who also support their family:
 
 It splits the whole income, so nothing is unallocated. No template creates an income source: onboarding's last step does, from what the user enters.
 
-**Reference calculation.** This plan is not a template. It is the example the calculation tests use, because it covers daily pay, a per-unit cost, a fixed amount, and leftover money. A user can build it by hand.
+**Reference calculation.** This plan is not a template. It is the example the calculation tests use, because it covers daily pay, a fixed amount, and leftover money. A user can build it by hand.
 
 | Category | Kind | Allocation |
 |---|---|---|
-| Commute | Rate × quantity (₱220 per onsite day) | Fixed ₱1,760 |
+| Commute | Spending | Fixed ₱1,760 |
 | Savings | Savings | 30% plus unallocated |
 | Wants | Spending | 20% |
 | Family Support | Spending | 30% |
 
-With a daily rate of ₱700, 20 workdays, and 8 onsite days:
+With a daily rate of ₱700, 20 workdays, and ₱1,760 of commute logged:
 
 - Income: 700 × 20 = ₱14,000
-- Commute allocation: ₱1,760. Actual commute: 8 × 220 = ₱1,760.
+- Commute allocation: ₱1,760. Actual commute: ₱1,760.
 - Savings 30% = ₱4,200. Wants 20% = ₱2,800. Family Support 30% = ₱4,200.
 - Allocated total: ₱12,960. Unallocated: ₱1,040, added to the savings target, so the effective savings target is ₱5,240.
 
@@ -168,7 +171,7 @@ With a daily rate of ₱700, 20 workdays, and 8 onsite days:
 
 - Fields: type (income or expense), amount, category (for expenses), account, date, optional note.
 - Rules: the amount is more than zero. The date is today or earlier, never in the future. The note is at most 200 characters. An expense needs a category, and income has none.
-- An expense can use any active Spending or Savings category. Rate × quantity categories are not offered, because their actual comes from the quantity, not from transactions. Archived categories are not offered for new transactions; a transaction that already has one keeps it when edited.
+- An expense can use any active category. Archived categories are not offered for new transactions; a transaction that already has one keeps it when edited.
 - **Account:** "Paid from" for an expense, "Goes to" for income. The choices are the active accounts, then "None".
   - A new transaction starts on the last account used: the one on the newest logged transaction whose account is still active, otherwise the oldest active account.
   - "None" moves no account. It is for money the typed amounts already include, such as an old expense: any transaction with an account moves it, whatever its date.
@@ -189,7 +192,6 @@ For each category in each period, the app shows: allocated, actual, remaining, a
 | Kind | Remaining | Warning rule |
 |---|---|---|
 | Spending | Allocated minus actual | Near limit from 90% up to, but not including, 100%. At limit at exactly 100%, shown neutrally (not a warning). Over budget when actual exceeds allocated. |
-| Rate × quantity | Allocated minus actual | Same as Spending. |
 | Savings | Target minus actual | Neutral progress during the period. "Behind target" is shown only after the period has ended. |
 
 Warnings always use an icon and text, not only color.
@@ -222,7 +224,7 @@ Rules:
 - Spent and Saved are always shown, side by side, with Saved in the success color. Income is on its own row above them, with its amount the same size. The one big number on Home is Balance (6.12).
 - Accounts change nothing on Insights or Budget: a transaction counts the same with any account or none.
 - With the This period preset, Income is not shown, because the Balance card on Home already has it. Every other preset shows it, even when its range covers only the current period.
-- Spent counts Spending and Rate × quantity categories only. Saved counts Savings categories. Savings is never counted as spending, in the figures or in the spending chart.
+- Spent counts Spending categories only. Saved counts Savings categories. Savings is never counted as spending, in the figures or in the spending chart.
 - A bar in "Where it went" is the category's share of all the category totals in the current period, savings included. With nothing spent or saved, every bar is empty. With no categories, the card is not shown.
 - "Recent" lists the 3 latest transactions dated in the current period, in Activity's order: newest day first, then the last one added. Each shows its category icon, its note (or the category name), category, date, and signed amount (6.6). Tapping one opens it for editing (6.6). "See all" opens Activity on the current period, and Back returns to Home. Transfers (6.17) are left out, because they are neither spent nor earned. With no transactions in the period, the card is not shown.
 - **Active periods.** A period counts only if it has income above zero or at least one transaction. Empty months (for example ones created just by browsing to them) never count toward totals, and their plan is not counted as budget.
@@ -254,7 +256,8 @@ Opened by the profile circle on Home (6.13). It is not a tab. Back returns to Ho
 - The profile name (6.13) is part of the backup. A backup made before the app had names restores in full and leaves no name. A name of up to 30 characters, from before the 15-character limit, still restores.
 - The Appearance choice (6.9) is part of the backup, and restoring brings it back at once. A backup made before the app had it restores as System.
 - Accounts, their corrections (6.16), and transfers (6.17) are part of the backup. A backup made before the app had accounts restores with none, and its transactions have no account. One made before transfers restores with none of those.
-- An income source name over 30 characters, which setup once allowed, is shortened to 30 when it is restored. No other value is ever changed to fit: a category name, unit label, or note that is too long still counts as damaged.
+- A backup that still has rate × quantity categories restores with them as Spending categories and their costs as expenses, exactly as the update does (6.3).
+- An income source name over 30 characters, which setup once allowed, is shortened to 30 when it is restored. No other value is ever changed to fit: a category name or note that is too long still counts as damaged.
 - A file that is not a Trakki backup, is damaged, is over 20 MB, or comes from a newer app version is refused with a plain message, and nothing changes.
 - After a restore, every tab shows the restored data, and Budget, Activity, and Home go back to today's period.
 - **Export transactions (CSV)** makes a spreadsheet file of every transaction and transfer (Date, Type, Category, Amount, Note, Account, To account), oldest first, and opens the share sheet. Account is blank when there is none, and an archived account keeps its name. A transfer has the type "transfer", no category or note, the From account in Account, and the other one in To account, which is blank for everything else. Every amount is positive, so a sum must first be filtered by Type. Corrections are not in it. With no transactions and no transfers it says "No transactions to export yet." A CSV cannot be restored.
@@ -285,8 +288,8 @@ Home shows a card with the balance of all accounts (6.16), over the current peri
 - **Balance** is the total of all active accounts. It carries over from month to month and never starts over.
 - **Income** and **Expenses** are always about the current period. The range on Insights never changes them.
   - Income is the period's total income (6.2).
-  - Expenses means the same as Spent (6.8): Spending and Rate × quantity categories, so commute counts.
-- Balance is **not** Income minus Expenses. Pay from income sources and commute costs count in those two but move no account (6.16).
+  - Expenses means the same as Spent (6.8): Spending categories.
+- Balance is **not** Income minus Expenses. Pay from income sources, and transactions with no account, count in those two but move no account (6.16).
 - Savings deposits are not expenses and have no account, so money saved stays in the balance.
 - A negative balance has a minus sign and a warning icon ("⚠ -₱320.00"), never color alone. A balance of zero has no warning.
 - **The change** is in a small pill under the amount: "▲ ₱1,200.00 this period", or "▼" when the balance went down. It adds up what moved the active accounts with a date in the current period: transactions and corrections. A transfer (6.17), or adding, archiving, or restoring an account, is not a change, because that money was not earned or spent. At zero the pill is hidden.
@@ -297,8 +300,6 @@ Home shows a card with the balance of all accounts (6.16), over the current peri
 | No period has any data, and no account | No card, only getting started (6.11) |
 | No active account | "Add your accounts" in place of the amount, with no pill and no warning. Income and Expenses still show |
 | An account, but no income or transactions | The balance, and ₱0.00 for Income and Expenses |
-
-- The active-period rule (6.8) applies to Income and Expenses: onsite days entered before the period has any income or transaction do not count yet, as in the rest of Home and on Insights. Budget already shows their cost.
 
 ### 6.13 Greeting and profile
 
@@ -341,8 +342,7 @@ The first card on Insights: what was spent on each day of the calendar week arou
 - It shows the week's total, its dates ("Dec 20 - 26", or "Dec 27 - Jan 2" across two months), and one bar per day with the day name and date number under it.
 - Today's bar is brighter and its labels are bold. There is no "Today" label. Days still to come are empty.
 - Tapping a day shows its amount, and tapping it again hides it. A day with nothing spent has nothing to show.
-- It counts dated expenses in Spending categories, archived ones included. Savings and income never count.
-- Rate × quantity costs, such as commute, have no dates, so they are left out. The week's total can therefore be lower than Spent (6.8) for the same days. The card does not say so.
+- It counts expenses in Spending categories, archived ones included. Savings and income never count.
 - It is always the current week. The range presets never change it, and it can cross two budget periods.
 
 ### 6.16 Accounts
@@ -352,8 +352,7 @@ Where the user keeps money, such as Cash, GCash, or a bank. The user types the a
 - The screen shows the total, then each active account with its icon, name, and amount, oldest first. The total is the same number as Balance (6.12).
 - **What an account holds** = the amount typed when it was added, plus corrections, plus income that goes to it, minus expenses paid from it, plus transfers in, minus transfers out (6.17). It is worked out every time and never stored. Nothing else moves an account:
   - **Pay from income sources** does not, because it has no payday yet. When paid, the user corrects the account's amount. Logging the pay as income as well would count it twice in Income.
-  - **Rate × quantity costs**, such as commute, do not, because they have no date. The user corrects the amount.
-  - **Transactions with no account** do not. That includes every transaction from before the app had accounts.
+  - **Transactions with no account** do not. That includes every transaction from before the app had accounts, and the expenses made from old per-unit costs (6.3).
 - **Add:** a name (1 to 30 characters), an amount of zero or more, and an icon.
 - **Edit:** rename it, change its icon, or correct its amount. A correction saves the difference, dated today. It is not income or an expense: it changes the Balance and its pill, and nothing on Budget, Activity, or Insights. An amount left alone saves no correction.
 - An account can go below zero when more is paid or transferred from it than it holds. It then shows a minus sign and a warning icon. A typed amount is never below zero, so credit cards are not covered.
@@ -397,7 +396,7 @@ Money moved from one account to another, such as GCash to BPI. Added with the Tr
 
 | Milestone | Contents |
 |---|---|
-| **MVP (v1.0)** | Guest mode, onboarding with templates, income sources (fixed and per day), categories with three kinds, monthly allocation with validation, transactions, accounts and transfers (stages 1 and 2 of 4, see 6.16 and 6.17), category tracking with warnings, dashboard with 4 charts and date range, settings, backup and restore with a file, CSV export of transactions, light and dark themes with a System, Light, or Dark choice in Settings |
+| **MVP (v1.0)** | Guest mode, onboarding with templates, income sources (fixed and per day), spending and savings categories, monthly allocation with validation, transactions, accounts and transfers (stages 1 and 2 of 4, see 6.16 and 6.17), category tracking with warnings, dashboard with 4 charts and date range, settings, backup and restore with a file, CSV export of transactions, light and dark themes with a System, Light, or Dark choice in Settings |
 | **v1.1** | Recurring transactions, per-period notes |
 | **v1.2** | Optional sign-in, cloud backup and sync, guest-to-account migration |
 | **v2** | iOS, hourly and tiered pay, daily work log with per-day rate override, reminders, spending insights |
@@ -415,7 +414,7 @@ Money moved from one account to another, such as GCash to BPI. Added with the Tr
 
 1. A new user can finish onboarding with the 50/30/20 or With family template and see a populated budget screen without typing any category names.
 2. Changing the number of workdays updates that period's income, the percentage-based amounts, unallocated, and the dashboard right away.
-3. Changing onsite days updates actual commute as `onsite days × rate` and shows a warning if it exceeds the allocation.
+3. Logging a commute with "Paid from" adds to that category's actual, lowers that account, and shows a warning once the allocation is exceeded.
 4. Setting allocations above total income shows an error with the exact excess and prevents saving.
 5. Savings never shows an "over budget" warning for saving more than the target.
 6. Logging, editing, or deleting a transaction updates the category totals and every dashboard card and chart.
@@ -429,5 +428,5 @@ Money moved from one account to another, such as GCash to BPI. Added with the Tr
 
 1. **Period start day.** The internship runs Nov 3 to May 3, which fits six periods that start on the 3rd. Confirm that is how she wants her months counted.
 2. **Per-day pay.** Confirm the daily rate is the same every day. If it varies by day or by hours, the per-day rate override moves up from v2.
-3. **Commute logging.** v1 uses a monthly onsite-days field. If she would rather tick off each commute day, that becomes a daily log feature.
+3. **Commute logging.** Decided: each commute is logged as an expense, like any other (6.3). The monthly onsite-days field is gone.
 4. **App icon.** Decided: the peeking pig (DESIGN.md section 7). The application ID is decided too: `com.rhundei.trakki`.

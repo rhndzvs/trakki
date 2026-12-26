@@ -14,24 +14,21 @@ import 'test_fixtures.dart';
 
 // The Intern starter (PRD 6.5), deliberately listed out of sort order.
 final familySupport = category('family', sortOrder: 3);
-final commute = category(
-  'commute',
-  kind: CategoryKind.rateQuantity,
-  sortOrder: 0,
-  unitRate: const Money(22000),
-);
+final commute = category('commute', sortOrder: 0);
 final wants = category('wants', sortOrder: 2);
 final savings = category('savings', kind: CategoryKind.savings, sortOrder: 1);
 final internCategories = [familySupport, commute, wants, savings];
 
-List<Allocation> internAllocations({int? onsiteDays = 8}) => [
-  fixed('commute', 176000, units: onsiteDays, unitRate: const Money(22000)),
+List<Allocation> internAllocations() => [
+  fixed('commute', 176000),
   percent('savings', 3000),
   percent('wants', 2000),
   percent('family', 3000),
 ];
 
+/// [commuteCost] is logged in Commute, ₱1,760 unless given.
 PeriodSummary summarize({
+  int commuteCost = 176000,
   List<Category>? categories,
   List<Allocation>? allocations,
   List<Transaction> transactions = const [],
@@ -46,14 +43,17 @@ PeriodSummary summarize({
   sources: [perDaySource('job', 70000)],
   periodIncomes: [incomeRow('job', amountMinor: 70000, units: workdayCount)],
   periodBudget: periodBudget ?? budget(),
-  transactions: transactions,
+  transactions: [
+    expense('commute', commuteCost, day(2026, 11, 4)),
+    ...transactions,
+  ],
 );
 
 CategoryLine lineFor(PeriodSummary s, String id) =>
     s.lines.singleWhere((l) => l.category.id == id);
 
 void main() {
-  group('PRD 6.5 reference (₱700 × 20 days, 8 onsite days)', () {
+  group('PRD 6.5 reference (₱700 × 20 days, ₱1,760 commute)', () {
     final s = summarize();
 
     test('income, allocated, unallocated', () {
@@ -100,11 +100,8 @@ void main() {
     });
   });
 
-  test('more onsite days push commute over its allocation', () {
-    final line = lineFor(
-      summarize(allocations: internAllocations(onsiteDays: 9)),
-      'commute',
-    );
+  test('one more commute goes over a fixed allocation', () {
+    final line = lineFor(summarize(commuteCost: 198000), 'commute');
     expect(line.actual, const Money(198000));
     expect(line.remaining, const Money(-22000));
     expect(line.status, CategoryStatus.over);

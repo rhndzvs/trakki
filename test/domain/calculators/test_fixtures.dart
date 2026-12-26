@@ -20,7 +20,6 @@ Category category(
   String id, {
   CategoryKind kind = CategoryKind.spending,
   int sortOrder = 0,
-  Money? unitRate,
   bool archived = false,
 }) => Category(
   id: id,
@@ -30,8 +29,6 @@ Category category(
   colorKey: 'pink',
   sortOrder: sortOrder,
   archived: archived,
-  unitRate: unitRate,
-  unitLabel: unitRate == null ? null : 'unit',
 );
 
 Allocation percent(String categoryId, int bp, {String periodKey = '2026-11'}) =>
@@ -47,16 +44,12 @@ Allocation fixed(
   String categoryId,
   int minor, {
   String periodKey = '2026-11',
-  int? units,
-  Money? unitRate,
 }) => Allocation(
   id: 'a-$categoryId-$periodKey',
   periodKey: periodKey,
   categoryId: categoryId,
   mode: AllocationMode.fixed,
   value: minor,
-  units: units,
-  unitRate: unitRate,
 );
 
 IncomeSource fixedSource(String id, int minor, {bool archived = false}) =>

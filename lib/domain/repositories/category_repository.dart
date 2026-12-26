@@ -1,4 +1,3 @@
-import '../../core/money/money.dart';
 import '../models/category.dart';
 
 abstract interface class CategoryRepository {
@@ -16,8 +15,6 @@ abstract interface class CategoryRepository {
     required CategoryKind kind,
     required String iconKey,
     required String colorKey,
-    Money? unitRate,
-    String? unitLabel,
   });
 
   Future<void> rename(String id, String name);
@@ -25,11 +22,6 @@ abstract interface class CategoryRepository {
   Future<void> recolor(String id, String colorKey);
 
   Future<void> changeIcon(String id, String iconKey);
-
-  /// Sets a rate × quantity category's default rate and unit label. The
-  /// default is only used for an allocation with no rate of its own, so
-  /// periods that already have a rate keep it.
-  Future<void> setDefaults(String id, {Money? unitRate, String? unitLabel});
 
   /// Sets the sort order to match [idsInOrder].
   Future<void> reorder(List<String> idsInOrder);

@@ -21,7 +21,6 @@ void main() {
   late LocalTransactionRepository repository;
   late TransactionActions actions;
   late String wantsId;
-  late String commuteId;
 
   // The fake clock is Nov 3, 2026, 09:00 UTC.
   final today = DateTime.utc(2026, 11, 3);
@@ -56,14 +55,6 @@ void main() {
       kind: CategoryKind.spending,
       iconKey: 'shoppingBag',
       colorKey: 'lilac',
-    )).id;
-    commuteId = (await categories.add(
-      name: 'Commute',
-      kind: CategoryKind.rateQuantity,
-      iconKey: 'bus',
-      colorKey: 'sky',
-      unitRate: const Money(22000),
-      unitLabel: 'onsite day',
     )).id;
   });
 
@@ -166,19 +157,8 @@ void main() {
     expect(added.note, isNull);
   });
 
-  test('refuses a rate × quantity category, a future date, a long note, '
-      'and an archived category, writing nothing', () async {
-    await expectLater(
-      actions.add(
-        TransactionDraft(
-          type: TransactionType.expense,
-          amount: const Money(100),
-          occurredOn: today,
-          categoryId: commuteId,
-        ),
-      ),
-      throwsRule(TransactionValidationError.rateQuantityCategory),
-    );
+  test('refuses a future date, a long note, and an archived category, '
+      'writing nothing', () async {
     await expectLater(
       actions.add(wants(100, on: DateTime.utc(2026, 11, 4))),
       throwsRule(TransactionValidationError.futureDate),

@@ -25,12 +25,12 @@ class AllocationsTable extends Table with BaseColumns {
   /// Basis points if `percent`, centavos if `fixed`.
   IntColumn get value => integer()();
 
-  /// Quantity for `rate_quantity` categories, for example onsite days.
+  /// Unused since schema 6, like [unitRateMinor]: the quantity of the old
+  /// `rate_quantity` categories. Kept so the conversion to expenses can
+  /// still be checked. Never read or write either one.
   IntColumn get units => integer().nullable()();
 
-  /// This period's price per unit, for `rate_quantity` categories only (for
-  /// example 22000 for ₱220 per onsite day). A snapshot: changing the
-  /// category's default rate never touches it, so past costs stay put.
+  /// Unused since schema 6: the old price per unit.
   IntColumn get unitRateMinor => integer().nullable()();
 
   @override

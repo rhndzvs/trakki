@@ -9,7 +9,7 @@ class CategoriesTable extends Table with BaseColumns {
 
   TextColumn get name => text()();
 
-  /// `spending`, `savings`, or `rate_quantity`.
+  /// `spending` or `savings`.
   TextColumn get kind => text()();
 
   /// Key into the icon registry. Never an icon code point.
@@ -18,10 +18,11 @@ class CategoriesTable extends Table with BaseColumns {
   /// Key into the category color palette.
   TextColumn get colorKey => text()();
 
-  /// Only for `rate_quantity`, for example 22000 for 220.00. Centavos.
+  /// Unused since schema 6, like [unitLabel]: the default price per unit of
+  /// the old `rate_quantity` kind. Never read or write either one.
   IntColumn get unitRateMinor => integer().nullable()();
 
-  /// For example "onsite day".
+  /// Unused since schema 6: the old unit name.
   TextColumn get unitLabel => text().nullable()();
 
   IntColumn get sortOrder => integer()();

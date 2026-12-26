@@ -4,7 +4,7 @@
 /// Every row keeps its id and timestamps exactly, so a restored record is
 /// the same record. Values are stored the way the database stores them:
 /// money in centavos and percents in basis points, always `int`, and enum
-/// columns as their database text (`per_day`, `rate_quantity`). Soft-deleted
+/// columns as their database text (`per_day`, `spending`). Soft-deleted
 /// rows are never in a backup, so there is no `deleted_at`.
 library;
 
@@ -56,15 +56,12 @@ abstract final class BackupTables {
 /// The database text of each enum column.
 abstract final class BackupValues {
   static const Set<String> payModels = {'fixed', 'per_day'};
-  static const Set<String> categoryKinds = {
-    'spending',
-    'savings',
-    'rate_quantity',
-  };
+  static const Set<String> categoryKinds = {spending, savings};
   static const Set<String> allocationModes = {'percent', 'fixed'};
   static const Set<String> transactionTypes = {'income', 'expense'};
   static const Set<String> themeModes = {'system', 'light', 'dark'};
 
+  static const String spending = 'spending';
   static const String savings = 'savings';
   static const String percent = 'percent';
   static const String income = 'income';
@@ -194,20 +191,16 @@ class BackupCategory extends BackupRow {
     required this.colorKey,
     required this.sortOrder,
     required this.archived,
-    this.unitRateMinor,
-    this.unitLabel,
   });
 
   final String name;
 
-  /// `spending`, `savings`, or `rate_quantity`.
+  /// `spending` or `savings`.
   final String kind;
   final String iconKey;
   final String colorKey;
   final int sortOrder;
   final bool archived;
-  final int? unitRateMinor;
-  final String? unitLabel;
 
   @override
   JsonMap get _columns => {
@@ -215,8 +208,6 @@ class BackupCategory extends BackupRow {
     'kind': kind,
     'icon_key': iconKey,
     'color_key': colorKey,
-    'unit_rate_minor': unitRateMinor,
-    'unit_label': unitLabel,
     'sort_order': sortOrder,
     'archived': archived,
   };
@@ -250,8 +241,6 @@ class BackupAllocation extends BackupRow {
     required this.categoryId,
     required this.mode,
     required this.value,
-    this.units,
-    this.unitRateMinor,
   });
 
   final String periodKey;
@@ -262,8 +251,6 @@ class BackupAllocation extends BackupRow {
 
   /// Basis points for `percent`, centavos for `fixed`.
   final int value;
-  final int? units;
-  final int? unitRateMinor;
 
   @override
   JsonMap get _columns => {
@@ -271,8 +258,6 @@ class BackupAllocation extends BackupRow {
     'category_id': categoryId,
     'mode': mode,
     'value': value,
-    'units': units,
-    'unit_rate_minor': unitRateMinor,
   };
 }
 

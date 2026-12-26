@@ -17,7 +17,7 @@ class CategoryTotal {
 
   final Category category;
 
-  /// Spent (spending), saved (savings), or rate × units (rate × quantity).
+  /// Spent (spending) or saved (savings).
   final Money actual;
 
   /// [actual] as a share of every category's actual, savings included
@@ -65,7 +65,7 @@ class DashboardSummary {
 
   final Money totalIncome;
 
-  /// Spending and rate × quantity categories. Never savings.
+  /// Spending categories. Never savings.
   final Money totalSpent;
   final Money totalSaved;
 
@@ -75,7 +75,7 @@ class DashboardSummary {
   /// One value per period in [periods]; zero for inactive periods.
   final List<Money> incomeSeries;
 
-  /// Spending and rate × quantity categories only, in `sortOrder`.
+  /// Spending categories only, in `sortOrder`.
   final List<CategorySeries> spendingSeries;
   final List<Money> savedCumulative;
   final List<Money> targetCumulative;

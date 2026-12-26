@@ -53,8 +53,6 @@ abstract final class TourDemoData {
         colorKey: template.colorKey,
         sortOrder: index,
         archived: false,
-        unitRate: template.unitRate,
-        unitLabel: template.unitLabel,
       ),
       amount: amount,
       shareBasisPoints: amount.basisPointsOf(income),

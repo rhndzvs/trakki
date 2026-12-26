@@ -30,7 +30,7 @@ void main() {
 
     expect(find.byType(OverviewScreen), findsOneWidget);
     expect(balance(tester), (income: '₱14,000.00', expenses: '₱1,760.00'));
-    expect(went(tester, 'Commute'), '₱1,760.00'); // 8 × ₱220
+    expect(went(tester, 'Commute'), '₱1,760.00');
     expect(went(tester, 'Savings'), '₱0.00');
     expect(went(tester, 'Wants'), '₱0.00');
     expect(went(tester, 'Family Support'), '₱0.00');

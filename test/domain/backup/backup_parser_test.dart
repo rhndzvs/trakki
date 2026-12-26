@@ -10,7 +10,33 @@ import 'backup_fixtures.dart';
 BackupParseResult _parse(String text) => BackupParser.parse(
   text,
   currentSchemaVersion: AppDatabase.currentSchemaVersion,
+  today: _today,
 );
+
+final DateTime _today = DateTime.utc(2026, 11, 20);
+
+/// The file as a schema 5 app saved it: Commute cost ₱220 × 8 onsite days
+/// in the period of today.
+JsonMap _unitCostFile() {
+  final file = fullFile()..['schemaVersion'] = 5;
+  rowsIn(file, 'categories').first
+    ..['unit_rate_minor'] = null
+    ..['unit_label'] = null;
+  rowsIn(file, 'allocations').first
+    ..['units'] = null
+    ..['unit_rate_minor'] = null;
+  (((file['tables']! as JsonMap)['categories']!) as List).add({
+    ...categoryRow(id: 'cat-2', name: 'Commute', kind: 'rate_quantity'),
+    'unit_rate_minor': 25000,
+    'unit_label': 'onsite day',
+  });
+  (((file['tables']! as JsonMap)['allocations']!) as List).add({
+    ...allocationRow(id: 'al-2', categoryId: 'cat-2'),
+    'units': 8,
+    'unit_rate_minor': 22000,
+  });
+  return file;
+}
 
 /// Expects [file] to be refused for [problem].
 void _refused(JsonMap file, BackupProblem problem) {
@@ -184,12 +210,14 @@ void main() {
       final result = BackupParser.parse(
         encode(file),
         currentSchemaVersion: 3,
+        today: _today,
         schemaSteps: {
-          1: (raw) {
+          1: (raw, today) {
             seen.add(1);
+            expect(today, _today);
             return raw;
           },
-          2: (raw) {
+          2: (raw, _) {
             seen.add(2);
             rowsIn(raw, 'categories').first['name'] = 'Upgraded';
             return raw;
@@ -206,6 +234,7 @@ void main() {
       final result = BackupParser.parse(
         encode(fullFile()..['schemaVersion'] = 1),
         currentSchemaVersion: 2,
+        today: _today,
         schemaSteps: const {},
       );
       expect((result as BackupInvalid).problem, BackupProblem.unknownVersion);
@@ -219,7 +248,7 @@ void main() {
 
       final doc = (_parse(encode(file)) as BackupValid).document;
 
-      expect(doc.schemaVersion, 5);
+      expect(doc.schemaVersion, AppDatabase.currentSchemaVersion);
       expect(doc.settings.profileName, isNull);
       final expected = _withoutAccounts(fullFile());
       rowsIn(expected, 'app_settings').first
@@ -234,7 +263,7 @@ void main() {
 
       final doc = (_parse(encode(file)) as BackupValid).document;
 
-      expect(doc.schemaVersion, 5);
+      expect(doc.schemaVersion, AppDatabase.currentSchemaVersion);
       final expected = _withoutAccounts(fullFile());
       rowsIn(expected, 'app_settings').first['theme_mode'] = 'system';
       expect(doc.toJson(), expected);
@@ -252,7 +281,7 @@ void main() {
 
       final doc = (_parse(encode(file)) as BackupValid).document;
 
-      expect(doc.schemaVersion, 5);
+      expect(doc.schemaVersion, AppDatabase.currentSchemaVersion);
       expect(doc.toJson(), _withoutAccounts(fullFile()));
     });
 
@@ -262,10 +291,88 @@ void main() {
 
       final doc = (_parse(encode(file)) as BackupValid).document;
 
-      expect(doc.schemaVersion, 5);
+      expect(doc.schemaVersion, AppDatabase.currentSchemaVersion);
       final expected = fullFile();
       rowsIn(expected, 'transfers').clear();
       expect(doc.toJson(), expected);
+    });
+
+    test('a schema 5 file turns unit costs into expenses, and loses '
+        'nothing else', () {
+      final doc = (_parse(encode(_unitCostFile())) as BackupValid).document;
+
+      expect(doc.schemaVersion, AppDatabase.currentSchemaVersion);
+      final expected = fullFile();
+      final tables = expected['tables']! as JsonMap;
+      (tables['categories']! as List).add(
+        categoryRow(id: 'cat-2', name: 'Commute'),
+      );
+      (tables['allocations']! as List).add(
+        allocationRow(id: 'al-2', categoryId: 'cat-2'),
+      );
+      (tables['transactions']! as List).add({
+        ...expenseRow(id: 'al-2', categoryId: 'cat-2'),
+        'amount_minor': 176000,
+        'occurred_on': '2026-11-03',
+        'note': '8 onsite days × 220.00',
+        'account_id': null,
+      });
+      expect(doc.toJson(), expected);
+    });
+
+    test('a schema 5 file with no cost gets no expense', () {
+      for (final change in <void Function(JsonMap allocation)>[
+        (a) => a['units'] = 0,
+        (a) => a['units'] = null,
+        (a) => a['unit_rate_minor'] = null,
+        (a) => a['unit_rate_minor'] = 0,
+        (a) => a['period_key'] = '2026-12', // not started yet
+        (a) => a['category_id'] = 'cat-1', // never was a unit cost
+      ]) {
+        final file = _unitCostFile();
+        rowsIn(file, 'allocations').first['period_key'] = '2026-10';
+        change(rowsIn(file, 'allocations').last);
+        final doc = (_parse(encode(file)) as BackupValid).document;
+        expect(doc.transactions, hasLength(2));
+        expect(doc.allocations, hasLength(2));
+        expect(doc.categories.map((c) => c.kind).toSet(), {'spending'});
+      }
+    });
+
+    test('a schema 5 file with a broken unit value is refused', () {
+      for (final change in <void Function(JsonMap file)>[
+        (f) => rowsIn(f, 'allocations').last['unit_rate_minor'] = -1,
+        (f) => rowsIn(f, 'allocations').last['units'] = -1,
+        (f) => rowsIn(f, 'allocations').last['units'] = 32,
+        (f) => rowsIn(f, 'allocations').last['units'] = 2.5,
+        (f) => rowsIn(f, 'categories').last['unit_rate_minor'] = -1,
+        (f) => rowsIn(f, 'categories').last['unit_label'] = 'x' * 21,
+        (f) => rowsIn(f, 'categories').last['unit_label'] = 4,
+      ]) {
+        final file = _unitCostFile();
+        change(file);
+        _refused(file, BackupProblem.badValue);
+      }
+    });
+
+    test('a broken schema 5 file is refused by the usual checks', () {
+      final noTable = _unitCostFile();
+      (noTable['tables']! as JsonMap).remove('transactions');
+      _refused(noTable, BackupProblem.missingTable);
+
+      final noRow = _unitCostFile();
+      noRow['tables'] = <String, Object?>{
+        ...noRow['tables']! as JsonMap,
+        'categories': ['not a row'],
+      };
+      _refused(noRow, BackupProblem.badField);
+    });
+
+    test('a current file with the old kind is refused', () {
+      _refusedAfter(
+        (f) => rowsIn(f, 'categories').first['kind'] = 'rate_quantity',
+        BackupProblem.badValue,
+      );
     });
 
     test('a broken schema 1 file is still refused, not a crash', () {
@@ -403,14 +510,6 @@ void main() {
         BackupProblem.badValue,
       );
       _refusedAfter(
-        (f) => rowsIn(f, 'allocations').first['unit_rate_minor'] = -1,
-        BackupProblem.badValue,
-      );
-      _refusedAfter(
-        (f) => rowsIn(f, 'categories').first['unit_rate_minor'] = -1,
-        BackupProblem.badValue,
-      );
-      _refusedAfter(
         (f) => rowsIn(f, 'allocations').first
           ..['mode'] = 'fixed'
           ..['value'] = -1,
@@ -491,17 +590,15 @@ void main() {
       );
     });
 
-    test('units are 0 to 31', () {
-      _refusedAfter(
-        (f) => rowsIn(f, 'period_income').first['units'] = 32,
-        BackupProblem.badValue,
-      );
-      _refusedAfter(
-        (f) => rowsIn(f, 'allocations').first['units'] = -1,
-        BackupProblem.badValue,
-      );
+    test('workdays are 0 to 31', () {
+      for (final bad in [32, -1]) {
+        _refusedAfter(
+          (f) => rowsIn(f, 'period_income').first['units'] = bad,
+          BackupProblem.badValue,
+        );
+      }
       final file = fullFile();
-      rowsIn(file, 'allocations').first['units'] = 31;
+      rowsIn(file, 'period_income').first['units'] = 31;
       expect(_parse(encode(file)), isA<BackupValid>());
     });
 
@@ -556,17 +653,13 @@ void main() {
       );
     });
 
-    test('names, unit labels, and notes keep the app limits', () {
+    test('names and notes keep the app limits', () {
       _refusedAfter(
         (f) => rowsIn(f, 'categories').first['name'] = 'x' * 31,
         BackupProblem.badValue,
       );
       _refusedAfter(
         (f) => rowsIn(f, 'categories').first['name'] = '   ',
-        BackupProblem.badValue,
-      );
-      _refusedAfter(
-        (f) => rowsIn(f, 'categories').first['unit_label'] = 'x' * 21,
         BackupProblem.badValue,
       );
       _refusedAfter(

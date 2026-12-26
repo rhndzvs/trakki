@@ -10,17 +10,11 @@ void main() {
   group('actual', () {
     final wants = category('wants');
     final savings = category('savings', kind: CategoryKind.savings);
-    final commute = category(
-      'commute',
-      kind: CategoryKind.rateQuantity,
-      unitRate: const Money(22000),
-    );
 
     test('spending sums its expenses in the period', () {
       final actual = CategoryStatusCalculator.actual(
         category: wants,
         period: nov,
-        allocation: null,
         transactions: [
           expense('wants', 10000, day(2026, 11, 10)),
           expense('wants', 2550, day(2026, 11, 20)),
@@ -35,7 +29,6 @@ void main() {
       final actual = CategoryStatusCalculator.actual(
         category: savings,
         period: nov,
-        allocation: null,
         transactions: [expense('savings', 100000, day(2026, 11, 30))],
       );
       expect(actual, const Money(100000));
@@ -45,7 +38,6 @@ void main() {
       final actual = CategoryStatusCalculator.actual(
         category: wants,
         period: nov,
-        allocation: null,
         transactions: [
           expense('wants', 1, day(2026, 11, 2)), // day before
           expense('wants', 10, day(2026, 11, 3)), // first day
@@ -56,76 +48,6 @@ void main() {
       expect(actual, const Money(110));
     });
 
-    test('rate × quantity is rate × units and ignores transactions', () {
-      final actual = CategoryStatusCalculator.actual(
-        category: commute,
-        period: nov,
-        allocation: fixed(
-          'commute',
-          176000,
-          units: 8,
-          unitRate: const Money(22000),
-        ),
-        transactions: [expense('commute', 50000, day(2026, 11, 10))],
-      );
-      expect(actual, const Money(176000));
-    });
-
-    test('rate × quantity uses the allocation rate, never the category', () {
-      // The category's default moved to ₱250; this period was priced at ₱220.
-      final actual = CategoryStatusCalculator.actual(
-        category: category(
-          'commute',
-          kind: CategoryKind.rateQuantity,
-          unitRate: const Money(25000),
-        ),
-        period: nov,
-        allocation: fixed(
-          'commute',
-          176000,
-          units: 8,
-          unitRate: const Money(22000),
-        ),
-        transactions: const [],
-      );
-      expect(actual, const Money(176000));
-    });
-
-    test(
-      'rate × quantity with no units, no allocation, or no rate is zero',
-      () {
-        expect(
-          CategoryStatusCalculator.actual(
-            category: commute,
-            period: nov,
-            allocation: fixed('commute', 176000, unitRate: const Money(22000)),
-            transactions: [],
-          ),
-          Money.zero,
-        );
-        expect(
-          CategoryStatusCalculator.actual(
-            category: commute,
-            period: nov,
-            allocation: null,
-            transactions: [],
-          ),
-          Money.zero,
-        );
-        // The category has a default rate, but this period has none: the
-        // default is never used as a fallback here.
-        expect(
-          CategoryStatusCalculator.actual(
-            category: commute,
-            period: nov,
-            allocation: fixed('commute', 100, units: 5),
-            transactions: [],
-          ),
-          Money.zero,
-        );
-      },
-    );
-
     test('uses only the transactions it is given', () {
       final kept = expense('wants', 1000, day(2026, 11, 10));
       final dropped = expense('wants', 5000, day(2026, 11, 11));
@@ -133,7 +55,6 @@ void main() {
       Money actualOf(List<Transaction> list) => CategoryStatusCalculator.actual(
         category: wants,
         period: nov,
-        allocation: null,
         transactions: list,
       );
 

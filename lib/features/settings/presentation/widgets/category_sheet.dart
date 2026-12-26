@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_spacing.dart';
-import '../../../../core/money/money.dart';
 import '../../../../data/providers.dart';
 import '../../../../domain/models/category.dart';
 import '../../../../domain/models/category_style_keys.dart';
@@ -13,7 +12,6 @@ import '../../../../shared/widgets/buttons/app_button.dart';
 import '../../../../shared/widgets/display/app_icons.dart';
 import '../../../../shared/widgets/feedback/app_snackbar.dart';
 import '../../../../shared/widgets/feedback/warning_banner.dart';
-import '../../../../shared/widgets/inputs/amount_field.dart';
 import '../../../../shared/widgets/inputs/app_segmented_control.dart';
 import '../../../../shared/widgets/inputs/app_text_field.dart';
 import '../../../../shared/widgets/inputs/calculated_field.dart';
@@ -43,8 +41,6 @@ class CategorySheet extends ConsumerStatefulWidget {
     }
   }
 
-  static const String rateHelper = 'Periods with a saved rate keep it.';
-
   static const String archiveQuestion =
       'Archive this category? Its history stays and you can restore it '
       'later.';
@@ -56,12 +52,6 @@ class CategorySheet extends ConsumerStatefulWidget {
           'fewer.',
     CategoryValidationError.unknownIcon => 'Choose an icon.',
     CategoryValidationError.unknownColor => 'Choose a color.',
-    CategoryValidationError.rateMissing ||
-    CategoryValidationError.rateNegative => 'Enter a cost of 0 or more.',
-    CategoryValidationError.unitLabelEmpty => 'Enter a unit name.',
-    CategoryValidationError.unitLabelTooLong =>
-      'Keep the unit name to ${CategoryValidator.maxUnitLabelLength} '
-          'characters or fewer.',
     CategoryValidationError.kindChanged =>
       "The kind can't change once a category exists.",
     CategoryValidationError.orderMismatch => 'Please try again.',
@@ -76,23 +66,18 @@ class _CategorySheetState extends ConsumerState<CategorySheet> {
   late String _name = widget.existing?.name ?? '';
   late String _iconKey = widget.existing?.iconKey ?? CategoryIconKeys.wallet;
   late String _colorKey = widget.existing?.colorKey ?? CategoryColorKeys.pink;
-  late Money? _rate = widget.existing?.unitRate;
-  late String _unitLabel = widget.existing?.unitLabel ?? '';
 
   bool _saving = false;
   bool _failed = false;
   bool _confirmingArchive = false;
 
   bool get _editing => widget.existing != null;
-  bool get _isRate => _kind == CategoryKind.rateQuantity;
 
   CategoryDraft get _draft => CategoryDraft(
     name: _name,
     kind: _kind,
     iconKey: _iconKey,
     colorKey: _colorKey,
-    unitRate: _rate,
-    unitLabel: _unitLabel,
   );
 
   Future<void> _run(Future<void> Function() action, String done) async {
@@ -134,26 +119,13 @@ class _CategorySheetState extends ConsumerState<CategorySheet> {
   );
 
   @override
-  Widget build(BuildContext context) {
-    final error = CategoryActions.check(_draft);
-    return AppSheetBody(
-      title: _editing ? 'Edit category' : 'Add category',
-      footer: _footer(canSave: error == null),
-      child: _form(error),
-    );
-  }
+  Widget build(BuildContext context) => AppSheetBody(
+    title: _editing ? 'Edit category' : 'Add category',
+    footer: _footer(canSave: CategoryActions.check(_draft) == null),
+    child: _form(),
+  );
 
-  /// The error to show under a field, only once that field has something
-  /// typed or for the rule that belongs to it.
-  String? _errorFor(
-    CategoryValidationError? error,
-    Set<CategoryValidationError> fieldErrors,
-  ) => error != null && fieldErrors.contains(error)
-      ? CategorySheet.messageFor(error)
-      : null;
-
-  Widget _form(CategoryValidationError? error) {
-    final symbol = ref.watch(settingsCurrencyProvider)?.symbol ?? '';
+  Widget _form() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -169,10 +141,6 @@ class _CategorySheetState extends ConsumerState<CategorySheet> {
             segments: const [
               AppSegment(value: CategoryKind.spending, label: 'Spending'),
               AppSegment(value: CategoryKind.savings, label: 'Savings'),
-              AppSegment(
-                value: CategoryKind.rateQuantity,
-                label: 'Per-unit cost',
-              ),
             ],
             selected: _kind,
             onChanged: (kind) => setState(() => _kind = kind),
@@ -209,40 +177,9 @@ class _CategorySheetState extends ConsumerState<CategorySheet> {
           selected: _colorKey,
           onChanged: (key) => setState(() => _colorKey = key),
         ),
-        if (_isRate) ..._rateFields(error, symbol),
       ],
     );
   }
-
-  List<Widget> _rateFields(CategoryValidationError? error, String symbol) => [
-    const SizedBox(height: AppSpacing.lg),
-    AmountField(
-      label: 'Default cost per unit',
-      currencySymbol: symbol,
-      value: widget.existing?.unitRate,
-      helperText: CategorySheet.rateHelper,
-      errorText: _rate != null && _rate!.isNegative
-          ? CategorySheet.messageFor(CategoryValidationError.rateNegative)
-          : null,
-      validator: (amount) => amount == null
-          ? CategorySheet.messageFor(CategoryValidationError.rateMissing)
-          : null,
-      onChanged: (amount) => setState(() => _rate = amount),
-    ),
-    const SizedBox(height: AppSpacing.lg),
-    AppTextField(
-      label: 'Unit name',
-      hintText: 'onsite day',
-      value: widget.existing?.unitLabel ?? '',
-      errorText: _unitLabel.isEmpty
-          ? null
-          : _errorFor(error, const {CategoryValidationError.unitLabelTooLong}),
-      validator: (text) => text.trim().isEmpty
-          ? CategorySheet.messageFor(CategoryValidationError.unitLabelEmpty)
-          : null,
-      onChanged: (text) => setState(() => _unitLabel = text),
-    ),
-  ];
 
   Widget _footer({required bool canSave}) {
     if (_confirmingArchive) {

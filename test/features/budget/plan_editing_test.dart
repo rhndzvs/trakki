@@ -29,57 +29,39 @@ void main() {
     await h.type(tester, 'Workdays', '20');
   }
 
-  testWidgets('Intern reference case with 8 onsite days entered in the sheet', (
+  testWidgets('Intern reference case: a fixed budget, then its expense', (
     tester,
   ) async {
     await openInternWith20Days(tester);
 
     await h.tapText(tester, 'Commute');
-    // Saved as fixed, so the sheet opens on Fixed amount with ₱1,760.00.
+    // Saved as fixed, so the sheet opens on Fixed amount with ₱1,760.00. It
+    // asks for the budget only, like every category.
     expect(BudgetHarness.fieldText(tester, 'Amount'), '1,760.00');
-    await h.type(tester, 'Onsite days', '8');
-    expect(find.text('Actual cost'), findsOneWidget);
-    expect(find.text('₱1,760.00'), findsWidgets);
+    expect(find.text('Onsite days'), findsNothing);
+    expect(find.text('Actual cost'), findsNothing);
     await h.tapText(tester, 'Save');
-
     expect(find.text('Save'), findsNothing); // sheet closed
+
+    await h.logExpense(tester, 'Commute', 176000);
     expect(find.text('₱14,000.00'), findsNWidgets(2));
     expect(tileText('Commute', 'Used all of it'), findsOneWidget);
+    expect(tileText('Commute', 'Spent'), findsOneWidget);
     expect(tileText('Savings', '₱5,240.00 to go'), findsOneWidget);
     expect(find.text('₱1,040.00'), findsOneWidget);
-    expect((await h.allocation(tester, '2026-11', 'Commute')).units, 8);
     await h.close(tester);
   });
 
-  testWidgets('an invalid quantity disables Save and writes nothing', (
+  testWidgets('an empty amount disables Save and writes nothing', (
     tester,
   ) async {
     await openInternWith20Days(tester);
     final before = await h.allocation(tester, '2026-11', 'Commute');
 
     await h.tapText(tester, 'Commute');
-    await h.type(tester, 'Onsite days', '8');
+    await h.type(tester, 'Amount', '2000');
     expect(saveEnabled(tester), isTrue);
-
-    await h.type(tester, 'Onsite days', '40');
-    expect(find.text('Enter a number from 0 to 31.'), findsOneWidget);
-    expect(saveEnabled(tester), isFalse);
-    // The cost no longer uses the old 8 days (8 × ₱220 = ₱1,760.00).
-    expect(
-      find.descendant(
-        of: find.byType(BottomSheet),
-        matching: find.text('₱0.00'),
-      ),
-      findsOneWidget,
-    );
-
-    await h.type(tester, 'Onsite days', '');
-    expect(find.text('Enter a number.'), findsOneWidget);
-    expect(saveEnabled(tester), isFalse);
-
-    await h.type(tester, 'Onsite days', '9');
-    expect(saveEnabled(tester), isTrue);
-    await h.type(tester, 'Onsite days', '32');
+    await h.type(tester, 'Amount', '');
     expect(saveEnabled(tester), isFalse);
 
     // Close the sheet without saving: nothing was written.
@@ -87,24 +69,8 @@ void main() {
     await h.settle(tester);
     expect(find.byType(BottomSheet), findsNothing);
     final after = await h.allocation(tester, '2026-11', 'Commute');
-    expect(after.units, before.units);
+    expect(after.value, before.value);
     expect(after.updatedAt, before.updatedAt);
-    await h.close(tester);
-  });
-
-  testWidgets('0 onsite days: Commute is on track with ₱1,760.00 left', (
-    tester,
-  ) async {
-    await openInternWith20Days(tester);
-
-    await h.tapText(tester, 'Commute');
-    await h.type(tester, 'Onsite days', '0');
-    await h.tapText(tester, 'Save');
-
-    expect(tileText('Commute', 'On track'), findsOneWidget);
-    // Allocated and Left.
-    expect(tileText('Commute', '₱1,760.00'), findsNWidgets(2));
-    expect((await h.allocation(tester, '2026-11', 'Commute')).units, 0);
     await h.close(tester);
   });
 
@@ -284,13 +250,6 @@ void main() {
   ) async {
     h.useTallPhone(tester);
     await h.onboard(tester);
-    final commute = await h.categoryId(tester, 'Commute');
-    await h.run(
-      tester,
-      () => h.data
-          .read(allocationRepositoryProvider)
-          .setUnits('2026-11', commute, 8),
-    );
     final wants = await h.categoryId(tester, 'Wants');
     await h.run(
       tester,
@@ -309,7 +268,6 @@ void main() {
     );
     final october = await h.allocations(tester, '2026-10');
     expect(october, hasLength(3)); // Wants is archived, so not copied
-    expect(october.every((r) => r.units == null), isTrue);
     expect(tileText('Commute', '₱1,760.00'), findsWidgets);
 
     // Let the snackbar time out, then come back: no second copy or message.

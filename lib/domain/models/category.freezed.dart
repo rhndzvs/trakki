@@ -15,9 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$Category {
 
- String get id; String get name; CategoryKind get kind; String get iconKey; String get colorKey; int get sortOrder; bool get archived;/// Only for [CategoryKind.rateQuantity].
- Money? get unitRate;/// For example "onsite day". Only for [CategoryKind.rateQuantity].
- String? get unitLabel;
+ String get id; String get name; CategoryKind get kind; String get iconKey; String get colorKey; int get sortOrder; bool get archived;
 /// Create a copy of Category
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -29,20 +27,20 @@ $CategoryCopyWith<Category> get copyWith => _$CategoryCopyWithImpl<Category>(thi
 @override
 bool operator ==(Object other) {
   final _this = this as Category;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Category&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.iconKey, _this.iconKey) || other.iconKey == _this.iconKey)&&(identical(other.colorKey, _this.colorKey) || other.colorKey == _this.colorKey)&&(identical(other.sortOrder, _this.sortOrder) || other.sortOrder == _this.sortOrder)&&(identical(other.archived, _this.archived) || other.archived == _this.archived)&&(identical(other.unitRate, _this.unitRate) || other.unitRate == _this.unitRate)&&(identical(other.unitLabel, _this.unitLabel) || other.unitLabel == _this.unitLabel));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Category&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.iconKey, _this.iconKey) || other.iconKey == _this.iconKey)&&(identical(other.colorKey, _this.colorKey) || other.colorKey == _this.colorKey)&&(identical(other.sortOrder, _this.sortOrder) || other.sortOrder == _this.sortOrder)&&(identical(other.archived, _this.archived) || other.archived == _this.archived));
 }
 
 
 @override
 int get hashCode {
   final _this = this as Category;
-  return Object.hash(runtimeType,_this.id,_this.name,_this.kind,_this.iconKey,_this.colorKey,_this.sortOrder,_this.archived,_this.unitRate,_this.unitLabel);
+  return Object.hash(runtimeType,_this.id,_this.name,_this.kind,_this.iconKey,_this.colorKey,_this.sortOrder,_this.archived);
 }
 
 @override
 String toString() {
   final _this = this as Category;
-  return 'Category(id: ${_this.id}, name: ${_this.name}, kind: ${_this.kind}, iconKey: ${_this.iconKey}, colorKey: ${_this.colorKey}, sortOrder: ${_this.sortOrder}, archived: ${_this.archived}, unitRate: ${_this.unitRate}, unitLabel: ${_this.unitLabel})';
+  return 'Category(id: ${_this.id}, name: ${_this.name}, kind: ${_this.kind}, iconKey: ${_this.iconKey}, colorKey: ${_this.colorKey}, sortOrder: ${_this.sortOrder}, archived: ${_this.archived})';
 }
 
 
@@ -53,7 +51,7 @@ abstract mixin class $CategoryCopyWith<$Res>  {
   factory $CategoryCopyWith(Category value, $Res Function(Category) _then) = _$CategoryCopyWithImpl;
 @useResult
 $Res call({
- String id, String name, CategoryKind kind, String iconKey, String colorKey, int sortOrder, bool archived, Money? unitRate, String? unitLabel
+ String id, String name, CategoryKind kind, String iconKey, String colorKey, int sortOrder, bool archived
 });
 
 
@@ -70,7 +68,7 @@ class _$CategoryCopyWithImpl<$Res>
 
 /// Create a copy of Category
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? kind = null,Object? iconKey = null,Object? colorKey = null,Object? sortOrder = null,Object? archived = null,Object? unitRate = freezed,Object? unitLabel = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? kind = null,Object? iconKey = null,Object? colorKey = null,Object? sortOrder = null,Object? archived = null,}) {
   return _then(Category(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -79,9 +77,7 @@ as CategoryKind,iconKey: null == iconKey ? _self.iconKey : iconKey // ignore: ca
 as String,colorKey: null == colorKey ? _self.colorKey : colorKey // ignore: cast_nullable_to_non_nullable
 as String,sortOrder: null == sortOrder ? _self.sortOrder : sortOrder // ignore: cast_nullable_to_non_nullable
 as int,archived: null == archived ? _self.archived : archived // ignore: cast_nullable_to_non_nullable
-as bool,unitRate: freezed == unitRate ? _self.unitRate : unitRate // ignore: cast_nullable_to_non_nullable
-as Money?,unitLabel: freezed == unitLabel ? _self.unitLabel : unitLabel // ignore: cast_nullable_to_non_nullable
-as String?,
+as bool,
   ));
 }
 
@@ -166,10 +162,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  CategoryKind kind,  String iconKey,  String colorKey,  int sortOrder,  bool archived,  Money? unitRate,  String? unitLabel)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  CategoryKind kind,  String iconKey,  String colorKey,  int sortOrder,  bool archived)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Category() when $default != null:
-return $default(_that.id,_that.name,_that.kind,_that.iconKey,_that.colorKey,_that.sortOrder,_that.archived,_that.unitRate,_that.unitLabel);case _:
+return $default(_that.id,_that.name,_that.kind,_that.iconKey,_that.colorKey,_that.sortOrder,_that.archived);case _:
   return orElse();
 
 }
@@ -187,10 +183,10 @@ return $default(_that.id,_that.name,_that.kind,_that.iconKey,_that.colorKey,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  CategoryKind kind,  String iconKey,  String colorKey,  int sortOrder,  bool archived,  Money? unitRate,  String? unitLabel)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  CategoryKind kind,  String iconKey,  String colorKey,  int sortOrder,  bool archived)  $default,) {final _that = this;
 switch (_that) {
 case _Category():
-return $default(_that.id,_that.name,_that.kind,_that.iconKey,_that.colorKey,_that.sortOrder,_that.archived,_that.unitRate,_that.unitLabel);case _:
+return $default(_that.id,_that.name,_that.kind,_that.iconKey,_that.colorKey,_that.sortOrder,_that.archived);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -207,10 +203,10 @@ return $default(_that.id,_that.name,_that.kind,_that.iconKey,_that.colorKey,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  CategoryKind kind,  String iconKey,  String colorKey,  int sortOrder,  bool archived,  Money? unitRate,  String? unitLabel)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  CategoryKind kind,  String iconKey,  String colorKey,  int sortOrder,  bool archived)?  $default,) {final _that = this;
 switch (_that) {
 case _Category() when $default != null:
-return $default(_that.id,_that.name,_that.kind,_that.iconKey,_that.colorKey,_that.sortOrder,_that.archived,_that.unitRate,_that.unitLabel);case _:
+return $default(_that.id,_that.name,_that.kind,_that.iconKey,_that.colorKey,_that.sortOrder,_that.archived);case _:
   return null;
 
 }
@@ -222,7 +218,7 @@ return $default(_that.id,_that.name,_that.kind,_that.iconKey,_that.colorKey,_tha
 
 
 class _Category implements Category {
-  const _Category({required this.id, required this.name, required this.kind, required this.iconKey, required this.colorKey, required this.sortOrder, required this.archived, this.unitRate, this.unitLabel});
+  const _Category({required this.id, required this.name, required this.kind, required this.iconKey, required this.colorKey, required this.sortOrder, required this.archived});
   
 
 @override final  String id;
@@ -232,10 +228,6 @@ class _Category implements Category {
 @override final  String colorKey;
 @override final  int sortOrder;
 @override final  bool archived;
-/// Only for [CategoryKind.rateQuantity].
-@override final  Money? unitRate;
-/// For example "onsite day". Only for [CategoryKind.rateQuantity].
-@override final  String? unitLabel;
 
 /// Create a copy of Category
 /// with the given fields replaced by the non-null parameter values.
@@ -247,18 +239,18 @@ _$CategoryCopyWith<_Category> get copyWith => __$CategoryCopyWithImpl<_Category>
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Category&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.iconKey, iconKey) || other.iconKey == iconKey)&&(identical(other.colorKey, colorKey) || other.colorKey == colorKey)&&(identical(other.sortOrder, sortOrder) || other.sortOrder == sortOrder)&&(identical(other.archived, archived) || other.archived == archived)&&(identical(other.unitRate, unitRate) || other.unitRate == unitRate)&&(identical(other.unitLabel, unitLabel) || other.unitLabel == unitLabel));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Category&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.iconKey, iconKey) || other.iconKey == iconKey)&&(identical(other.colorKey, colorKey) || other.colorKey == colorKey)&&(identical(other.sortOrder, sortOrder) || other.sortOrder == sortOrder)&&(identical(other.archived, archived) || other.archived == archived));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,name,kind,iconKey,colorKey,sortOrder,archived,unitRate,unitLabel);
+    return Object.hash(runtimeType,id,name,kind,iconKey,colorKey,sortOrder,archived);
 }
 
 @override
 String toString() {
-    return 'Category(id: $id, name: $name, kind: $kind, iconKey: $iconKey, colorKey: $colorKey, sortOrder: $sortOrder, archived: $archived, unitRate: $unitRate, unitLabel: $unitLabel)';
+    return 'Category(id: $id, name: $name, kind: $kind, iconKey: $iconKey, colorKey: $colorKey, sortOrder: $sortOrder, archived: $archived)';
 }
 
 
@@ -269,7 +261,7 @@ abstract mixin class _$CategoryCopyWith<$Res> implements $CategoryCopyWith<$Res>
   factory _$CategoryCopyWith(_Category value, $Res Function(_Category) _then) = __$CategoryCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String name, CategoryKind kind, String iconKey, String colorKey, int sortOrder, bool archived, Money? unitRate, String? unitLabel
+ String id, String name, CategoryKind kind, String iconKey, String colorKey, int sortOrder, bool archived
 });
 
 
@@ -286,7 +278,7 @@ class __$CategoryCopyWithImpl<$Res>
 
 /// Create a copy of Category
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? kind = null,Object? iconKey = null,Object? colorKey = null,Object? sortOrder = null,Object? archived = null,Object? unitRate = freezed,Object? unitLabel = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? kind = null,Object? iconKey = null,Object? colorKey = null,Object? sortOrder = null,Object? archived = null,}) {
   return _then(_Category(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -295,9 +287,7 @@ as CategoryKind,iconKey: null == iconKey ? _self.iconKey : iconKey // ignore: ca
 as String,colorKey: null == colorKey ? _self.colorKey : colorKey // ignore: cast_nullable_to_non_nullable
 as String,sortOrder: null == sortOrder ? _self.sortOrder : sortOrder // ignore: cast_nullable_to_non_nullable
 as int,archived: null == archived ? _self.archived : archived // ignore: cast_nullable_to_non_nullable
-as bool,unitRate: freezed == unitRate ? _self.unitRate : unitRate // ignore: cast_nullable_to_non_nullable
-as Money?,unitLabel: freezed == unitLabel ? _self.unitLabel : unitLabel // ignore: cast_nullable_to_non_nullable
-as String?,
+as bool,
   ));
 }
 

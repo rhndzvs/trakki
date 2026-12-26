@@ -5,7 +5,7 @@ import '../buttons/app_icon_button.dart';
 import '../display/app_icons.dart';
 import 'app_text_field.dart';
 
-/// An editable whole number, such as workdays or onsite days, with − and +
+/// An editable whole number, such as workdays, with − and +
 /// buttons (DESIGN.md section 6: white fill, pencil icon).
 ///
 /// [onChanged] gets only valid numbers inside [min] to [max] that differ

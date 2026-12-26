@@ -12,7 +12,7 @@ import '../../support/fake_backup_file_service.dart';
 import '../test_harness.dart';
 
 /// What the migration tests share. Each one starts from a database file that
-/// the app of that schema version wrote (`test/fixtures/v1` to `v4`). Never
+/// the app of that schema version wrote (`test/fixtures/v1` to `v5`). Never
 /// regenerate those files: they stand for the data on users' phones.
 
 typedef Rows = Map<String, List<Map<String, Object?>>>;
@@ -33,7 +33,7 @@ class AsIs implements QueryExecutorUser {
 /// Fails when the upgrade is about to save the new version: the columns are
 /// already added, the last moment the phone could die.
 class DiesBeforeVersion extends AppDatabase {
-  DiesBeforeVersion(super.executor);
+  DiesBeforeVersion(super.executor) : super(clock: migrationClock.call);
 
   /// The settings columns at that moment.
   Set<Object?>? columns;
@@ -96,6 +96,123 @@ JsonMap withoutAccountsJson(JsonMap tables) => {
       {...row as JsonMap, 'account_id': null},
   ],
 };
+
+/// One month's cost of an old rate × quantity category, and the expense it
+/// must become. Written out by hand, so the tests do not repeat the
+/// converter's own math.
+typedef OldCost = ({
+  String category,
+  String period,
+  int amount,
+  String date,
+  String note,
+});
+
+/// The only cost in the version 1 to 4 fixtures.
+const List<OldCost> commuteCost = [
+  (
+    category: 'Commute',
+    period: '2026-11',
+    amount: 200000,
+    date: '2026-11-03',
+    note: '8 onsite days × 250.00',
+  ),
+];
+
+/// The expenses [costs] must become. Each takes its id and times from its
+/// allocation.
+List<Map<String, Object?>> _expensesFor(
+  List<Map<String, Object?>> categories,
+  List<Map<String, Object?>> allocations,
+  List<OldCost> costs,
+) => [
+  for (final cost in costs)
+    () {
+      final category = categories.singleWhere(
+        (c) => c['name'] == cost.category && c['deleted_at'] == null,
+      );
+      final allocation = allocations.singleWhere(
+        (a) =>
+            a['category_id'] == category['id'] &&
+            a['period_key'] == cost.period &&
+            a['deleted_at'] == null,
+      );
+      return {
+        'id': allocation['id'],
+        'created_at': allocation['updated_at'],
+        'updated_at': allocation['updated_at'],
+        'type': 'expense',
+        'amount_minor': cost.amount,
+        'category_id': category['id'],
+        'income_source_id': null,
+        'occurred_on': cost.date,
+        'note': cost.note,
+        'account_id': null,
+      };
+    }(),
+];
+
+List<Map<String, Object?>> _asSpending(List<Map<String, Object?>> rows) => [
+  for (final row in rows)
+    {...row, if (row['kind'] == 'rate_quantity') 'kind': 'spending'},
+];
+
+/// Rows from before schema 6 as the app should hold them now: the old kind
+/// is Spending, and each cost is one more expense. Everything else, the old
+/// rates and quantities included, is as it was.
+Rows withCostsAsExpenses(Rows rows, [List<OldCost> costs = commuteCost]) => {
+  ...rows,
+  'categories': _asSpending(rows['categories']!),
+  'transactions': [
+    ...rows['transactions']!,
+    for (final e in _expensesFor(
+      rows['categories']!,
+      rows['allocations']!,
+      costs,
+    ))
+      {...e, 'deleted_at': null},
+  ]..sort((a, b) => (a['id']! as String).compareTo(b['id']! as String)),
+};
+
+/// The same for the tables of a backup file, which also lose the rate and
+/// quantity fields.
+JsonMap withCostsAsExpensesJson(
+  JsonMap tables, [
+  List<OldCost> costs = commuteCost,
+]) {
+  final categories = (tables['categories']! as List).cast<JsonMap>();
+  final allocations = (tables['allocations']! as List).cast<JsonMap>();
+  String order(JsonMap row) => '${row['created_at']} ${row['id']}';
+  return {
+    ...tables,
+    'categories': [
+      for (final row in _asSpending(categories))
+        {...row}
+          ..remove('unit_rate_minor')
+          ..remove('unit_label'),
+    ],
+    'allocations': [
+      for (final row in allocations)
+        {...row}
+          ..remove('units')
+          ..remove('unit_rate_minor'),
+    ],
+    'transactions': [
+      ...(tables['transactions']! as List).cast<JsonMap>(),
+      ..._expensesFor(categories, allocations, costs),
+    ]..sort((a, b) => order(a).compareTo(order(b))),
+  };
+}
+
+/// [numbers] with only the transaction counts of [added]'s periods raised:
+/// the one thing on Budget the converted costs may change.
+String withMoreTransactions(
+  String numbers, [
+  Map<String, int> added = const {'2026-11': 1},
+]) => numbers.replaceAllMapped(
+  RegExp(r'^(\d{4}-\d{2})( .* tx )(\d+)$', multiLine: true),
+  (m) => '${m[1]}${m[2]}${int.parse(m[3]!) + (added[m[1]] ?? 0)}',
+);
 
 /// The tables that are really in the file.
 Future<Set<Object?>> tableNames(File file, {required int version}) async {
@@ -161,7 +278,7 @@ Future<T> session<T>(
   File file,
   Future<T> Function(AppDatabase db, ProviderContainer c) work,
 ) async {
-  final db = AppDatabase(NativeDatabase(file));
+  final db = AppDatabase(NativeDatabase(file), clock: migrationClock.call);
   final c = migrationContainer(db);
   try {
     return await work(db, c);

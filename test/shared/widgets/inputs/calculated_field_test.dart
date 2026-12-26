@@ -59,13 +59,13 @@ void main() {
   ) async {
     await pumpInApp(
       tester,
-      const CalculatedField.text(label: 'Kind', text: 'Per-unit cost'),
+      const CalculatedField.text(label: 'Kind', text: 'Spending'),
     );
-    expect(find.text('Per-unit cost'), findsOneWidget);
+    expect(find.text('Spending'), findsOneWidget);
     expect(find.byType(EditableText), findsNothing);
     expect(
       tester.getSemantics(find.byType(CalculatedField)),
-      isSemantics(label: 'Kind', value: 'Per-unit cost', isReadOnly: true),
+      isSemantics(label: 'Kind', value: 'Spending', isReadOnly: true),
     );
   });
 }

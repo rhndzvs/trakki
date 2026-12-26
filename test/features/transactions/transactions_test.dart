@@ -323,8 +323,8 @@ void main() {
     await h.type(tester, 'Note (optional)', 'a' * 200);
     expect(saveEnabled(tester), isTrue);
 
-    // Rate × quantity categories are not offered.
-    expect(chip('Commute'), findsNothing);
+    // Commute is offered like any other category.
+    expect(chip('Commute'), findsOneWidget);
 
     // The date picker stops at today.
     await h.tapText(tester, 'Nov 20, 2026');
@@ -364,10 +364,8 @@ void main() {
   ) async {
     h.useTallPhone(tester);
     await h.onboard(tester);
-    final commute = await h.categoryId(tester, 'Commute');
     await launch(tester, workdays: false);
-    // Archive everything except Commute (rate × quantity, never offered).
-    for (final name in ['Savings', 'Wants', 'Family Support']) {
+    for (final name in ['Commute', 'Savings', 'Wants', 'Family Support']) {
       final id = await h.categoryId(tester, name);
       await h.run(
         tester,
@@ -375,7 +373,6 @@ void main() {
       );
       await h.settle(tester);
     }
-    expect(commute, isNotEmpty);
 
     await tester.tap(find.byTooltip('Add transaction'));
     await h.settle(tester);
@@ -453,8 +450,8 @@ void main() {
     expect(find.byType(TransactionTile), findsNWidgets(2));
     expect(find.text('Coffee'), findsOneWidget);
 
-    // Commute is rate × quantity: no chip for it.
-    expect(chip('Commute'), findsNothing);
+    // Every active category has a chip, also without a transaction.
+    expect(chip('Commute'), findsOneWidget);
 
     // Going to another period and back resets the filter to All.
     await tester.tap(find.byTooltip('Previous period'));

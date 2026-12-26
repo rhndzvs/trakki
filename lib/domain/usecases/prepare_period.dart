@@ -18,8 +18,7 @@ class PreparedPeriod {
 ///
 /// 1. Every active income source gets its row for the period.
 /// 2. If the period has no plan, the plan of the nearest period that has
-///    one is copied in (PRD.md 6.4). Quantities start empty and archived
-///    categories are skipped.
+///    one is copied in (PRD.md 6.4). Archived categories are skipped.
 ///
 /// Only for today's period and earlier ones. A later period is left alone,
 /// whoever asks: set up now, it would keep today's plan and rates even

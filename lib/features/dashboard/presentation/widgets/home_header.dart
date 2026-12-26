@@ -188,10 +188,7 @@ class _GreetingText extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text(date, style: context.textStyles.bodySmall),
-      Semantics(
-        header: true,
-        child: Text(greeting, style: greetingStyle),
-      ),
+      Semantics(header: true, child: Text(greeting, style: greetingStyle)),
     ],
   );
 }

@@ -1,7 +1,6 @@
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../core/money/money.dart';
 import '../../core/utils/clock.dart';
 import '../../domain/models/category.dart';
 import '../../domain/repositories/category_repository.dart';
@@ -55,8 +54,6 @@ class LocalCategoryRepository implements CategoryRepository {
     required CategoryKind kind,
     required String iconKey,
     required String colorKey,
-    Money? unitRate,
-    String? unitLabel,
   }) {
     InputValidators.ensure(InputValidators.name(name));
     return _db.transaction(() async {
@@ -73,8 +70,6 @@ class LocalCategoryRepository implements CategoryRepository {
               kind: categoryKindToDb[kind]!,
               iconKey: iconKey,
               colorKey: colorKey,
-              unitRateMinor: Value(unitRate?.minor),
-              unitLabel: Value(unitLabel),
               sortOrder: next,
             ),
           );
@@ -120,20 +115,6 @@ class LocalCategoryRepository implements CategoryRepository {
   @override
   Future<void> archive(String id) =>
       _write(id, const CategoriesTableCompanion(archived: Value(true)));
-
-  @override
-  Future<void> setDefaults(String id, {Money? unitRate, String? unitLabel}) {
-    if (unitRate != null) {
-      InputValidators.ensure(InputValidators.nonNegativeAmount(unitRate));
-    }
-    return _write(
-      id,
-      CategoriesTableCompanion(
-        unitRateMinor: Value(unitRate?.minor),
-        unitLabel: Value(unitLabel?.trim()),
-      ),
-    );
-  }
 
   @override
   Future<void> unarchive(String id) => _db.transaction(() async {

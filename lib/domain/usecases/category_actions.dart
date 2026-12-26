@@ -1,4 +1,3 @@
-import '../../core/money/money.dart';
 import '../models/category.dart';
 import '../repositories/category_repository.dart';
 import '../repositories/transaction_runner.dart';
@@ -11,8 +10,6 @@ class CategoryDraft {
     required this.kind,
     required this.iconKey,
     required this.colorKey,
-    this.unitRate,
-    this.unitLabel,
   });
 
   final String name;
@@ -20,18 +17,8 @@ class CategoryDraft {
   final String iconKey;
   final String colorKey;
 
-  /// Default rate, rate × quantity only.
-  final Money? unitRate;
-
-  /// For example "onsite day", rate × quantity only.
-  final String? unitLabel;
-
-  bool get _isRate => kind == CategoryKind.rateQuantity;
-
-  /// Saved values: trimmed, and empty for other kinds.
+  /// The name as it is saved.
   String get cleanName => name.trim();
-  Money? get cleanRate => _isRate ? unitRate : null;
-  String? get cleanLabel => _isRate ? unitLabel?.trim() : null;
 }
 
 /// Adds, edits, archives, restores, and reorders categories with every rule
@@ -47,11 +34,8 @@ class CategoryActions {
   static CategoryValidationError? check(CategoryDraft draft) =>
       CategoryValidator.check(
         name: draft.name,
-        kind: draft.kind,
         iconKey: draft.iconKey,
         colorKey: draft.colorKey,
-        unitRate: draft.unitRate,
-        unitLabel: draft.unitLabel,
       );
 
   static void _ensureValid(CategoryDraft draft) {
@@ -70,14 +54,11 @@ class CategoryActions {
         kind: draft.kind,
         iconKey: draft.iconKey,
         colorKey: draft.colorKey,
-        unitRate: draft.cleanRate,
-        unitLabel: draft.cleanLabel,
       ),
     );
   }
 
-  /// Changes name, icon, and color, and for rate × quantity the default
-  /// rate and unit label. The kind can never change.
+  /// Changes name, icon, and color. The kind can never change.
   Future<void> edit(String id, CategoryDraft draft) async {
     _ensureValid(draft);
     return _transactions.run(() async {
@@ -93,13 +74,6 @@ class CategoryActions {
       await _categories.rename(id, draft.cleanName);
       await _categories.changeIcon(id, draft.iconKey);
       await _categories.recolor(id, draft.colorKey);
-      if (draft.kind == CategoryKind.rateQuantity) {
-        await _categories.setDefaults(
-          id,
-          unitRate: draft.cleanRate,
-          unitLabel: draft.cleanLabel,
-        );
-      }
     });
   }
 

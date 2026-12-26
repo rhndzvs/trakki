@@ -1,24 +1,21 @@
-import 'package:trakki/core/money/money.dart';
 import 'package:trakki/domain/models/allocation.dart';
 import 'package:trakki/domain/models/category.dart';
 import 'package:trakki/domain/models/category_style_keys.dart';
 import 'package:trakki/domain/templates/starter_template.dart';
 
 /// The PRD 6.5 reference plan, for tests only. The app no longer offers it,
-/// but it covers what the app's own templates do not: a per-unit category, a
-/// fixed allocation, and leftover money. Savings also gets whatever is
-/// unallocated, through the period budget flag (default on).
+/// but it covers what the app's own templates do not: a fixed allocation and
+/// leftover money. Savings also gets whatever is unallocated, through the
+/// period budget flag (default on).
 const StarterTemplate internTemplate = StarterTemplate(
   id: 'intern',
   name: 'Intern starter',
   categories: [
     TemplateCategory(
       name: 'Commute',
-      kind: CategoryKind.rateQuantity,
+      kind: CategoryKind.spending,
       iconKey: CategoryIconKeys.bus,
       colorKey: CategoryColorKeys.sky,
-      unitRate: Money(22000),
-      unitLabel: 'onsite day',
       allocationMode: AllocationMode.fixed,
       allocationValue: 176000,
     ),

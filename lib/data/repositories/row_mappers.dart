@@ -18,7 +18,6 @@ import '../database/app_database.dart';
 const Map<domain.CategoryKind, String> categoryKindToDb = {
   domain.CategoryKind.spending: 'spending',
   domain.CategoryKind.savings: 'savings',
-  domain.CategoryKind.rateQuantity: 'rate_quantity',
 };
 
 const Map<domain.TransactionType, String> transactionTypeToDb = {
@@ -58,8 +57,6 @@ extension CategoryRowMapper on CategoryRow {
     colorKey: colorKey,
     sortOrder: sortOrder,
     archived: archived,
-    unitRate: unitRateMinor == null ? null : Money(unitRateMinor!),
-    unitLabel: unitLabel,
   );
 }
 
@@ -154,7 +151,5 @@ extension AllocationRowMapper on AllocationRow {
     categoryId: categoryId,
     mode: _fromDb(allocationModeToDb, mode),
     value: value,
-    units: units,
-    unitRate: unitRateMinor == null ? null : Money(unitRateMinor!),
   );
 }

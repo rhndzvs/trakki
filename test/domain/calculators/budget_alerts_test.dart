@@ -10,15 +10,15 @@ import 'package:trakki/domain/models/transaction.dart';
 
 import 'test_fixtures.dart';
 
-final _commute = category('Commute', kind: CategoryKind.rateQuantity);
+final _commute = category('Commute');
 final _savings = category('Savings', kind: CategoryKind.savings, sortOrder: 1);
 final _wants = category('Wants', sortOrder: 2);
 final _family = category('Family', sortOrder: 3);
 
 /// The PRD 6.5 plan: Wants ₱2,800 and Family ₱4,200 of ₱14,000. Commute has
-/// room for 10 days at ₱220.
-List<Allocation> _plan({int days = 0}) => [
-  fixed('Commute', 220000, units: days, unitRate: const Money(22000)),
+/// a fixed ₱2,200.
+final List<Allocation> _plan = [
+  fixed('Commute', 220000),
   percent('Savings', 2500),
   percent('Wants', 2000),
   percent('Family', 3000),
@@ -37,7 +37,7 @@ PeriodSummary _summary({
   // Out of order on purpose.
   categories: [_family, _wants, _savings, _commute, ...extra],
   sources: [perDaySource('Job', 70000)],
-  allocations: allocations ?? _plan(),
+  allocations: allocations ?? _plan,
   periodIncomes: [incomeRow('Job', amountMinor: 70000, units: workdays)],
   periodBudgets: const [],
   transactions: transactions,
@@ -89,9 +89,12 @@ void main() {
     expect(alerts.lines.single.status, CategoryStatus.over);
   });
 
-  test('commute counts through its rate and days', () {
-    List<String> after(int days) =>
-        _names(BudgetAlerts.from(_summary(allocations: _plan(days: days))));
+  test('a fixed amount follows the same limits as a percent', () {
+    List<String> after(int days) => _names(
+      BudgetAlerts.from(
+        _summary(transactions: [_spend('Commute', 22000 * days)]),
+      ),
+    );
     expect(after(8), isEmpty);
     expect(after(9), ['Commute']); // 90%
     expect(after(10), isEmpty); // exactly used up
@@ -116,8 +119,11 @@ void main() {
 
   test('lines are the Budget lines, in the Budget order', () {
     final summary = _summary(
-      allocations: _plan(days: 11),
-      transactions: [_spend('Family', 500000), _spend('Wants', 260000)],
+      transactions: [
+        _spend('Family', 500000),
+        _spend('Wants', 260000),
+        _spend('Commute', 242000),
+      ],
     );
     final alerts = BudgetAlerts.from(summary);
     expect(_names(alerts), ['Commute', 'Wants', 'Family']);

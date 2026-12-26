@@ -108,23 +108,6 @@ void main() {
     expectAmounts(tester, ['₱5,650.50', '₱14,000.00', '₱450.00']);
   });
 
-  testWidgets('onsite days count as an expense but move no account', (
-    tester,
-  ) async {
-    h.useTallPhone(tester);
-    await h.onboard(tester, income: _salary);
-    await h.addAccount(tester, 'Cash', 500000);
-    final commute = await h.categoryId(tester, 'Commute');
-    await h.run(
-      tester,
-      () => h.data
-          .read(allocationRepositoryProvider)
-          .setUnits('2026-11', commute, 8),
-    );
-    await launch(tester);
-    expectAmounts(tester, ['₱5,000.00', '₱14,000.00', '₱1,760.00']);
-  });
-
   testWidgets('sits between getting started and "Where it went", and is the '
       'only big number', (tester) async {
     h.useTallPhone(tester);

@@ -6,24 +6,20 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/money/money.dart';
 import '../../../../data/providers.dart';
 import '../../../../domain/calculators/budget_calculator.dart';
-import '../../../../domain/calculators/category_status_calculator.dart';
 import '../../../../domain/calculators/plan_check.dart';
 import '../../../../domain/models/allocation.dart';
 import '../../../../domain/models/category.dart';
-import '../../../../domain/validators/input_validators.dart';
 import '../../../../shared/widgets/buttons/app_button.dart';
 import '../../../../shared/widgets/feedback/warning_banner.dart';
 import '../../../../shared/widgets/inputs/amount_field.dart';
 import '../../../../shared/widgets/inputs/app_segmented_control.dart';
 import '../../../../shared/widgets/inputs/calculated_field.dart';
-import '../../../../shared/widgets/inputs/count_field.dart';
 import '../../../../shared/widgets/inputs/percent_field.dart';
 import '../../../../shared/widgets/navigation/app_bottom_sheet.dart';
 import '../providers/budget_summary_provider.dart';
 
-/// Edits one category's allocation (and quantity, for rate × quantity
-/// categories) for the period being viewed. Every change is checked with
-/// [PlanChecker] before Save is allowed.
+/// Edits one category's allocation for the period being viewed. Every change
+/// is checked with [PlanChecker] before Save is allowed.
 class AllocationSheet extends ConsumerStatefulWidget {
   const AllocationSheet({required this.category, super.key});
 
@@ -46,20 +42,10 @@ class _AllocationSheetState extends ConsumerState<AllocationSheet> {
   /// Basis points in percent mode, centavos in fixed mode. Null while the
   /// field is empty or invalid.
   int? _value;
-  int? _units;
-
-  /// False while the quantity field shows an error: [_units] then still
-  /// holds the last valid number, which is not what the screen shows.
-  bool _unitsValid = true;
-
-  /// This period's price per unit (rate × quantity only). Null while the
-  /// field is empty or invalid, which blocks Save.
-  Money? _unitRate;
   bool _saving = false;
   bool _saveFailed = false;
 
   Category get _category => widget.category;
-  bool get _isRateQuantity => _category.kind == CategoryKind.rateQuantity;
 
   Allocation? _saved(BudgetView view) => BudgetCalculator.allocationFor(
     _category.id,
@@ -74,14 +60,7 @@ class _AllocationSheetState extends ConsumerState<AllocationSheet> {
     final saved = view == null ? null : _saved(view);
     _mode = saved?.mode ?? AllocationMode.percent;
     _value = saved?.value;
-    _units = saved?.units;
-    _unitRate = _startRate(saved);
   }
-
-  /// The period's saved rate, or the category default when the period has
-  /// no allocation (or rate) yet.
-  Money? _startRate(Allocation? saved) =>
-      _isRateQuantity ? saved?.unitRate ?? _category.unitRate : null;
 
   /// Nothing is converted between modes: the field starts from the saved
   /// value only when it was saved in the chosen mode.
@@ -92,7 +71,7 @@ class _AllocationSheetState extends ConsumerState<AllocationSheet> {
     });
   }
 
-  Future<void> _save(BudgetView view, Allocation? saved) async {
+  Future<void> _save(BudgetView view) async {
     final value = _value;
     if (value == null) {
       return;
@@ -107,12 +86,6 @@ class _AllocationSheetState extends ConsumerState<AllocationSheet> {
         categoryId: _category.id,
         mode: _mode,
         value: value,
-        setUnits: _isRateQuantity && _units != saved?.units,
-        units: _units,
-        // Written only when it differs from what this period has saved.
-        unitRate: _isRateQuantity && _unitRate != saved?.unitRate
-            ? _unitRate
-            : null,
       );
       if (mounted) {
         AppBottomSheet.close<void>(context);
@@ -146,10 +119,7 @@ class _AllocationSheetState extends ConsumerState<AllocationSheet> {
             mode: _mode,
             value: value,
           );
-    // The rate is never part of the plan check; it only has to be valid.
-    final rateReady = !_isRateQuantity || _unitRate != null;
-    final canSave =
-        check != null && check.allowed && rateReady && _unitsValid && !_saving;
+    final canSave = check != null && check.allowed && !_saving;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -178,7 +148,6 @@ class _AllocationSheetState extends ConsumerState<AllocationSheet> {
           formatter: view.formatter,
         ),
         ..._planWarning(view, check),
-        if (_isRateQuantity) ..._quantityFields(view, saved),
         if (_category.kind == CategoryKind.savings) ...[
           const SizedBox(height: AppSpacing.md),
           Text(
@@ -198,7 +167,7 @@ class _AllocationSheetState extends ConsumerState<AllocationSheet> {
           label: 'Save',
           expand: true,
           isLoading: _saving,
-          onPressed: canSave ? () => _save(view, saved) : null,
+          onPressed: canSave ? () => _save(view) : null,
         ),
       ],
     );
@@ -250,67 +219,5 @@ class _AllocationSheetState extends ConsumerState<AllocationSheet> {
       else
         WarningBanner(message: 'This puts your budget $over over your income.'),
     ];
-  }
-
-  List<Widget> _quantityFields(BudgetView view, Allocation? saved) {
-    final actual = CategoryStatusCalculator.actual(
-      category: _category,
-      period: view.period,
-      allocation: Allocation(
-        id: 'preview',
-        periodKey: view.period.key,
-        categoryId: _category.id,
-        mode: _mode,
-        value: _value ?? 0,
-        // While the field shows an error, the cost uses no quantity rather
-        // than the last valid one.
-        units: _unitsValid ? _units : null,
-        unitRate: _unitRate,
-      ),
-      transactions: const [],
-    );
-    return [
-      const SizedBox(height: AppSpacing.lg),
-      AmountField(
-        label: _rateLabel(_category.unitLabel),
-        currencySymbol: view.currencySymbol,
-        value: _startRate(saved),
-        validator: (amount) => amount == null ? 'Enter an amount.' : null,
-        onChanged: (rate) => setState(() => _unitRate = rate),
-      ),
-      const SizedBox(height: AppSpacing.md),
-      CountField(
-        label: _quantityLabel(_category.unitLabel),
-        value: _units,
-        max: InputValidators.maxUnits,
-        onChanged: (units) => setState(() => _units = units),
-        onValidityChanged: (valid) {
-          if (valid != _unitsValid) {
-            setState(() => _unitsValid = valid);
-          }
-        },
-      ),
-      const SizedBox(height: AppSpacing.md),
-      CalculatedField(
-        label: 'Actual cost',
-        value: actual,
-        formatter: view.formatter,
-      ),
-    ];
-  }
-
-  /// "onsite day" → "Cost per onsite day". "Cost per unit" without a label.
-  static String _rateLabel(String? unitLabel) {
-    final label = unitLabel?.trim() ?? '';
-    return 'Cost per ${label.isEmpty ? 'unit' : label}';
-  }
-
-  /// "onsite day" → "Onsite days". "Quantity" when there is no unit label.
-  static String _quantityLabel(String? unitLabel) {
-    if (unitLabel == null || unitLabel.trim().isEmpty) {
-      return 'Quantity';
-    }
-    final label = unitLabel.trim();
-    return '${label[0].toUpperCase()}${label.substring(1)}s';
   }
 }

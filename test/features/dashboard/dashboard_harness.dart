@@ -51,9 +51,13 @@ class DashboardHarness extends BudgetHarness {
     await settle(tester);
   }
 
-  /// The Intern template with ₱700 × 20 workdays and 8 onsite days in
-  /// 2026-11: the PRD 6.5 reference case. One write per run.
-  Future<void> internReference(WidgetTester tester) async {
+  /// The Intern template with ₱700 × 20 workdays in 2026-11, and ₱1,760 of
+  /// commute logged on its first day: the PRD 6.5 reference case. Without
+  /// [commute] nothing is logged. One write per run.
+  Future<void> internReference(
+    WidgetTester tester, {
+    bool commute = true,
+  }) async {
     useTallPhone(tester);
     await onboard(tester);
     final source = await run(
@@ -66,13 +70,9 @@ class DashboardHarness extends BudgetHarness {
           .read(periodIncomeRepositoryProvider)
           .setUnits('2026-11', source.id, 20),
     );
-    final commute = await categoryId(tester, 'Commute');
-    await run(
-      tester,
-      () => data
-          .read(allocationRepositoryProvider)
-          .setUnits('2026-11', commute, 8),
-    );
+    if (commute) {
+      await addExpense(tester, 'Commute', 176000, DateTime.utc(2026, 11, 3));
+    }
   }
 
   Future<void> addExpense(

@@ -31,11 +31,9 @@ final allCategoriesProvider = StreamProvider.autoDispose<List<Category>>((ref) {
 List<Category> _sorted(Iterable<Category> categories) =>
     [...categories]..sort(compareCategories);
 
-/// Categories an expense can be logged in: active, and not rate ×
-/// quantity (that kind counts rate × quantity and ignores transactions).
-List<Category> loggableCategories(List<Category> all) => _sorted(
-  all.where((c) => !c.archived && c.kind != CategoryKind.rateQuantity),
-);
+/// Categories an expense can be logged in: the active ones.
+List<Category> loggableCategories(List<Category> all) =>
+    _sorted(all.where((c) => !c.archived));
 
 /// What the add and edit sheet needs: the money format, every category and
 /// account, and today's date limits.

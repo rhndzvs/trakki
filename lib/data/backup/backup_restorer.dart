@@ -94,8 +94,6 @@ class BackupRestorer implements BackupWriter {
           kind: r.kind,
           iconKey: r.iconKey,
           colorKey: r.colorKey,
-          unitRateMinor: Value(r.unitRateMinor),
-          unitLabel: Value(r.unitLabel),
           sortOrder: r.sortOrder,
           archived: Value(r.archived),
         ),
@@ -120,8 +118,6 @@ class BackupRestorer implements BackupWriter {
           categoryId: r.categoryId,
           mode: r.mode,
           value: r.value,
-          units: Value(r.units),
-          unitRateMinor: Value(r.unitRateMinor),
         ),
     ]);
     await _insert(_db.accountsTable, BackupTables.accounts, [

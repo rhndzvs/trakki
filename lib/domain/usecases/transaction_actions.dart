@@ -44,8 +44,8 @@ class TransactionDraft {
 
 /// Adds, edits, and deletes transactions with every rule checked
 /// (ARCHITECTURE.md section 11): a valid category for expenses (not
-/// rate × quantity, not archived), a valid account when there is one, no
-/// date after today, and a short note.
+/// archived), a valid account when there is one, no date after today, and a
+/// short note.
 ///
 /// Each action is one transaction, so the checks and the write can never see
 /// different data.

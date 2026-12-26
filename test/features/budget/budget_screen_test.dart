@@ -52,16 +52,8 @@ class _ReversedCategories implements CategoryRepository {
     required CategoryKind kind,
     required String iconKey,
     required String colorKey,
-    Money? unitRate,
-    String? unitLabel,
-  }) => _inner.add(
-    name: name,
-    kind: kind,
-    iconKey: iconKey,
-    colorKey: colorKey,
-    unitRate: unitRate,
-    unitLabel: unitLabel,
-  );
+  }) =>
+      _inner.add(name: name, kind: kind, iconKey: iconKey, colorKey: colorKey);
 
   @override
   Future<void> rename(String id, String name) => _inner.rename(id, name);
@@ -73,10 +65,6 @@ class _ReversedCategories implements CategoryRepository {
   @override
   Future<void> changeIcon(String id, String iconKey) =>
       _inner.changeIcon(id, iconKey);
-
-  @override
-  Future<void> setDefaults(String id, {Money? unitRate, String? unitLabel}) =>
-      _inner.setDefaults(id, unitRate: unitRate, unitLabel: unitLabel);
 
   @override
   Future<void> reorder(List<String> idsInOrder) => _inner.reorder(idsInOrder);
@@ -292,18 +280,18 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('Commute with no onsite days is on track, not over (6a report)', (
+  testWidgets('a fixed budget with nothing spent is on track, not over', (
     tester,
   ) async {
     useScreen(tester, tall: true);
     await onboard(tester, income: internship);
     await openBudget(tester);
 
-    // No workdays and no onsite days: income ₱0.00, Commute actual ₱0.00
-    // against a fixed ₱1,760.00 allocation.
+    // No workdays and no expense: income ₱0.00, Commute spent ₱0.00 against
+    // a fixed ₱1,760.00 allocation.
     expect(tileText('Commute', 'On track'), findsOneWidget);
     expect(find.textContaining('Over by'), findsNothing);
-    // Allocated and Left are both ₱1,760.00; Actual is ₱0.00.
+    // Allocated and Left are both ₱1,760.00; Spent is ₱0.00.
     expect(tileText('Commute', '₱1,760.00'), findsNWidgets(2));
     expect(tileText('Commute', '₱0.00'), findsOneWidget);
     // The ₱1,760.00 "over" is the plan against ₱0.00 income, in the banner.
@@ -317,7 +305,7 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('Intern reference case: ₱700 × 20 workdays, 8 onsite days', (
+  testWidgets('Intern reference case: ₱700 × 20 workdays, ₱1,760 commute', (
     tester,
   ) async {
     useScreen(tester, tall: true);
@@ -326,8 +314,13 @@ void main() {
     await run(
       tester,
       () => data
-          .read(allocationRepositoryProvider)
-          .setUnits('2026-11', commute, 8),
+          .read(transactionRepositoryProvider)
+          .add(
+            type: TransactionType.expense,
+            amount: const Money(176000),
+            occurredOn: DateTime.utc(2026, 11, 3),
+            categoryId: commute,
+          ),
     );
     await openBudget(tester);
     expect(find.text('₱0.00'), findsWidgets);
