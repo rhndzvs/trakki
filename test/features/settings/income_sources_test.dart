@@ -11,12 +11,12 @@ import 'package:trakki/domain/usecases/income_actions.dart';
 import 'package:trakki/domain/validators/income_validator.dart';
 import 'package:trakki/features/settings/presentation/screens/income_sources_screen.dart';
 import 'package:trakki/features/settings/presentation/widgets/income_source_sheet.dart';
-import 'package:trakki/features/settings/presentation/widgets/payday_fields.dart';
 import 'package:trakki/shared/widgets/buttons/app_button.dart';
 import 'package:trakki/shared/widgets/display/app_list_tile.dart';
 import 'package:trakki/shared/widgets/inputs/amount_field.dart';
 import 'package:trakki/shared/widgets/inputs/app_segmented_control.dart';
 import 'package:trakki/shared/widgets/inputs/calculated_field.dart';
+import 'package:trakki/shared/widgets/inputs/payday_fields.dart';
 
 import '../../support/app_test_cleanup.dart';
 import '../../support/open_settings.dart';

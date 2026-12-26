@@ -266,6 +266,7 @@ void main() {
     await tapButton(tester, 'Continue');
     await h.tapText(tester, '50/30/20');
     await tapButton(tester, 'Continue');
+    await tapButton(tester, 'Continue');
     await tester.enterText(find.byType(TextField).at(0), 'Allowance');
     await tester.enterText(find.byType(TextField).at(1), '5000');
     await tapButton(tester, 'Start tracking');

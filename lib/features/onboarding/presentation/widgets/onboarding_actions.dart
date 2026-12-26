@@ -6,9 +6,11 @@ import '../../../../domain/validators/profile_validator.dart';
 import '../../../../shared/widgets/buttons/app_button.dart';
 import '../providers/onboarding_controller.dart';
 import '../providers/onboarding_state.dart';
+import 'accounts_step.dart';
 
-/// The buttons pinned under each setup step: the main one, and "I'll add
-/// it later" under it on the income step.
+/// The buttons pinned under each setup step: the main one, with the total
+/// above it on the accounts step, and "I'll add it later" under it on the
+/// income step.
 class OnboardingActions extends ConsumerWidget {
   const OnboardingActions({super.key});
 
@@ -25,6 +27,23 @@ class OnboardingActions extends ConsumerWidget {
               ? null
               : controller.next,
           expand: true,
+        );
+      case OnboardingStep.accounts:
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (state.accounts.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.md),
+              const AccountsTotal(),
+              const SizedBox(height: AppSpacing.md),
+            ],
+            AppButton(
+              label: 'Continue',
+              onPressed: controller.next,
+              expand: true,
+            ),
+          ],
         );
       case OnboardingStep.income:
         return Column(

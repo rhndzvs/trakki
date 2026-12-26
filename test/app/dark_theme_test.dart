@@ -188,8 +188,13 @@ void main() {
       expectDark(tester, 'step $step');
       await h.tapText(tester, 'Continue');
     }
+    expectDark(tester, 'step 5');
+    await h.tapText(tester, 'Cash');
+    expectDark(tester, 'account sheet');
+    await h.tapText(tester, 'Save');
+    await h.tapText(tester, 'Continue');
     await h.tapText(tester, 'Start tracking');
-    expectDark(tester, 'step 5 with an error');
+    expectDark(tester, 'step 6 with an error');
     await tester.enterText(find.byType(TextField).at(1), '5000');
     await h.settle(tester);
     await h.tapText(tester, 'Start tracking');

@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/money/money.dart';
 import '../../../../data/providers.dart';
+import '../../../../domain/models/account.dart';
 import '../../../../domain/models/app_settings.dart';
 import '../../../../domain/models/income_source.dart';
+import '../../../../domain/models/paydays.dart';
 import '../../../../domain/templates/starter_template.dart';
 import '../../../../domain/usecases/finish_onboarding.dart';
 import 'onboarding_state.dart';
@@ -55,6 +57,8 @@ class OnboardingController extends Notifier<OnboardingState> {
     state = state.copyWith(
       step: OnboardingStep.values[state.step.index - 1],
       submitFailed: false,
+      // The payday fields open again with their last valid days.
+      paydaysValid: true,
     );
     return true;
   }
@@ -74,6 +78,61 @@ class OnboardingController extends Notifier<OnboardingState> {
   void selectTemplate(StarterTemplate template) =>
       state = state.copyWith(template: template);
 
+  int _accountsAdded = 0;
+
+  void addAccount({
+    required String name,
+    required String iconKey,
+    required Money amount,
+  }) => state = state.copyWith(
+    accounts: [
+      ...state.accounts,
+      Account(
+        id: 'added-${++_accountsAdded}',
+        name: name,
+        iconKey: iconKey,
+        openingAmount: amount,
+      ),
+    ],
+  );
+
+  void changeAccount(
+    String id, {
+    required String name,
+    required String iconKey,
+    required Money amount,
+  }) => state = state.copyWith(
+    accounts: [
+      for (final account in state.accounts)
+        account.id == id
+            ? Account(
+                id: id,
+                name: name,
+                iconKey: iconKey,
+                openingAmount: amount,
+              )
+            : account,
+    ],
+  );
+
+  /// Also takes it off the income, so no pay goes to a removed account.
+  void removeAccount(String id) => state = state.copyWith(
+    accounts: [
+      for (final account in state.accounts)
+        if (account.id != id) account,
+    ],
+    incomeAccountId: state.incomeAccountId == id ? null : state.incomeAccountId,
+  );
+
+  /// Null while a day is not valid.
+  void setPaydays(Paydays? paydays) => state = state.copyWith(
+    paydays: paydays ?? state.paydays,
+    paydaysValid: paydays != null,
+  );
+
+  void setIncomeAccount(String? id) =>
+      state = state.copyWith(incomeAccountId: id);
+
   void setIncomeName(String name) => state = state.copyWith(incomeName: name);
 
   void setPayModel(PayModel model) => state = state.copyWith(payModel: model);
@@ -81,14 +140,14 @@ class OnboardingController extends Notifier<OnboardingState> {
   void setIncomeAmount(Money? amount) =>
       state = state.copyWith(incomeAmount: amount);
 
-  /// Saves everything, or shows what to fix when the income name is too long
-  /// or there is no amount above zero.
+  /// Saves everything, or shows what to fix when the income name is too long,
+  /// a payday is not valid, or there is no amount above zero.
   Future<void> finish() async {
     if (state.isSubmitting) {
       return;
     }
     final amount = state.incomeAmount;
-    if (amount == null || !amount.isPositive || state.incomeNameTooLong) {
+    if (amount == null || !state.incomeValid) {
       state = state.copyWith(
         blockedTries: state.blockedTries + 1,
         submitFailed: false,
@@ -103,6 +162,8 @@ class OnboardingController extends Notifier<OnboardingState> {
             : incomeName,
         payModel: state.payModel,
         amount: amount,
+        paydays: state.paydays,
+        accountId: state.incomeAccountId,
       ),
     );
   }
@@ -124,6 +185,7 @@ class OnboardingController extends Notifier<OnboardingState> {
       currencyCode: state.currencyCode,
       periodStartDay: state.periodStartDay,
       template: state.template,
+      accounts: state.accounts,
       income: income,
     );
     // Read before the save: this controller can be gone when it returns.

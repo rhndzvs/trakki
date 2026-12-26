@@ -20,11 +20,11 @@ import '../../../../shared/widgets/inputs/amount_field.dart';
 import '../../../../shared/widgets/inputs/app_segmented_control.dart';
 import '../../../../shared/widgets/inputs/app_text_field.dart';
 import '../../../../shared/widgets/inputs/calculated_field.dart';
+import '../../../../shared/widgets/inputs/payday_fields.dart';
 import '../../../../shared/widgets/navigation/app_bottom_sheet.dart';
 import '../../../../shared/widgets/navigation/month_switcher.dart';
 import '../../../income/presentation/providers/payday_providers.dart';
 import '../providers/income_source_providers.dart';
-import 'payday_fields.dart';
 
 /// Adds an income source, or edits one ([existing]) with a way to archive
 /// it. Editing shows no amount, because every period keeps its own, changed
@@ -71,13 +71,6 @@ class IncomeSourceSheet extends ConsumerStatefulWidget {
       'You have not confirmed the pay for ${DateFormatter.day(payday)}, and '
       'Home will stop asking about it.';
 
-  static String amountLabel(PayModel model, Paydays paydays) =>
-      model == PayModel.perDay
-      ? 'Daily rate'
-      : paydays.timesPaid > 1
-      ? 'Amount each payday'
-      : 'Amount each month';
-
   static String messageFor(IncomeValidationError error) => switch (error) {
     IncomeValidationError.nameEmpty => 'Enter a name.',
     IncomeValidationError.nameTooLong =>
@@ -87,11 +80,8 @@ class IncomeSourceSheet extends ConsumerStatefulWidget {
     IncomeValidationError.startInFuture => 'Pick this month or an earlier one.',
     IncomeValidationError.startTooFarBack =>
       'Pick a month at most ${BudgetPeriod.maxPeriodsBack} months back.',
-    IncomeValidationError.paydayOutOfRange =>
-      'Enter a day from ${Paydays.minDay} to ${Paydays.maxDay}.',
-    IncomeValidationError.paydaysTooClose =>
-      'Pick two different days. The first must be '
-          '${Paydays.maxFirstOfTwo} or earlier.',
+    IncomeValidationError.paydayOutOfRange ||
+    IncomeValidationError.paydaysTooClose => PaydayFields.messageFor(error),
     IncomeValidationError.accountNotAvailable => 'Choose another account.',
   };
 
@@ -285,7 +275,7 @@ class _IncomeSourceSheetState extends ConsumerState<IncomeSourceSheet> {
     final twice = _payModel == PayModel.fixed && _lastPaydays.timesPaid > 1;
     return [
       AmountField(
-        label: IncomeSourceSheet.amountLabel(_payModel, _lastPaydays),
+        label: PaydayFields.amountLabel(_payModel, _lastPaydays),
         currencySymbol: form.currencySymbol,
         value: _startAmount,
         helperText: _editing ? IncomeSourceSheet.newAmountNote : null,
@@ -299,7 +289,7 @@ class _IncomeSourceSheetState extends ConsumerState<IncomeSourceSheet> {
       if (twice) ...[
         const SizedBox(height: AppSpacing.lg),
         CalculatedField(
-          label: 'Comes to each month',
+          label: PaydayFields.monthlyLabel,
           value: (amount ?? Money.zero).times(_lastPaydays.timesPaid),
           formatter: view.formatter,
         ),

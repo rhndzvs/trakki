@@ -3,14 +3,17 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_motion.dart';
 import '../../../../app/theme/app_spacing.dart';
-import '../../../../core/money/currencies.dart';
+import '../../../../core/money/money.dart';
 import '../../../../domain/models/income_source.dart';
 import '../../../../domain/validators/income_validator.dart';
 import '../../../../shared/widgets/cards/choice_tile.dart';
 import '../../../../shared/widgets/display/section_header.dart';
 import '../../../../shared/widgets/feedback/warning_banner.dart';
+import '../../../../shared/widgets/inputs/account_picker.dart';
 import '../../../../shared/widgets/inputs/amount_field.dart';
 import '../../../../shared/widgets/inputs/app_text_field.dart';
+import '../../../../shared/widgets/inputs/calculated_field.dart';
+import '../../../../shared/widgets/inputs/payday_fields.dart';
 import '../providers/onboarding_controller.dart';
 import '../providers/onboarding_state.dart';
 import 'all_set/cheer_guide.dart';
@@ -28,6 +31,7 @@ class _IncomeStepState extends ConsumerState<IncomeStep> {
       'Keep the name to ${IncomeValidator.maxNameLength} characters or fewer.';
 
   final GlobalKey _nameKey = GlobalKey();
+  final GlobalKey _paydayKey = GlobalKey();
   final GlobalKey _amountKey = GlobalKey();
   bool _precached = false;
 
@@ -44,10 +48,12 @@ class _IncomeStepState extends ConsumerState<IncomeStep> {
   /// large text, or above the keyboard it can be off screen, and the button
   /// would seem to do nothing.
   void _showFirstError() {
-    final nameTooLong = ref
-        .read(onboardingControllerProvider)
-        .incomeNameTooLong;
-    final key = nameTooLong ? _nameKey : _amountKey;
+    final state = ref.read(onboardingControllerProvider);
+    final key = state.incomeNameTooLong
+        ? _nameKey
+        : state.paydaysValid
+        ? _amountKey
+        : _paydayKey;
     // After the frame that adds the error under the field.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final field = key.currentContext;
@@ -72,6 +78,7 @@ class _IncomeStepState extends ConsumerState<IncomeStep> {
     final state = ref.watch(onboardingControllerProvider);
     final controller = ref.read(onboardingControllerProvider.notifier);
     final perDay = state.payModel == PayModel.perDay;
+    final formatter = state.formatter;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -103,10 +110,16 @@ class _IncomeStepState extends ConsumerState<IncomeStep> {
           onTap: () => controller.setPayModel(PayModel.perDay),
         ),
         const SizedBox(height: AppSpacing.sectionGap),
+        PaydayFields(
+          key: _paydayKey,
+          initial: state.paydays,
+          onChanged: controller.setPaydays,
+        ),
+        const SizedBox(height: AppSpacing.lg),
         AmountField(
           key: _amountKey,
-          label: perDay ? 'Daily rate' : 'Amount each month',
-          currencySymbol: Currencies.byCode(state.currencyCode).symbol,
+          label: PaydayFields.amountLabel(state.payModel, state.paydays),
+          currencySymbol: formatter.symbol,
           value: state.incomeAmount,
           onChanged: controller.setIncomeAmount,
           textInputAction: TextInputAction.done,
@@ -115,6 +128,26 @@ class _IncomeStepState extends ConsumerState<IncomeStep> {
               : null,
           errorText: state.showAmountError ? _amountError(state) : null,
         ),
+        if (!perDay && state.paydays.timesPaid > 1) ...[
+          const SizedBox(height: AppSpacing.lg),
+          CalculatedField(
+            label: PaydayFields.monthlyLabel,
+            value: (state.incomeAmount ?? Money.zero).times(
+              state.paydays.timesPaid,
+            ),
+            formatter: formatter,
+          ),
+        ],
+        if (state.accounts.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.lg),
+          AccountPicker(
+            label: 'Goes to',
+            choices: state.accounts,
+            selectedId: state.incomeAccountId,
+            onSelected: controller.setIncomeAccount,
+            onNone: () => controller.setIncomeAccount(null),
+          ),
+        ],
         if (state.submitFailed) ...[
           const SizedBox(height: AppSpacing.md),
           const _SubmitError(),

@@ -374,7 +374,7 @@ void main() {
     /// Answers every step, up to "Start tracking".
     Future<void> toLastStep(WidgetTester tester) async {
       await tap(tester, 'Skip');
-      for (var i = 0; i < 4; i++) {
+      for (var i = 0; i < 5; i++) {
         await tap(tester, 'Continue');
       }
       await tester.enterText(find.byType(TextField).at(1), '5000');

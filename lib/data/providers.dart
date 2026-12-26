@@ -163,6 +163,7 @@ final finishOnboardingProvider = Provider<FinishOnboarding>(
     transactions: ref.watch(transactionRunnerProvider),
     settings: ref.watch(settingsRepositoryProvider),
     templates: ref.watch(templateApplierProvider),
+    accounts: ref.watch(accountRepositoryProvider),
     incomeSources: ref.watch(incomeSourceRepositoryProvider),
     periodIncome: ref.watch(periodIncomeRepositoryProvider),
     clock: ref.watch(clockProvider),

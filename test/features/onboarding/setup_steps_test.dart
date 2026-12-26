@@ -21,6 +21,7 @@ import 'package:trakki/features/settings/presentation/screens/income_sources_scr
 import 'package:trakki/features/shell/presentation/app_shell.dart';
 import 'package:trakki/shared/widgets/buttons/app_button.dart';
 import 'package:trakki/shared/widgets/buttons/app_icon_button.dart';
+import 'package:trakki/shared/widgets/cards/app_card.dart';
 import 'package:trakki/shared/widgets/cards/choice_tile.dart';
 import 'package:trakki/shared/widgets/display/app_icons.dart';
 import 'package:trakki/shared/widgets/display/app_progress_bar.dart';
@@ -38,6 +39,7 @@ const List<String> _headings = [
   'Which currency do you use?',
   'When does your budget month start?',
   'Pick a starting plan',
+  'Where is your money?',
   'Add your income',
 ];
 
@@ -144,7 +146,7 @@ void main() {
         reason: '$heading on step $step',
       );
     }
-    expect(find.text('Step $step of 5'), findsOneWidget);
+    expect(find.text('Step $step of 6'), findsOneWidget);
   }
 
   bool isSelected(WidgetTester tester, String title) => tester
@@ -162,18 +164,18 @@ void main() {
   Future<List<IncomeSourceRow>> sources(WidgetTester tester) async =>
       (await tester.runAsync(() => db.select(db.incomeSourcesTable).get()))!;
 
-  testWidgets('five steps in order, one question each, with a second button '
+  testWidgets('six steps in order, one question each, with a second button '
       'only on the last', (tester) async {
     final handle = tester.ensureSemantics();
     useScreen(tester);
     await openSetup(tester);
 
-    for (var step = 1; step <= 5; step++) {
+    for (var step = 1; step <= 6; step++) {
       expectStep(step);
-      expect(find.bySemanticsLabel('Step $step of 5'), findsOneWidget);
+      expect(find.bySemanticsLabel('Step $step of 6'), findsOneWidget);
       expect(find.text('Skip'), findsNothing);
-      expect(find.text(_later), step == 5 ? findsOneWidget : findsNothing);
-      if (step < 5) {
+      expect(find.text(_later), step == 6 ? findsOneWidget : findsNothing);
+      if (step < 6) {
         await tap(tester, 'Continue');
       }
     }
@@ -200,11 +202,14 @@ void main() {
     await tap(tester, 'Continue');
     await tap(tester, 'Blank');
     await tap(tester, 'Continue');
+    await tap(tester, 'Continue');
     await tester.enterText(find.byType(TextField).at(0), 'Internship');
     await tester.enterText(find.byType(TextField).at(1), '700');
     await tap(tester, 'Per day');
 
     await backButton(tester);
+    expectStep(5);
+    await backGesture(tester);
     expectStep(4);
     expect(isSelected(tester, 'Blank'), isTrue);
     // Another template keeps the pay model.
@@ -225,8 +230,8 @@ void main() {
     await tap(tester, 'Skip');
     expect(fieldText(tester, 0), 'Ana');
 
-    await goToStep(tester, 5);
-    expectStep(5);
+    await goToStep(tester, 6);
+    expectStep(6);
     expect(fieldText(tester, 0), 'Internship');
     expect(fieldText(tester, 1), startsWith('700'));
     expect(isSelected(tester, 'Per day'), isTrue);
@@ -341,8 +346,10 @@ void main() {
     for (final template in StarterTemplates.all) {
       await tap(tester, template.name);
       await tap(tester, 'Continue');
+      await tap(tester, 'Continue');
       expect(isSelected(tester, 'Fixed'), isTrue, reason: template.name);
       expect(isSelected(tester, 'Per day'), isFalse, reason: template.name);
+      await backButton(tester);
       await backButton(tester);
     }
   });
@@ -360,7 +367,7 @@ void main() {
 
     await tester.enterText(find.byType(TextField), '  ');
     await tester.pump();
-    await goToStep(tester, 5);
+    await goToStep(tester, 6);
     await tester.enterText(find.byType(TextField).at(1), '5000');
     await tap(tester, 'Start tracking');
     await tap(tester, 'Go to Home');
@@ -369,10 +376,10 @@ void main() {
     expect((await settings(tester))?.profileName, isNull);
   });
 
-  testWidgets('step 5: a blank name is saved as Salary', (tester) async {
+  testWidgets('step 6:a blank name is saved as Salary', (tester) async {
     useScreen(tester);
     await openSetup(tester);
-    await goToStep(tester, 5);
+    await goToStep(tester, 6);
 
     // Only a hint: nothing is typed in the field, and nothing says optional.
     expect(find.text('e.g. Salary'), findsOneWidget);
@@ -391,11 +398,11 @@ void main() {
     expect(source.amountMinor, 500000);
   });
 
-  testWidgets('step 5: a name over 30 characters shows an error and saves '
+  testWidgets('step 6:a name over 30 characters shows an error and saves '
       'nothing', (tester) async {
     useScreen(tester);
     await openSetup(tester);
-    await goToStep(tester, 5);
+    await goToStep(tester, 6);
     await tester.enterText(find.byType(TextField).at(1), '5000');
 
     // The error shows while typing, before any tap.
@@ -404,7 +411,7 @@ void main() {
     expect(find.text(_incomeNameTooLong), findsOneWidget);
 
     await tap(tester, 'Start tracking');
-    expectStep(5);
+    expectStep(6);
     expect((await settings(tester))?.onboardingDone, isFalse);
     expect(await sources(tester), isEmpty);
 
@@ -422,11 +429,11 @@ void main() {
     ('Fixed', 'Enter an amount above zero.'),
     ('Per day', 'Enter a daily rate above zero.'),
   ]) {
-    testWidgets('step 5, $payModel: no amount or zero shows the error and '
+    testWidgets('step 6,$payModel: no amount or zero shows the error and '
         'saves nothing', (tester) async {
       useScreen(tester);
       await openSetup(tester);
-      await goToStep(tester, 5);
+      await goToStep(tester, 6);
       await tap(tester, payModel);
       expect(find.text(error), findsNothing);
 
@@ -435,7 +442,7 @@ void main() {
         await tap(tester, 'Start tracking');
 
         expect(find.text(error), findsOneWidget, reason: '"$amount"');
-        expectStep(5);
+        expectStep(6);
         expect((await settings(tester))?.onboardingDone, isFalse);
         expect(await sources(tester), isEmpty);
         expect(
@@ -455,12 +462,12 @@ void main() {
     });
   }
 
-  testWidgets("step 5: I'll add it later saves everything but the income, "
+  testWidgets("step 6:I'll add it later saves everything but the income, "
       'whatever is typed there, and the app works without it', (tester) async {
     useScreen(tester);
     await openSetup(tester);
     await tester.enterText(find.byType(TextField), 'Ana');
-    await goToStep(tester, 5);
+    await goToStep(tester, 6);
     // A name that is too long, an amount, and the errors of a failed try.
     await tester.enterText(find.byType(TextField).at(1), '0');
     await tester.enterText(find.byType(TextField).at(0), 'x' * 31);
@@ -480,8 +487,8 @@ void main() {
     expect(saved?.onboardingDone, isTrue);
     expect(saved?.profileName, 'Ana');
 
-    // Home: no zeros, only what to do next.
-    expect(find.byType(BalanceCard), findsNothing);
+    // Home: what to do next, and the Balance of the Cash account.
+    expect(find.byType(BalanceCard), findsOneWidget);
     expect(find.text('1 of 3 done'), findsOneWidget);
     await tap(tester, 'Add your income');
     expect(find.byType(IncomeSourcesScreen), findsOneWidget);
@@ -497,14 +504,14 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets("step 5: when I'll add it later cannot save, it says so", (
+  testWidgets("step 6:when I'll add it later cannot save, it says so", (
     tester,
   ) async {
     useScreen(tester);
     await openSetup(tester, failSave: true);
-    await goToStep(tester, 5);
+    await goToStep(tester, 6);
     await tap(tester, _later);
-    expectStep(5);
+    expectStep(6);
     expect(find.text(_saveFailed), findsOneWidget);
   });
 
@@ -529,14 +536,14 @@ void main() {
     await keyboard(0);
     expect(focused(0), isFalse);
 
-    await goToStep(tester, 5);
+    await goToStep(tester, 6);
     await tester.tap(find.byType(TextField).at(0));
     await keyboard(250);
     await tester.enterText(find.byType(TextField).at(1), '12345');
     // Until the page has scrolled the field into view.
     await settleDatabase(tester);
     expect(focused(1), isTrue);
-    await tester.tap(find.text('How are you paid?'));
+    await tester.tap(find.text('Step 6 of 6'));
     await tester.pump();
     expect(focused(0) || focused(1), isFalse);
     expect(fieldText(tester, 1), '12,345.00');
@@ -553,7 +560,7 @@ void main() {
       Rect button(String label) =>
           tester.getRect(find.widgetWithText(AppButton, label));
       final place = button('Continue');
-      for (var step = 2; step <= 4; step++) {
+      for (var step = 2; step <= 5; step++) {
         await tap(tester, 'Continue');
         expect(button('Continue'), place, reason: 'step $step');
       }
@@ -631,16 +638,17 @@ void main() {
         find.byType(ChoiceTile),
         find.byType(StartDayGrid),
         find.byType(ChoiceTile),
+        find.byType(AppCard),
         find.byType(TextField),
       ];
       (Rect, Rect, Rect) top(int step) => (
         tester.getRect(back),
-        tester.getRect(find.text('Step $step of 5')),
+        tester.getRect(find.text('Step $step of 6')),
         tester.getRect(bar),
       );
 
       final first = top(1);
-      for (var step = 1; step <= 5; step++) {
+      for (var step = 1; step <= 6; step++) {
         final (backRect, stepRect, barRect) = top(step);
         final question = tester.getRect(find.text(_headings[step - 1]));
 
@@ -650,7 +658,7 @@ void main() {
 
         expect(stepRect.left, edge);
         expect(
-          tester.widget<Text>(find.text('Step $step of 5')).textAlign,
+          tester.widget<Text>(find.text('Step $step of 6')).textAlign,
           isNull,
           reason: 'left-aligned by default',
         );
@@ -683,7 +691,7 @@ void main() {
           );
         }
 
-        if (step < 5) {
+        if (step < 6) {
           await tap(tester, 'Continue');
         }
       }
@@ -732,17 +740,17 @@ void main() {
     ) async {
       small(tester);
       await openSetup(tester);
-      for (var step = 1; step <= 5; step++) {
+      for (var step = 1; step <= 6; step++) {
         expectStep(step);
-        final main = step == 5 ? 'Start tracking' : 'Continue';
-        expectInside(tester, find.text('Step $step of 5'), screen);
+        final main = step == 6 ? 'Start tracking' : 'Continue';
+        expectInside(tester, find.text('Step $step of 6'), screen);
         expectInside(tester, find.widgetWithText(AppButton, main), screen);
-        if (step == 5) {
+        if (step == 6) {
           expectInside(tester, find.widgetWithText(AppButton, _later), screen);
         }
         expectNothingCutOff(tester);
         expect(tester.takeException(), isNull);
-        if (step < 5) {
+        if (step < 6) {
           await tap(tester, 'Continue');
         }
       }
@@ -750,8 +758,8 @@ void main() {
 
     for (final (step, field, main) in [
       (1, 0, 'Continue'),
-      (5, 0, 'Start tracking'),
-      (5, 1, 'Start tracking'),
+      (6, 0, 'Start tracking'),
+      (6, 1, 'Start tracking'),
     ]) {
       testWidgets('step $step, field $field: the field and the main button '
           'stay above the keyboard', (tester) async {
@@ -780,7 +788,7 @@ void main() {
           input,
           Rect.fromLTRB(
             0,
-            tester.getRect(find.text('Step $step of 5')).bottom,
+            tester.getRect(find.text('Step $step of 6')).bottom,
             screen.width,
             tester.getRect(button).top,
           ),
@@ -794,7 +802,7 @@ void main() {
     ) async {
       small(tester);
       await openSetup(tester);
-      await goToStep(tester, 5);
+      await goToStep(tester, 6);
 
       final button = find.widgetWithText(AppButton, 'Start tracking');
       final scroll = find.byType(SingleChildScrollView);
@@ -822,7 +830,7 @@ void main() {
         'name first', (tester) async {
       small(tester);
       await openSetup(tester);
-      await goToStep(tester, 5);
+      await goToStep(tester, 6);
       await tester.enterText(find.byType(TextField).at(0), 'x' * 31);
       await settleDatabase(tester);
 
@@ -854,13 +862,13 @@ void main() {
     ) async {
       small(tester);
       await openSetup(tester, failSave: true);
-      await goToStep(tester, 5);
+      await goToStep(tester, 6);
       await tester.enterText(find.byType(TextField).at(0), 'Allowance');
       await tester.enterText(find.byType(TextField).at(1), '5000');
       await tap(tester, 'Start tracking');
 
       expect(find.byType(AppShell), findsNothing);
-      expectStep(5);
+      expectStep(6);
       expect(fieldText(tester, 0), 'Allowance');
       final button = find.widgetWithText(AppButton, 'Start tracking');
       expectInside(tester, button, screen);

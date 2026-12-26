@@ -177,6 +177,7 @@ void main() {
       await tester.ensureVisible(find.text('With family'));
       await tap(tester, 'With family');
       await tap(tester, 'Continue');
+      await tap(tester, 'Continue');
       await tester.enterText(find.byType(TextField).at(0), 'Internship');
       await tester.enterText(find.byType(TextField).at(1), '700');
       await tap(tester, 'Start tracking');

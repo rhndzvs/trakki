@@ -55,8 +55,9 @@ class LocalAccountRepository implements AccountRepository {
     required String name,
     required String iconKey,
     required Money openingAmount,
+    DateTime? createdAt,
   }) async {
-    final now = _clock().toUtc();
+    final now = (createdAt ?? _clock()).toUtc();
     final row = await _db
         .into(_table)
         .insertReturning(

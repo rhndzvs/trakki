@@ -1,12 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../app/theme/app_palette.dart';
-import '../../../../app/theme/app_spacing.dart';
-import '../../../../domain/models/paydays.dart';
-import '../../../../domain/validators/income_validator.dart';
-import '../../../../shared/widgets/inputs/app_segmented_control.dart';
-import '../../../../shared/widgets/inputs/count_field.dart';
-import 'income_source_sheet.dart';
+import '../../../app/theme/app_palette.dart';
+import '../../../app/theme/app_spacing.dart';
+import '../../../domain/models/income_source.dart';
+import '../../../domain/models/paydays.dart';
+import '../../../domain/validators/income_validator.dart';
+import 'app_segmented_control.dart';
+import 'count_field.dart';
 
 /// When an income source pays: no set date, one day of the month, or two.
 class PaydayFields extends StatefulWidget {
@@ -33,6 +33,23 @@ class PaydayFields extends StatefulWidget {
   /// The days a new source starts with.
   static const int firstDefault = 15;
   static const int secondDefault = 30;
+
+  /// What a source's amount means with these paydays. The same label wherever
+  /// an income source is added.
+  static String amountLabel(PayModel model, Paydays paydays) =>
+      model == PayModel.perDay
+      ? 'Daily rate'
+      : paydays.timesPaid > 1
+      ? 'Amount each payday'
+      : 'Amount each month';
+
+  static const String monthlyLabel = 'Comes to each month';
+
+  static String messageFor(IncomeValidationError error) =>
+      error == IncomeValidationError.paydaysTooClose
+      ? 'Pick two different days. The first must be '
+            '${Paydays.maxFirstOfTwo} or earlier.'
+      : 'Enter a day from ${Paydays.minDay} to ${Paydays.maxDay}.';
 
   @override
   State<PaydayFields> createState() => _PaydayFieldsState();
@@ -113,7 +130,7 @@ class _PaydayFieldsState extends State<PaydayFields> {
           Semantics(
             liveRegion: true,
             child: Text(
-              IncomeSourceSheet.messageFor(error),
+              PaydayFields.messageFor(error),
               style: context.textStyles.bodySmall.copyWith(
                 color: context.colors.danger,
               ),

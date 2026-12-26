@@ -7,6 +7,7 @@ import '../../../../shared/widgets/display/app_icons.dart';
 import '../../../../shared/widgets/navigation/app_scaffold.dart';
 import '../providers/onboarding_controller.dart';
 import '../providers/onboarding_state.dart';
+import '../widgets/accounts_step.dart';
 import '../widgets/currency_step.dart';
 import '../widgets/income_step.dart';
 import '../widgets/name_step.dart';
@@ -17,7 +18,7 @@ import '../widgets/template_step.dart';
 import '../widgets/tour/intro_tour.dart';
 import '../widgets/tour/tour_setup_fade.dart';
 
-/// First run: the intro tour, then five setup steps with one question each.
+/// First run: the intro tour, then six setup steps with one question each.
 /// When it finishes, the router sees `onboardingDone` and opens
 /// `AllSetScreen`, then Home.
 class OnboardingScreen extends ConsumerWidget {
@@ -29,6 +30,7 @@ class OnboardingScreen extends ConsumerWidget {
     OnboardingStep.currency => const CurrencyStep(),
     OnboardingStep.startDay => const StartDayStep(),
     OnboardingStep.template => const TemplateStep(),
+    OnboardingStep.accounts => const AccountsStep(),
     OnboardingStep.income => const IncomeStep(),
   };
 

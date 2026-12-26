@@ -131,7 +131,7 @@ void main() {
     await _continue(tester, times: 3);
 
     await _tap(tester, 'With family');
-    await _tap(tester, 'Continue');
+    await _continue(tester, times: 2);
 
     // No template picks Per day for the user.
     expect(find.text('Amount each month'), findsOneWidget);
@@ -185,7 +185,7 @@ void main() {
 
     await tester.enterText(find.byType(TextField), '  Ana ');
     await _settle(tester);
-    await _continue(tester, times: 4);
+    await _continue(tester, times: 5);
     await tester.enterText(find.byType(TextField).at(1), '5000');
     await _tap(tester, 'Start tracking');
     await _tap(tester, 'Go to Home');
@@ -199,7 +199,7 @@ void main() {
     usePhoneScreen(tester);
     await _launch(tester, db);
     await _tap(tester, 'Skip');
-    await _continue(tester, times: 4);
+    await _continue(tester, times: 5);
     await tester.enterText(find.byType(TextField).at(1), '5000');
     await _tap(tester, 'Start tracking');
     await _tap(tester, 'Go to Home');
@@ -219,7 +219,7 @@ void main() {
     usePhoneScreen(tester);
     await _launch(tester, db);
     await _tap(tester, 'Skip');
-    await _continue(tester, times: 4);
+    await _continue(tester, times: 5);
 
     expect(find.text('Amount each month'), findsOneWidget);
     await tester.enterText(find.byType(TextField).at(0), 'Allowance');

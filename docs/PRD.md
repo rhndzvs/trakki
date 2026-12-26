@@ -60,13 +60,15 @@ Primary persona: an intern who gets paid per day worked, supports family, commut
 - Every cold start (the app was fully closed) shows a splash while the app loads underneath. It is the same before and after onboarding: the logo, a pig peeking over the word "Trakki", pops in, and after 1 second in all the app shows. Coming back from the background never replays it. Before it, while the app starts, the screen is plain light grey, or near-black in the dark theme (6.9). On Android 11 and older that plain screen follows the phone, not the Appearance setting. A tap skips the splash. With reduce motion it is the finished logo, still, for 0.6 seconds. Details are in DESIGN.md section 10.
 - No sign-in at launch. The user goes straight into the app.
 - First run opens with a short intro tour of three pages: Welcome, "Plan every peso", and "Track as you go", each with a small animated illustration. The mascot greets the user on the first page. On the other two, sample cards show how the app works, with the mascot beside them. Each page plays once, then everything on it stays still; it plays again when the user comes back to the page or the app. The user can swipe, tap Next, or Skip to setup. "Get started" on the last page fades into the first setup step. The tour is not saved: closing the app before setup is finished starts it again from page 1.
-- Then setup has five steps, one question per screen, each showing "Step 1 of 5" and so on:
+- Then setup has six steps, one question per screen, each showing "Step 1 of 6" and so on:
   1. Name (optional, see 6.13).
   2. Currency (default PHP; the list is in section 7).
   3. Budget period start day (default 1): the user taps a day from 1 to 28 on a calendar grid, with the hint "Your budget resets on this day, like payday." Below it, "Your budget month" shows the first and last day of the current period for that day, and "Starts again every 15th".
   4. Starter template, with the hint "How your money gets split. You can change it later." 50/30/20 is pre-selected. Each one says its percentages in words and shows them as a small bar in the category colors (Blank has no bar).
-  5. One income source: name, pay model, and amount or daily rate. The pay model starts on Fixed; the template never changes it. "Start tracking" needs an amount or daily rate of more than zero: without one it shows an error and saves nothing. The name is at most 30 characters, as in Settings (6.2), and a longer one saves nothing either. A name left blank is saved as "Salary". "I'll add it later" finishes setup without an income source and ignores anything typed on this step.
-- There is no Skip button in setup. The name can be left blank, and the income can be added later.
+  5. Accounts (6.16): "Where is your money?", with the hint "Type how much is in each one." It starts with one account, Cash, at zero. The user can add more, rename them, pick an icon, type an amount, and remove any of them, Cash included. The names and amounts follow the rules in 6.16, and zero is fine. The total shows while there is an account.
+  6. One income source: name, pay model, payday, amount or daily rate, and the account it goes to. The pay model starts on Fixed; the template never changes it. Payday starts on "No set date" and "Goes to" on "None", with the same choices as in Settings (6.2); "Goes to" is hidden without accounts. "Start tracking" needs an amount or daily rate of more than zero and valid paydays: otherwise it shows an error and saves nothing. The name is at most 30 characters, as in Settings, and a longer one saves nothing either. A name left blank is saved as "Salary". "I'll add it later" finishes setup without an income source and ignores anything typed on this step, but keeps the accounts.
+- The amounts typed in setup already include any pay received up to that day, so Home never asks about a payday on or before the day setup is finished (6.18).
+- There is no Skip button in setup. The name can be left blank, the accounts can stay as they are, and the income can be added later.
 - Back goes to the previous step and keeps every answer. From step 1 it returns to the tour.
 - There is no restore during onboarding. A user with a backup finishes setup first, then restores it in Settings (see 6.10).
 - Nothing is saved before the last step. Finishing is all or nothing: if saving fails, nothing is saved and the user can try again.
@@ -92,7 +94,7 @@ Rules:
 - Monthly income is calculated automatically and shown as a read-only field.
 - One-off income (a gift, a freelance gig) is logged as an income transaction and counts toward that period's total income.
 - A period's total income is the sum of all source income plus one-off income transactions in that period. This is the **expected** income: it counts from the start of the period, and received pay is never added to it (6.18).
-- **Payday:** no set date, one day of the month, or two, such as the 15th and 30th. Days are 1 to 31, and a day past the end of a month means its last day. With two, the first must be the 27th or earlier, or both could fall on the last day of February. A source with no set date pays once a month. Sources from before paydays, and the one made in setup, have no set date.
+- **Payday:** no set date, one day of the month, or two, such as the 15th and 30th. Days are 1 to 31, and a day past the end of a month means its last day. With two, the first must be the 27th or earlier, or both could fall on the last day of February. A source with no set date pays once a month. Sources from before paydays have no set date.
 - **Goes to:** the account the pay goes to, or none.
 - Changing a fixed source between one and two paydays asks for the new amount, starting from the same monthly total. It counts from the current month; past months keep theirs.
 - **A period with no income** (no source entry and no one-off income) says so on Budget. The current period has a button that opens Income sources. A past period has no button, because a new source starts in the current period by default and would not fill the past one. It says to add income dated in that period instead.
@@ -258,7 +260,7 @@ Opened by the profile circle on Home (6.13). It is not a tab. Back returns to Ho
 - The file is **not encrypted**. The app says so next to the backup and restore buttons: "This file is not encrypted. Keep it somewhere private, like your own cloud storage."
 - **Restore from backup** lets the user pick a backup file. Before anything changes, a preview shows when the backup was made and how many transactions, categories, income sources, and accounts it has, with the warning "Restoring replaces everything on this phone. This cannot be undone. Back up first if you want to keep what is here." The user can back up the current data first from the same sheet, then choose "Replace all data".
 - A restore **replaces all data**; it never merges. It is all or nothing: if anything fails, the phone keeps exactly what it had. Deleted transactions are not in a backup, so they do not come back.
-- Restoring is only in Settings. On a new phone, the user finishes setup first (6.1), then restores. The backup replaces everything entered in setup: name, currency, start day, categories, and income.
+- Restoring is only in Settings. On a new phone, the user finishes setup first (6.1), then restores. The backup replaces everything entered in setup: name, currency, start day, categories, accounts, and income.
 - The profile name (6.13) is part of the backup. A backup made before the app had names restores in full and leaves no name. A name of up to 30 characters, from before the 15-character limit, still restores.
 - The Appearance choice (6.9) is part of the backup, and restoring brings it back at once. A backup made before the app had it restores as System.
 - Accounts, their corrections (6.16), and transfers (6.17) are part of the backup. A backup made before the app had accounts restores with none, and its transactions have no account. One made before transfers restores with none of those.
@@ -284,7 +286,7 @@ Home shows a card with three first steps until all three are done. Each step say
 - The steps are worked out from the saved data every time. Nothing about them is stored, so after a restore they follow the restored data.
 - Every period counts, so a new month never brings the card back. Archiving never does either. Deleting can: without its only expense, the last step is to do again.
 - A percent counts even while there is no income yet.
-- With no data at all, the card is all Home shows under the greeting, plus Balance once there is an account. Adding accounts is not a step yet. With some data, it sits above Balance. With all three done, it is gone.
+- With no data at all, the card is all Home shows under the greeting, plus Balance once there is an account. Adding accounts is not one of these steps, because setup asks for them (6.1). With some data, it sits above Balance. With all three done, it is gone.
 - Going back from a screen a step opened returns to Home.
 - Already done after onboarding: "Add your income" unless the user chose "I'll add it later", and "Plan your budget" with 50/30/20 and With family.
 
@@ -306,7 +308,7 @@ Home shows a card with the balance of all accounts (6.16), over the current peri
 |---|---|
 | No period has any data, and no account | No card, only getting started (6.11) |
 | No active account | "Add your accounts" in place of the amount, with no pill and no warning. Income and Expenses still show |
-| An account, but no income or transactions | The balance, and ₱0.00 for Income and Expenses |
+| An account, but no income or transactions (such as right after setup) | The balance, also at ₱0.00, and ₱0.00 for Income and Expenses |
 
 ### 6.13 Greeting and profile
 
@@ -365,7 +367,7 @@ Where the user keeps money, such as Cash, GCash, or a bank. The user types the a
 - An account can go below zero when more is paid or transferred from it than it holds. It then shows a minus sign and a warning icon. A typed amount is never below zero, so credit cards are not covered.
 - **Archive:** asks first, and says how much leaves the Balance. The account leaves the list, the total, and the choices for new transactions. Its transactions and transfers keep it. **Restore** brings it back with its amount. There is no permanent delete.
 - With no accounts: "No accounts yet" / "Add one to see your Balance."
-- Not built yet: a setup step for accounts (stage 4).
+- New users type their first accounts in setup (6.1). Removing one there deletes it, because nothing is saved yet.
 
 ### 6.17 Transfers
 
@@ -409,7 +411,7 @@ One-off income, such as a gift, is in both columns, once in each. Example: ₱7,
 - "Received" opens that sheet when something has to be decided: there is no amount yet, the source has no account or an archived one, or the account may already include the pay.
 - "Not yet" hides it until the next day, also after a restart.
 - Every missed payday keeps its own card, also one in a past month. "Skip this payday" in the sheet stops asking about it. The budget does not change.
-- It never asks about a payday from before the source was added, its paydays were set or changed, or it was restored. So nothing is asked about paydays from before the update.
+- It never asks about a payday from before the source was added, its paydays were set or changed, or it was restored. So nothing is asked about paydays from before the update. For the source made in setup, it asks from the day after: a payday on the day itself is already in the typed amounts. If that pay comes later that day, the user logs it with the Add button.
 - It never asks for more pay than a month has paydays. Received on the 15th and then moved to the 20th, a source is not asked about again that month.
 - An expected amount of zero has no card.
 
@@ -448,7 +450,7 @@ One-off income, such as a gift, is in both columns, once in each. Example: ₱7,
 
 | Milestone | Contents |
 |---|---|
-| **MVP (v1.0)** | Guest mode, onboarding with templates, income sources (fixed and per day), spending and savings categories, monthly allocation with validation, transactions, accounts, transfers, and paydays (stages 1 to 3 of 4, see 6.16 to 6.18), category tracking with warnings, dashboard with 4 charts and date range, settings, backup and restore with a file, CSV export of transactions, light and dark themes with a System, Light, or Dark choice in Settings |
+| **MVP (v1.0)** | Guest mode, onboarding with templates, income sources (fixed and per day), spending and savings categories, monthly allocation with validation, transactions, accounts, transfers, and paydays (6.16 to 6.18), category tracking with warnings, dashboard with 4 charts and date range, settings, backup and restore with a file, CSV export of transactions, light and dark themes with a System, Light, or Dark choice in Settings |
 | **v1.1** | Recurring transactions, per-period notes |
 | **v1.2** | Optional sign-in, cloud backup and sync, guest-to-account migration |
 | **v2** | iOS, hourly and tiered pay, daily work log with per-day rate override, reminders, spending insights |

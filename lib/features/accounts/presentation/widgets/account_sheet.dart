@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/money/money_formatter.dart';
@@ -13,10 +12,7 @@ import '../../../../shared/widgets/buttons/app_button.dart';
 import '../../../../shared/widgets/display/app_icons.dart';
 import '../../../../shared/widgets/feedback/app_snackbar.dart';
 import '../../../../shared/widgets/feedback/warning_banner.dart';
-import '../../../../shared/widgets/inputs/amount_field.dart';
-import '../../../../shared/widgets/inputs/app_text_field.dart';
-import '../../../../shared/widgets/inputs/calculated_field.dart';
-import '../../../../shared/widgets/inputs/icon_picker.dart';
+import '../../../../shared/widgets/inputs/account_fields.dart';
 import '../../../../shared/widgets/navigation/app_bottom_sheet.dart';
 import '../providers/account_providers.dart';
 
@@ -46,14 +42,6 @@ class AccountSheet extends ConsumerStatefulWidget {
 
   static const String correctionNote =
       'Changing the amount is not income or an expense.';
-
-  static String messageFor(AccountValidationError error) => switch (error) {
-    AccountValidationError.nameEmpty => 'Enter a name.',
-    AccountValidationError.nameTooLong =>
-      'Keep the name to ${AccountValidator.maxNameLength} characters or fewer.',
-    AccountValidationError.unknownIcon => 'Choose another icon.',
-    AccountValidationError.amountInvalid => 'Enter an amount of 0 or more.',
-  };
 
   static String archiveQuestion(
     AccountBalance account,
@@ -138,62 +126,20 @@ class _AccountSheetState extends ConsumerState<AccountSheet> {
     return AppSheetBody(
       title: _editing ? 'Edit account' : 'Add account',
       footer: _confirmingArchive ? _archiveFooter(formatter) : _saveFooter(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          AppTextField(
-            label: 'Name',
-            value: widget.existing?.account.name ?? '',
-            textCapitalization: TextCapitalization.sentences,
-            validator: (text) {
-              final error = AccountValidator.name(text);
-              return error == null ? null : AccountSheet.messageFor(error);
-            },
-            onChanged: (text) => setState(() => _name = text),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          ..._amountFields(formatter),
-          const SizedBox(height: AppSpacing.lg),
-          Text('Icon', style: context.textStyles.label),
-          const SizedBox(height: AppSpacing.xs),
-          IconPicker(
-            icons: AppIcons.accountByKey,
-            selected: _iconKey,
-            onChanged: (key) => setState(() => _iconKey = key),
-          ),
-        ],
-      ),
-    );
-  }
-
-  List<Widget> _amountFields(MoneyFormatter formatter) {
-    final now = widget.existing?.amount;
-    final belowZero = now != null && now.isNegative;
-    return [
-      // It cannot be typed, so the field below starts empty.
-      if (belowZero) ...[
-        CalculatedField(label: 'Amount now', value: now, formatter: formatter),
-        const SizedBox(height: AppSpacing.lg),
-      ],
-      AmountField(
-        label: belowZero ? 'New amount' : 'Amount',
-        currencySymbol: formatter.symbol,
-        value: belowZero ? null : now,
-        validator: (amount) {
-          final error = AccountValidator.amount(amount);
-          return error == null ? null : AccountSheet.messageFor(error);
-        },
-        onChanged: (amount) => setState(() {
+      child: AccountFields(
+        name: widget.existing?.account.name ?? '',
+        amount: widget.existing?.amount,
+        iconKey: _iconKey,
+        formatter: formatter,
+        amountNote: _editing ? AccountSheet.correctionNote : null,
+        onNameChanged: (name) => setState(() => _name = name),
+        onAmountChanged: (amount) => setState(() {
           _amount = amount;
           _amountEdited = true;
         }),
+        onIconChanged: (key) => setState(() => _iconKey = key),
       ),
-      if (_editing) ...[
-        const SizedBox(height: AppSpacing.xs),
-        Text(AccountSheet.correctionNote, style: context.textStyles.bodySmall),
-      ],
-    ];
+    );
   }
 
   Widget _archiveFooter(MoneyFormatter formatter) => Column(
